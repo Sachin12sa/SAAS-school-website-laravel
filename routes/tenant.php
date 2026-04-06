@@ -14,6 +14,7 @@ use App\Http\Controllers\Tenant\Admin\SettingsController;
 use App\Http\Controllers\Tenant\Admin\TeacherAdminController;
 use App\Http\Controllers\Tenant\Admin\TestimonialAdminController;
 use App\Http\Controllers\Tenant\AdmissionController;
+use App\Http\Controllers\Tenant\Auth\LoginController;
 use App\Http\Controllers\Tenant\ContactController;
 use App\Http\Controllers\Tenant\EventController;
 use App\Http\Controllers\Tenant\GalleryController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Tenant\NewsController;
 use App\Http\Controllers\Tenant\PageController;
 use App\Http\Controllers\Tenant\TeacherController;
 use Illuminate\Support\Facades\Route;
+
 
 // ── Public school website ──────────────────────────────────────────
 Route::get('/',               [HomeController::class,    'index'])->name('tenant.home');
@@ -74,6 +76,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     Route::post  ('galleries/{gallery}/images',              [GalleryAdminController::class, 'uploadImages'])->name('galleries.images.upload');
     Route::post  ('galleries/{gallery}/images/sort',         [GalleryAdminController::class, 'sortImages'])  ->name('galleries.images.sort');
     Route::delete('galleries/{gallery}/images/{image}',      [GalleryAdminController::class, 'deleteImage']) ->name('galleries.images.delete');
+    // Menusphp a
+    Route::post('menus/{menu}/items',        [MenuAdminController::class, 'addItem'])   ->name('menus.add-item');
+    Route::delete('menus/{menu}/items/{item}',[MenuAdminController::class, 'removeItem'])->name('menus.remove-item');
 
     // Inbox
     Route::get   ('/contacts',                 [InboxController::class, 'contacts'])    ->name('contacts.index');
@@ -83,7 +88,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     Route::get  ('/admissions',                      [InboxController::class, 'admissions'])  ->name('admissions.index');
     Route::post ('/admissions/{admission}/status',   [InboxController::class, 'updateStatus'])->name('admissions.status');
 
-    Route::post ('/logout', [App\Http\Controllers\Central\UnifiedLoginController::class, 'logout'])->name('logout');
+    Route::post ('/logout', [LoginController::class, 'logout'])->name('logout');
 });
 
 // ── Catch-all CMS pages — MUST be last ────────────────────────────

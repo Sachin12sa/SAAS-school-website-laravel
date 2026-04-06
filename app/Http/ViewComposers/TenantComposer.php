@@ -4,13 +4,13 @@ namespace App\Http\ViewComposers;
 
 use App\Models\Menu;
 use App\Models\SiteSetting;
+use Illuminate\Support\Facades\URL;
 use Illuminate\View\View;
 
 class TenantComposer
 {
     public function compose(View $view): void
     {
-        // Always set safe defaults first — prevents "undefined variable" on ANY view
         $view->with([
             'settings'   => [],
             'mainMenu'   => null,
@@ -21,8 +21,10 @@ class TenantComposer
             return;
         }
 
-        // NO Cache::remember here — direct DB queries only
-        // File cache + Eloquent objects = the exact error you're seeing
+        // This makes route() automatically include {subdomain} on every call
+        // so route('admin.news.index') works without passing subdomain manually
+        URL::defaults(['subdomain' => tenant('subdomain')]);
+
         $settings = SiteSetting::pluck('value', 'key')->toArray();
 
         $mainMenu = Menu::with([

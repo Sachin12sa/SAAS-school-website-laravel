@@ -79,16 +79,20 @@ class UnifiedLoginController extends Controller
     }
   
 
-    private function tenantAdminUrl(Tenant $tenant): string
-    {
-        $appUrl = config('app.url');
-        $scheme = parse_url($appUrl, PHP_URL_SCHEME) ?? 'http';
-        $host   = parse_url($appUrl, PHP_URL_HOST);
-        $port   = parse_url($appUrl, PHP_URL_PORT);
+  private function tenantAdminUrl(Tenant $tenant): string
+{
+    $appUrl = config('app.url');                           // http://yoursaas.test
+    $scheme = parse_url($appUrl, PHP_URL_SCHEME) ?? 'http';
+    $host   = parse_url($appUrl, PHP_URL_HOST);            // yoursaas.test
+    $port   = parse_url($appUrl, PHP_URL_PORT);            // null when using Herd
 
-        $url = $scheme . '://' . $tenant->subdomain . '.' . $host;
-        if ($port) $url .= ':' . $port;
+    $url = $scheme . '://' . $tenant->subdomain . '.' . $host;
 
-        return $url . '/admin/dashboard';
+    // Only add port if explicitly set (not needed with Herd)
+    if ($port && $port !== 80 && $port !== 443) {
+        $url .= ':' . $port;
     }
+
+    return $url . '/admin/dashboard';
+}
 }

@@ -10,7 +10,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // Apply composer to all tenant views
         View::composer('tenant.*', TenantComposer::class);
     }
 }

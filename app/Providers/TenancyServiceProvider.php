@@ -7,33 +7,24 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Stancl\JobPipeline\JobPipeline;
 use Stancl\Tenancy\Events;
-use Stancl\Tenancy\Jobs;
-use Stancl\Tenancy\Listeners;
 use Stancl\Tenancy\Middleware;
 
 class TenancyServiceProvider extends ServiceProvider
 {
-    // Events → Jobs for new tenant lifecycle
     public function events(): array
     {
         return [
             Events\TenantCreated::class => [
-                JobPipeline::make([
-                    // We skip CreateDatabase (single-DB mode)
-                    // Jobs\CreateDatabase::class,
-                    // Jobs\MigrateDatabase::class,
-                    // Jobs\SeedDatabase::class,
-                ])->send(fn (Events\TenantCreated $event) => $event->tenant)
-                  ->shouldBeQueued(false)
-                  ->toListener(),
+                JobPipeline::make([])
+                    ->send(fn (Events\TenantCreated $event) => $event->tenant)
+                    ->shouldBeQueued(false)
+                    ->toListener(),
             ],
-
             Events\TenantDeleted::class => [
-                JobPipeline::make([
-                    // Jobs\DeleteDatabase::class,
-                ])->send(fn (Events\TenantDeleted $event) => $event->tenant)
-                  ->shouldBeQueued(false)
-                  ->toListener(),
+                JobPipeline::make([])
+                    ->send(fn (Events\TenantDeleted $event) => $event->tenant)
+                    ->shouldBeQueued(false)
+                    ->toListener(),
             ],
         ];
     }
@@ -44,6 +35,8 @@ class TenancyServiceProvider extends ServiceProvider
     {
         $this->bootEvents();
         $this->mapRoutes();
+        // ← makeTenancyMiddlewareHighestPriority() REMOVED
+        // Laravel 12 has no Http\Kernel — it crashes on boot
     }
 
     protected function bootEvents(): void
@@ -61,10 +54,14 @@ class TenancyServiceProvider extends ServiceProvider
 
     protected function mapRoutes(): void
     {
-        Route::middleware([
-            'web',
-            \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
-            \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,
-        ])->group(base_path('routes/tenant.php'));
+        $centralDomain = config('tenancy.central_domains')[0];
+
+        Route::domain('{subdomain}.' . $centralDomain)
+            ->middleware([
+                'web',
+                Middleware\InitializeTenancyByDomain::class,
+                Middleware\PreventAccessFromCentralDomains::class,
+            ])
+            ->group(base_path('routes/tenant.php'));
     }
 }

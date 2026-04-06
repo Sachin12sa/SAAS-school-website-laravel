@@ -65,9 +65,9 @@ class TenantController extends Controller
         ]);
 
         // Register domain
-        $host = parse_url(config('app.url'), PHP_URL_HOST);
+        $centralDomain = config('tenancy.central_domains')[0]; // yoursaas.test
         $tenant->domains()->create([
-            'domain' => $data['subdomain'] . '.' . $host,
+            'domain' => $data['subdomain'] . '.' . $centralDomain,
         ]);
 
         // Boot tenant context and seed default data

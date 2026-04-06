@@ -36,8 +36,9 @@ class TenantSetup extends Command
         ]);
 
         // Register domain
+       $centralDomain = config('tenancy.central_domains')[0];
         $tenant->domains()->create([
-            'domain' => $subdomain . '.' . parse_url(config('app.url'), PHP_URL_HOST),
+            'domain' => $subdomain . '.' . $centralDomain,
         ]);
 
         // Initialize tenant context
@@ -104,4 +105,5 @@ class TenantSetup extends Command
             ]
         );
     }
+    
 }

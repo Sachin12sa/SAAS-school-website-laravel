@@ -11,9 +11,10 @@ return [
 
     // Your main platform domains (NOT tenant subdomains)
     'central_domains' => [
-    'yoursaas.test',        // ← must match exactly what you use locally
+    'yoursaas.test',      // exact — NO wildcard, NO leading dot
     'localhost',
     'yoursaas.com',
+    'www.yoursaas.com',
 ],
 
     /*

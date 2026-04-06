@@ -223,13 +223,21 @@
                     <p class="text-xs text-gray-400 mt-0.5">@yield('subheading', '')</p>
                 </div>
                 <div class="flex items-center gap-4">
-                    {{-- <a href="{{ route('tenant.home') }}" target="_blank"
-                        class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-navy transition-colors"> --}}
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                    View site
+                    {{-- Build site URL from tenant subdomain — no route() needed --}}
+                    @php
+                        // Build site URL from current request — works with both Herd and artisan serve
+                        $host = request()->getHost(); // e.g. adityaschool.yoursaas.test
+                        $scheme = request()->getScheme(); // http or https
+                        $siteUrl = $scheme . '://' . $host;
+                    @endphp
+                    <a href="{{ $siteUrl }}" target="_blank"
+                        class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-navy transition-colors">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                        View site
                     </a>
                     @yield('actions')
                 </div>
