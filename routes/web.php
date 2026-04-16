@@ -8,7 +8,9 @@ use App\Http\Controllers\Central\SuperAdmin\AdminUserController;
 use App\Http\Controllers\Central\SuperAdmin\DashboardController;
 use App\Http\Controllers\Central\SuperAdmin\PlanController;
 use App\Http\Controllers\Central\SuperAdmin\TenantController;
+use App\Http\Controllers\Tenant\SMS\Admin\AdminController as TenantAdminController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
 
 // ── Public ────────────────────────────────────────────────────────
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -44,6 +46,15 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['superadmin'])->gr
     Route::resource('admins', AdminUserController::class);
 });
 
+// Fallback admin routes for tenant admin CRUD screens.
+// These mirror tenant routes to avoid runtime 404s when tenant route mapping is unavailable.
+Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+    Route::get('admins/edit/{id}', [TenantAdminController::class, 'edit'])->name('admins.edit.by-id');
+    Route::match(['PUT', 'PATCH'], 'admins/edit/{id}', [TenantAdminController::class, 'update'])->name('admins.update.by-id');
+    Route::resource('admins', TenantAdminController::class)->except(['show']);
+    Route::get('admins/export', [TenantAdminController::class, 'export'])->name('admins.export');
+});
+
 // ── Billing ───────────────────────────────────────────────────────
 Route::prefix('billing')->name('billing.')->group(function () {
     Route::get ('/plans',          [BillingController::class, 'plans'])         ->name('plans');
@@ -52,4 +63,8 @@ Route::prefix('billing')->name('billing.')->group(function () {
     Route::post('/khalti/{plan}',  [BillingController::class, 'khaltiInitiate'])->name('khalti.initiate');
     Route::get ('/khalti/verify',  [BillingController::class, 'khaltiVerify'])  ->name('khalti.verify');
 });
+
+ 
+Route::get('search',          [GlobalSearchController::class, 'index'])   ->name('search.index');
+Route::get('search/schools',  [GlobalSearchController::class, 'schools']) ->name('search.schools');
 

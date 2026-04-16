@@ -24,8 +24,9 @@ class EventAdminController extends Controller
     {
         $data = $this->validated($request);
         Event::create($data);
-        return redirect()->route('admin.events.index')->with('success', 'Event created.');
-    }
+        return redirect()->route('admin.events.index', [
+    'subdomain' => request()->route('subdomain')
+])->with('success', 'Event created.');    }
 
     public function edit(Event $event)
     {

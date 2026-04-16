@@ -30,8 +30,9 @@ class NewsAdminController extends Controller
         $post = NewsPost::create($data);
         $post->tags()->sync($request->input('tag_ids', []));
         $this->bustCache();
-        return redirect()->route('admin.news.index')->with('success', 'Post published successfully.');
-    }
+return redirect()->route('admin.news.index', [
+    'subdomain' => request()->route('subdomain')
+])->with('success', 'Post published successfully.');    }
 
     public function edit(NewsPost $news)
     {

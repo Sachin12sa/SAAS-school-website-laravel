@@ -1,0 +1,44 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Tenant\SMS\Parent\ParentDashboardController; // or Teacher, Parent, etc.
+
+// //  parent
+// Route::group(['middleware' => 'parent'], function () {
+//     Route::get('/parent/dashboard', [ParentDashboardController::class, 'index']);
+//     // my_student
+//     Route::get('parent/my_student', [ParentController::class, 'myStudentParent']);
+//     // view student subject
+//     Route::get('parent/my_student/subject/{student_id}', [SubjectController::class, 'ParentStudentSubject']);
+//     // time table parent/my_class_subject/class_timetable/
+//     Route::get('parent/my_student/subject/class_timetable/{class_id}/{subject_id}/{student_id}', [ClassTimeTableController::class, 'myTimetableParent']);
+//     // student exam timetable
+//     Route::get('parent/my_student/exam_timetable/{student_id}', [ExaminationController::class, 'ParentMyExamTimetable']);
+//     // stuedent calendar
+//     Route::get('parent/my_student/calendar/{student_id}', [CalenderController::class, 'MyParentCalendar']);
+//     // Exam Result
+//     Route::get('parent/my_student/my_exam_result/{student_id}', [ExaminationController::class, 'ParentExamResult']);
+//     // my_attendance
+//     Route::get('parent/my_student/my_attendance/{student_id}', [AttendanceController::class, 'parentMyAttendance']);
+//     // My Notice Board
+//     Route::get('parent/my_notice_board', [CommunicateController::class, 'myNoticeBoardParent']);
+//     // home work submitted_homework
+//     Route::get('parent/my_student/homework/{student_id}', [HomeworkController::class, 'homeworkParent']);
+//     Route::get('parent/my_student/submitted_homework/{student_id}', [HomeworkController::class, 'submittedHomeworkParent']);
+//     // Parents
+//     Route::get('parent/my_student/fees/{student_id}', [StudentFeeController::class, 'parentFees']);
+
+//     // change_password
+//     Route::get('parent/profile/change_password', [UserController::class, 'change_password']);
+//     Route::post('parent/profile/change_password', [UserController::class, 'update_change_password']);
+//     // My Account
+//     Route::get('parent/account', [UserController::class, 'MyAccount']);
+//     Route::post('parent/account', [UserController::class, 'update']);
+
+//     // Chat
+//     Route::get('parent/chat', [ChatController::class, 'chat']);
+//     Route::post('parent/chat/submit', [ChatController::class, 'submitChat']);
+//     Route::post('parent/chat/search_user', [ChatController::class, 'getChatSearchUser']);
+//     Route::post('parent/chat/get_messages', [ChatController::class, 'getChatMessages']);
+//     Route::post('parent/chat/search_all_users', [ChatController::class, 'searchAllUsers']);
+
+// });

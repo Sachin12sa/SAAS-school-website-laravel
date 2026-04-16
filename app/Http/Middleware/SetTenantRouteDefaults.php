@@ -13,6 +13,8 @@ class SetTenantRouteDefaults
             URL::defaults([
                 'subdomain' => $request->route('subdomain'),
             ]);
+
+            $request->route()->forgetParameter('subdomain');
         }
 
         return $next($request);

@@ -174,7 +174,7 @@
             <div class="mt-8 pt-6" style="border-top:1px solid rgba(255,255,255,.07)">
                 <p class="font-mono text-center" style="font-size:10px;color:#6b6b80">
                     Not the school admin?
-                    <a href="{{ url('/') }}" style="color:#c8922a" onmouseover="this.style.opacity='.7'"
+                    <a href="{{ rtrim(config('app.url'), '/') }}" style="color:#c8922a" onmouseover="this.style.opacity='.7'"
                         onmouseout="this.style.opacity='1'">
                         Go to school website
                     </a>

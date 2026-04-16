@@ -34,7 +34,7 @@ class TenancyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->bootEvents();
-        $this->mapRoutes();
+        // ← mapRoutes() REMOVED (Handled in bootstrap/app.php for Laravel 11+)
         // ← makeTenancyMiddlewareHighestPriority() REMOVED
         // Laravel 12 has no Http\Kernel — it crashes on boot
     }
@@ -50,18 +50,5 @@ class TenancyServiceProvider extends ServiceProvider
                 }
             }
         }
-    }
-
-    protected function mapRoutes(): void
-    {
-        $centralDomain = config('tenancy.central_domains')[0];
-
-        Route::domain('{subdomain}.' . $centralDomain)
-            ->middleware([
-                'web',
-                Middleware\InitializeTenancyByDomain::class,
-                Middleware\PreventAccessFromCentralDomains::class,
-            ])
-            ->group(base_path('routes/tenant.php'));
     }
 }

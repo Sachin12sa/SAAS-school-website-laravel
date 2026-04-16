@@ -3,14 +3,14 @@
 namespace App\Http\Controllers\Tenant\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Teacher;
+use App\Models\TeacherWebsite;
 use Illuminate\Http\Request;
 
 class TeacherAdminController extends Controller
 {
     public function index()
     {
-        $teachers = Teacher::ordered()->paginate(20);
+        $teachers = TeacherWebsite::ordered()->paginate(20);
         return view('tenant.admin.teachers.index', compact('teachers'));
     }
 
@@ -21,22 +21,22 @@ class TeacherAdminController extends Controller
 
     public function store(Request $request)
     {
-        Teacher::create($this->validated($request));
+        TeacherWebsite::create($this->validated($request));
         return redirect()->route('admin.teachers.index')->with('success', 'Teacher added.');
     }
 
-    public function edit(Teacher $teacher)
+    public function edit(TeacherWebsite $teacher)
     {
         return view('tenant.admin.teachers.form', compact('teacher'));
     }
 
-    public function update(Request $request, Teacher $teacher)
+    public function update(Request $request, TeacherWebsite $teacher)
     {
         $teacher->update($this->validated($request));
         return redirect()->route('admin.teachers.index')->with('success', 'Teacher updated.');
     }
 
-    public function destroy(Teacher $teacher)
+    public function destroy(TeacherWebsite $teacher)
     {
         $teacher->delete();
         return back()->with('success', 'Teacher removed.');
@@ -47,7 +47,7 @@ class TeacherAdminController extends Controller
     {
         $request->validate(['ids' => 'required|array']);
         foreach ($request->ids as $order => $id) {
-            Teacher::where('id', $id)->update(['sort_order' => $order]);
+            TeacherWebsite::where('id', $id)->update(['sort_order' => $order]);
         }
         return response()->json(['ok' => true]);
     }

@@ -91,6 +91,7 @@ class TenantController extends Controller
             'email'     => $data['admin_email'],
             'password'  => Hash::make($data['admin_password']),
             'role'      => 'admin',
+            'user_type' => 1,
         ]);
 
         // Homepage + nav menu
@@ -118,7 +119,7 @@ class TenantController extends Controller
             'admissions'  => \App\Models\Admission::count(),
             'pending_adm' => \App\Models\Admission::pending()->count(),
             'contacts'    => \App\Models\Contact::count(),
-            'teachers'    => \App\Models\Teacher::count(),
+            'teachers'    => \App\Models\TeacherWebsite::count(),
         ];
 
         $recentAdmissions = \App\Models\Admission::latest()->take(5)->get();

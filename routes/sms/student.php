@@ -1,0 +1,49 @@
+<?php
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Tenant\SMS\Student\StudentDashboardController; // or Teacher, Parent, etc.
+
+// //  Student
+// Route::group(['middleware' => 'student'], function () {
+//     Route::get('/student/dashboard', [StudentDashboardController::class, 'index']);
+//     // my_subject
+//     Route::get('student/my_subject', [SubjectController::class, 'mySubject']);
+//     // my_timetable
+//     Route::get('student/my_timetable', [ClassTimeTableController::class, 'myTimetable']);
+//     // my_exam_timetable
+//     Route::get('student/my_exam_timetable', [ExaminationController::class, 'myExamTimetable']);
+//     // change_password
+//     Route::get('student/profile/change_password', [UserController::class, 'change_password']);
+//     Route::post('student/profile/change_password', [UserController::class, 'update_change_password']);
+//     // My Calender
+//     Route::get('student/my_calender', [CalenderController::class, 'MyCalender']);
+//     // Exam Result my_exam_result
+//     Route::get('student/my_exam_result', [ExaminationController::class, 'MyExamResult']);
+//     // my_attendance
+//     Route::get('student/my_attendance', [AttendanceController::class, 'studentMyAttendance']);
+//     Route::get('student/my_attendance_report', [AttendanceController::class, 'attendanceReportStudent']);
+//     // library
+//     Route::get('student/library/my_books', [LibraryController::class, 'myBooks']);
+//     Route::get('student/library/my_fines', [LibraryController::class, 'myFines']);
+//     // My Notice Board
+//     Route::get('student/my_notice_board', [CommunicateController::class, 'myNoticeBoardStudent']);
+//     // My Home Work
+//     Route::get('student/my_homework', [HomeworkController::class, 'homeworkStudent']);
+//     Route::get('student/my_homework/submit_homework/{id}', [HomeworkController::class, 'submitHomework']);
+//     Route::post('student/my_homework/submit_homework/{id}', [HomeworkController::class, 'submitHomeworkInsert']);
+//     Route::get('student/my_submitted_homework', [HomeworkController::class, 'submittedHomeworkStudent']);
+//     Route::get('student/homework/edit_submit/{id}', [HomeworkController::class, 'editHomework']); // New
+//     Route::post('student/homework/edit_submit/{id}', [HomeworkController::class, 'submit_homework_insert']);
+//     // Fees
+//     Route::get('student/my_fees', [StudentFeeController::class, 'myFees']);
+//     // My Account
+//     Route::get('student/account', [UserController::class, 'MyAccount']);
+//     Route::post('student/account', [UserController::class, 'update']);
+
+//     // Chat
+//     Route::get('student/chat', [ChatController::class, 'chat']);
+//     Route::post('student/chat/submit', [ChatController::class, 'submitChat']);
+//     Route::post('student/chat/search_user', [ChatController::class, 'getChatSearchUser']);
+//     Route::post('student/chat/get_messages', [ChatController::class, 'getChatMessages']);
+//     Route::post('student/chat/search_all_users', [ChatController::class, 'searchAllUsers']);
+
+// });

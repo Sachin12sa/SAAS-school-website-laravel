@@ -22,7 +22,7 @@ class UnifiedLoginController extends Controller
             if ($user?->tenant_id) {
                 $tenant = Tenant::find($user->tenant_id);
                 if ($tenant) {
-                    return redirect($this->tenantAdminUrl($tenant));
+                    return redirect($this->tenantUserUrl($tenant, (int) $user->user_type));
                 }
             }
         }
@@ -63,7 +63,7 @@ class UnifiedLoginController extends Controller
             Auth::guard('web')->login($user, $request->boolean('remember'));
             $request->session()->regenerate();
 
-            return redirect($this->tenantAdminUrl($tenant));
+            return redirect($this->tenantUserUrl($tenant, (int) $user->user_type));
         }
 
         return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
@@ -77,10 +77,18 @@ class UnifiedLoginController extends Controller
         $request->session()->regenerateToken();
         return redirect()->route('login');
     }
+    // public function logoutTenant(Request $request)
+    // {
+    //     Auth::guard('admin')->logout();
+    //     Auth::guard('web')->logout();
+    //     $request->session()->invalidate();
+    //     $request->session()->regenerateToken();
+    //     return redirect()->route('login');
+    // }
   
 
-  private function tenantAdminUrl(Tenant $tenant): string
-{
+    private function tenantUserUrl(Tenant $tenant, int $userType): string
+    {
     $appUrl = config('app.url');                           // http://yoursaas.test
     $scheme = parse_url($appUrl, PHP_URL_SCHEME) ?? 'http';
     $host   = parse_url($appUrl, PHP_URL_HOST);            // yoursaas.test
@@ -93,6 +101,15 @@ class UnifiedLoginController extends Controller
         $url .= ':' . $port;
     }
 
-    return $url . '/admin/dashboard';
-}
+        $path = match ($userType) {
+            2 => '/sms/teacher/dashboard',
+            3 => '/sms/student/dashboard',
+            4 => '/sms/parent/dashboard',
+            5 => '/sms/accountant/dashboard',
+            6 => '/sms/librarian/dashboard',
+            default => '/admin/dashboard',
+        };
+
+        return $url . $path;
+    }
 }

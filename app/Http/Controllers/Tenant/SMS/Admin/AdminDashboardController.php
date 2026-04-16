@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\SMS\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AcademicSessionModel;
+use App\Models\ClassModel;
+use App\Models\ClassSectionModel;
+use App\Models\User;
+
+class AdminDashboardController extends Controller
+{
+    public function index()
+    {
+        $currentSession = AcademicSessionModel::getCurrent();
+
+        $stats = [
+            'students'    => User::getTotalUser(3),
+            'teachers'    => User::getTotalUser(2),
+            'parents'     => User::getTotalUser(4),
+            'accountants' => User::getTotalUser(5),
+            'librarians'  => User::getTotalUser(6),
+            'classes'     => ClassModel::getTotalClass(),
+            'sections'    => ClassSectionModel::getTotalSections(),
+            'admins'      => User::getTotalUser(1),
+        ];
+
+        // Recent students added (in current session if one exists)
+        $recentStudents = User::where('user_type', 3)
+            ->where('is_delete', 0)
+            ->when($currentSession, fn ($q) => $q->where('session_id', $currentSession->id))
+            ->latest()
+            ->take(5)
+            ->get();
+
+        // Recent teachers added
+        $recentTeachers = User::where('user_type', 2)
+            ->where('is_delete', 0)
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view('tenant.sms.admin.dashboard', compact(
+            'stats',
+            'currentSession',
+            'recentStudents',
+            'recentTeachers'
+        ));
+    }
+}

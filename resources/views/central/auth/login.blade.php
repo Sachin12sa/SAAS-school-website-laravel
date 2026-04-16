@@ -97,7 +97,7 @@
         </div>
 
         <p class="text-center mt-5 mono" style="font-size:10px;color:#6b6b80">
-            <a href="{{ url('/') }}" style="color:#6b6b80" onmouseover="this.style.color='#e8e8f0'"
+            <a href="{{ rtrim(config('app.url'), '/') }}" style="color:#6b6b80" onmouseover="this.style.color='#e8e8f0'"
                 onmouseout="this.style.color='#6b6b80'">
                 ← Back to landing page
             </a>

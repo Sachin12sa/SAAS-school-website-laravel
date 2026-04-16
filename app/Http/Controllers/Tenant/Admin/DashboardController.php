@@ -7,7 +7,7 @@ use App\Models\Admission;
 use App\Models\Contact;
 use App\Models\Event;
 use App\Models\NewsPost;
-use App\Models\Teacher;
+use App\Models\TeacherWebsite;
 
 class DashboardController extends Controller
 {
@@ -16,7 +16,7 @@ class DashboardController extends Controller
         $stats = [
             'news'       => NewsPost::count(),
             'events'     => Event::where('status', 'upcoming')->count(),
-            'teachers'   => Teacher::count(),
+            'teachers'   => TeacherWebsite::count(),
             'admissions' => Admission::pending()->count(),
             'messages'   => Contact::unread()->count(),
         ];

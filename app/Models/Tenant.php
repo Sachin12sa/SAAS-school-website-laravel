@@ -22,7 +22,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function menus()        { return $this->hasMany(Menu::class); }
     public function newsPosts()    { return $this->hasMany(NewsPost::class); }
     public function events()       { return $this->hasMany(Event::class); }
-    public function teachers()     { return $this->hasMany(Teacher::class); }
+    public function teachers()     { return $this->hasMany(TeacherWebsite::class); }
     public function faqs()         { return $this->hasMany(Faq::class); }
     public function galleries()    { return $this->hasMany(Gallery::class); }
     public function testimonials() { return $this->hasMany(Testimonial::class); }
@@ -42,5 +42,36 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             return $set;
         }
         return SiteSetting::get($key);
+    }
+
+    /**
+     * Check if this tenant's plan includes a specific feature.
+     *
+     * Features are stored as a JSON array on the Plan model, e.g.:
+     *   ["sms", "library", "fee_management", "advanced_reports"]
+     *
+     * Usage:  tenant()->hasFeature('sms')
+     *         @canFeature('sms')
+     */
+    public function hasFeature(string $feature): bool
+    {
+        // Look up the plan by slug — plans have a 'features' JSON column
+        $plan = Plan::where('slug', $this->plan)->first();
+
+        if (! $plan) {
+            return false;
+        }
+
+        $features = $plan->features ?? [];
+
+        return in_array($feature, $features, strict: true);
+    }
+
+    /**
+     * Get the Plan model for this tenant.
+     */
+    public function planModel(): ?Plan
+    {
+        return Plan::where('slug', $this->plan)->first();
     }
 }

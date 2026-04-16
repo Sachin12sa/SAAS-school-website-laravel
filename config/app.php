@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'aliases' => [
+        // ...
+        'Auth'    => Illuminate\Support\Facades\Auth::class,
+        'Hash'    => Illuminate\Support\Facades\Hash::class,
+        'Str'     => Illuminate\Support\Str::class,
+        'Storage' => Illuminate\Support\Facades\Storage::class,
+        'File'    => Illuminate\Support\Facades\File::class,
+        'Excel'   => Maatwebsite\Excel\Facades\Excel::class,
+        'Pdf'     => Barryvdh\DomPDF\Facade\Pdf::class,
+    ],
 
     /*
     |--------------------------------------------------------------------------
