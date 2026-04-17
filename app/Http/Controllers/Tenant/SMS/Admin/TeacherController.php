@@ -62,6 +62,7 @@ class TeacherController extends Controller
         $teacher                    = new User;
         $teacher->tenant_id         = $tenantId;
         $teacher->user_type         = 2;
+        $teacher->role              = 'teacher';
         $teacher->name              = trim($request->name);
         $teacher->middle_name       = trim($request->middle_name);
         $teacher->last_name         = trim($request->last_name);

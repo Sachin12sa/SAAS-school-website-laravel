@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\Plan;
 use App\Models\User;
+use App\Models\ImpersonationRequest;
+use App\Services\ImpersonationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -173,5 +176,158 @@ class TenantController extends Controller
 
         return redirect()->route('superadmin.schools.index')
                          ->with('success', 'School permanently deleted.');
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // IMPERSONATION
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Super admin impersonates a school's admin account.
+     *
+     * Strategy (single-database tenancy):
+     *  1. Store the current super admin's identity and the target tenant in session.
+     *  2. Find the tenant's admin User (user_type = 1) and log in as them via Auth::loginUsingId().
+     *  3. Redirect to the tenant admin dashboard.
+     *
+     * The persistent banner in the tenant layout reads session('impersonating') to
+     * display the "Exit impersonation" bar.
+     */
+    public function impersonate(Tenant $tenant, Request $request, ImpersonationService $svc)
+    {
+        $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+        ], [
+            'reason.required' => 'You must provide a reason before impersonating a school.',
+            'reason.min'      => 'Reason must be at least 10 characters — be specific.',
+        ]);
+
+        try {
+            $svc->start($tenant, auth('admin')->user(), $request->reason, $request);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect('/admin/dashboard')
+            ->with('info', "You are now impersonating \"{$tenant->name}\". All actions are logged.");
+    }
+
+    /**
+     * Exit impersonation — stamps ended_at on the log and restores session.
+     */
+    public function exitImpersonation(Request $request, ImpersonationService $svc)
+    {
+        $data = $svc->end($request);
+
+        if (! $data) {
+            return redirect()->route('superadmin.dashboard');
+        }
+
+        return redirect()->route('superadmin.schools.show', $data['tenant_id'])
+            ->with('success', "Exited impersonation for \"{$data['tenant_name']}\".");
+    }
+
+    /**
+     * Audit log — all impersonation sessions, newest first.
+     */
+    public function impersonationLogs(Request $request)
+    {
+        $query = \App\Models\ImpersonationLog::orderByDesc('started_at');
+
+        if ($request->filled('tenant')) {
+            $query->where('tenant_name', 'like', '%' . $request->tenant . '%');
+        }
+        if ($request->filled('admin')) {
+            $query->where('super_admin_name', 'like', '%' . $request->admin . '%');
+        }
+        if ($request->filled('status')) {
+            $request->status === 'active'
+                ? $query->whereNull('ended_at')
+                : $query->whereNotNull('ended_at');
+        }
+
+        $logs = $query->paginate(25)->withQueryString();
+
+        return view('central.superadmin.schools.impersonation-logs', compact('logs'));
+    }
+
+    // ── Support Request Queue ─────────────────────────────────────────────────
+
+    /**
+     * All pending support requests from school admins.
+     */
+    public function supportRequests(Request $request)
+    {
+        // Auto-expire stale pending requests first
+        ImpersonationRequest::where('status', 'pending')
+            ->where('expires_at', '<', now())
+            ->update(['status' => 'expired']);
+
+        $query = ImpersonationRequest::orderByDesc('created_at');
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        } else {
+            $query->whereIn('status', ['pending', 'approved']); // default: active
+        }
+
+        if ($request->filled('tenant')) {
+            $query->where('tenant_name', 'like', '%' . $request->tenant . '%');
+        }
+
+        $requests      = $query->paginate(20)->withQueryString();
+        $pendingCount  = ImpersonationRequest::pending()->count();
+
+        return view('central.superadmin.schools.support-requests', compact('requests', 'pendingCount'));
+    }
+
+    /**
+     * Approve a support request → immediately start impersonation session.
+     */
+    public function approveRequest(
+        ImpersonationRequest $impersonationRequest,
+        Request              $request,
+        ImpersonationService $svc
+    ) {
+        abort_unless($impersonationRequest->isPending(), 422, 'This request is no longer pending.');
+
+        $tenant = Tenant::findOrFail($impersonationRequest->tenant_id);
+
+        try {
+            $svc->start(
+                $tenant,
+                auth('admin')->user(),
+                $impersonationRequest->issue_title . ': ' . $impersonationRequest->issue_description,
+                $request,
+                $impersonationRequest
+            );
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect('/admin/dashboard')
+            ->with('info', "You are now impersonating \"{$tenant->name}\". This session is logged.");
+    }
+
+    /**
+     * Reject a support request with an optional note back to the school.
+     */
+    public function rejectRequest(ImpersonationRequest $impersonationRequest, Request $request)
+    {
+        abort_unless($impersonationRequest->isPending(), 422, 'This request is no longer pending.');
+
+        $request->validate([
+            'rejection_note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $impersonationRequest->update([
+            'status'                => 'rejected',
+            'handled_by_admin_id'   => auth('admin')->id(),
+            'handled_by_admin_name' => auth('admin')->user()->name,
+            'handled_at'            => now(),
+            'rejection_note'        => $request->rejection_note,
+        ]);
+
+        return back()->with('success', "Request from \"{$impersonationRequest->tenant_name}\" rejected.");
     }
 }

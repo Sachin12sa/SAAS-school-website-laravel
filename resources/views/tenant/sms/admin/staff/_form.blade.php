@@ -2,7 +2,7 @@
 {{-- $record = null on create, User on edit --}}
 @php
     $v = fn($field) => old($field, $record?->{$field});
-    $color = $color ?? ($record ? 'secondary' : 'primary');
+    $color = $color ?? ($record ? 'info' : ($is_adding ? 'success' : 'dark'));
 @endphp
 <div class="row g-4">
 
@@ -73,7 +73,7 @@
                     {{-- Date of Birth (Removed the nested row) --}}
                     <div class="col-md-4">
                         <x-bs-date-input name="date_of_birth" label="Date of Birth" :required="true"
-                            value="$record ? $record->date_of_birth : date('Y-m-d')" />
+                            :value="$record ? $record->date_of_birth : ''" />
                     </div>
 
                     {{-- Marital Status --}}
@@ -106,8 +106,8 @@
 
                     {{-- Status --}}
                     <div class="col-md-4">
-                        <x-form-select name="status" label="Status" :required="true" :options="[['id' => '1', 'name' => 'Active'], ['id' => '0', 'name' => 'Inactive']]"
-                            :selected="old('status', $record?->status ?? '1')" />
+                        <x-form-select name="status" label="Status" :required="true" :options="[['id' => '0', 'name' => 'Active'], ['id' => '01', 'name' => 'Inactive']]"
+                            :selected="old('status', $record?->status ?? '0')" />
                     </div>
                 </div>
             </div>

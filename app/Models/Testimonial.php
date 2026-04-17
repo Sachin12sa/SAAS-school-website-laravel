@@ -10,7 +10,7 @@ class Testimonial extends Model
     use HasTenantScope;
 
     protected $fillable = [
-        'tenant_id', 'author_name', 'author_title', 'avatar',
+        'tenant_id', 'author_name', 'surname', 'author_title', 'avatar',
         'content', 'rating', 'is_featured',
     ];
 

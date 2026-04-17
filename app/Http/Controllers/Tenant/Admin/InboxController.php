@@ -12,7 +12,7 @@ class InboxController extends Controller
     {
         $contacts = Contact::latest()->paginate(20);
         Contact::unread()->update(['is_read' => true]); // mark all read on view
-        return view('tenant.admin.inbox.contacts', compact('contacts'));
+        return view('tenant.website.admin.inbox.contacts', compact('contacts'));
     }
 
     public function markRead(Contact $contact)
@@ -30,7 +30,7 @@ class InboxController extends Controller
     public function admissions()
     {
         $admissions = Admission::latest()->paginate(20);
-        return view('tenant.admin.inbox.admissions', compact('admissions'));
+        return view('tenant.website.admin.inbox.admissions', compact('admissions'));
     }
 
     public function updateStatus(Admission $admission)

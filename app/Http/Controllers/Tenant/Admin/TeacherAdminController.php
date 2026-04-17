@@ -11,12 +11,12 @@ class TeacherAdminController extends Controller
     public function index()
     {
         $teachers = TeacherWebsite::ordered()->paginate(20);
-        return view('tenant.admin.teachers.index', compact('teachers'));
+        return view('tenant.website.admin.teachers.index', compact('teachers'));
     }
 
     public function create()
     {
-        return view('tenant.admin.teachers.form');
+        return view('tenant.website.admin.teachers.form');
     }
 
     public function store(Request $request)
@@ -27,7 +27,7 @@ class TeacherAdminController extends Controller
 
     public function edit(TeacherWebsite $teacher)
     {
-        return view('tenant.admin.teachers.form', compact('teacher'));
+        return view('tenant.website.admin.teachers.form', compact('teacher'));
     }
 
     public function update(Request $request, TeacherWebsite $teacher)

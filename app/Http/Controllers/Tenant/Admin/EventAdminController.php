@@ -12,12 +12,12 @@ class EventAdminController extends Controller
     public function index()
     {
         $events = Event::orderBy('start_date', 'desc')->paginate(15);
-        return view('tenant.admin.events.index', compact('events'));
+        return view('tenant.website.admin.events.index', compact('events'));
     }
 
     public function create()
     {
-        return view('tenant.admin.events.form');
+        return view('tenant.website.admin.events.form');
     }
 
     public function store(Request $request)
@@ -30,7 +30,7 @@ class EventAdminController extends Controller
 
     public function edit(Event $event)
     {
-        return view('tenant.admin.events.form', compact('event'));
+        return view('tenant.website.admin.events.form', compact('event'));
     }
 
     public function update(Request $request, Event $event)

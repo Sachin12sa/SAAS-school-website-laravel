@@ -12,12 +12,12 @@ class EventController extends Controller
         $upcoming  = Event::upcoming()->get();
         $completed = Event::where('status', 'completed')->orderBy('start_date', 'desc')->take(6)->get();
 
-        return view('tenant.events.index', compact('upcoming', 'completed'));
+        return view('tenant.website.events.index', compact('upcoming', 'completed'));
     }
 
     public function show(string $slug)
     {
         $event = Event::where('slug', $slug)->firstOrFail();
-        return view('tenant.events.show', compact('event'));
+        return view('tenant.website.events.show', compact('event'));
     }
 }

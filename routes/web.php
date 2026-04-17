@@ -11,6 +11,8 @@ use App\Http\Controllers\Central\SuperAdmin\TenantController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminController as TenantAdminController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
+use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
+use App\Http\Controllers\Central\SuperAdmin\SystemHealthController;
 
 // ── Public ────────────────────────────────────────────────────────
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -38,13 +40,55 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['superadmin'])->gr
     Route::get   ('/schools/{tenant}',      [TenantController::class, 'show'])   ->name('schools.show');
     Route::get   ('/schools/{tenant}/edit', [TenantController::class, 'edit'])   ->name('schools.edit');
     Route::put   ('/schools/{tenant}',      [TenantController::class, 'update']) ->name('schools.update');
-    Route::post  ('/schools/{tenant}/suspend',  [TenantController::class, 'suspend']) ->name('schools.suspend');
-    Route::post  ('/schools/{tenant}/activate', [TenantController::class, 'activate'])->name('schools.activate');
-    Route::delete('/schools/{tenant}',      [TenantController::class, 'destroy'])->name('schools.destroy');
+    Route::post  ('/schools/{tenant}/suspend',     [TenantController::class, 'suspend'])     ->name('schools.suspend');
+    Route::post  ('/schools/{tenant}/activate',    [TenantController::class, 'activate'])    ->name('schools.activate');
+    Route::delete('/schools/{tenant}',             [TenantController::class, 'destroy'])     ->name('schools.destroy');
+
+    // ── School Subscriptions ─────────────────────────────────────────────────────
+Route::get ('/subscriptions',                          [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'index'])       ->name('subscriptions.index');
+Route::get ('/subscriptions/transactions',             [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'transactions']) ->name('subscriptions.transactions');
+Route::post('/subscriptions/{transaction}/approve',    [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'approve'])      ->name('subscriptions.approve');
+Route::post('/subscriptions/{transaction}/reject',     [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'reject'])       ->name('subscriptions.reject');
+Route::delete('/subscriptions/{transaction}',          [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'destroy'])      ->name('subscriptions.destroy');
+
+// ── Custom Domains ────────────────────────────────────────────────────────────
+Route::get ('/custom-domains',                         [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'index'])        ->name('custom-domains.index');
+Route::post('/custom-domains/{domain}/approve',        [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'approve'])      ->name('custom-domains.approve');
+Route::post('/custom-domains/{domain}/reject',         [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'reject'])       ->name('custom-domains.reject');
+Route::delete('/custom-domains/{domain}',              [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'destroy'])      ->name('custom-domains.destroy');
+
+// ── Platform Settings ─────────────────────────────────────────────────────────
+Route::get ('/settings',                               [\App\Http\Controllers\Central\SuperAdmin\PlatformSettingController::class, 'index'])     ->name('settings.index');
+Route::post('/settings',                               [\App\Http\Controllers\Central\SuperAdmin\PlatformSettingController::class, 'update'])    ->name('settings.update');
+
+    // ── Impersonation ──────────────────────────────────────────────────────────
+    Route::post('/schools/{tenant}/impersonate',                          [TenantController::class, 'impersonate'])      ->name('schools.impersonate');
+    Route::get ('/impersonation-logs',                                    [TenantController::class, 'impersonationLogs'])->name('impersonation-logs');
+    // Support request queue
+    Route::get ('/support-requests',                                      [TenantController::class, 'supportRequests'])  ->name('support-requests');
+    Route::post('/support-requests/{impersonationRequest}/approve',       [TenantController::class, 'approveRequest'])   ->name('support-requests.approve');
+    Route::post('/support-requests/{impersonationRequest}/reject',        [TenantController::class, 'rejectRequest'])    ->name('support-requests.reject');
 
     Route::resource('plans',  PlanController::class);
     Route::resource('admins', AdminUserController::class);
+
+    // ── Global Broadcasts ─────────────────────────────────────────────────────
+    Route::get   ('/broadcasts',            [GlobalBroadcastController::class, 'index'])  ->name('broadcasts.index');
+    Route::get   ('/broadcasts/create',     [GlobalBroadcastController::class, 'create']) ->name('broadcasts.create');
+    Route::post  ('/broadcasts',            [GlobalBroadcastController::class, 'store'])  ->name('broadcasts.store');
+    Route::post  ('/broadcasts/{broadcast}/toggle',  [GlobalBroadcastController::class, 'toggle'])  ->name('broadcasts.toggle');
+    Route::delete('/broadcasts/{broadcast}', [GlobalBroadcastController::class, 'destroy'])->name('broadcasts.destroy');
+
+    // ── System Health ─────────────────────────────────────────────────────────
+    Route::get ('/health',                       [SystemHealthController::class, 'index'])     ->name('health');
+    Route::post('/health/retry-all',             [SystemHealthController::class, 'retryAll'])  ->name('health.retry-all');
+    Route::post('/health/flush-all',             [SystemHealthController::class, 'flushAll'])  ->name('health.flush-all');
+    Route::post('/health/retry/{uuid}',          [SystemHealthController::class, 'retryJob'])  ->name('health.retry');
+    Route::post('/health/delete-job/{uuid}',     [SystemHealthController::class, 'deleteJob']) ->name('health.delete-job');
 });
+
+// ── Exit Impersonation (accessible outside superadmin group — user is logged in as tenant user) ──
+Route::post('/impersonate/exit', [TenantController::class, 'exitImpersonation'])->name('impersonate.exit');
 
 // Fallback admin routes for tenant admin CRUD screens.
 // These mirror tenant routes to avoid runtime 404s when tenant route mapping is unavailable.

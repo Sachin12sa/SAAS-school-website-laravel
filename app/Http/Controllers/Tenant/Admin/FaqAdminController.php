@@ -11,7 +11,7 @@ class FaqAdminController extends Controller
     public function index()
     {
         $faqs = Faq::orderBy('sort_order')->get();
-        return view('tenant.admin.faqs.index', compact('faqs'));
+        return view('tenant.website.admin.faqs.index', compact('faqs'));
     }
 
     public function store(Request $request)

@@ -4,7 +4,7 @@
 
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>{{ !empty($header_title) ? $header_title . ' - ' : '' }}School</title>
+    <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'School'))</title>
 
     <!--begin::Accessibility Meta Tags-->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
@@ -81,6 +81,83 @@
 <!--begin::Body-->
 
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+
+    {{-- ═══════════════════════════════════════════════════════════════════════════
+         IMPERSONATION BANNER — visible only when a super admin is impersonating
+         ═══════════════════════════════════════════════════════════════════════════ --}}
+    @if(session('impersonating'))
+    @php $imp = session('impersonating'); @endphp
+    <div id="impersonation-banner"
+         style="position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(90deg,#7c3aed,#5b21b6);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(124,58,237,.4)">
+        <div style="display:flex;align-items:center;gap:10px">
+            {{-- Eye icon --}}
+            <svg style="width:16px;height:16px;color:#e9d5ff;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#e9d5ff;font-weight:600">
+                IMPERSONATING:
+            </span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#fff;font-weight:700">
+                {{ $imp['tenant_name'] }}
+            </span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(233,213,255,.6)">
+                · Any changes you make will affect this school's real data
+            </span>
+        </div>
+        <form method="POST" action="{{ route('impersonate.exit') }}">
+            @csrf
+            <button type="submit"
+                style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:5px 14px;border-radius:6px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);cursor:pointer;transition:background .15s"
+                onmouseover="this.style.background='rgba(255,255,255,.25)'"
+                onmouseout="this.style.background='rgba(255,255,255,.15)'">
+                ← Exit impersonation
+            </button>
+        </form>
+    </div>
+    {{-- Push content down so banner doesn't overlap --}}
+    <style>
+        body.layout-fixed .app-wrapper { margin-top: 37px !important; }
+    </style>
+    @endif
+
+    {{-- ═══════════════════════════════════════════════════════════════════════════
+         GLOBAL BROADCAST BANNER — injected by super admin for all schools
+         ═══════════════════════════════════════════════════════════════════════════ --}}
+    @php
+        $globalBroadcast = \App\Models\GlobalBroadcast::getActiveBanner();
+    @endphp
+    @if($globalBroadcast && !session('impersonating'))
+        @php
+            $bcColors = $globalBroadcast->severityColors();
+            $bcStyle  = match($globalBroadcast->severity) {
+                'warning' => 'background:#7c3a00;border-bottom:1px solid #f5a623',
+                'danger'  => 'background:#5a0000;border-bottom:1px solid #ff4d4d',
+                default   => 'background:#003d2e;border-bottom:1px solid #00d4a0',
+            };
+        @endphp
+        <div id="global-broadcast-banner"
+             style="position:fixed;top:{{ session('impersonating') ? '37px' : '0' }};left:0;right:0;z-index:99998;{{ $bcStyle }};padding:7px 20px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:10px">
+                <svg style="width:15px;height:15px;flex-shrink:0;color:{{ $bcColors['text'] }}" fill="none" stroke="{{ $bcColors['text'] }}" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $bcColors['icon'] }}"/>
+                </svg>
+                <strong style="font-family:monospace;font-size:11px;color:{{ $bcColors['text'] }}">{{ $globalBroadcast->title }}:</strong>
+                <span style="font-family:monospace;font-size:11px;color:{{ $bcColors['text'] }};opacity:.85">{{ $globalBroadcast->message }}</span>
+            </div>
+            <button onclick="document.getElementById('global-broadcast-banner').style.display='none'"
+                style="font-family:monospace;font-size:10px;padding:3px 10px;border-radius:4px;background:transparent;color:{{ $bcColors['text'] }};border:1px solid {{ $bcColors['border'] }};cursor:pointer;opacity:.7"
+                onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.7'">
+                Dismiss
+            </button>
+        </div>
+        <style>
+            @if(!session('impersonating'))
+            body.layout-fixed .app-wrapper { margin-top: 37px !important; }
+            @endif
+        </style>
+    @endif
+
     <div class="app-wrapper">
         @include('tenant.sms.layouts.header')
         <main class="app-main"> {{-- Add this wrapper --}}
@@ -329,6 +406,7 @@
     <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js" crossorigin="anonymous"></script>
 
     @yield('script')
+    @stack('scripts')
 
 </body>
 <!--end::Body-->

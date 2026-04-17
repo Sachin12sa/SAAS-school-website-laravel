@@ -10,12 +10,12 @@ class GalleryController extends Controller
     public function index()
     {
         $galleries = Gallery::withCount('images')->orderBy('sort_order')->get();
-        return view('tenant.gallery.index', compact('galleries'));
+        return view('tenant.website.gallery.index', compact('galleries'));
     }
 
     public function show(int $id)
     {
         $gallery = Gallery::with('images')->findOrFail($id);
-        return view('tenant.gallery.show', compact('gallery'));
+        return view('tenant.website.gallery.show', compact('gallery'));
     }
 }

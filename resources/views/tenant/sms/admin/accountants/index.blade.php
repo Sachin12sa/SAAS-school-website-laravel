@@ -1,8 +1,8 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Accountants" :rows="$getRecord" :columns="['#', 'Accountant', 'Contact', 'Qualification', 'Joined', 'Status', 'Actions']" :create-url="route('sms.admin.accountants.create')" create-text="Add accountant"
-        create-icon="bi-calculator-fill" :search-url="route('sms.admin.accountants.index')" :export-url="route('sms.admin.accountants.export')" :search-fields="[
+    <x-data-table title="Accountants" :rows="$getRecord" :columns="['#', 'Accountant', 'Contact', 'Qualification', 'Joined', 'Status', 'Actions']" :create-url="route('admin.accountants.create')" create-text="Add accountant"
+        create-icon="bi-calculator-fill" createColor="dark" :search-url="route('admin.accountants.index')" :export-url="route('admin.accountants.export')" :search-fields="[
             ['name' => 'name', 'label' => 'Name', 'icon' => 'bi-person', 'placeholder' => 'Search name…'],
             ['name' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope', 'placeholder' => 'Search email…'],
         ]">
@@ -52,15 +52,15 @@
                     @endif
                 </td>
 
-                <td><x-status :value="$row->status ?? 1" /></td>
+                <td><x-status :value="$row->status ?? 0" /></td>
 
                 <td class="text-center pe-4">
                     <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ route('sms.admin.accountants.edit', $row->id) }}"
+                        <a href="{{ route('admin.accountants.edit', $row->id) }}"
                             class="btn btn-sm btn-outline-primary px-3">
                             <i class="bi bi-pencil-fill me-1"></i>Edit
                         </a>
-                        <x-confirm-modal :action="route('sms.admin.accountants.destroy', $row->id)" :message="'Delete ' . $row->name . ' ' . $row->last_name . '? This cannot be undone.'" method="DELETE">
+                        <x-confirm-modal :action="route('admin.accountants.destroy', $row->id)" :message="'Delete ' . $row->name . ' ' . $row->last_name . '? This cannot be undone.'" method="DELETE">
                             <button type="button" class="btn btn-sm btn-outline-danger px-2">
                                 <i class="bi bi-trash3-fill"></i>
                             </button>

@@ -13,10 +13,17 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'email', 'subdomain', 'plan', 'status'];
+        return [
+            'id', 'name', 'email', 'subdomain', 'plan', 'status',
+            // Subscription fields
+            'branch_name', 'mobile_no', 'currency', 'currency_symbol',
+            'city', 'state', 'address',
+            'system_logo', 'text_logo', 'printing_logo', 'report_card_logo',
+            'subscription_start', 'subscription_expiry', 'payment_status',
+        ];
     }
 
-    // All relationships
+    // ── Relationships ──────────────────────────────────────────────────────────
     public function users()        { return $this->hasMany(User::class); }
     public function pages()        { return $this->hasMany(Page::class); }
     public function menus()        { return $this->hasMany(Menu::class); }
@@ -30,11 +37,17 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function contacts()     { return $this->hasMany(Contact::class); }
     public function settings()     { return $this->hasMany(SiteSetting::class); }
 
-    /**
-     * Shortcut to get/set a site setting — use anywhere.
-     * Usage: tenant()->setting('school_name')
-     *        tenant()->setting('school_name', 'New Name')
-     */
+    public function subscriptionTransactions()
+    {
+        return $this->hasMany(SubscriptionTransaction::class, 'tenant_id', 'id');
+    }
+
+    public function customDomains()
+    {
+        return $this->hasMany(CustomDomain::class, 'tenant_id', 'id');
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
     public function setting(string $key, mixed $set = null): mixed
     {
         if ($set !== null) {
@@ -44,34 +57,38 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return SiteSetting::get($key);
     }
 
-    /**
-     * Check if this tenant's plan includes a specific feature.
-     *
-     * Features are stored as a JSON array on the Plan model, e.g.:
-     *   ["sms", "library", "fee_management", "advanced_reports"]
-     *
-     * Usage:  tenant()->hasFeature('sms')
-     *         @canFeature('sms')
-     */
     public function hasFeature(string $feature): bool
     {
-        // Look up the plan by slug — plans have a 'features' JSON column
         $plan = Plan::where('slug', $this->plan)->first();
-
-        if (! $plan) {
-            return false;
-        }
-
+        if (! $plan) return false;
         $features = $plan->features ?? [];
-
         return in_array($feature, $features, strict: true);
     }
 
-    /**
-     * Get the Plan model for this tenant.
-     */
     public function planModel(): ?Plan
     {
         return Plan::where('slug', $this->plan)->first();
+    }
+
+    /**
+     * Subscription status: active | expired | inactive
+     */
+    public function subscriptionStatus(): string
+    {
+        if ($this->status === 'suspended') return 'inactive';
+        if ($this->subscription_expiry && \Carbon\Carbon::parse($this->subscription_expiry)->isPast()) {
+            return 'expired';
+        }
+        return 'active';
+    }
+
+    public function subscriptionStatusBadge(): array
+    {
+        return match ($this->subscriptionStatus()) {
+            'active'   => ['label' => 'Active',   'bg' => 'rgba(0,212,160,.12)',  'color' => '#00d4a0'],
+            'expired'  => ['label' => 'Expired',  'bg' => 'rgba(255,77,77,.12)',  'color' => '#ff4d4d'],
+            'inactive' => ['label' => 'Inactive', 'bg' => 'rgba(107,107,128,.12)', 'color' => '#6b6b80'],
+            default    => ['label' => 'Unknown',  'bg' => 'rgba(255,255,255,.06)', 'color' => '#6b6b80'],
+        };
     }
 }

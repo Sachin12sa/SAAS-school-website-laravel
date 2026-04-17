@@ -53,8 +53,7 @@
                         <span class="text-muted small">—</span>
                     @endif
                 </td>
-
-                <td><x-status :value="$value->status ?? 1" /></td>
+                <td><x-status :value="$value->status ?? 0" /></td>
 
                 <td class="text-center pe-4">
                     <div class="d-flex align-items-center justify-content-center gap-2">

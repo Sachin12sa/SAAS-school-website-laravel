@@ -12,6 +12,6 @@ class TeacherController extends Controller
         // Group teachers by department for a nicer layout
         $teachers = TeacherWebsite::ordered()->get()->groupBy('department');
 
-        return view('tenant.teachers.index', compact('teachers'));
+        return view('tenant.website.teachers.index', compact('teachers'));
     }
 }

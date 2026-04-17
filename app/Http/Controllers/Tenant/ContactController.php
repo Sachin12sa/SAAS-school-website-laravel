@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsPageSection;
 use App\Models\Contact;
 use Illuminate\Http\Request;
 
@@ -10,7 +11,8 @@ class ContactController extends Controller
 {
     public function show()
     {
-        return view('tenant.contact');
+        $sections = CmsPageSection::forPage(tenant('id'), 'contact');
+        return view('tenant.website.contact', compact('sections'));
     }
 
     public function store(Request $request)

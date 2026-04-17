@@ -25,6 +25,6 @@ class DashboardController extends Controller
         $recentMessages   = Contact::unread()->latest()->take(5)->get();
         $upcomingEvents   = Event::upcoming()->take(3)->get();
 
-        return view('tenant.admin.dashboard', compact('stats', 'recentAdmissions', 'recentMessages', 'upcomingEvents'));
+        return view('tenant.website.admin.dashboard', compact('stats', 'recentAdmissions', 'recentMessages', 'upcomingEvents'));
     }
 }

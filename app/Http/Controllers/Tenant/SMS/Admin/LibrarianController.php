@@ -59,7 +59,8 @@ class LibrarianController extends Controller
 
         $user                    = new User;
         $user->tenant_id         = $tenantId;
-        $user->user_type         = 6;           // Librarian
+        $user->user_type         = 6;  
+        $user->role              = 'librarian';           
         $user->name              = trim($request->name);
         $user->middle_name       = trim($request->middle_name);
         $user->last_name         = trim($request->last_name);
@@ -78,7 +79,7 @@ class LibrarianController extends Controller
         $user->profile_pic       = $this->uploadPic($request, null, $tenantId);
         $user->save();
 
-        return redirect()->route('sms.admin.librarians.index')
+        return redirect()->route('admin.librarians.index')
             ->with('success', 'Librarian successfully created.');
     }
 
@@ -142,7 +143,7 @@ class LibrarianController extends Controller
 
         $user->save();
 
-        return redirect()->route('sms.admin.librarians.index')
+        return redirect()->route('admin.librarians.index')
             ->with('success', 'Librarian successfully updated.');
     }
 
@@ -151,7 +152,7 @@ class LibrarianController extends Controller
     {
         $this->findOrFail($id)->update(['is_delete' => 1]);
 
-        return redirect()->route('sms.admin.librarians.index')
+        return redirect()->route('admin.librarians.index')
             ->with('success', 'Librarian deleted.');
     }
 

@@ -13,7 +13,7 @@ class MenuAdminController extends Controller
     public function index()
     {
         $menus = Menu::with(['allItems'])->get();
-        return view('tenant.admin.menus.index', compact('menus'));
+        return view('tenant.website.admin.menus.index', compact('menus'));
     }
 
     public function store(Request $request)

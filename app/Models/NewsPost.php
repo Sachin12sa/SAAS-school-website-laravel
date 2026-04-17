@@ -12,6 +12,7 @@ class NewsPost extends Model
     protected $fillable = [
         'tenant_id', 'author_id', 'title', 'slug', 'excerpt', 'body',
         'featured_image', 'is_featured', 'status', 'published_at',
+        'show_on_website', 'news_date',
         'meta_title', 'meta_description',
     ];
 

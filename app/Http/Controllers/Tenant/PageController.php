@@ -20,6 +20,6 @@ class PageController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
-        return view('tenant.page', compact('page'));
+        return view('tenant.website.page', compact('page'));
     }
 }

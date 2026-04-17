@@ -11,7 +11,7 @@ class TestimonialAdminController extends Controller
     public function index()
     {
         $testimonials = Testimonial::latest()->paginate(15);
-        return view('tenant.admin.testimonials.index', compact('testimonials'));
+        return view('tenant.website.admin.testimonials.index', compact('testimonials'));
     }
 
     public function store(Request $request)

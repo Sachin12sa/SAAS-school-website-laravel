@@ -54,6 +54,39 @@
                 @endforeach
             </div>
 
+            {{-- Impersonate --}}
+            <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(0,212,160,.15)">
+                <div class="flex items-center gap-2 mb-3">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="#00d4a0" viewBox="0 0 24 24" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                    <h3 class="font-mono text-[10px] uppercase tracking-widest" style="color:#00d4a0">Impersonate School</h3>
+                </div>
+                <p class="font-mono text-[10px] mb-4 leading-relaxed" style="color:#6b6b80">
+                    Log in as this school's admin to manage their data directly. A persistent banner lets you exit at any time.
+                </p>
+                @if($tenant->status === 'active')
+                    <form method="POST" action="{{ route('superadmin.schools.impersonate', $tenant) }}">
+                        @csrf
+                        <button class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
+                            style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);color:#00d4a0"
+                            onmouseover="this.style.background='rgba(0,212,160,.2)'"
+                            onmouseout="this.style.background='rgba(0,212,160,.12)'">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                            </svg>
+                            Login as this school
+                        </button>
+                    </form>
+                @else
+                    <div class="w-full py-2.5 rounded-xl text-xs font-mono text-center"
+                        style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:#6b6b80">
+                        School is suspended
+                    </div>
+                @endif
+            </div>
+
             {{-- Actions --}}
             <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
                 <h3 class="font-mono text-[10px] uppercase tracking-widest mb-4" style="color:#6b6b80">Actions</h3>

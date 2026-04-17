@@ -13,12 +13,12 @@ class PageAdminController extends Controller
     public function index()
     {
         $pages = Page::withCount('blocks')->latest()->get();
-        return view('tenant.admin.page.index', compact('pages'));
+        return view('tenant.website.admin.page.index', compact('pages'));
     }
 
     public function create()
     {
-        return view('tenant.admin.page.form');
+        return view('tenant.website.admin.page.form');
     }
 
     public function store(Request $request)
@@ -38,7 +38,7 @@ class PageAdminController extends Controller
     public function edit(Page $page)
     {
         $page->load('blocks');
-        return view('tenant.admin.page.edit', compact('page'));
+        return view('tenant.website.admin.page.edit', compact('page'));
     }
 
     public function update(Request $request, Page $page)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsPageSection;
 use App\Models\Event;
 use App\Models\NewsPost;
 use App\Models\Page;
@@ -14,7 +15,6 @@ class HomeController extends Controller
 {
     public function index()
     {
-        // Direct queries — no Cache::remember, no serialization risk
         $news         = NewsPost::published()->latest()->with(['author', 'tags'])->take(3)->get();
         $events       = Event::upcoming()->take(3)->get();
         $teachers     = TeacherWebsite::featured()->ordered()->take(4)->get();
@@ -22,8 +22,11 @@ class HomeController extends Controller
         $page         = Page::with('visibleBlocks')->bySlug('home')->first();
         $settings     = SiteSetting::pluck('value', 'key')->toArray();
 
-        return view('tenant.home', compact(
-            'page', 'news', 'events', 'teachers', 'testimonials', 'settings'
+        // CMS page section configs from the admin frontend panel
+        $sections = CmsPageSection::forPage(tenant('id'), 'home');
+
+        return view('tenant.website.home', compact(
+            'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections'
         ));
     }
 }

@@ -13,12 +13,12 @@ class GalleryAdminController extends Controller
     public function index()
     {
         $galleries = Gallery::withCount('images')->orderBy('sort_order')->get();
-        return view('tenant.admin.gallery.index', compact('galleries'));
+        return view('tenant.website.admin.gallery.index', compact('galleries'));
     }
 
     public function create()
     {
-        return view('tenant.admin.gallery.form');
+        return view('tenant.website.admin.gallery.form');
     }
 
     public function store(Request $request)
@@ -33,12 +33,12 @@ class GalleryAdminController extends Controller
     public function show(Gallery $gallery)
     {
         $gallery->load(['images' => fn ($q) => $q->orderBy('sort_order')]);
-        return view('tenant.admin.gallery.show', compact('gallery'));
+        return view('tenant.website.admin.gallery.show', compact('gallery'));
     }
 
     public function edit(Gallery $gallery)
     {
-        return view('tenant.admin.gallery.form', compact('gallery'));
+        return view('tenant.website.admin.gallery.form', compact('gallery'));
     }
 
     public function update(Request $request, Gallery $gallery)

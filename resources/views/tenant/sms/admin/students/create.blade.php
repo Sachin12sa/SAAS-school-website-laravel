@@ -1,7 +1,7 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-form-page title="Add New Student" subtitle="Back to Student List" :back-url="route('sms.admin.students.index')" :action="route('sms.admin.students.store')" method="POST"
+    <x-form-page title="Add New Student" subtitle="Back to Student List" :back-url="route('admin.students.index')" :action="route('admin.students.store')" method="POST"
         :enctype="true" icon="bi-person-plus-fill" icon-color="warning" submit-text="Create Student"
         submit-icon="bi-person-plus-fill" submit-color="btn-warning">
 
@@ -389,7 +389,7 @@
                 select.innerHTML = '<option value="">-- Select Class first --</option>';
                 return;
             }
-            fetch(`{{ route('sms.admin.students.sections') }}?class_id=${classId}`)
+            fetch(`{{ route('admin.students.sections') }}?class_id=${classId}`)
                 .then(r => r.json())
                 .then(sections => {
                     select.innerHTML = '<option value="">-- No section --</option>';
@@ -400,7 +400,7 @@
         // ── Auto-fill roll number ────────────────────────────────────────
         function loadRollNumber(classId) {
             if (!classId) return;
-            fetch(`{{ route('sms.admin.students.roll-number') }}?class_id=${classId}`)
+            fetch(`{{ route('admin.students.roll-number') }}?class_id=${classId}`)
                 .then(r => r.json())
                 .then(data => {
                     document.getElementById('roll_number').value = data.roll_number;
@@ -465,7 +465,7 @@
 
         function openAddParentModal() {
             // Opens in a new tab — simplest approach
-            window.open('{{ route('sms.admin.parents.create') }}', '_blank');
+            window.open('{{ route('admin.parents.create') }}', '_blank');
         }
     </script>
 @endpush

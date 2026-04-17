@@ -60,6 +60,7 @@ class ParentController extends Controller
         $parent                = new User;
         $parent->tenant_id     = $tenantId;
         $parent->user_type     = 4;
+        $parent->role          = 'parent';
         $parent->name          = trim($request->name);
         $parent->middle_name   = trim($request->middle_name);
         $parent->last_name     = trim($request->last_name);

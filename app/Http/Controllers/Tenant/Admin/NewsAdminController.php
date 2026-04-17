@@ -15,13 +15,13 @@ class NewsAdminController extends Controller
     public function index()
     {
         $posts = NewsPost::with(['author', 'tags'])->latest()->paginate(15);
-        return view('tenant.admin.news.index', compact('posts'));
+        return view('tenant.website.admin.news.index', compact('posts'));
     }
 
     public function create()
     {
         $tags = Tag::orderBy('name')->get();
-        return view('tenant.admin.news.form', compact('tags'));
+        return view('tenant.website.admin.news.form', compact('tags'));
     }
 
     public function store(Request $request)
@@ -37,7 +37,7 @@ return redirect()->route('admin.news.index', [
     public function edit(NewsPost $news)
     {
         $tags = Tag::orderBy('name')->get();
-        return view('tenant.admin.news.form', ['post' => $news, 'tags' => $tags]);
+        return view('tenant.website.admin.news.form', ['post' => $news, 'tags' => $tags]);
     }
 
     public function update(Request $request, NewsPost $news)

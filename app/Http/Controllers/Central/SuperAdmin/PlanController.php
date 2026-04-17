@@ -9,20 +9,35 @@ use Illuminate\Support\Str;
 
 class PlanController extends Controller
 {
-    /**
-     * All features that can be toggled per plan.
-     * Add new features here as you build them.
-     */
     public const FEATURES = [
-        'sms'              => 'School Management System (SMS)',
-        'attendance'       => 'Attendance Tracking',
-        'fee_management'   => 'Fee Management',
-        'library'          => 'Library Management',
-        'homework'         => 'Homework & Assignments',
-        'examination'      => 'Examinations & Results',
-        'communication'    => 'Notice Board & Communication',
-        'id_cards'         => 'ID Card Generation',
-        'advanced_reports' => 'Advanced Reports & Analytics',
+        'sms'                => 'School Management System',
+        'alumni'             => 'Alumni',
+        'attachments_book'   => 'Attachments Book',
+        'attendance'         => 'Attendance',
+        'bulk_sms_email'     => 'Bulk SMS & Email',
+        'card_management'    => 'Card Management',
+        'certificate'        => 'Certificate',
+        'custom_domain'      => 'Custom Domain',
+        'events'             => 'Events',
+        'homework'           => 'Homework',
+        'hostel'             => 'Hostel',
+        'human_resource'     => 'Human Resource',
+        'inventory'          => 'Inventory',
+        'library'            => 'Library',
+        'live_class'         => 'Live Class',
+        'multi_class'        => 'Multi Class',
+        'office_accounting'  => 'Office Accounting',
+        'online_exam'        => 'Online Exam',
+        'qr_attendance'      => 'QR Code Attendance',
+        'reception'          => 'Reception',
+        'fee_management'     => 'Student Accounting',
+        'transport'          => 'Transport',
+        'two_factor_auth'    => 'Two Factor Authenticator',
+        'website'            => 'Website',
+        'examination'        => 'Examinations & Results',
+        'advanced_reports'   => 'Advanced Reports',
+        'id_cards'           => 'ID Card Generation',
+        'communication'      => 'Notice Board & Communication',
     ];
 
     public function index()
@@ -43,9 +58,19 @@ class PlanController extends Controller
         $data = $request->validate([
             'name'            => ['required', 'string', 'max:100'],
             'price'           => ['required', 'numeric', 'min:0'],
+            'discount'        => ['nullable', 'numeric', 'min:0'],
             'currency'        => ['required', 'in:NPR,USD'],
             'interval'        => ['required', 'in:month,year'],
+            'period_type'     => ['required', 'in:days,months,years,lifetime'],
+            'period_value'    => ['nullable', 'integer', 'min:1'],
+            'student_limit'   => ['nullable', 'integer', 'min:0'],
+            'parents_limit'   => ['nullable', 'integer', 'min:0'],
+            'staff_limit'     => ['nullable', 'integer', 'min:0'],
+            'teacher_limit'   => ['nullable', 'integer', 'min:0'],
             'stripe_price_id' => ['nullable', 'string'],
+            'is_recommended'  => ['nullable'],
+            'is_free_trial'   => ['nullable'],
+            'show_website'    => ['nullable'],
             'features'        => ['nullable', 'array'],
             'features.*'      => ['string', 'in:' . implode(',', array_keys(self::FEATURES))],
         ]);
@@ -54,9 +79,19 @@ class PlanController extends Controller
             'name'            => $data['name'],
             'slug'            => Str::slug($data['name']),
             'price'           => $data['price'],
+            'discount'        => $data['discount'] ?? 0,
             'currency'        => $data['currency'],
             'interval'        => $data['interval'],
+            'period_type'     => $data['period_type'],
+            'period_value'    => $data['period_type'] === 'lifetime' ? 0 : ($data['period_value'] ?? 1),
+            'student_limit'   => $data['student_limit'] ?? 0,
+            'parents_limit'   => $data['parents_limit'] ?? 0,
+            'staff_limit'     => $data['staff_limit'] ?? 0,
+            'teacher_limit'   => $data['teacher_limit'] ?? 0,
             'stripe_price_id' => $data['stripe_price_id'] ?? null,
+            'is_recommended'  => $request->boolean('is_recommended'),
+            'is_free_trial'   => $request->boolean('is_free_trial'),
+            'show_website'    => $request->boolean('show_website'),
             'features'        => $data['features'] ?? [],
             'is_active'       => true,
         ]);
@@ -75,8 +110,18 @@ class PlanController extends Controller
         $data = $request->validate([
             'name'            => ['required', 'string', 'max:100'],
             'price'           => ['required', 'numeric', 'min:0'],
+            'discount'        => ['nullable', 'numeric', 'min:0'],
+            'period_type'     => ['required', 'in:days,months,years,lifetime'],
+            'period_value'    => ['nullable', 'integer', 'min:1'],
+            'student_limit'   => ['nullable', 'integer', 'min:0'],
+            'parents_limit'   => ['nullable', 'integer', 'min:0'],
+            'staff_limit'     => ['nullable', 'integer', 'min:0'],
+            'teacher_limit'   => ['nullable', 'integer', 'min:0'],
             'stripe_price_id' => ['nullable', 'string'],
             'is_active'       => ['nullable'],
+            'is_recommended'  => ['nullable'],
+            'is_free_trial'   => ['nullable'],
+            'show_website'    => ['nullable'],
             'features'        => ['nullable', 'array'],
             'features.*'      => ['string', 'in:' . implode(',', array_keys(self::FEATURES))],
         ]);
@@ -84,8 +129,18 @@ class PlanController extends Controller
         $plan->update([
             'name'            => $data['name'],
             'price'           => $data['price'],
+            'discount'        => $data['discount'] ?? 0,
+            'period_type'     => $data['period_type'],
+            'period_value'    => $data['period_type'] === 'lifetime' ? 0 : ($data['period_value'] ?? 1),
+            'student_limit'   => $data['student_limit'] ?? 0,
+            'parents_limit'   => $data['parents_limit'] ?? 0,
+            'staff_limit'     => $data['staff_limit'] ?? 0,
+            'teacher_limit'   => $data['teacher_limit'] ?? 0,
             'stripe_price_id' => $data['stripe_price_id'] ?? null,
             'is_active'       => $request->boolean('is_active'),
+            'is_recommended'  => $request->boolean('is_recommended'),
+            'is_free_trial'   => $request->boolean('is_free_trial'),
+            'show_website'    => $request->boolean('show_website'),
             'features'        => $data['features'] ?? [],
         ]);
 
@@ -95,7 +150,7 @@ class PlanController extends Controller
     public function destroy(Plan $plan)
     {
         if ($plan->tenants()->count() > 0) {
-            return back()->with('error', 'Cannot delete a plan that has active schools. Deactivate it instead.');
+            return back()->with('error', 'Cannot delete a plan with active schools. Deactivate it instead.');
         }
         $plan->delete();
         return redirect()->route('superadmin.plans.index')->with('success', 'Plan deleted.');

@@ -1,8 +1,8 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Parents" :rows="$getRecord" :columns="['#', 'Parent', 'Contact', 'Occupation', 'Students', 'Status', 'Actions']" :create-url="route('sms.admin.parents.create')" create-text="Add parent"
-        create-icon="bi-people-fill" createColor="danger" :search-url="route('sms.admin.parents.index')" :export-url="route('sms.admin.parents.export')" :search-fields="[
+    <x-data-table title="Parents" :rows="$getRecord" :columns="['#', 'Parent', 'Contact', 'Occupation', 'Students', 'Status', 'Actions']" :create-url="route('admin.parents.create')" create-text="Add parent"
+        create-icon="bi-people-fill" createColor="danger" :search-url="route('admin.parents.index')" :export-url="route('admin.parents.export')" :search-fields="[
             ['name' => 'name', 'label' => 'Name', 'icon' => 'bi-person', 'placeholder' => 'Search name…'],
             [
                 'name' => 'mobile_number',
@@ -48,7 +48,7 @@
 
                 {{-- Assigned students count --}}
                 <td class="text-center">
-                    <a href="{{ route('sms.admin.parents.my-students', $value->id) }}"
+                    <a href="{{ route('admin.parents.my-students', $value->id) }}"
                         class="badge bg-success bg-opacity-10 text-success text-decoration-none">
                         <i class="bi bi-people me-1"></i>View students
                     </a>
@@ -58,11 +58,11 @@
 
                 <td class="text-center pe-4">
                     <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ route('sms.admin.parents.edit', $value->id) }}"
+                        <a href="{{ route('admin.parents.edit', $value->id) }}"
                             class="btn btn-sm btn-outline-primary px-3">
                             <i class="bi bi-pencil-fill me-1"></i>Edit
                         </a>
-                        <x-confirm-modal :action="route('sms.admin.parents.destroy', $value->id)" :message="'Delete ' . $value->name . ' ' . $value->last_name . '? This cannot be undone.'" method="DELETE">
+                        <x-confirm-modal :action="route('admin.parents.destroy', $value->id)" :message="'Delete ' . $value->name . ' ' . $value->last_name . '? This cannot be undone.'" method="DELETE">
                             <button type="button" class="btn btn-sm btn-outline-danger px-2">
                                 <i class="bi bi-trash3-fill"></i>
                             </button>

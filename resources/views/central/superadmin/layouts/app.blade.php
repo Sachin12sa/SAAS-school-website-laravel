@@ -98,11 +98,24 @@
                             'icon' =>
                                 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
                         ],
+                    ],
+                    'School Subscription' => [
                         [
-                            'route' => 'superadmin.schools.index',
-                            'label' => 'All schools',
+                            'route' => 'superadmin.subscriptions.index',
+                            'label' => 'Subscriptions',
                             'icon' =>
                                 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+                        ],
+                        [
+                            'route' => 'superadmin.subscriptions.transactions',
+                            'label' => 'Pending Requests',
+                            'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+                        ],
+                        [
+                            'route' => 'superadmin.custom-domains.index',
+                            'label' => 'Custom Domains',
+                            'icon' =>
+                                'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
                         ],
                         [
                             'route' => 'superadmin.plans.index',
@@ -110,18 +123,43 @@
                             'icon' =>
                                 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
                         ],
+                        [
+                            'route' => 'superadmin.settings.index',
+                            'label' => 'Settings',
+                            'icon' =>
+                                'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
+                        ],
                     ],
                     'Management' => [
                         [
+                            'route' => 'superadmin.schools.index',
+                            'label' => 'All Schools',
+                            'icon' => 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z',
+                        ],
+                        [
                             'route' => 'superadmin.admins.index',
-                            'label' => 'Admin users',
+                            'label' => 'Admin Users',
                             'icon' =>
                                 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
                         ],
                         [
                             'route' => 'superadmin.schools.create',
-                            'label' => '+ New school',
+                            'label' => '+ New School',
                             'icon' => 'M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z',
+                        ],
+                    ],
+                    'System' => [
+                        [
+                            'route' => 'superadmin.broadcasts.index',
+                            'label' => 'Broadcasts',
+                            'icon' =>
+                                'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
+                        ],
+                        [
+                            'route' => 'superadmin.health',
+                            'label' => 'System Health',
+                            'icon' =>
+                                'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
                         ],
                     ],
                 ];
@@ -146,6 +184,89 @@
                     </a>
                 @endforeach
             @endforeach
+
+            {{-- ── School Access / Impersonation ───────────────────── --}}
+            <div class="px-2 mt-3 mb-1">
+                <p class="px-1 pb-1.5 font-mono" style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#6b6b80">School Access</p>
+                @php $saSchools = \App\Models\Tenant::select('id','name','subdomain')->orderBy('name')->get(); @endphp
+
+                {{-- School picker --}}
+                <div class="relative">
+                    <select id="sa-school-picker" onchange="saSchoolPick(this)"
+                        style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 26px 6px 8px;font-size:10px;color:#e8e8f0;outline:none;cursor:pointer;appearance:none;font-family:'DM Sans',sans-serif">
+                        <option value="" style="background:#111118">— select school —</option>
+                        @foreach($saSchools as $st)
+                        <option value="{{ $st->id }}" style="background:#111118">{{ $st->name }}</option>
+                        @endforeach
+                    </select>
+                    <svg style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:10px;height:10px;color:#6b6b80;pointer-events:none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+
+                {{-- Reason + button — shown only when a school is picked --}}
+                <div id="sa-launch-btn" style="display:none;margin-top:7px">
+                    {{-- Reason field (mandatory) --}}
+                    <textarea id="sa-reason" placeholder="Why are you entering? (required, min 10 chars)" rows="2"
+                        oninput="saCheckReason()"
+                        style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 8px;font-size:10px;color:#e8e8f0;outline:none;resize:none;font-family:'DM Sans',sans-serif;line-height:1.4;box-sizing:border-box;"></textarea>
+                    <p id="sa-reason-hint" style="font-size:9px;color:#6b6b80;margin:2px 0 5px;font-family:'JetBrains Mono',monospace">
+                        e.g. "Troubleshooting fee report for principal"
+                    </p>
+
+                    {{-- Impersonate button — disabled until reason is valid --}}
+                    <button type="button" id="sa-imp-btn" onclick="saImpersonate()" disabled
+                        style="width:100%;padding:6px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:not-allowed;background:rgba(245,166,35,.06);border:1px solid rgba(245,166,35,.15);color:rgba(245,166,35,.4);font-family:'DM Sans',sans-serif;transition:all .15s">
+                        <span style="display:flex;align-items:center;justify-content:center;gap:5px">
+                            <svg style="width:11px;height:11px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                            Impersonate School
+                        </span>
+                    </button>
+                    <p style="font-size:9px;color:#6b6b80;text-align:center;margin-top:3px;font-family:'JetBrains Mono',monospace">Session is logged &amp; auditable</p>
+                </div>
+            </div>
+
+            {{-- Audit Log link --}}
+            <a href="{{ route('superadmin.impersonation-logs') }}"
+                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all mt-1 mx-2
+                {{ request()->routeIs('superadmin.impersonation-logs') ? 'nav-active' : '' }}"
+                style="{{ request()->routeIs('superadmin.impersonation-logs') ? '' : 'color:#6b6b80' }}"
+                onmouseover="if(!this.classList.contains('nav-active'))this.style.background='rgba(255,255,255,.04)',this.style.color='#e8e8f0'"
+                onmouseout="if(!this.classList.contains('nav-active'))this.style.background='',this.style.color='#6b6b80'">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                </svg>
+                Audit Log
+            </a>
+
+            {{-- Support Requests link (with live pending badge) --}}
+            @php $__pendingCount = \App\Models\ImpersonationRequest::pending()->count(); @endphp
+            <a href="{{ route('superadmin.support-requests') }}"
+                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all mt-1 mx-2
+                {{ request()->routeIs('superadmin.support-requests') ? 'nav-active' : '' }}"
+                style="{{ request()->routeIs('superadmin.support-requests') ? '' : 'color:#6b6b80' }}"
+                onmouseover="if(!this.classList.contains('nav-active'))this.style.background='rgba(255,255,255,.04)',this.style.color='#e8e8f0'"
+                onmouseout="if(!this.classList.contains('nav-active'))this.style.background='',this.style.color='#6b6b80'">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                Support Requests
+                @if($__pendingCount > 0)
+                <span class="ml-auto font-mono font-bold flex-shrink-0"
+                    style="font-size:9px;padding:1px 6px;border-radius:20px;background:rgba(245,166,35,.2);color:#f5a623;border:1px solid rgba(245,166,35,.35);animation:pulse 2s infinite">
+                    {{ $__pendingCount }}
+                </span>
+                @endif
+            </a>
+
+            {{-- Hidden impersonation form (reason injected by JS) --}}
+            <form id="sa-imp-form" method="POST" action="" style="display:none">
+                @csrf
+                <input type="hidden" id="sa-reason-input" name="reason">
+            </form>
+
         </nav>
 
         {{-- User --}}
@@ -225,6 +346,53 @@
     </div>
 
     @stack('scripts')
+<script>
+/* ── Super Admin — School Picker & Impersonation ── */
+function saSchoolPick(sel) {
+    const wrap = document.getElementById('sa-launch-btn');
+    if (wrap) wrap.style.display = sel.value ? 'block' : 'none';
+    // Reset reason & button state on school change
+    const ta  = document.getElementById('sa-reason');
+    const btn = document.getElementById('sa-imp-btn');
+    if (ta)  ta.value = '';
+    if (btn) saSetBtnState(btn, false);
+}
+
+function saCheckReason() {
+    const ta  = document.getElementById('sa-reason');
+    const btn = document.getElementById('sa-imp-btn');
+    if (!ta || !btn) return;
+    saSetBtnState(btn, ta.value.trim().length >= 10);
+}
+
+function saSetBtnState(btn, enabled) {
+    btn.disabled = !enabled;
+    if (enabled) {
+        btn.style.cursor     = 'pointer';
+        btn.style.background = 'rgba(245,166,35,.14)';
+        btn.style.borderColor= 'rgba(245,166,35,.4)';
+        btn.style.color      = '#f5a623';
+    } else {
+        btn.style.cursor     = 'not-allowed';
+        btn.style.background = 'rgba(245,166,35,.06)';
+        btn.style.borderColor= 'rgba(245,166,35,.15)';
+        btn.style.color      = 'rgba(245,166,35,.4)';
+    }
+}
+
+function saImpersonate() {
+    const schoolId = document.getElementById('sa-school-picker')?.value;
+    const reason   = document.getElementById('sa-reason')?.value?.trim();
+    if (!schoolId || !reason || reason.length < 10) return;
+
+    // Inject reason into the hidden form field
+    document.getElementById('sa-reason-input').value = reason;
+
+    const form = document.getElementById('sa-imp-form');
+    form.action = '/superadmin/schools/' + schoolId + '/impersonate';
+    form.submit();
+}
+</script>
 </body>
 
 </html>

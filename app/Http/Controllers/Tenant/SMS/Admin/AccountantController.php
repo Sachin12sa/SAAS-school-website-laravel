@@ -60,6 +60,7 @@ class AccountantController extends Controller
         $user                    = new User;
         $user->tenant_id         = $tenantId;
         $user->user_type         = 5;
+        $user->role              = 'accountant';
         $user->name              = trim($request->name);
         $user->middle_name       = trim($request->middle_name);
         $user->last_name         = trim($request->last_name);
@@ -78,7 +79,7 @@ class AccountantController extends Controller
         $user->profile_pic       = $this->uploadPic($request, null, $tenantId);
         $user->save();
 
-        return redirect()->route('sms.admin.accountants.index')
+        return redirect()->route('admin.accountants.index')
             ->with('success', 'Accountant successfully created.');
     }
 
@@ -142,7 +143,7 @@ class AccountantController extends Controller
 
         $user->save();
 
-        return redirect()->route('sms.admin.accountants.index')
+        return redirect()->route('admin.accountants.index')
             ->with('success', 'Accountant successfully updated.');
     }
 
@@ -151,7 +152,7 @@ class AccountantController extends Controller
     {
         $this->findOrFail($id)->update(['is_delete' => 1]);
 
-        return redirect()->route('sms.admin.accountants.index')
+        return redirect()->route('admin.accountants.index')
             ->with('success', 'Accountant deleted.');
     }
 

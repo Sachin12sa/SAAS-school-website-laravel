@@ -37,6 +37,13 @@
                             <span class="font-mono text-xs font-bold" style="color:#e8e8f0">
                                 {{ $plan->tenants_count }} schools
                             </span>
+                            <a href="{{ route('superadmin.plans.edit', $plan) }}"
+                                class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
+                                style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
+                                onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                                onmouseout="this.style.background=''">
+                                Edit
+                            </a>
                             <form method="POST" action="{{ route('superadmin.plans.destroy', $plan) }}"
                                 onsubmit="return confirm('Delete this plan?')">
                                 @csrf @method('DELETE')
@@ -58,10 +65,15 @@
 
         {{-- Create plan --}}
         <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
-            <h2 class="font-head text-sm font-semibold mb-5 pb-4"
-                style="color:#e8e8f0;border-bottom:1px solid rgba(255,255,255,.07)">
-                New plan
-            </h2>
+            <div class="flex items-center justify-between mb-5 pb-4"
+                style="border-bottom:1px solid rgba(255,255,255,.07)">
+                <h2 class="font-head text-sm font-semibold" style="color:#e8e8f0">Quick create</h2>
+                <a href="{{ route('superadmin.plans.create') }}"
+                    class="font-mono text-[10px] transition-all" style="color:#00d4a0"
+                    onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'">
+                    Full form →
+                </a>
+            </div>
             <form method="POST" action="{{ route('superadmin.plans.store') }}" class="space-y-4">
                 @csrf
                 @foreach ([['Plan name', 'name', 'text', 'Pro'], ['Price', 'price', 'number', '2999'], ['Stripe Price ID', 'stripe_price_id', 'text', 'price_xxxxx']] as [$label, $name, $type, $placeholder])

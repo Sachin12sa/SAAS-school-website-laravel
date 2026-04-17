@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admission;
+use App\Models\CmsPageSection;
 use Illuminate\Http\Request;
 
 class AdmissionController extends Controller
 {
     public function show()
     {
-        return view('tenant.admissions');
+        $sections = CmsPageSection::forPage(tenant('id'), 'admission');
+        return view('tenant.website.admissions', compact('sections'));
     }
 
     public function store(Request $request)

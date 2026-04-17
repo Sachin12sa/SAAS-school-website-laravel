@@ -13,7 +13,7 @@ class SettingsController extends Controller
     public function index()
     {
         $settings = SiteSetting::pluck('value', 'key')->toArray();
-        return view('tenant.admin.settings', compact('settings'));
+        return view('tenant.website.admin.settings', compact('settings'));
     }
 
     public function update(Request $request)

@@ -1,8 +1,8 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Librarians" :rows="$getRecord" :columns="['#', 'Librarian', 'Contact', 'Qualification', 'Joined', 'Status', 'Actions']" :create-url="route('sms.admin.librarians.create')" create-text="Add librarian"
-        create-icon="bi-book-fill" :search-url="route('sms.admin.librarians.index')" :export-url="route('sms.admin.librarians.export')" :search-fields="[
+    <x-data-table title="Librarians" :rows="$getRecord" :columns="['#', 'Librarian', 'Contact', 'Qualification', 'Joined', 'Status', 'Actions']" :create-url="route('admin.librarians.create')" create-text="Add librarian"
+        create-icon="bi-book-fill" createColor="info" :search-url="route('admin.librarians.index')" :export-url="route('admin.librarians.export')" :search-fields="[
             ['name' => 'name', 'label' => 'Name', 'icon' => 'bi-person', 'placeholder' => 'Search name…'],
             ['name' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope', 'placeholder' => 'Search email…'],
         ]">
@@ -55,11 +55,11 @@
 
                 <td class="text-center pe-4">
                     <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ route('sms.admin.librarians.edit', $row->id) }}"
+                        <a href="{{ route('admin.librarians.edit', $row->id) }}"
                             class="btn btn-sm btn-outline-primary px-3">
                             <i class="bi bi-pencil-fill me-1"></i>Edit
                         </a>
-                        <x-confirm-modal :action="route('sms.admin.librarians.destroy', $row->id)" :message="'Delete ' . $row->name . ' ' . $row->last_name . '? This cannot be undone.'" method="DELETE">
+                        <x-confirm-modal :action="route('admin.librarians.destroy', $row->id)" :message="'Delete ' . $row->name . ' ' . $row->last_name . '? This cannot be undone.'" method="DELETE">
                             <button type="button" class="btn btn-sm btn-outline-danger px-2">
                                 <i class="bi bi-trash3-fill"></i>
                             </button>

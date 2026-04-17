@@ -17,7 +17,7 @@ class NewsController extends Controller
 
         $tags = Tag::withCount('newsPosts')->orderBy('news_posts_count', 'desc')->get();
 
-        return view('tenant.news.index', compact('posts', 'tags'));
+        return view('tenant.website.news.index', compact('posts', 'tags'));
     }
 
     public function show(string $slug)
@@ -35,6 +35,6 @@ class NewsController extends Controller
             ->take(3)
             ->get();
 
-        return view('tenant.news.show', compact('post', 'related'));
+        return view('tenant.website.news.show', compact('post', 'related'));
     }
 }

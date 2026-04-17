@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\ClassSubjectTimetableModel;
+use App\Models\WeekModel;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+class ClassSubjectModel extends Model
+{
+    protected $table = 'class_subjects';
+
+    protected $fillable = [
+        'class_id',
+        'section_id',
+        'subject_id',
+        'status',
+        'created_by',
+    ];
+    static public function getAssignSubjectID($class_id){
+        return self::where('class_id','=',$class_id)->where('is_delete','=',0)->get();
+    }
+
+    public static function getRecord()
+    {
+        $return = self::select(
+                'class_subjects.*',
+                'classes.name as class_name',
+                'subjects.name as subject_name',
+                'users.name as created_by_name',
+                'class_sections.name as section_name',
+                'subjects.type as subject_type'
+
+            )
+            ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
+            ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
+            ->join('classes', 'classes.id', '=', 'class_subjects.class_id')
+            ->join('users', 'users.id', '=', 'class_subjects.created_by')
+            ->where('class_subjects.is_delete','=',0);
+            if (request('class_name')) {
+                $return->where('classes.name', 'like', '%' . request('class_name') . '%');
+            }
+            if (request('Subject_name')) {
+                $return->where('subjects.name', 'like', '%' . request('Subject_name') . '%');
+            }
+             if (request('date')) {
+                $return->whereDate('classes.created_at', request('date'));
+            }
+
+            $return=$return->orderBy('class_subjects.id', 'desc')
+            ->paginate(10);
+            return $return;
+    }
+    // getting subject for the student
+    public static function mySubject($class_id,$section_id)
+{
+    return self::select(
+            'class_subjects.subject_id',
+            'class_subjects.class_id',
+            DB::raw('MIN(class_subjects.id) as id'),
+            'subjects.name as subject_name',
+            'subjects.type as subject_type',
+            'class_sections.name as section_name'
+        )
+        ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
+        ->join('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
+        ->where('class_subjects.class_id', $class_id)
+        ->where('class_subjects.section_id', $section_id)
+        ->where('class_subjects.is_delete', 0)
+        ->groupBy('class_subjects.subject_id', 'class_subjects.class_id', 'subjects.name', 'subjects.type')
+        ->get();
+}
+    
+     static public function getSingle($id){
+        return ClassSubjectModel::find($id);
+    }
+    static public function deleteSubject($class_id){
+        return self::where('class_id','=',$class_id)->delete();
+    }
+        static public function getMyTimeTable($class_id, $section_id, $subject_id)
+        {
+
+            $todayName = date('l');
+            $getWeek = WeekModel::getWeekUsingName($todayName);
+
+            if (!empty($getWeek)) {
+
+                return ClassSubjectTimetableModel::getRecordClassSubject(
+                    $class_id,
+                    $section_id,
+                    $subject_id,
+                    $getWeek->id 
+                );
+            }
+
+            return null;
+        }
+        // get getSubjectPerClass
+    static public function getSubjectPerClass($class_id){
+        return self::select(
+                'class_subjects.*',
+                'subjects.name as subject_name',
+                'subjects.type as subject_type',
+                'classes.name as class_name'
+            )
+            ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
+            ->join('classes', 'classes.id', '=', 'class_subjects.class_id')
+            ->join('users', 'users.id', '=', 'class_subjects.created_by')
+            ->where('class_subjects.class_id','=',$class_id)
+            ->where('class_subjects.is_delete','=',0)
+            ->where('class_subjects.status','=',0)
+            ->orderBy('class_subjects.id', 'desc')
+            ->paginate(10);
+                       
+    }
+    
+        
+}

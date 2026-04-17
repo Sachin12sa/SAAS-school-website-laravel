@@ -105,6 +105,7 @@ class StudentController extends Controller
         $student                   = new User;
         $student->tenant_id        = $tenantId;
         $student->user_type        = 3;
+        $student->role             = 'student';
         $student->name             = trim($request->name);
         $student->middle_name      = trim($request->middle_name);
         $student->last_name        = trim($request->last_name);
