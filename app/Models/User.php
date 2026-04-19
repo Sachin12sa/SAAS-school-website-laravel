@@ -223,5 +223,27 @@ class User extends Authenticatable
     public function isParent(): bool      { return $this->user_type === 4; }
     public function isAccountant(): bool  { return $this->user_type === 5; }
     public function isLibrarian(): bool   { return $this->user_type === 6; }
-    public function isCmsUser(): bool     { return $this->user_type === 0; }        
+    public function isCmsUser(): bool     { return $this->user_type === 0; }
+
+    /**
+     * Override the password reset notification so the link points to the
+     * correct tenant subdomain instead of the central domain.
+     *
+     * The reset URL must be on the tenant's own subdomain so that:
+     *  - The tenancy middleware initialises the correct tenant context
+     *  - The session is on the right domain
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $subdomain    = tenant('subdomain');
+        $centralDomain = config('tenancy.central_domains')[0] ?? 'localhost';
+        $scheme       = request()->getScheme();
+
+        // Build the absolute tenant reset URL using our named route
+        $resetUrl = $scheme . '://' . $subdomain . '.' . $centralDomain
+            . '/reset-password/' . $token
+            . '?email=' . urlencode($this->email);
+
+        $this->notify(new \App\Notifications\TenantResetPasswordNotification($resetUrl));
+    }
 }

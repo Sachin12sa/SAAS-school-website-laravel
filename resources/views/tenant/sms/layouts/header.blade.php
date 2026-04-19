@@ -582,12 +582,10 @@
             class="academic-year-pill d-inline-flex align-items-center bg-white border rounded-pill px-3 py-1 shadow-sm">
             <i class="bi bi-clock-history text-warning me-2"></i>
             <span class="text-secondary small fw-medium me-1">Current Session:</span>
-            {{-- <span class="fw-bold text-dark small">
-                @php
-                    $getCurrentSession = App\Models\AcademicSessionModel::getCurrent();
-                @endphp
+            <span class="fw-bold text-dark small">
+                @php $getCurrentSession = \App\Models\AcademicSessionModel::getCurrent(); @endphp
                 {{ $getCurrentSession->name ?? 'None' }}
-            </span> --}}
+            </span>
             {{-- Optional: A small "active" dot --}}
             <span class="ms-2 d-inline-block rounded-circle bg-success" style="width: 6px; height: 6px;"></span>
         </div>
@@ -664,9 +662,9 @@
             </li>
 
             {{-- ── Profile Dropdown ─────────────────────────────────────── --}}
-            {{-- <li class="nav-item dropdown">
+            <li class="nav-item dropdown">
                 <a href="#" class="profile-trigger nav-link" data-bs-toggle="dropdown" role="button">
-                    <img src="{{ $__u->getProfile() }}" alt="{{ $__u->name }}"
+                    <img src="{{ $__u->profileUrl() }}" alt="{{ $__u->name }}"
                         style="border:2px solid {{ $__roleColor }};">
                     <div class="d-none d-md-block" style="line-height:1.3;">
                         <div
@@ -682,7 +680,7 @@
                 <div class="dropdown-menu dropdown-menu-end nav-dropdown-panel" style="width:244px;">
                     <div class="profile-dropdown-header">
                         <div class="d-flex align-items-center gap-3 position-relative" style="z-index:1;">
-                            <img src="{{ $__u->getProfile() }}" alt="{{ $__u->name }}"
+                            <img src="{{ $__u->profileUrl() }}" alt="{{ $__u->name }}"
                                 class="profile-avatar-ring" style="border-color:{{ $__roleColor }}!important;">
                             <div>
                                 <div style="font-size:.85rem;font-weight:700;color:#f1f5f9;line-height:1.2;">
@@ -712,8 +710,7 @@
                                     </div>
                                 @elseif($__type == 2 && !empty($__u->qualification))
                                     <div style="font-size:.67rem;color:rgba(255,255,255,.6);margin-top:3px;">
-                                        <i
-                                            class="bi bi-mortarboard me-1"></i>{{ \Illuminate\Support\Str::limit($__u->qualification, 25) }}
+                                        <i class="bi bi-mortarboard me-1"></i>{{ \Illuminate\Support\Str::limit($__u->qualification, 25) }}
                                     </div>
                                 @endif
                             </div>
@@ -748,7 +745,8 @@
                             </div>
                         </a>
                         <div style="height:1px;background:rgba(0,0,0,.07);margin:4px 0;"></div>
-                        <a href="{{ route('tenant.logout', ['subdomain' => tenant('subdomain')]) }}" class="profile-menu-item" style="color:#ef4444!important;"
+                        <a href="{{ route('tenant.logout', ['subdomain' => tenant('subdomain')]) }}"
+                            class="profile-menu-item" style="color:#ef4444!important;"
                             onclick="event.preventDefault();document.getElementById('nav-logout-form').submit();">
                             <span class="pm-icon" style="background:rgba(239,68,68,.1);color:#ef4444;">
                                 <i class="bi bi-box-arrow-right"></i>
@@ -760,7 +758,7 @@
                         </a>
                     </div>
                 </div>
-            </li> --}}
+            </li>
 
         </ul>
     </div>
@@ -878,17 +876,17 @@
                 <img src="{{ asset('dist/assets/img/school.png') }}" class="brand-image" alt="Logo">
             </div>
             <div style="z-index:1;">
-                <div class="sb-school-name">Brain Fart Institute</div>
-                <div class="sb-school-sub">School Management System</div>
+                <div class="sb-school-name">{{ \App\Models\SiteSetting::get('school_name', 'School Portal') }}</div>
+                <div class="sb-school-sub">Management System</div>
             </div>
         </a>
     </div>
 
     {{-- User panel --}}
-    {{-- <div class="user-panel d-flex align-items-center gap-3">
+    <div class="user-panel d-flex align-items-center gap-3">
         <div class="user-bg"></div>
         <div class="position-relative avatar-wrapper">
-            <img src="{{ $__u->getProfile() }}" alt="{{ $__u->name }}" class="user-avatar"
+            <img src="{{ $__u->profileUrl() }}" alt="{{ $__u->name }}" class="user-avatar"
                 style="border:2px solid {{ $__roleColor }};">
             <span class="online-dot"></span>
         </div>
@@ -902,7 +900,7 @@
                 </span>
             </div>
         </div>
-    </div> --}}
+    </div>
 
     {{-- Navigation --}}
     <div class="sidebar-wrapper">

@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth'          => \Illuminate\Auth\Middleware\Authenticate::class,
             'guest'         => \Illuminate\Auth\Middleware\RedirectIfAuthenticated::class,
             'superadmin'    => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'central_only'  => \App\Http\Middleware\EnsureCentralDomain::class,
             'admin.role'    => \App\Http\Middleware\EnsureAdminRole::class,
             'user_type'     => \App\Http\Middleware\CheckUserType::class,
             'check_feature' => \App\Http\Middleware\CheckPlanFeature::class,

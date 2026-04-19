@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 
 class ImpersonationService
 {
@@ -21,14 +22,27 @@ class ImpersonationService
      *
      * @throws \RuntimeException  When no admin user exists for the tenant.
      */
+    /**
+     * Start an impersonation session.
+     *
+     * Returns a short-lived one-time token (stored in cache for 2 minutes).
+     * The caller must redirect to the tenant's subdomain URL with this token.
+     * The tenant's impersonate-entry route picks it up, destroys it, and logs in.
+     *
+     * This two-step approach is required because the super admin panel may be
+     * served on a different subdomain than the target school, making a plain
+     * Auth::loginUsingId() + relative redirect land on the wrong school.
+     *
+     * @throws \RuntimeException  When no admin user exists for the tenant.
+     */
     public function start(
         Tenant               $tenant,
         Admin                $superAdmin,
         string               $reason,
         Request              $request,
         ?ImpersonationRequest $impRequest = null
-    ): User {
-        // Resolve the tenant admin user
+    ): string {
+        // Resolve the tenant's primary admin user
         tenancy()->initialize($tenant);
         $adminUser = User::where('user_type', 1)->where('is_delete', 0)->first();
         tenancy()->end();
@@ -37,7 +51,7 @@ class ImpersonationService
             throw new \RuntimeException("No admin user found for \"{$tenant->name}\". Create one first.");
         }
 
-        // Write the audit log row
+        // Write the permanent audit log row
         $log = ImpersonationLog::create([
             'super_admin_id'         => $superAdmin->id,
             'super_admin_name'       => $superAdmin->name,
@@ -62,9 +76,16 @@ class ImpersonationService
             ]);
         }
 
-        // Store everything the session needs
-        session([
-            'impersonating' => [
+        // Build the payload the tenant entry route will restore.
+        // We use Laravel's Crypt::encrypt() instead of cache, because
+        // stancl/tenancy's CacheTenancyBootstrapper prefixes all Cache:: calls
+        // with the tenant ID on subdomains — meaning a key written on the central
+        // domain (yoursaas.test) would be invisible on a tenant subdomain (madane.yoursaas.test).
+        // Crypt uses only the APP_KEY and is domain-agnostic.
+        $payload = Crypt::encrypt([
+            'user_id'    => $adminUser->id,
+            'log_id'     => $log->id,
+            'session'    => [
                 'log_id'      => $log->id,
                 'request_id'  => $impRequest?->id,
                 'tenant_id'   => $tenant->id,
@@ -73,11 +94,12 @@ class ImpersonationService
                 'admin_id'    => $superAdmin->id,
                 'reason'      => $reason,
             ],
+            'message'    => "You are now impersonating \"{$tenant->name}\". All actions are logged.",
+            'expires_at' => now()->addSeconds(120)->timestamp,
         ]);
 
-        Auth::loginUsingId($adminUser->id);
-
-        return $adminUser;
+        // URL-encode so it survives as a query-string parameter
+        return urlencode($payload);
     }
 
     /**

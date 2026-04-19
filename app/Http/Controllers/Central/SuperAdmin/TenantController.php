@@ -195,6 +195,11 @@ class TenantController extends Controller
      */
     public function impersonate(Tenant $tenant, Request $request, ImpersonationService $svc)
     {
+        // Server-side guard — suspended schools cannot be entered, even via direct POST
+        if ($tenant->status === 'suspended') {
+            return back()->with('error', "\"{$tenant->name}\" is suspended and cannot be impersonated.");
+        }
+
         $request->validate([
             'reason' => ['required', 'string', 'min:10', 'max:500'],
         ], [
@@ -203,13 +208,19 @@ class TenantController extends Controller
         ]);
 
         try {
-            $svc->start($tenant, auth('admin')->user(), $request->reason, $request);
+            $token = $svc->start($tenant, auth('admin')->user(), $request->reason, $request);
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect('/admin/dashboard')
-            ->with('info', "You are now impersonating \"{$tenant->name}\". All actions are logged.");
+        // Redirect to the CORRECT school subdomain with the one-time token.
+        // We cannot use a relative redirect here because the super admin panel
+        // may be served on a different subdomain, which would land on the wrong school.
+        $centralDomain = config('tenancy.central_domains')[0];
+        $scheme        = $request->getScheme();
+        $tenantUrl     = $scheme . '://' . $tenant->subdomain . '.' . $centralDomain;
+
+        return redirect($tenantUrl . '/admin/impersonate-entry?token=' . $token);
     }
 
     /**
@@ -219,11 +230,18 @@ class TenantController extends Controller
     {
         $data = $svc->end($request);
 
+        // Always redirect to the central domain — NOT a relative URL.
+        // This method may be called from a tenant subdomain (e.g. madane.yoursaas.test/impersonate/exit).
+        // A relative redirect would resolve to that subdomain and keep the user trapped there.
+        $centralDomain = config('tenancy.central_domains')[0];
+        $scheme        = $request->getScheme();
+        $base          = $scheme . '://' . $centralDomain;
+
         if (! $data) {
-            return redirect()->route('superadmin.dashboard');
+            return redirect($base . '/superadmin/dashboard');
         }
 
-        return redirect()->route('superadmin.schools.show', $data['tenant_id'])
+        return redirect($base . '/superadmin/schools/' . $data['tenant_id'])
             ->with('success', "Exited impersonation for \"{$data['tenant_name']}\".");
     }
 
@@ -293,8 +311,12 @@ class TenantController extends Controller
 
         $tenant = Tenant::findOrFail($impersonationRequest->tenant_id);
 
+        if ($tenant->status === 'suspended') {
+            return back()->with('error', "\"{$tenant->name}\" is currently suspended. Reactivate the school before approving support access.");
+        }
+
         try {
-            $svc->start(
+            $token = $svc->start(
                 $tenant,
                 auth('admin')->user(),
                 $impersonationRequest->issue_title . ': ' . $impersonationRequest->issue_description,
@@ -305,8 +327,11 @@ class TenantController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect('/admin/dashboard')
-            ->with('info', "You are now impersonating \"{$tenant->name}\". This session is logged.");
+        $centralDomain = config('tenancy.central_domains')[0];
+        $scheme        = $request->getScheme();
+        $tenantUrl     = $scheme . '://' . $tenant->subdomain . '.' . $centralDomain;
+
+        return redirect($tenantUrl . '/admin/impersonate-entry?token=' . $token);
     }
 
     /**

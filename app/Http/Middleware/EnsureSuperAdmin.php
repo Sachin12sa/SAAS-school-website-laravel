@@ -12,8 +12,14 @@ class EnsureSuperAdmin
     {
        
         if (! Auth::guard('admin')->check()) {
-            // Unauthenticated — send to unified login
-            return redirect()->route('login')
+            // Unauthenticated — redirect to the CENTRAL domain login, not a relative URL.
+            // This matters when the user ends up on a tenant subdomain somehow.
+            $centralDomain = config('tenancy.central_domains')[0] ?? null;
+            $loginUrl = $centralDomain
+                ? $request->getScheme() . '://' . $centralDomain . '/login'
+                : route('login');
+
+            return redirect($loginUrl)
                 ->with('info', 'Please sign in to access the platform panel.');
         }
 

@@ -16,7 +16,7 @@ return new class extends Migration
         $table->string('tenant_id'); // string — stancl uses string IDs (not integer)
         $table->string('feature');   // 'library', 'fees', 'sms', 'sms_alerts'
         $table->timestamp('granted_at')->useCurrent();
-        $table->timestamp('expires_at')->nullable(); // NULL = never expires
+        $table->dateTime('expires_at')->nullable(); // NULL = never expires — dateTime avoids MySQL 5.7 strict mode issue
         $table->unsignedBigInteger('granted_by')->nullable();
         $table->string('note')->nullable();
         $table->timestamps();

@@ -26,6 +26,13 @@ use App\Http\Controllers\Tenant\Admin\Frontend\FrontendGalleryController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendNewsController;
 use Illuminate\Support\Facades\Route;
 
+// ── Impersonation entry point — no auth middleware, token is the security ─────
+// Super admin arrives here from the central domain via a one-time cache token.
+// Must be OUTSIDE the auth group so the unauthenticated redirect doesn't fire.
+Route::get('admin/impersonate-entry',
+    [\App\Http\Controllers\Tenant\SMS\Admin\ImpersonationEntryController::class, 'enter'])
+    ->name('admin.impersonate-entry');
+
 Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');

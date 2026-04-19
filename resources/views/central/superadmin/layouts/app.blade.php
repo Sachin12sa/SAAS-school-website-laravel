@@ -188,40 +188,74 @@
             {{-- ── School Access / Impersonation ───────────────────── --}}
             <div class="px-2 mt-3 mb-1">
                 <p class="px-1 pb-1.5 font-mono" style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#6b6b80">School Access</p>
-                @php $saSchools = \App\Models\Tenant::select('id','name','subdomain')->orderBy('name')->get(); @endphp
 
-                {{-- School picker --}}
-                <div class="relative">
-                    <select id="sa-school-picker" onchange="saSchoolPick(this)"
-                        style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 26px 6px 8px;font-size:10px;color:#e8e8f0;outline:none;cursor:pointer;appearance:none;font-family:'DM Sans',sans-serif">
-                        <option value="" style="background:#111118">— select school —</option>
+                {{-- Only active schools — suspended schools are excluded --}}
+                @php
+                    $saSchools = \App\Models\Tenant::select('id','name','subdomain')
+                        ->where('status', 'active')
+                        ->orderBy('name')
+                        ->get();
+                @endphp
+
+                {{-- ── Searchable school picker ── --}}
+                <div style="position:relative" id="sa-picker-wrap">
+
+                    {{-- Search input --}}
+                    <div style="position:relative">
+                        <svg style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:10px;height:10px;color:#6b6b80;pointer-events:none;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+                        </svg>
+                        <input type="text" id="sa-search" autocomplete="off"
+                            placeholder="Search active schools…"
+                            onfocus="saOpenDropdown()"
+                            oninput="saFilterSchools(this.value)"
+                            onkeydown="saSearchKey(event)"
+                            style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:5px 8px 5px 24px;font-size:10px;color:#e8e8f0;outline:none;font-family:'DM Sans',sans-serif;box-sizing:border-box;">
+                    </div>
+
+                    {{-- Selected school display (shown after pick) --}}
+                    <div id="sa-selected-display" style="display:none;margin-top:4px;padding:5px 8px;background:rgba(0,212,160,.06);border:1px solid rgba(0,212,160,.2);border-radius:6px;display:none;align-items:center;justify-content:space-between;gap:6px">
+                        <span id="sa-selected-name" style="font-size:10px;color:#00d4a0;font-weight:600;font-family:'DM Sans',sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+                        <button type="button" onclick="saClearPick()" style="background:none;border:none;color:#6b6b80;cursor:pointer;padding:0;font-size:11px;flex-shrink:0;line-height:1" title="Clear selection">✕</button>
+                    </div>
+
+                    {{-- Dropdown list --}}
+                    <div id="sa-dropdown" style="display:none;position:absolute;top:calc(100% + 3px);left:0;right:0;background:#16161f;border:1px solid rgba(255,255,255,.12);border-radius:6px;max-height:180px;overflow-y:auto;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.5)">
                         @foreach($saSchools as $st)
-                        <option value="{{ $st->id }}" style="background:#111118">{{ $st->name }}</option>
+                        <div class="sa-option" data-id="{{ $st->id }}" data-name="{{ $st->name }}"
+                            onclick="saPickSchool('{{ $st->id }}', '{{ addslashes($st->name) }}')"
+                            style="padding:7px 10px;font-size:10px;color:#e8e8f0;cursor:pointer;font-family:'DM Sans',sans-serif;border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s"
+                            onmouseover="this.style.background='rgba(0,212,160,.08)';this.style.color='#00d4a0'"
+                            onmouseout="this.style.background='';this.style.color='#e8e8f0'">
+                            <span style="display:block;font-weight:500">{{ $st->name }}</span>
+                            <span style="font-size:9px;color:#6b6b80;font-family:'JetBrains Mono',monospace">{{ $st->subdomain }}</span>
+                        </div>
                         @endforeach
-                    </select>
-                    <svg style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:10px;height:10px;color:#6b6b80;pointer-events:none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                    </svg>
+                        <div id="sa-no-results" style="display:none;padding:10px;font-size:10px;color:#6b6b80;text-align:center;font-family:'DM Sans',sans-serif">
+                            No active schools match
+                        </div>
+                    </div>
                 </div>
 
+                {{-- Hidden school id used by the form --}}
+                <input type="hidden" id="sa-school-picker" value="">
+
                 {{-- Reason + button — shown only when a school is picked --}}
-                <div id="sa-launch-btn" style="display:none;margin-top:7px">
-                    {{-- Reason field (mandatory) --}}
+                <div id="sa-launch-btn" style="display:none;margin-top:8px">
                     <textarea id="sa-reason" placeholder="Why are you entering? (required, min 10 chars)" rows="2"
                         oninput="saCheckReason()"
                         style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 8px;font-size:10px;color:#e8e8f0;outline:none;resize:none;font-family:'DM Sans',sans-serif;line-height:1.4;box-sizing:border-box;"></textarea>
-                    <p id="sa-reason-hint" style="font-size:9px;color:#6b6b80;margin:2px 0 5px;font-family:'JetBrains Mono',monospace">
+                    <p style="font-size:9px;color:#6b6b80;margin:2px 0 5px;font-family:'JetBrains Mono',monospace">
                         e.g. "Troubleshooting fee report for principal"
                     </p>
 
-                    {{-- Impersonate button — disabled until reason is valid --}}
                     <button type="button" id="sa-imp-btn" onclick="saImpersonate()" disabled
                         style="width:100%;padding:6px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:not-allowed;background:rgba(245,166,35,.06);border:1px solid rgba(245,166,35,.15);color:rgba(245,166,35,.4);font-family:'DM Sans',sans-serif;transition:all .15s">
                         <span style="display:flex;align-items:center;justify-content:center;gap:5px">
                             <svg style="width:11px;height:11px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                             </svg>
-                            Impersonate School
+                            Enter School
                         </span>
                     </button>
                     <p style="font-size:9px;color:#6b6b80;text-align:center;margin-top:3px;font-family:'JetBrains Mono',monospace">Session is logged &amp; auditable</p>
@@ -347,17 +381,89 @@
 
     @stack('scripts')
 <script>
-/* ── Super Admin — School Picker & Impersonation ── */
-function saSchoolPick(sel) {
+/* ── Super Admin — Searchable School Picker & Impersonation ── */
+
+// Open the dropdown
+function saOpenDropdown() {
+    document.getElementById('sa-dropdown').style.display = 'block';
+    saFilterSchools(document.getElementById('sa-search').value);
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    const wrap = document.getElementById('sa-picker-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+        document.getElementById('sa-dropdown').style.display = 'none';
+    }
+});
+
+// Filter the option list as the user types
+function saFilterSchools(query) {
+    const q = query.toLowerCase().trim();
+    const opts = document.querySelectorAll('.sa-option');
+    let visible = 0;
+    opts.forEach(function(opt) {
+        const name = (opt.dataset.name || '').toLowerCase();
+        const matches = !q || name.includes(q);
+        opt.style.display = matches ? 'block' : 'none';
+        if (matches) visible++;
+    });
+    document.getElementById('sa-no-results').style.display = visible === 0 ? 'block' : 'none';
+    document.getElementById('sa-dropdown').style.display = 'block';
+}
+
+// Keyboard nav: Escape closes, Enter picks first visible
+function saSearchKey(e) {
+    if (e.key === 'Escape') {
+        document.getElementById('sa-dropdown').style.display = 'none';
+    }
+    if (e.key === 'Enter') {
+        const first = document.querySelector('.sa-option[style*="block"], .sa-option:not([style*="none"])');
+        if (first && first.style.display !== 'none') first.click();
+    }
+}
+
+// Called when user clicks a school in the dropdown
+function saPickSchool(id, name) {
+    // Store the id in the hidden input (used by saImpersonate)
+    document.getElementById('sa-school-picker').value = id;
+
+    // Show selected display, hide search input
+    document.getElementById('sa-search').value = '';
+    document.getElementById('sa-search').style.display = 'none';
+    const disp = document.getElementById('sa-selected-display');
+    disp.style.display = 'flex';
+    document.getElementById('sa-selected-name').textContent = name;
+
+    // Close dropdown
+    document.getElementById('sa-dropdown').style.display = 'none';
+
+    // Show reason + button panel
     const wrap = document.getElementById('sa-launch-btn');
-    if (wrap) wrap.style.display = sel.value ? 'block' : 'none';
-    // Reset reason & button state on school change
+    if (wrap) wrap.style.display = 'block';
+
+    // Reset reason & button
     const ta  = document.getElementById('sa-reason');
     const btn = document.getElementById('sa-imp-btn');
     if (ta)  ta.value = '';
     if (btn) saSetBtnState(btn, false);
+    if (ta)  ta.focus();
 }
 
+// Clear the selection and go back to search
+function saClearPick() {
+    document.getElementById('sa-school-picker').value = '';
+    document.getElementById('sa-selected-display').style.display = 'none';
+    document.getElementById('sa-search').style.display = 'block';
+    document.getElementById('sa-search').value = '';
+    document.getElementById('sa-search').focus();
+    document.getElementById('sa-launch-btn').style.display = 'none';
+    // Reset all options to visible
+    document.querySelectorAll('.sa-option').forEach(o => o.style.display = 'block');
+    document.getElementById('sa-no-results').style.display = 'none';
+}
+
+// Check reason length and toggle button
 function saCheckReason() {
     const ta  = document.getElementById('sa-reason');
     const btn = document.getElementById('sa-imp-btn');
@@ -368,24 +474,24 @@ function saCheckReason() {
 function saSetBtnState(btn, enabled) {
     btn.disabled = !enabled;
     if (enabled) {
-        btn.style.cursor     = 'pointer';
-        btn.style.background = 'rgba(245,166,35,.14)';
-        btn.style.borderColor= 'rgba(245,166,35,.4)';
-        btn.style.color      = '#f5a623';
+        btn.style.cursor      = 'pointer';
+        btn.style.background  = 'rgba(245,166,35,.14)';
+        btn.style.borderColor = 'rgba(245,166,35,.4)';
+        btn.style.color       = '#f5a623';
     } else {
-        btn.style.cursor     = 'not-allowed';
-        btn.style.background = 'rgba(245,166,35,.06)';
-        btn.style.borderColor= 'rgba(245,166,35,.15)';
-        btn.style.color      = 'rgba(245,166,35,.4)';
+        btn.style.cursor      = 'not-allowed';
+        btn.style.background  = 'rgba(245,166,35,.06)';
+        btn.style.borderColor = 'rgba(245,166,35,.15)';
+        btn.style.color       = 'rgba(245,166,35,.4)';
     }
 }
 
+// Submit the impersonation form
 function saImpersonate() {
     const schoolId = document.getElementById('sa-school-picker')?.value;
     const reason   = document.getElementById('sa-reason')?.value?.trim();
     if (!schoolId || !reason || reason.length < 10) return;
 
-    // Inject reason into the hidden form field
     document.getElementById('sa-reason-input').value = reason;
 
     const form = document.getElementById('sa-imp-form');

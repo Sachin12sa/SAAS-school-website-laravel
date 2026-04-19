@@ -29,8 +29,8 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
     Route::post('/logout', [AdminLoginController::class, 'logout'])  ->name('logout');
 });
 
-// ── Super Admin Panel (protected) ─────────────────────────────────
-Route::prefix('superadmin')->name('superadmin.')->middleware(['superadmin'])->group(function () {
+// ── Super Admin Panel (central domain only + auth) ────────────────
+Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 'superadmin'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

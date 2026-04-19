@@ -39,6 +39,12 @@ Route::get('/sms/login',     [LoginController::class,     'showLogin'])->name('t
 Route::post('/admin/login',  [LoginController::class,     'login'])->name('tenant.admin.login.post');
 Route::post('/logout',       [LoginController::class,     'logout'])->middleware('auth')->name('tenant.logout');
 
+// ── Password Reset Flow ────────────────────────────────────────────────────────
+Route::get ('/forgot-password',          [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'showForgotForm']) ->name('tenant.password.request');
+Route::post('/forgot-password',          [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'sendResetLink'])  ->name('tenant.password.email');
+Route::get ('/reset-password/{token}',   [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'showResetForm'])  ->name('tenant.password.reset');
+Route::post('/reset-password',           [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'resetPassword'])  ->name('tenant.password.update');
+
 Route::get('/news',          [NewsController::class,      'index'])->name('news.index');
 Route::get('/news/{slug}',   [NewsController::class,      'show']) ->name('news.show');
 Route::get('/events',        [EventController::class,     'index'])->name('events.index');
@@ -117,4 +123,4 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
 // ══════════════════════════════════════════════════════════════════════════════
 Route::get('/{slug}', [PageController::class, 'show'])
     ->name('page.show')
-    ->where('slug', '^(?!admin|sms|api|logout|login|superadmin).*$');
+    ->where('slug', '^(?!admin|sms|api|logout|login|superadmin|forgot-password|reset-password).*$');
