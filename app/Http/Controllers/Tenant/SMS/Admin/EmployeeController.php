@@ -1,0 +1,255 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\SMS\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Department;
+use App\Models\Designation;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class EmployeeController extends Controller
+{
+    public function index(Request $request)
+    {
+        $employees = User::whereIn('user_type', [1, 2, 5, 6])
+            ->where('is_delete', 0)
+            ->orderBy('name')
+            ->paginate(25);
+
+        return view('tenant.sms.admin.employees.index', compact('employees'));
+    }
+
+    public function create()
+    {
+        $departments  = Department::orderBy('name')->get();
+        $designations = Designation::orderBy('name')->get();
+
+        return view('tenant.sms.admin.employees.create', compact('departments', 'designations'));
+    }
+
+    public function store(Request $request)
+    {
+        $tenantId = tenant('id');
+
+        $request->validate([
+            'joining_date'     => 'required|date',
+            'designation_id'   => 'nullable|integer',
+            'department_id'    => 'nullable|integer',
+            'qualification'    => 'nullable|string|max:255',
+            'work_experience'  => 'nullable|string|max:255',
+            'total_experience' => 'nullable|string|max:100',
+            'name'             => 'required|string|max:120',
+            'last_name'        => 'nullable|string|max:120',
+            'gender'           => 'nullable|in:Male,Female,Other',
+            'religion'         => 'nullable|string|max:100',
+            'blood_group'      => 'nullable|string|max:10',
+            'date_of_birth'    => 'nullable|date',
+            'mobile_number'    => 'nullable|string|max:20',
+            'email'            => [
+                'required', 'email',
+                Rule::unique('users', 'email')->where('tenant_id', $tenantId),
+            ],
+            'username'         => [
+                'nullable', 'string', 'max:100',
+                Rule::unique('users', 'username')->where('tenant_id', $tenantId),
+            ],
+            'password'         => 'required|string|min:6|confirmed',
+            'profile_pic'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            // Nepal address
+            'perm_province'    => 'nullable|string|max:100',
+            'perm_district'    => 'nullable|string|max:100',
+            'perm_municipality'=> 'nullable|string|max:150',
+            'perm_address'     => 'nullable|string|max:255',
+            'temp_province'    => 'nullable|string|max:100',
+            'temp_district'    => 'nullable|string|max:100',
+            'temp_municipality'=> 'nullable|string|max:150',
+            'temp_address'     => 'nullable|string|max:255',
+            // Social
+            'facebook'         => 'nullable|max:255',
+            'twitter'          => 'nullable|max:255',
+            'linkedin'         => 'nullable|max:255',
+            // Bank
+            'skip_bank_details'=> 'nullable|boolean',
+            'bank_name'        => 'nullable|string|max:150',
+            'holder_name'      => 'nullable|string|max:150',
+            'bank_branch'      => 'nullable|string|max:150',
+            'bank_address'     => 'nullable|string|max:255',
+            'ifsc_code'        => 'nullable|string|max:50',
+            'account_no'       => 'nullable|string|max:50',
+        ]);
+
+        $employee = new User;
+        $employee->user_type        = 2;
+        $employee->role             = 'employee';
+        $employee->tenant_id        = $tenantId;
+        $employee->joining_date     = $request->joining_date;
+        $employee->designation_id   = $request->designation_id ?: null;
+        $employee->department_id    = $request->department_id ?: null;
+        $employee->qualification    = $request->qualification;
+        $employee->total_experience = $request->total_experience;
+        $employee->name             = trim($request->name);
+        $employee->last_name        = trim($request->last_name);
+        $employee->gender           = $request->gender;
+        $employee->religion         = $request->religion;
+        $employee->blood_group      = $request->blood_group;
+        $employee->date_of_birth    = $request->date_of_birth ?: null;
+        $employee->mobile_number    = trim($request->mobile_number);
+        $employee->email            = trim($request->email);
+        $employee->username         = trim($request->username) ?: null;
+        $employee->password         = Hash::make($request->password);
+        // Nepal address
+        $employee->perm_province    = $request->perm_province;
+        $employee->perm_district    = $request->perm_district;
+        $employee->perm_municipality= $request->perm_municipality;
+        $employee->perm_address     = $request->perm_address;
+        $employee->temp_province    = $request->temp_province;
+        $employee->temp_district    = $request->temp_district;
+        $employee->temp_municipality= $request->temp_municipality;
+        $employee->temp_address     = $request->temp_address;
+        // Social
+        $employee->facebook         = $request->facebook;
+        $employee->twitter          = $request->twitter;
+        $employee->linkedin         = $request->linkedin;
+        // Bank
+        $employee->skip_bank_details= $request->boolean('skip_bank_details');
+        $employee->bank_name        = $request->bank_name;
+        $employee->holder_name      = $request->holder_name;
+        $employee->bank_branch      = $request->bank_branch;
+        $employee->bank_address     = $request->bank_address;
+        $employee->ifsc_code        = $request->ifsc_code;
+        $employee->account_no       = $request->account_no;
+        // Profile picture
+        if ($request->hasFile('profile_pic')) {
+            $file = $request->file('profile_pic');
+            $name = Str::slug(trim($request->name)).'-'.time().'.'.$file->getClientOriginalExtension();
+            $employee->profile_pic = $file->storeAs("tenant/{$tenantId}/profile", $name, 'public');
+        }
+
+        $employee->save();
+
+        return redirect()->route('admin.employees.index')
+            ->with('success', 'Employee added successfully.');
+    }
+
+    public function edit($id)
+    {
+        $employee     = User::whereIn('user_type', [1, 2, 5, 6])->findOrFail($id);
+        $departments  = Department::orderBy('name')->get();
+        $designations = Designation::orderBy('name')->get();
+
+        return view('tenant.sms.admin.employees.edit', compact('employee', 'departments', 'designations'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $tenantId = tenant('id');
+        $employee = User::whereIn('user_type', [1, 2, 5, 6])->findOrFail($id);
+
+        $request->validate([
+            'joining_date'     => 'required|date',
+            'designation_id'   => 'nullable|integer',
+            'department_id'    => 'nullable|integer',
+            'qualification'    => 'nullable|string|max:255',
+            'work_experience'  => 'nullable|string|max:255',
+            'total_experience' => 'nullable|string|max:100',
+            'name'             => 'required|string|max:120',
+            'last_name'        => 'nullable|string|max:120',
+            'gender'           => 'nullable|in:Male,Female,Other',
+            'religion'         => 'nullable|string|max:100',
+            'blood_group'      => 'nullable|string|max:10',
+            'date_of_birth'    => 'nullable|date',
+            'mobile_number'    => 'nullable|string|max:20',
+            'email'            => [
+                'required', 'email',
+                Rule::unique('users', 'email')->where('tenant_id', $tenantId)->ignore($id),
+            ],
+            'username'         => [
+                'nullable', 'string', 'max:100',
+                Rule::unique('users', 'username')->where('tenant_id', $tenantId)->ignore($id),
+            ],
+            'password'         => 'nullable|string|min:6|confirmed',
+            'profile_pic'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'perm_province'    => 'nullable|string|max:100',
+            'perm_district'    => 'nullable|string|max:100',
+            'perm_municipality'=> 'nullable|string|max:150',
+            'perm_address'     => 'nullable|string|max:255',
+            'temp_province'    => 'nullable|string|max:100',
+            'temp_district'    => 'nullable|string|max:100',
+            'temp_municipality'=> 'nullable|string|max:150',
+            'temp_address'     => 'nullable|string|max:255',
+            'facebook'         => 'nullable|max:255',
+            'twitter'          => 'nullable|max:255',
+            'linkedin'         => 'nullable|max:255',
+            'skip_bank_details'=> 'nullable|boolean',
+            'bank_name'        => 'nullable|string|max:150',
+            'holder_name'      => 'nullable|string|max:150',
+            'bank_branch'      => 'nullable|string|max:150',
+            'bank_address'     => 'nullable|string|max:255',
+            'ifsc_code'        => 'nullable|string|max:50',
+            'account_no'       => 'nullable|string|max:50',
+        ]);
+
+        $employee->joining_date     = $request->joining_date;
+        $employee->designation_id   = $request->designation_id ?: null;
+        $employee->department_id    = $request->department_id ?: null;
+        $employee->qualification    = $request->qualification;
+        $employee->total_experience = $request->total_experience;
+        $employee->name             = trim($request->name);
+        $employee->last_name        = trim($request->last_name);
+        $employee->gender           = $request->gender;
+        $employee->religion         = $request->religion;
+        $employee->blood_group      = $request->blood_group;
+        $employee->date_of_birth    = $request->date_of_birth ?: null;
+        $employee->mobile_number    = trim($request->mobile_number);
+        $employee->email            = trim($request->email);
+        $employee->username         = trim($request->username) ?: null;
+        $employee->perm_province    = $request->perm_province;
+        $employee->perm_district    = $request->perm_district;
+        $employee->perm_municipality= $request->perm_municipality;
+        $employee->perm_address     = $request->perm_address;
+        $employee->temp_province    = $request->temp_province;
+        $employee->temp_district    = $request->temp_district;
+        $employee->temp_municipality= $request->temp_municipality;
+        $employee->temp_address     = $request->temp_address;
+        $employee->facebook         = $request->facebook;
+        $employee->twitter          = $request->twitter;
+        $employee->linkedin         = $request->linkedin;
+        $employee->skip_bank_details= $request->boolean('skip_bank_details');
+        $employee->bank_name        = $request->bank_name;
+        $employee->holder_name      = $request->holder_name;
+        $employee->bank_branch      = $request->bank_branch;
+        $employee->bank_address     = $request->bank_address;
+        $employee->ifsc_code        = $request->ifsc_code;
+        $employee->account_no       = $request->account_no;
+
+        if ($request->filled('password')) {
+            $employee->password = Hash::make($request->password);
+        }
+
+        if ($request->hasFile('profile_pic')) {
+            if ($employee->profile_pic && Storage::disk('public')->exists($employee->profile_pic)) {
+                Storage::disk('public')->delete($employee->profile_pic);
+            }
+            $file = $request->file('profile_pic');
+            $name = Str::slug(trim($request->name)).'-'.time().'.'.$file->getClientOriginalExtension();
+            $employee->profile_pic = $file->storeAs("tenant/{$tenantId}/profile", $name, 'public');
+        }
+
+        $employee->save();
+
+        return redirect()->route('admin.employees.index')
+            ->with('success', 'Employee updated successfully.');
+    }
+
+    public function destroy($id)
+    {
+        User::whereIn('user_type', [1, 2, 5, 6])->findOrFail($id)->update(['is_delete' => 1]);
+
+        return back()->with('success', 'Employee deleted.');
+    }
+}
