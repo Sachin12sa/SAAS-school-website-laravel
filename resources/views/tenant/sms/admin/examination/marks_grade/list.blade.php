@@ -33,7 +33,7 @@
             @include('message')
 
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                     {{-- Fixed: card title said "Exam List" instead of Marks Grades --}}
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-award-fill me-2 text-success"></i>Grade Scale

@@ -36,7 +36,7 @@
             @include('message')
 
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-calendar3-week-fill text-info"></i>
                     <h6 class="mb-0 fw-semibold">Weekly Schedule</h6>
                 </div>

@@ -40,7 +40,7 @@
                 @include('message')
 
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                    <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                         <i class="bi bi-pencil-fill text-warning"></i>
                         <h6 class="mb-0 fw-semibold">Edit Notice Details</h6>
                     </div>
@@ -98,7 +98,7 @@
                                             'message_to',
                                             $getRecord->getMessage->pluck('message_to')->toArray(),
                                         );
-                                        $recipients = [2 => 'Teacher', 3 => 'Student', 4 => 'Parent'];
+                                        $recipients = [2 => 'Employee', 3 => 'Student', 4 => 'Parent'];
                                         $colors = [2 => 'success', 3 => 'warning', 4 => 'danger'];
                                     @endphp
                                     <div class="d-flex flex-wrap gap-3">
@@ -127,7 +127,7 @@
                             </div>
                         </div>
 
-                        <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+                        <div class="card-footer border-top d-flex justify-content-between align-items-center py-3">
                             <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>Fields marked <span
                                     class="text-danger">*</span> are required.</span>
                             <div class="d-flex gap-2">

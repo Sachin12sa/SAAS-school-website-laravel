@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TeacherAttendanceModel extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'teacher_attendances';
 
     protected $fillable = [
+        'tenant_id',
         'teacher_id',
         'attendance_date',
         'attendance_type',
@@ -34,6 +38,13 @@ class TeacherAttendanceModel extends Model
 
     // ── Helpers ────────────────────────────────────────────────────────────
 
+    public const TYPES = [
+        1 => ['label' => 'Present', 'color' => 'success', 'icon' => 'bi-check-circle-fill'],
+        2 => ['label' => 'Absent', 'color' => 'danger', 'icon' => 'bi-x-circle-fill'],
+        3 => ['label' => 'Late', 'color' => 'warning', 'icon' => 'bi-clock-fill'],
+        4 => ['label' => 'Half Day', 'color' => 'info', 'icon' => 'bi-circle-half'],
+    ];
+
     /**
      * Return the attendance label for a type integer.
      */
@@ -46,6 +57,11 @@ class TeacherAttendanceModel extends Model
             4 => 'Half Day',
             default => 'Unknown',
         };
+    }
+
+    public static function typeMeta(?int $type): array
+    {
+        return self::TYPES[(int) $type] ?? ['label' => 'Unknown', 'color' => 'secondary', 'icon' => 'bi-question-circle'];
     }
 
     /**

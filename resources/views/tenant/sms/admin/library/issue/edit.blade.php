@@ -1,172 +1,111 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
-    <main class="app-main">
-        <div class="app-content-header">
-            <div class="container-fluid">
-                <div class="row align-items-center py-1">
-                    <div class="col-sm-6">
-                        <h4 class="mb-0 fw-semibold">
-                            <i class="bi bi-pencil-square me-2 text-primary"></i>Edit Issue Record
-                        </h4>
+
+<div class="app-content-header">
+    <div class="container-fluid">
+        <x-page-header title="Edit Issue Record"
+            :breadcrumbs="[['label'=>'Issues','url'=>url('admin/library/issue/list')],['label'=>'Edit #'.$getRecord->id,'url'=>'#']]"/>
+    </div>
+</div>
+
+<div class="app-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <x-alert />
+
+                {{-- Info card --}}
+                <div class="card border-0 shadow-sm rounded-3 mb-3">
+                    <div class="card-header py-3 border-bottom">
+                        <h6 class="mb-0 fw-semibold"><i class="bi bi-info-circle me-2 text-primary"></i>Issue Summary</h6>
                     </div>
-                    <div class="col-sm-6 text-sm-end">
-                        <a href="{{ url('admin/library/issue/list') }}" class="btn btn-outline-secondary btn-sm">
-                            <i class="bi bi-arrow-left me-1"></i> Back
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="app-content">
-            <div class="container-fluid">
-                <div class="row justify-content-center">
-                    <div class="col-lg-8">
-
-                        {{-- Quick Info Card --}}
-                        <div class="card border-0 shadow-sm rounded-3 mb-3 bg-light">
-                            <div class="card-body py-2">
-                                <div class="row small">
-                                    <div class="col-sm-6">
-                                        <strong>Book:</strong> {{ $getRecord->book->title }}
-                                        ({{ $getRecord->book->author }})
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <strong>Member:</strong> {{ $getRecord->member->name }}
-                                        {{ $getRecord->member->last_name }}
-                                        <span
-                                            class="badge bg-secondary ms-1">{{ $getRecord->member->user_type == 2 ? 'Teacher' : 'Student' }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <form action="{{ url('admin/library/issue/edit/' . $getRecord->id) }}" method="POST">
-                            @csrf
-
-                            {{-- Core Issue Details --}}
-                            <div class="card border-0 shadow-sm rounded-3 mb-3">
-                                <div
-                                    class="card-header bg-transparent border-bottom small fw-semibold text-muted text-uppercase">
-                                    Core Details
-                                </div>
-                                <div class="card-body">
-                                    <div class="row g-3">
-                                        <div class="col-sm-4">
-                                            <label class="form-label fw-semibold small">Issue Date <span
-                                                    class="text-danger">*</span></label>
-                                            <input type="date" name="issue_date" class="form-control"
-                                                value="{{ substr((string) $getRecord->issue_date, 0, 10) }}" required>
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <label class="form-label fw-semibold small">Due Date <span
-                                                    class="text-danger">*</span></label>
-                                            <input type="date" name="due_date" class="form-control"
-                                                value="{{ substr((string) $getRecord->due_date, 0, 10) }}" required>
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <label class="form-label fw-semibold small">Fine / Day (Rs.) <span
-                                                    class="text-danger">*</span></label>
-                                            <input type="number" name="fine_per_day" class="form-control"
-                                                value="{{ $getRecord->fine_per_day }}" required>
-                                        </div>
-                                        <div class="col-12">
-                                            <label class="form-label fw-semibold small">Issue Note</label>
-                                            <input type="text" name="note" class="form-control"
-                                                value="{{ $getRecord->note }}" placeholder="Optional note">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- Return Details (Only visible if already returned) --}}
-                            @if ($getRecord->status === 'returned')
-                                <div class="alert alert-warning small d-flex gap-2 align-items-start mb-3">
-                                    <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
-                                    <div>
-                                        <strong>Caution:</strong> This book is marked as returned. Editing conditions here
-                                        (like switching to 'Lost') will <strong>not</strong> automatically update the
-                                        library stock quantities. Please adjust stock manually if necessary.
-                                    </div>
-                                </div>
-
-                                <div class="card border-0 shadow-sm rounded-3 mb-3">
-                                    <div
-                                        class="card-header bg-transparent border-bottom small fw-semibold text-muted text-uppercase">
-                                        Post-Return Details
-                                    </div>
-                                    <div class="card-body">
-                                        <div class="row g-3">
-                                            <div class="col-sm-4">
-                                                <label class="form-label fw-semibold small">Return Date</label>
-                                                <input type="date" name="return_date" class="form-control"
-                                                    value="{{ substr((string) $getRecord->return_date, 0, 10) }}">
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <label class="form-label fw-semibold small">Total Fine Amount (Rs.)</label>
-                                                <input type="number" step="0.01" name="fine_amount" class="form-control"
-                                                    value="{{ $getRecord->fine_amount }}">
-                                            </div>
-                                            <div class="col-sm-4">
-                                                <label class="form-label fw-semibold small">Fine Status</label>
-                                                <select name="fine_status" class="form-select">
-                                                    <option value="none"
-                                                        {{ $getRecord->fine_status === 'none' ? 'selected' : '' }}>None
-                                                    </option>
-                                                    <option value="unpaid"
-                                                        {{ $getRecord->fine_status === 'unpaid' ? 'selected' : '' }}>Unpaid
-                                                    </option>
-                                                    <option value="paid"
-                                                        {{ $getRecord->fine_status === 'paid' ? 'selected' : '' }}>Paid
-                                                    </option>
-                                                </select>
-                                            </div>
-
-                                            @if ($hasDamageCols)
-                                                <div class="col-sm-4">
-                                                    <label class="form-label fw-semibold small">Book Condition</label>
-                                                    <select name="book_condition" class="form-select">
-                                                        <option value="good"
-                                                            {{ $getRecord->book_condition === 'good' ? 'selected' : '' }}>
-                                                            Good</option>
-                                                        <option value="damaged"
-                                                            {{ $getRecord->book_condition === 'damaged' ? 'selected' : '' }}>
-                                                            Damaged</option>
-                                                        <option value="torn"
-                                                            {{ $getRecord->book_condition === 'torn' ? 'selected' : '' }}>
-                                                            Torn</option>
-                                                        <option value="lost"
-                                                            {{ $getRecord->book_condition === 'lost' ? 'selected' : '' }}>
-                                                            Lost</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-sm-4">
-                                                    <label class="form-label fw-semibold small">Damage Charge (Rs.)</label>
-                                                    <input type="number" step="0.01" name="damage_charge"
-                                                        class="form-control" value="{{ $getRecord->damage_charge }}">
-                                                </div>
-                                                <div class="col-sm-4">
-                                                    <label class="form-label fw-semibold small">Damage Note</label>
-                                                    <input type="text" name="damage_note" class="form-control"
-                                                        value="{{ $getRecord->damage_note }}">
-                                                </div>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-
-                            <div class="d-flex justify-content-end gap-2">
-                                <a href="{{ url('admin/library/issue/list') }}" class="btn btn-light">Cancel</a>
-                                <button type="submit" class="btn btn-primary fw-semibold px-4">
-                                    <i class="bi bi-save me-1"></i> Update Record
-                                </button>
-                            </div>
-                        </form>
-
+                    <div class="card-body">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <td class="text-muted small fw-semibold" style="width:120px">Book</td>
+                                <td class="fw-semibold">{{ $getRecord->book->title ?? '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small fw-semibold">Member</td>
+                                <td>{{ $getRecord->member->name ?? '—' }} {{ $getRecord->member->last_name ?? '' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small fw-semibold">Status</td>
+                                <td>
+                                    @if($getRecord->status=='issued')
+                                        <span class="badge bg-success bg-opacity-10 text-success">Issued</span>
+                                    @elseif($getRecord->status=='overdue')
+                                        <span class="badge bg-danger bg-opacity-10 text-danger">Overdue</span>
+                                    @else
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary">Returned</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        </table>
                     </div>
                 </div>
+
+                <x-form-card title="Update Issue Details"
+                    action="{{ url('admin/library/issue/edit/'.$getRecord->id) }}"
+                    cancelUrl="{{ url('admin/library/issue/list') }}"
+                    color="primary">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">Issue Date</label>
+                        <input type="date" name="issue_date" class="form-control" value="{{ old('issue_date', \Carbon\Carbon::parse($getRecord->issue_date)->format('Y-m-d')) }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">Due Date</label>
+                        <input type="date" name="due_date" class="form-control" value="{{ old('due_date', \Carbon\Carbon::parse($getRecord->due_date)->format('Y-m-d')) }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">Fine Per Day (Rs.)</label>
+                        <input type="number" name="fine_per_day" class="form-control" value="{{ old('fine_per_day', $getRecord->fine_per_day) }}" min="0">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">Note</label>
+                        <input type="text" name="note" class="form-control" value="{{ old('note', $getRecord->note) }}">
+                    </div>
+
+                    @if($getRecord->status === 'returned')
+                    <div class="col-12"><hr class="my-1"><small class="text-muted fw-semibold">Return Details (editable since book is returned)</small></div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">Return Date</label>
+                        <input type="date" name="return_date" class="form-control" value="{{ old('return_date', $getRecord->return_date ? \Carbon\Carbon::parse($getRecord->return_date)->format('Y-m-d') : '') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">Fine Amount (Rs.)</label>
+                        <input type="number" step="0.01" name="fine_amount" class="form-control" value="{{ old('fine_amount', $getRecord->fine_amount) }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">Fine Status</label>
+                        <select name="fine_status" class="form-select">
+                            @foreach(['none'=>'None','unpaid'=>'Unpaid','paid'=>'Paid','waived'=>'Waived'] as $v=>$l)
+                            <option value="{{ $v }}" {{ old('fine_status',$getRecord->fine_status)==$v?'selected':'' }}>{{ $l }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">Book Condition</label>
+                        <select name="book_condition" class="form-select">
+                            @foreach(['good'=>'Good','damaged'=>'Damaged','torn'=>'Torn','lost'=>'Lost'] as $v=>$l)
+                            <option value="{{ $v }}" {{ old('book_condition',$getRecord->book_condition)==$v?'selected':'' }}>{{ $l }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">Damage Charge (Rs.)</label>
+                        <input type="number" step="0.01" name="damage_charge" class="form-control" value="{{ old('damage_charge', $getRecord->damage_charge) }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small text-secondary">Damage Note</label>
+                        <input type="text" name="damage_note" class="form-control" value="{{ old('damage_note', $getRecord->damage_note) }}">
+                    </div>
+                    @endif
+
+                </x-form-card>
             </div>
         </div>
-    </main>
+    </div>
+</div>
 @endsection

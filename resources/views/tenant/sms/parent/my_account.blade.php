@@ -75,7 +75,7 @@
                 {{-- Form --}}
                 <div class="col-lg-9">
                     <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                        <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                             <i class="bi bi-pencil-fill text-danger"></i>
                             <h6 class="mb-0 fw-semibold">Edit Profile Details</h6>
                         </div>
@@ -182,7 +182,7 @@
                                 </div>
                             </div>
 
-                            <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+                            <div class="card-footer border-top d-flex justify-content-between align-items-center py-3">
                                 <a href="{{ url('parent/dashboard') }}" class="btn btn-outline-secondary px-4">
                                     <i class="bi bi-x-circle me-1"></i>Cancel
                                 </a>

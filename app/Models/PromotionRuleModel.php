@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class PromotionRuleModel extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'promotion_rules';
 
     protected $fillable = [
+        'tenant_id',
         'from_session_id',
         'to_session_id',
         'from_class_id',

@@ -1,93 +1,101 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-<x-page-header title="Classes" subtitle="Manage school classes">
-    <div class="d-flex gap-2">
-        <a href="{{ route('admin.sms.sections.index') }}" class="btn btn-outline-primary btn-sm">
-            <i class="bi bi-diagram-3 me-1"></i> Manage Sections
-        </a>
-        <a href="{{ route('admin.sms.classes.create') }}" class="btn btn-success btn-sm">
-            <i class="bi bi-plus-circle me-1"></i> Add Class
-        </a>
-    </div>
-</x-page-header>
+    <x-data-table title="Class List" :rows="$getRecord" :columns="['#', 'Class Name', 'Sections', 'Status', 'Created By', 'Created Date', 'Actions']"
+        :search-url="route('admin.sms.classes.index')" :create-url="route('admin.sms.classes.create')" create-text="Add New Class"
+        create-icon="bi-building-fill" create-color="primary" :search-fields="[
+        ['name' => 'name', 'label' => 'Class Name', 'icon' => 'bi-search', 'placeholder' => 'Search by class name…'],
+        ['name' => 'date', 'label' => 'Created Date', 'type' => 'date', 'icon' => 'bi-calendar-event'],
+    ]">
 
-<div class="card shadow-sm border-0 rounded-3">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th class="ps-4">#</th>
-                        <th>Class Name</th>
-                        <th>Sections</th>
-                        <th>Created By</th>
-                        <th>Status</th>
-                        <th class="text-center pe-4">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($getRecord as $key => $class)
-                        <tr>
-                            <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $key }}</td>
+        @forelse($getRecord as $key => $value)
+            <tr class="align-middle">
+                <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $key }}</td>
 
-                            <td>
-                                <div class="fw-semibold text-dark">{{ $class->name }}</div>
-                            </td>
+                {{-- Class Name with Icon --}}
+                <td>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="flex-shrink-0">
+                            <div class="rounded d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary shadow-sm"
+                                style="width:38px;height:38px; border-radius: 10px !important;">
+                                <i class="bi bi-building-fill" style="font-size: 1.1rem;"></i>
+                            </div>
+                        </div>
+                        <div class="fw-bold text-dark" style="font-size: 0.9rem;">{{ $value->name }}</div>
+                    </div>
+                </td>
 
-                            <td>
-                                @php $sectionCount = $class->sections->count(); @endphp
-                                <span class="badge bg-info bg-opacity-15 text-info fw-semibold">
-                                    {{ $sectionCount }} {{ Str::plural('section', $sectionCount) }}
+                {{-- Sections as Pill Badges --}}
+                <td>
+                    @if ($value->sections && $value->sections->count() > 0)
+                        <div class="d-flex flex-wrap gap-1">
+                            @foreach ($value->sections as $section)
+                                <span class="badge bg-purple bg-opacity-10 text-purple border-0"
+                                    style="color: #6f42c1; background-color: #f3f0ff; font-size: 0.7rem; padding: 4px 8px;">
+                                    {{ $section->name }}
                                 </span>
-                            </td>
+                            @endforeach
+                        </div>
+                    @else
+                        <span class="text-muted small">No sections</span>
+                    @endif
+                </td>
 
-                            <td class="small text-muted">{{ $class->created_by_name ?? '—' }}</td>
+                <td>
+                    <x-status :value="$value->status" :map="[
+                        0 => ['label' => 'Active', 'bg' => '#E1F5EE', 'color' => '#085041'],
+                        1 => ['label' => 'Inactive', 'bg' => '#FCEBEB', 'color' => '#A32D2D'],
+                    ]" />
+                </td>
 
-                            <td>
-                                @if($class->status == 0)
-                                    <span class="badge bg-success bg-opacity-15 text-success">Active</span>
-                                @else
-                                    <span class="badge bg-secondary bg-opacity-15 text-secondary">Inactive</span>
-                                @endif
-                            </td>
+                {{-- Created By --}}
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-secondary bg-opacity-10 d-flex align-items-center justify-content-center"
+                            style="width: 24px; height: 24px;">
+                            <i class="bi bi-person text-secondary" style="font-size: 0.75rem;"></i>
+                        </div>
+                        <span class="small fw-medium text-dark">{{ $value->created_by_name ?? 'Admin' }}</span>
+                    </div>
+                </td>
 
-                            <td class="text-center pe-4">
-                                <div class="d-flex align-items-center justify-content-center gap-2">
-                                    <a href="{{ route('admin.sms.classes.edit', $class->id) }}"
-                                       class="btn btn-xs btn-outline-primary" title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
+                {{-- Created Date --}}
+                <td>
+                    <div class="small text-dark fw-medium">{{ date('d M Y', strtotime($value->created_at)) }}</div>
+                    <div class="text-muted" style="font-size: 0.7rem;">{{ date('h:i A', strtotime($value->created_at)) }}
+                    </div>
+                </td>
 
-                                    <form method="POST" action="{{ route('admin.sms.classes.destroy', $class->id) }}"
-                                          onsubmit="return confirm('Delete class \'{{ $class->name }}\'?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-xs btn-outline-danger" title="Delete">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
-                                <i class="bi bi-building-x fs-2 d-block mb-2"></i>
-                                No classes found.
-                                <a href="{{ route('admin.sms.classes.create') }}">Add the first class</a>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($getRecord->hasPages())
-            <div class="p-3 border-top">
-                {{ $getRecord->links() }}
-            </div>
-        @endif
-    </div>
-</div>
+                {{-- Action Buttons --}}
+                <td class="text-center pe-4">
+                    <div class="d-flex align-items-center justify-content-center gap-1">
+                        {{-- <a href="{{ route('admin.sms.classes.students', $value->id) }}"
+                            class="btn btn-sm btn-outline-info border p-1 px-2 d-flex align-items-center gap-1"
+                            style="border-radius: 6px; font-size: 0.75rem;">
+                            <i class="bi bi-people"></i> Students
+                        </a>
+                        <a href="{{ route('admin.sms.classes.subjects', $value->id) }}"
+                            class="btn btn-sm btn-outline-purple border p-1 px-2 d-flex align-items-center gap-1"
+                            style="border-radius: 6px; font-size: 0.75rem; color: #6f42c1; border-color: #6f42c1;">
+                            <i class="bi bi-book"></i> Subjects
+                        </a> --}}
+                        <a href="{{ route('admin.sms.classes.edit', $value->id) }}"
+                            class="btn btn-sm btn-outline-primary border p-1 px-2" style="border-radius: 6px;">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        <x-confirm-modal :action="route('admin.sms.classes.destroy', $value->id)" :message="'Delete ' . $value->name . '?'" method="DELETE">
+                            <button type="button" class="btn btn-sm btn-outline-danger border p-1 px-2"
+                                style="border-radius: 6px;">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </x-confirm-modal>
+                    </div>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="7" class="text-center py-4 text-muted">No classes found.</td>
+            </tr>
+        @endforelse
+    </x-data-table>
 @endsection

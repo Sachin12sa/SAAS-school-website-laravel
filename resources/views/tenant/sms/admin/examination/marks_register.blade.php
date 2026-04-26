@@ -23,7 +23,7 @@
 
                 {{-- Filter --}}
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                    <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                         <i class="bi bi-funnel-fill text-danger"></i>
                         <h6 class="mb-0 fw-semibold">Search Marks Register</h6>
                     </div>
@@ -113,7 +113,7 @@
 
                         <div class="card border-0 shadow-sm">
                             <div
-                                class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                                class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                                 <h6 class="mb-0 fw-semibold">
                                     <i class="bi bi-pencil-square me-2 text-danger"></i>Marks Entry
                                 </h6>
@@ -386,7 +386,7 @@
                                 </div>
                             </div>
 
-                            <div class="card-footer bg-white border-top d-flex justify-content-end py-3">
+                            <div class="card-footer border-top d-flex justify-content-end py-3">
                                 <button type="submit" class="btn btn-danger px-5 fw-semibold">
                                     <i class="bi bi-floppy-fill me-2"></i>Submit All Marks
                                 </button>

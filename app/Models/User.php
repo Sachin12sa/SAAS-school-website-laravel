@@ -13,20 +13,33 @@ class User extends Authenticatable
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'avatar',
-        'user_type',        // 0=cms, 1=admin, 2=teacher, 3=student, 4=parent, 5=accountant, 6=librarian
-    'middle_name',      'last_name',
-    'admission_number', 'roll_number',
-    'class_id',         'section_id',       'session_id',
-    'promotion_status',
-    'gender',           'date_of_birth',
-    'date_of_joining',  'admission_date',
-    'mobile_number',    'blood_group',
-    'height',           'weight',           'religion',
-    'occupation',       'marital_status',
-    'current_address',  'permanent_address',
-    'qualification',    'work_experience',
-    'profile_pic',      'status',           'is_delete',
-    'parent_id',
+        'user_type',        // 0=cms, 1=admin, 2=employee, 3=student, 4=parent
+        'middle_name',      'last_name',
+        'admission_number', 'roll_number',
+        'class_id',         'section_id',       'session_id',
+        'promotion_status',
+        'gender',           'date_of_birth',
+        'date_of_joining',  'admission_date',
+        'mobile_number',    'blood_group',
+        'height',           'weight',           'religion',
+        'occupation',       'marital_status',
+        'current_address',  'permanent_address',
+        'qualification',    'work_experience',
+        'profile_pic',      'status',           'is_delete',
+        'parent_id',
+        // Employee-specific fields
+        'username',
+        'joining_date',
+        'department_id',    'designation_id',
+        'total_experience',
+        'facebook',         'twitter',          'linkedin',
+        'skip_bank_details',
+        'bank_name',        'holder_name',      'bank_branch',
+        'bank_address',     'ifsc_code',        'account_no',
+        'category_id',
+        'perm_province',    'perm_district',    'perm_municipality', 'perm_address',
+        'temp_province',    'temp_district',    'temp_municipality', 'temp_address',
+        'access_role_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -35,6 +48,9 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'date_of_birth'     => 'date',
+            'date_of_joining'   => 'date',
+            'admission_date'    => 'date',
             'password'          => 'hashed',
         ];
     }
@@ -43,6 +59,26 @@ class User extends Authenticatable
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function designation()
+    {
+        return $this->belongsTo(Designation::class);
+    }
+
+    public function staffPayslips()
+    {
+        return $this->hasMany(StaffPayslip::class, 'employee_id');
+    }
+
+    public function salaryAssignment()
+    {
+        return $this->hasOne(StaffSalaryAssignment::class, 'employee_id');
     }
 
     public function newsPosts()
@@ -81,6 +117,25 @@ class User extends Authenticatable
     {
         if (request('session_id')) return (int) request('session_id');
         return \App\Models\AcademicSessionModel::getCurrent()?->id;
+    }
+
+    // ── Username generation ───────────────────────────────────────────
+    // $type: 'e' = employee, 's' = student, 'p' = parent
+    // Produces: {subdomain}e001, {subdomain}s001, {subdomain}p001
+    static public function generateUsername(string $subdomain, string $type = 'e'): string
+    {
+        $base   = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $subdomain)) . $type;
+        $count  = self::withoutGlobalScope('tenant')
+                      ->where('username', 'like', $base . '%')
+                      ->count();
+        do {
+            $username = $base . str_pad($count + 1, 3, '0', STR_PAD_LEFT);
+            $exists   = self::withoutGlobalScope('tenant')
+                            ->where('username', $username)->exists();
+            $count++;
+        } while ($exists);
+
+        return $username;
     }
 
     // ── Single lookups ────────────────────────────────────────────────
@@ -122,7 +177,7 @@ class User extends Authenticatable
     }
 
     // ── Student ────────────────────────────────────────────────────────
-    static public function getStudent()
+    static public function getStudent(array $sectionIds = [], array $classIds = [])
     {
         $sid = self::resolveSessionFilter();
         return self::select(
@@ -135,6 +190,20 @@ class User extends Authenticatable
             ->leftJoin('class_sections',    'class_sections.id',    '=', 'users.section_id')
             ->leftJoin('academic_sessions', 'academic_sessions.id', '=', 'users.session_id')
             ->where('users.user_type', 3)->where('users.is_delete', 0)
+            // ── Teacher scope: restrict to assigned sections/classes ──
+            ->when($sectionIds || $classIds, function ($q) use ($sectionIds, $classIds) {
+                $q->where(function ($q2) use ($sectionIds, $classIds) {
+                    if ($sectionIds) {
+                        $q2->orWhereIn('users.section_id', $sectionIds);
+                    }
+                    if ($classIds) {
+                        $q2->orWhere(function ($q3) use ($classIds) {
+                            $q3->whereIn('users.class_id', $classIds)
+                               ->whereNull('users.section_id');
+                        });
+                    }
+                });
+            })
             ->when($sid,               fn($q) => $q->where('users.session_id', $sid))
             ->when(request('name'),    fn($q) => $q->where('users.name',             'like', '%'.request('name').'%'))
             ->when(request('email'),   fn($q) => $q->where('users.email',            'like', '%'.request('email').'%'))
@@ -155,11 +224,14 @@ class User extends Authenticatable
             ->orderByDesc('users.id')->get();
     }
 
-    static public function getStudentClass(int $class_id)
+    static public function getStudentClass(int $class_id, ?int $section_id = null)
     {
         $sid = self::resolveSessionFilter();
-        return self::select('users.id', 'users.name', 'users.last_name', 'users.roll_number', 'users.admission_number')
-            ->where('users.user_type', 3)->where('users.class_id', $class_id)->where('users.is_delete', 0)
+        return self::select('users.id', 'users.name', 'users.last_name', 'users.roll_number', 'users.admission_number', 'users.section_id', 'users.profile_pic', 'users.status')
+            ->where('users.user_type', 3)
+            ->where('users.class_id', $class_id)
+            ->where('users.is_delete', 0)
+            ->when($section_id, fn($q) => $q->where('users.section_id', $section_id))
             ->when($sid, fn($q) => $q->where('users.session_id', $sid))
             ->orderBy('users.roll_number')->orderBy('users.name')->get();
     }
@@ -214,15 +286,66 @@ class User extends Authenticatable
         )->limit(10)->get();
     }
 
+    // Kept for backward compat — no longer used for permission checks
+    public function accessRole()
+    {
+        return $this->belongsTo(\App\Models\AccessRole::class, 'access_role_id');
+    }
+
+    public function getAttendance(int $studentId, int $classId, string $attendanceDate): ?StudentAttendanceModel
+    {
+        return StudentAttendanceModel::where('student_id', $studentId)
+            ->where('class_id', $classId)
+            ->whereDate('attendance_date', $attendanceDate)
+            ->first();
+    }
+
+    /**
+     * Permission check via Designation.
+     * Designation holds the JSON permissions array — employee inherits them.
+     */
+    public function hasPermission(string $key): bool
+    {
+        return $this->designation?->hasPermission($key) ?? false;
+    }
+
+    public function canAccess(string $key): bool
+    {
+        // School admin (user_type=1) always has full access
+        if ($this->user_type == 1) return true;
+        return $this->hasPermission($key);
+    }
+
+    // ── Teacher scope helpers ────────────────────────────────────────
+
+    /**
+     * Sections this user is a CLASS TEACHER of.
+     */
+    public function classTeacherOf(): \Illuminate\Database\Eloquent\Collection
+    {
+        return \App\Models\AssignClassTeacherModel::where('teacher_id', $this->id)
+            ->where('is_delete', 0)
+            ->where('status', 0)
+            ->get();
+    }
+
+    /**
+     * TeacherScopeService bound to this user.
+     * Usage: auth()->user()->teacherScope()->assignedSectionIds()
+     */
+    public function teacherScope(): \App\Services\TeacherScopeService
+    {
+        return app(\App\Services\TeacherScopeService::class)->for($this);
+    }
+
     // Helpers
     public function isAdmin(): bool { return $this->role === 'admin'; }
     public function isEditor(): bool { return in_array($this->role, ['admin', 'editor']); }
     public function isSchoolAdmin(): bool  { return $this->user_type === 1; }
-    public function isTeacher(): bool     { return $this->user_type === 2; }
+    public function isEmployee(): bool    { return $this->user_type === 2; }
+    public function isTeacher(): bool     { return $this->user_type === 2; } // Backward-compatible employee alias
     public function isStudent(): bool     { return $this->user_type === 3; }
     public function isParent(): bool      { return $this->user_type === 4; }
-    public function isAccountant(): bool  { return $this->user_type === 5; }
-    public function isLibrarian(): bool   { return $this->user_type === 6; }
     public function isCmsUser(): bool     { return $this->user_type === 0; }
 
     /**

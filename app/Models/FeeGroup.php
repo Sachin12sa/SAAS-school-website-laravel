@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class FeeGroup extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'fee_groups';
 
     protected $fillable = [
-        'name', 'description', 'status', 'created_by',
+        'tenant_id', 'name', 'description', 'status', 'is_delete', 'created_by',
     ];
 
     // ── Relationships ──────────────────────────────────────────────────────
@@ -24,7 +27,7 @@ class FeeGroup extends Model
         return $this->hasMany(FeeGroupItem::class, 'fee_group_id')->with('feeType');
     }
 
-    // ── Scopes / Static helpers ────────────────────────────────────────────
+    // ── Static helpers ─────────────────────────────────────────────────────
 
     public static function getRecord()
     {
@@ -44,6 +47,13 @@ class FeeGroup extends Model
 
     public static function getSingle($id)
     {
-        return self::with('itemsWithType')->find($id);
+        return self::with('itemsWithType')->findOrFail($id);
+    }
+
+    // ── Computed ───────────────────────────────────────────────────────────
+
+    public function getTotalAmountAttribute(): float
+    {
+        return (float) $this->itemsWithType->sum('amount');
     }
 }

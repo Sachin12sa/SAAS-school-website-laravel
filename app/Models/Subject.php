@@ -2,20 +2,39 @@
 
 namespace App\Models;
 
-use App\Models\Subject;
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class Subject extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'subjects';
+
+    protected $fillable = [
+        'tenant_id',
+        'name',
+        'code',
+        'author',
+        'type',
+        'theory_credit_hour',
+        'practical_credit_hour',
+        'calculate_marks',
+        'status',
+        'is_delete',
+        'created_by',
+    ];
 
     static public function getRecord(){
         $return = Subject::select('subjects.*','users.name as created_by_name')
-        ->join('users','users.id','=','subjects.created_by');
+        ->leftJoin('users','users.id','=','subjects.created_by');
         if (request('name')) {
                 $return->where('subjects.name', 'like', '%' . request('name') . '%');
             }
-            if (request('type')) {
+            if (request('code')) {
+                $return->where('subjects.code', 'like', '%' . request('code') . '%');
+            }
+            if (request()->filled('type')) {
                 $return->where('subjects.type', 'like', '%' . request('type') . '%');
             }
         if(request('date')){
@@ -31,7 +50,7 @@ class Subject extends Model
     }
     static public function  getSubject(){
         $return = Subject::select('subjects.*')
-        ->join('users','users.id','=','subjects.created_by')
+        ->leftJoin('users','users.id','=','subjects.created_by')
         ->where('subjects.is_delete','=',0)
         ->where('subjects.status','=',0)
         ->orderBy('subjects.name','asc')

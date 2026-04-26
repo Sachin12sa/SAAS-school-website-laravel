@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class CertificateTemplate extends Model
 {
@@ -12,17 +14,55 @@ class CertificateTemplate extends Model
         'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
         'top_space', 'bottom_space', 'right_space', 'left_space',
         'signature_image', 'logo_image', 'background_image',
-        'content', 'status', 'created_by',
+        'content', 'status', 'is_delete', 'created_by',
     ];
+
+    protected $casts = [
+        'status' => 'boolean',
+        'is_delete' => 'boolean',
+        'photo_size' => 'integer',
+        'top_space' => 'integer',
+        'bottom_space' => 'integer',
+        'right_space' => 'integer',
+        'left_space' => 'integer',
+    ];
+
+    public static function pageLayouts(): array
+    {
+        return [
+            'A4_landscape' => 'A4 (Landscape)',
+            'A4_portrait' => 'A4 (Portrait)',
+            'A5_landscape' => 'A5 (Landscape)',
+            'A5_portrait' => 'A5 (Portrait)',
+        ];
+    }
+
+    public static function applicableUsers(): array
+    {
+        return [
+            'student' => 'Student',
+            'employee' => 'Employee',
+        ];
+    }
+
+    public function scopeNotDeleted(Builder $query): Builder
+    {
+        return $query->where('is_delete', 0);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->notDeleted()->where('status', 1);
+    }
 
     public static function getRecord()
     {
-        return self::where('is_delete', 0)->orderByDesc('created_at')->get();
+        return self::notDeleted()->orderByDesc('created_at')->get();
     }
 
     public static function getActive($applicableUser = null)
     {
-        $q = self::where('is_delete', 0)->where('status', 1);
+        $q = self::active();
         if ($applicableUser) {
             $q->where('applicable_user', $applicableUser);
         }
@@ -36,21 +76,16 @@ class CertificateTemplate extends Model
 
     public function getPageLayoutLabelAttribute(): string
     {
-        return match($this->page_layout) {
-            'A4_landscape'  => 'A4 (Landscape)',
-            'A4_portrait'   => 'A4 (Portrait)',
-            'A5_landscape'  => 'A5 (Landscape)',
-            'A5_portrait'   => 'A5 (Portrait)',
-            default         => $this->page_layout,
-        };
+        return self::pageLayouts()[$this->page_layout] ?? (string) $this->page_layout;
     }
 
     public function getApplicableUserLabelAttribute(): string
     {
-        return match($this->applicable_user) {
-            'student'  => 'Student',
-            'employee' => 'Employee',
-            default    => ucfirst($this->applicable_user),
-        };
+        return self::applicableUsers()[$this->applicable_user] ?? ucfirst((string) $this->applicable_user);
+    }
+
+    public function imageUrl(string $field): ?string
+    {
+        return $this->{$field} ? Storage::disk('public')->url($this->{$field}) : null;
     }
 }

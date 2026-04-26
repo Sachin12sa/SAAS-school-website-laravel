@@ -23,7 +23,7 @@
 
             {{-- Filter --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-funnel-fill text-primary"></i>
                     <h6 class="mb-0 fw-semibold">Filter Submissions</h6>
                 </div>
@@ -67,7 +67,7 @@
             @include('message')
 
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-clipboard2-check-fill me-2 text-primary"></i>Submission History
                     </h6>
@@ -235,7 +235,7 @@
                     </div>
                 </div>
 
-                <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3">
+                <div class="card-footer d-flex align-items-center justify-content-between py-3">
                     <span class="text-muted small">
                         Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }} of {{ $getRecord->total() }}
                     </span>

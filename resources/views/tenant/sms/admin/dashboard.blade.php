@@ -613,7 +613,7 @@
                                                             @foreach ($notice->getMessage as $msg)
                                                                 @php
                                                                     $rl = [
-                                                                        2 => 'Teacher',
+                                                                        2 => 'Employee',
                                                                         3 => 'Student',
                                                                         4 => 'Parent',
                                                                     ];
@@ -794,7 +794,7 @@
                                             [
                                                 'icon' => 'bi-person-check-fill',
                                                 'color' => 'success',
-                                                'label' => 'Teachers Attendance',
+                                                'label' => 'Employee Attendance',
                                                 'url' => url('admin/attendance/teacher_attendance'),
                                             ],
                                             [

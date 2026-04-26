@@ -376,11 +376,9 @@
             @php
                 $userTypeLabels = [
                     1 => 'Administrator',
-                    2 => 'Teacher',
+                    2 => 'Employee',
                     3 => 'Student',
                     4 => 'Parent',
-                    5 => 'Accountant',
-                    6 => 'Librarian',
                 ];
                 $roleLabel = $userTypeLabels[$user->user_type] ?? 'Staff';
                 $fullName = $user->name . ' ' . $user->last_name;

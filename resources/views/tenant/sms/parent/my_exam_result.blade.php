@@ -101,7 +101,7 @@
                     </div>
 
                     {{-- Summary Footer --}}
-                    <div class="card-footer bg-white border-top">
+                    <div class="card-footer border-top">
                         <div class="row g-3 text-center">
                             <div class="col-md-3">
                                 <div class="text-muted small mb-1">Grand Total</div>

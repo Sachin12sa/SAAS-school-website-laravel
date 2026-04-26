@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
+use App\Models\StudentCategory;
 use App\Models\User;
 use App\Traits\Exportable;
 use Illuminate\Http\Request;
@@ -21,11 +22,32 @@ class StudentController extends Controller
     // ── List ────────────────────────────────────────────────────────
     public function index()
     {
+        $user = auth()->user();
+
+        // Employee (user_type=2): scope to assigned sections only
+        if ($user->user_type === 2) {
+            $scope      = $user->teacherScope();
+            $sectionIds = $scope->assignedSectionIds();
+            $classIds   = $scope->assignedClassIds();
+
+            $getRecord = User::getStudent(
+                sectionIds: $sectionIds,
+                classIds:   $classIds,
+            );
+
+            // Only show classes the employee is assigned to in the filter dropdown
+            $getClass = ClassModel::whereIn('id', $classIds)->orderBy('name')->get();
+        } else {
+            // Admin — full access
+            $getRecord = User::getStudent();
+            $getClass  = ClassModel::getClass();
+        }
+
         return view('tenant.sms.admin.students.index', [
-            'getRecord'          => User::getStudent(),
-            'getClass'           => ClassModel::getClass(),
-            'getCurrentSession'  => AcademicSessionModel::getCurrent(),
-            'getSessions'        => AcademicSessionModel::getAll(),
+            'getRecord'         => $getRecord,
+            'getClass'          => $getClass,
+            'getCurrentSession' => AcademicSessionModel::getCurrent(),
+            'getSessions'       => AcademicSessionModel::getAll(),
         ]);
     }
 
@@ -33,10 +55,19 @@ class StudentController extends Controller
     public function create()
     {
         return view('tenant.sms.admin.students.create', [
-            'suggestedId'  => AdmissionNumber::generateAdmissionNumber(tenant('id')),
-            'getClass'     => ClassModel::getClass(),
-            'getSessions'  => AcademicSessionModel::getAll(),
-            'getParent'    => User::getParentListToStudent(),
+            'suggestedId'        => AdmissionNumber::generateAdmissionNumber(tenant('id')),
+            'getClass'           => ClassModel::getClass(),
+            'getSessions'        => AcademicSessionModel::getAll(),
+            'getCurrentSession'  => AcademicSessionModel::getCurrent(),
+            'getParent'          => User::getParentListToStudent(),
+            'getCategories'      => StudentCategory::orderBy('name')->get(),
+            'suggestedUsername'  => User::generateUsername(tenant('subdomain'), 's'),
+            'recentUsernames'    => User::where('user_type', 3)
+                ->where('is_delete', 0)
+                ->whereNotNull('username')
+                ->orderByDesc('id')
+                ->limit(6)
+                ->pluck('username'),
         ]);
     }
 
@@ -87,10 +118,15 @@ class StudentController extends Controller
             'date_of_birth'  => 'required|date',
             'admission_date' => 'required|date',
             'email'          => [
-                'required', 'email',
+                'nullable', 'email',
                 Rule::unique('users', 'email')
                     ->where('tenant_id', $tenantId)
-                    ->where('session_id', AcademicSessionModel::getCurrent()?->id),
+                    ->where('session_id', AcademicSessionModel::getCurrent()?->id)
+                    ->whereNotNull('email'),
+            ],
+            'username'      => [
+                'nullable', 'string', 'max:100',
+                Rule::unique('users', 'username')->where('tenant_id', $tenantId),
             ],
             'password'      => 'required|min:5',
             'status'        => 'required|in:0,1',
@@ -100,12 +136,20 @@ class StudentController extends Controller
             'religion'      => 'nullable|string|max:50',
             'height'        => 'nullable|string|max:10',
             'weight'        => 'nullable|string|max:10',
+            'category_id'      => 'nullable|integer',
+            'perm_province'    => 'nullable|string|max:100',
+            'perm_district'    => 'nullable|string|max:100',
+            'perm_municipality'=> 'nullable|string|max:150',
+            'perm_address'     => 'nullable|string|max:255',
+            'temp_province'    => 'nullable|string|max:100',
+            'temp_district'    => 'nullable|string|max:100',
+            'temp_municipality'=> 'nullable|string|max:150',
+            'temp_address'     => 'nullable|string|max:255',
         ]);
 
         $student                   = new User;
         $student->tenant_id        = $tenantId;
         $student->user_type        = 3;
-        $student->role             = 'student';
         $student->name             = trim($request->name);
         $student->middle_name      = trim($request->middle_name);
         $student->last_name        = trim($request->last_name);
@@ -123,9 +167,19 @@ class StudentController extends Controller
         $student->height           = trim($request->height);
         $student->weight           = trim($request->weight);
         $student->status           = $request->status;
-        $student->email            = trim($request->email);
+        $student->email            = $request->filled('email') ? trim($request->email) : null;
+        $student->username         = trim($request->username) ?: User::generateUsername(tenant('subdomain'), 's');
         $student->password         = Hash::make($request->password);
         $student->profile_pic      = $this->uploadPic($request, null, $tenantId);
+        $student->category_id      = $request->category_id ?: null;
+        $student->perm_province    = $request->perm_province;
+        $student->perm_district    = $request->perm_district;
+        $student->perm_municipality= $request->perm_municipality;
+        $student->perm_address     = $request->perm_address;
+        $student->temp_province    = $request->temp_province;
+        $student->temp_district    = $request->temp_district;
+        $student->temp_municipality= $request->temp_municipality;
+        $student->temp_address     = $request->temp_address;
         $student->save();
 
         if (!empty($request->user_id)) {
@@ -147,6 +201,15 @@ class StudentController extends Controller
             'getSessions'     => AcademicSessionModel::getAll(),
             'getParent'       => User::getParentListToStudent(),
             'selectedParents' => $student->parents->pluck('id')->toArray(),
+            'getCategories'   => StudentCategory::orderBy('name')->get(),
+            'suggestedUsername'  => $student->username ?: User::generateUsername(tenant('subdomain'), 's'),
+            'recentUsernames'    => User::where('user_type', 3)
+                ->where('is_delete', 0)
+                ->whereNotNull('username')
+                ->where('id', '!=', $student->id)
+                ->orderByDesc('id')
+                ->limit(6)
+                ->pluck('username'),
             'getSections'     => $student->class_id
                 ? ClassSectionModel::getSectionsByClass($student->class_id)
                 : collect(),
@@ -177,10 +240,17 @@ class StudentController extends Controller
             'date_of_birth'  => 'required|date',
             'admission_date' => 'required|date',
             'email'          => [
-                'required', 'email',
+                'nullable', 'email',
                 Rule::unique('users', 'email')
                     ->where('tenant_id', $tenantId)
                     ->where('session_id', $student->session_id)
+                    ->ignore($id)
+                    ->whereNotNull('email'),
+            ],
+            'username'      => [
+                'nullable', 'string', 'max:100',
+                Rule::unique('users', 'username')
+                    ->where('tenant_id', $tenantId)
                     ->ignore($id),
             ],
             'password'      => 'nullable|min:5',
@@ -191,6 +261,15 @@ class StudentController extends Controller
             'religion'      => 'nullable|string|max:50',
             'height'        => 'nullable|string|max:10',
             'weight'        => 'nullable|string|max:10',
+            'category_id'      => 'nullable|integer',
+            'perm_province'    => 'nullable|string|max:100',
+            'perm_district'    => 'nullable|string|max:100',
+            'perm_municipality'=> 'nullable|string|max:150',
+            'perm_address'     => 'nullable|string|max:255',
+            'temp_province'    => 'nullable|string|max:100',
+            'temp_district'    => 'nullable|string|max:100',
+            'temp_municipality'=> 'nullable|string|max:150',
+            'temp_address'     => 'nullable|string|max:255',
         ]);
 
         $student->name             = trim($request->name);
@@ -210,7 +289,17 @@ class StudentController extends Controller
         $student->height           = trim($request->height);
         $student->weight           = trim($request->weight);
         $student->status           = $request->status;
-        $student->email            = trim($request->email);
+        $student->email            = $request->filled('email') ? trim($request->email) : null;
+        $student->username         = trim($request->username) ?: $student->username;
+        $student->category_id      = $request->category_id ?: null;
+        $student->perm_province    = $request->perm_province;
+        $student->perm_district    = $request->perm_district;
+        $student->perm_municipality= $request->perm_municipality;
+        $student->perm_address     = $request->perm_address;
+        $student->temp_province    = $request->temp_province;
+        $student->temp_district    = $request->temp_district;
+        $student->temp_municipality= $request->temp_municipality;
+        $student->temp_address     = $request->temp_address;
 
         if ($request->filled('password')) {
             $student->password = Hash::make($request->password);
@@ -282,11 +371,19 @@ class StudentController extends Controller
     // ── Private helpers ──────────────────────────────────────────────
     private function findOrFail($id): User
     {
-        return User::where('id', $id)
+        $student = User::where('id', $id)
             ->where('tenant_id', tenant('id'))
             ->where('user_type', 3)
             ->where('is_delete', 0)
             ->firstOrFail();
+
+        // Employee scope check — deny access to students outside assigned sections
+        $user = auth()->user();
+        if ($user->user_type === 2 && ! $user->teacherScope()->canAccessStudent($student->id)) {
+            abort(403, 'You do not have access to this student.');
+        }
+
+        return $student;
     }
 
     private function uploadPic(Request $request, ?string $oldPath, string $tenantId): ?string

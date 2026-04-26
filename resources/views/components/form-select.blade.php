@@ -9,6 +9,8 @@
     'optionLabel' => 'name',
 ])
 
+@php $current = old($name, $selected); @endphp
+
 <div class="mb-3">
     {{-- Label --}}
     @if ($label)
@@ -25,7 +27,7 @@
         {{ $attributes->merge([
             'class' => 'form-select ' . ($errors->has($name) ? 'is-invalid border-danger' : 'shadow-sm'),
         ]) }}>
-        <option value="" selected disabled>{{ $placeholder }}</option>
+        <option value="" {{ blank($current) ? 'selected' : '' }} disabled>{{ $placeholder }}</option>
 
         @foreach ($options as $key => $option)
             @php
@@ -42,7 +44,7 @@
                 }
             @endphp
 
-            <option value="{{ $value }}" {{ old($name, $selected) == $value ? 'selected' : '' }}>
+            <option value="{{ $value }}" {{ (string) $current === (string) $value ? 'selected' : '' }}>
                 {{ $labelText }}
             </option>
         @endforeach

@@ -22,7 +22,7 @@
 
             {{-- Search --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-funnel-fill text-warning"></i>
                     <h6 class="mb-0 fw-semibold">Search Notices</h6>
                 </div>

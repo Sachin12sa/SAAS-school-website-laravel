@@ -1,30 +1,58 @@
 <?php
 declare(strict_types=1);
 
-use App\Http\Controllers\Tenant\SMS\Admin\AdminDashboardController;
-use App\Http\Controllers\Tenant\SMS\Admin\AdminController;
-use App\Http\Controllers\Tenant\SMS\Admin\StudentController;
-use App\Http\Controllers\Tenant\SMS\Admin\TeacherController;
-use App\Http\Controllers\Tenant\SMS\Admin\ParentController;
-use App\Http\Controllers\Tenant\SMS\Admin\AccountantController;
-use App\Http\Controllers\Tenant\SMS\Admin\LibrarianController;
-use App\Http\Controllers\Tenant\SMS\AcademicSessionController;
-use App\Http\Controllers\Tenant\SMS\Admin\ClassController;
-use App\Http\Controllers\Tenant\SMS\Admin\ClassSectionController;
-use App\Http\Controllers\Tenant\Auth\LoginController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSettingController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendMenuController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendPageSectionController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendPageController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSliderController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFeatureController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendTestimonialController;
-use App\Http\Controllers\Tenant\Admin\Frontend\FrontendServiceController;
+use App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController;
+use App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController;
+use App\Http\Controllers\Tenant\SMS\Admin\FeeController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFaqController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFeatureController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendGalleryCategoryController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendGalleryController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendMenuController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendNewsController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendPageController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendPageSectionController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendServiceController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSettingController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSliderController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendTestimonialController;
+use App\Http\Controllers\Tenant\Auth\LoginController;
+use App\Http\Controllers\Tenant\SMS\AcademicSessionController;
+use App\Http\Controllers\Tenant\SMS\Admin\AccountantController;
+use App\Http\Controllers\Tenant\SMS\Admin\AdminController;
+use App\Http\Controllers\Tenant\SMS\Admin\AdminDashboardController;
+use App\Http\Controllers\Tenant\SMS\Admin\AttendanceController;
+use App\Http\Controllers\Tenant\SMS\Admin\AssignSubjectController;
+use App\Http\Controllers\Tenant\SMS\Admin\ClassController;
+use App\Http\Controllers\Tenant\SMS\Admin\ClassSectionController;
+use App\Http\Controllers\Tenant\SMS\Admin\ClassTimeTableController;
+use App\Http\Controllers\Tenant\SMS\Admin\SubjectController;
+use App\Http\Controllers\Tenant\SMS\Admin\AdmissionCategoryController;
+use App\Http\Controllers\Tenant\SMS\Admin\AdmissionImportController;
+use App\Http\Controllers\Tenant\SMS\Admin\AdmissionMultiClassController;
+use App\Http\Controllers\Tenant\SMS\Admin\EmployeeController;
+use App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController;
+use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
+use App\Http\Controllers\Tenant\SMS\Admin\ImpersonationEntryController;
+use App\Http\Controllers\Tenant\SMS\Admin\LibrarianController;
+use App\Http\Controllers\Tenant\SMS\Admin\ChatController;
+use App\Http\Controllers\Tenant\SMS\Admin\CertificateTemplateController;
+use App\Http\Controllers\Tenant\SMS\Admin\IdCardController;
+use App\Http\Controllers\Tenant\SMS\Admin\LibraryController;
+use App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController;
+use App\Http\Controllers\Tenant\SMS\Admin\OfficeAccountingController;
+use App\Http\Controllers\Tenant\SMS\Admin\ParentController;
+use App\Http\Controllers\Tenant\SMS\Admin\StaffPayslipController;
+use App\Http\Controllers\Tenant\SMS\Admin\StaffPayrollController;
+use App\Http\Controllers\Tenant\SMS\Admin\StudentPromotionController;
+use App\Http\Controllers\Tenant\SMS\Admin\StudentController;
+use App\Http\Controllers\Tenant\SMS\Admin\SupportAccessController;
+use App\Http\Controllers\Tenant\SMS\Admin\TeacherController;
 use Illuminate\Support\Facades\Route;
+
+
+
+
 
 // ── Impersonation entry point — no auth middleware, token is the security ─────
 // Super admin arrives here from the central domain via a one-time cache token.
@@ -56,9 +84,221 @@ Route::get('students/export',        [StudentController::class, 'export'])      
 Route::get('students/roll-number',   [StudentController::class, 'getRollNumber'])->name('students.roll-number');
 Route::get('students/sections',      [StudentController::class, 'getSections'])  ->name('students.sections');
 Route::get('students/search-parent', [StudentController::class, 'searchParent']) ->name('students.search-parent');
+Route::get('students/login-deactivate', [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'students'])->name('students.login-deactivate');
 Route::resource('students', StudentController::class)->except(['show']);
 
+// ── Login Access Toggle (AJAX) ─────────────────────────────────────────────────
+Route::post('login/toggle',      [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'toggle'])     ->name('login.toggle');
+Route::post('login/toggle-bulk', [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'toggleBulk'])->name('login.toggle.bulk');
+
+// ── Employee sub-pages ─────────────────────────────────────────────────────────
+Route::get('employees/login-deactivate', [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'employees'])->name('employees.login-deactivate');
+Route::get('employees/department',       [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'department'])->name('employees.department');
+Route::post('employees/department',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'storeDepartment'])->name('employees.department.store');
+Route::put('employees/department/{id}',  [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'updateDepartment'])->name('employees.department.update');
+Route::delete('employees/department/{id}',[\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'destroyDepartment'])->name('employees.department.destroy');
+Route::get('employees/designation',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'designation'])->name('employees.designation');
+Route::post('employees/designation',     [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'storeDesignation'])->name('employees.designation.store');
+Route::put('employees/designation/{id}', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'updateDesignation'])->name('employees.designation.update');
+Route::delete('employees/designation/{id}',[\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'destroyDesignation'])->name('employees.designation.destroy');
+
+// ── Employee Permissions — assign permissions to Designations (MUST be before employees/{id}) ─
+Route::get('employees/permissions',          [\App\Http\Controllers\Tenant\SMS\Admin\EmployeePermissionController::class, 'index']) ->name('employees.permissions');
+Route::get('employees/permissions/{id}/edit',[\App\Http\Controllers\Tenant\SMS\Admin\EmployeePermissionController::class, 'edit'])  ->name('employees.permissions.edit');
+Route::put('employees/permissions/{id}',     [\App\Http\Controllers\Tenant\SMS\Admin\EmployeePermissionController::class, 'update'])->name('employees.permissions.update');
+
+// ── Assign Class Teacher ───────────────────────────────────────────────────────
+Route::get ('assign_class_teacher/list',                  [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'index'])      ->name('assign_class_teacher.index');
+Route::get ('assign_class_teacher/add',                   [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'add'])         ->name('assign_class_teacher.add');
+Route::post('assign_class_teacher/add',                   [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'store'])       ->name('assign_class_teacher.store');
+Route::get ('assign_class_teacher/edit/{id}',             [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'edit'])        ->name('assign_class_teacher.edit');
+Route::post('assign_class_teacher/edit/{id}',             [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'update'])      ->name('assign_class_teacher.update');
+Route::get ('assign_class_teacher/edit_single/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'editSingle'])  ->name('assign_class_teacher.edit_single');
+Route::get ('assign_class_teacher/delete/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'delete'])      ->name('assign_class_teacher.delete');
+Route::post('assign_class_teacher/get_sections',          [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'getSections']) ->name('assign_class_teacher.get_sections');
+
+// ── Library — Books & Issues (admin + librarian) ───────────────────────────────
+Route::middleware('user_type:6')->group(function () {
+    Route::get ('library/book/list',          [LibraryController::class, 'bookList'])   ->name('library.book.list');
+    Route::get ('library/book/add',           [LibraryController::class, 'bookAdd'])    ->name('library.book.add');
+    Route::post('library/book/add',           [LibraryController::class, 'bookInsert']) ->name('library.book.insert');
+    Route::get ('library/book/edit/{id}',     [LibraryController::class, 'bookEdit'])   ->name('library.book.edit');
+    Route::post('library/book/edit/{id}',     [LibraryController::class, 'bookUpdate']) ->name('library.book.update');
+    Route::get ('library/book/delete/{id}',   [LibraryController::class, 'bookDelete']) ->name('library.book.delete');
+
+    Route::get ('library/issue/list',         [LibraryController::class, 'issueList'])   ->name('library.issue.list');
+    Route::get ('library/issue/add',          [LibraryController::class, 'issueAdd'])    ->name('library.issue.add');
+    Route::post('library/issue/add',          [LibraryController::class, 'issueInsert']) ->name('library.issue.insert');
+    Route::get ('library/issue/edit/{id}',    [LibraryController::class, 'issueEdit'])   ->name('library.issue.edit');
+    Route::post('library/issue/edit/{id}',    [LibraryController::class, 'issueUpdate']) ->name('library.issue.update');
+    Route::get ('library/issue/return/{id}',  [LibraryController::class, 'returnForm'])  ->name('library.issue.return.form');
+    Route::post('library/issue/return/{id}',  [LibraryController::class, 'returnBook'])  ->name('library.issue.return');
+    Route::get ('library/issue/delete/{id}',  [LibraryController::class, 'issueDelete']) ->name('library.issue.delete');
+});
+
+// ── Library — Fines (admin + librarian + accountant) ──────────────────────────
+Route::middleware('user_type:5,6')->group(function () {
+    Route::get ('library/fine/list',              [LibraryController::class, 'fineList'])           ->name('library.fine.list');
+    Route::get ('library/fine/collect/{id}',      [LibraryController::class, 'fineCollect'])        ->name('library.fine.collect');
+    Route::post('library/fine/collect/{id}',      [LibraryController::class, 'fineCollectSubmit'])  ->name('library.fine.collect.submit');
+    Route::post('library/fine/waive/{id}',        [LibraryController::class, 'fineWaive'])          ->name('library.fine.waive');
+    Route::get ('library/fine/report',            [LibraryController::class, 'fineReport'])         ->name('library.fine.report');
+});
+
+// ── Chat (all roles — prefix 'admin' is applied by parent group) ──────────────
+Route::get ('chat',                    [ChatController::class, 'chat'])                ->name('chat.index');
+Route::post('chat/submit',             [ChatController::class, 'submitChat'])          ->name('chat.submit');
+Route::post('chat/get_messages',       [ChatController::class, 'getChatMessages'])     ->name('chat.messages');
+Route::post('chat/new_messages',       [ChatController::class, 'getNewMessages'])      ->name('chat.new_messages');
+Route::post('chat/delete_message',     [ChatController::class, 'deleteMessage'])       ->name('chat.delete');
+Route::post('chat/search_user',        [ChatController::class, 'getChatSearchUser'])   ->name('chat.search_user');
+Route::post('chat/search_all_users',   [ChatController::class, 'searchAllUsers'])      ->name('chat.search_all');
+Route::get ('chat/global-unread',      [ChatController::class, 'globalUnread'])        ->name('chat.global_unread');
+Route::get ('notifications/global',    [ChatController::class, 'globalNotifications']) ->name('notifications.global');
+Route::post('notifications/mark-read', [ChatController::class, 'markNotificationsRead'])->name('notifications.mark_read');
+
+// ── Operations — Certificates & ID Cards ─────────────────────────────────────
+Route::get ('certificate/list',              [CertificateTemplateController::class, 'list'])             ->name('certificate.list');
+Route::get ('certificate/add',               [CertificateTemplateController::class, 'add'])              ->name('certificate.add');
+Route::post('certificate/add',               [CertificateTemplateController::class, 'insert'])           ->name('certificate.insert');
+Route::get ('certificate/edit/{id}',         [CertificateTemplateController::class, 'edit'])             ->name('certificate.edit');
+Route::post('certificate/edit/{id}',         [CertificateTemplateController::class, 'update'])           ->name('certificate.update');
+Route::get ('certificate/delete/{id}',       [CertificateTemplateController::class, 'delete'])           ->name('certificate.delete');
+Route::match(['get', 'post'], 'certificate/student-generate',  [CertificateTemplateController::class, 'studentGenerate'])  ->name('certificate.student-generate');
+Route::post('certificate/student-print',     [CertificateTemplateController::class, 'studentPrint'])     ->name('certificate.student-print');
+Route::match(['get', 'post'], 'certificate/employee-generate', [CertificateTemplateController::class, 'employeeGenerate']) ->name('certificate.employee-generate');
+Route::post('certificate/employee-print',    [CertificateTemplateController::class, 'employeePrint'])    ->name('certificate.employee-print');
+
+Route::get ('id_card/list',                  [IdCardController::class, 'list'])            ->name('id-card.list');
+Route::get ('id_card/add',                   [IdCardController::class, 'add'])             ->name('id-card.add');
+Route::post('id_card/add',                   [IdCardController::class, 'insert'])          ->name('id-card.insert');
+Route::get ('id_card/edit/{id}',             [IdCardController::class, 'edit'])            ->name('id-card.edit');
+Route::post('id_card/edit/{id}',             [IdCardController::class, 'update'])          ->name('id-card.update');
+Route::get ('id_card/delete/{id}',           [IdCardController::class, 'delete'])          ->name('id-card.delete');
+Route::get ('id_card/student_generate',      [IdCardController::class, 'studentGenerate']) ->name('id-card.student-generate');
+Route::get ('id_card/staff_generate',        [IdCardController::class, 'staffGenerate'])   ->name('id-card.staff-generate');
+Route::post('id_card/print',                 [IdCardController::class, 'print'])           ->name('id-card.print');
+
+// ── Employee CRUD ──────────────────────────────────────────────────────────────
+Route::get   ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'index'])  ->name('employees.index');
+Route::get   ('employees/create',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'create']) ->name('employees.create');
+Route::post  ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'store'])  ->name('employees.store');
+Route::get   ('employees/{id}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'edit'])   ->name('employees.edit');
+Route::put   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'update']) ->name('employees.update');
+Route::delete('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'destroy'])->name('employees.destroy');
+
+// ── Attendance ────────────────────────────────────────────────────────────────
+Route::get ('attendance/student_attendance',          [AttendanceController::class, 'studentAttendance'])->name('attendance.student');
+Route::post('attendance/student_attendance_save',     [AttendanceController::class, 'saveStudentAttendance'])->name('attendance.student.save');
+Route::get ('attendance/attendance_report',           [AttendanceController::class, 'studentReport'])->name('attendance.student.report');
+Route::get ('attendance/attendance_report/export',    [AttendanceController::class, 'exportStudentReport'])->name('attendance.student.export');
+Route::get ('attendance/teacher_attendance',          [AttendanceController::class, 'employeeAttendance'])->name('attendance.employee');
+Route::post('attendance/teacher_attendance/save',     [AttendanceController::class, 'saveEmployeeAttendance'])->name('attendance.employee.save');
+Route::get ('attendance/teacher_attendance_report',   [AttendanceController::class, 'employeeReport'])->name('attendance.employee.report');
+Route::get ('attendance/teacher_attendance_report/export', [AttendanceController::class, 'exportEmployeeReport'])->name('attendance.employee.export');
+
+// ── Staff Payslip Management ─────────────────────────────────────────────────
+Route::get('payroll/templates', [StaffPayrollController::class, 'templates'])->name('payroll.templates');
+Route::post('payroll/templates', [StaffPayrollController::class, 'storeTemplate'])->name('payroll.templates.store');
+Route::put('payroll/templates/{template}', [StaffPayrollController::class, 'updateTemplate'])->name('payroll.templates.update');
+Route::delete('payroll/templates/{template}', [StaffPayrollController::class, 'destroyTemplate'])->name('payroll.templates.destroy');
+Route::get('payroll/assignments', [StaffPayrollController::class, 'assignments'])->name('payroll.assignments');
+Route::post('payroll/assignments', [StaffPayrollController::class, 'storeAssignments'])->name('payroll.assignments.store');
+Route::get('payroll/payments', [StaffPayrollController::class, 'payments'])->name('payroll.payments');
+Route::post('payroll/payments/{employee}', [StaffPayrollController::class, 'generatePayment'])->name('payroll.payments.generate');
+Route::get('payroll/advances', [StaffPayrollController::class, 'advances'])->name('payroll.advances');
+Route::post('payroll/advances', [StaffPayrollController::class, 'storeAdvance'])->name('payroll.advances.store');
+Route::patch('payroll/advances/{advance}/status', [StaffPayrollController::class, 'updateAdvanceStatus'])->name('payroll.advances.status');
+Route::get('payroll/leave-categories', [StaffPayrollController::class, 'leaveCategories'])->name('payroll.leave-categories');
+Route::post('payroll/leave-categories', [StaffPayrollController::class, 'storeLeaveCategory'])->name('payroll.leave-categories.store');
+Route::get('payroll/leaves', [StaffPayrollController::class, 'leaveApplications'])->name('payroll.leaves');
+Route::post('payroll/leaves', [StaffPayrollController::class, 'storeLeaveApplication'])->name('payroll.leaves.store');
+Route::patch('payroll/leaves/{leave}/status', [StaffPayrollController::class, 'updateLeaveStatus'])->name('payroll.leaves.status');
+Route::get('payroll/awards', [StaffPayrollController::class, 'awards'])->name('payroll.awards');
+Route::post('payroll/awards', [StaffPayrollController::class, 'storeAward'])->name('payroll.awards.store');
+Route::patch('staff-payslips/{staffPayslip}/mark-paid', [StaffPayslipController::class, 'markPaid'])->name('staff-payslips.mark-paid');
+Route::get('staff-payslips/create', [StaffPayslipController::class, 'create'])->name('staff-payslips.create');
+Route::resource('staff-payslips', StaffPayslipController::class)->except(['create'])->names('staff-payslips');
+Route::get('finance-report', [FinanceReportController::class, 'index'])->name('finance-report.index');
+
+// ── Office Accounting ────────────────────────────────────────────────────────
+Route::middleware('check_feature:office_accounting')->group(function () {
+    Route::get('office-accounting/advanced-report', [FinanceReportController::class, 'index'])->name('office-accounting.advanced-report');
+    Route::get('office-accounting/accounts', [OfficeAccountingController::class, 'accounts'])->name('office-accounting.accounts');
+    Route::post('office-accounting/accounts', [OfficeAccountingController::class, 'storeAccount'])->name('office-accounting.accounts.store');
+    Route::put('office-accounting/accounts/{account}', [OfficeAccountingController::class, 'updateAccount'])->name('office-accounting.accounts.update');
+    Route::delete('office-accounting/accounts/{account}', [OfficeAccountingController::class, 'destroyAccount'])->name('office-accounting.accounts.destroy');
+    Route::get('office-accounting/deposits', [OfficeAccountingController::class, 'deposits'])->name('office-accounting.deposits');
+    Route::get('office-accounting/expenses', [OfficeAccountingController::class, 'expenses'])->name('office-accounting.expenses');
+    Route::post('office-accounting/transactions/{type}', [OfficeAccountingController::class, 'storeTransaction'])->name('office-accounting.transactions.store');
+    Route::get('office-accounting/transactions', [OfficeAccountingController::class, 'transactions'])->name('office-accounting.transactions');
+    Route::get('office-accounting/voucher-heads', [OfficeAccountingController::class, 'voucherHeads'])->name('office-accounting.voucher-heads');
+    Route::post('office-accounting/voucher-heads', [OfficeAccountingController::class, 'storeVoucherHead'])->name('office-accounting.voucher-heads.store');
+    Route::put('office-accounting/voucher-heads/{head}', [OfficeAccountingController::class, 'updateVoucherHead'])->name('office-accounting.voucher-heads.update');
+    Route::delete('office-accounting/voucher-heads/{head}', [OfficeAccountingController::class, 'destroyVoucherHead'])->name('office-accounting.voucher-heads.destroy');
+});
+
+// ── Admission Category ─────────────────────────────────────────────────────────
+Route::get   ('admission/category',       [AdmissionCategoryController::class, 'index'])  ->name('admission.category');
+Route::post  ('admission/category',       [AdmissionCategoryController::class, 'store'])  ->name('admission.category.store');
+Route::put   ('admission/category/{id}',  [AdmissionCategoryController::class, 'update']) ->name('admission.category.update');
+Route::delete('admission/category/{id}',  [AdmissionCategoryController::class, 'destroy'])->name('admission.category.destroy');
+
+// ── Multi Class (student list by class+section) ────────────────────────────────
+Route::get('admission/multi-class', [AdmissionMultiClassController::class, 'index'])->name('admission.multi-class');
+
+// ── Multiple Import ────────────────────────────────────────────────────────────
+Route::get ('admission/import',         [AdmissionImportController::class, 'index'])    ->name('admission.import');
+Route::post('admission/import',         [AdmissionImportController::class, 'store'])    ->name('admission.import.store');
+Route::get ('admission/import/sample',  [AdmissionImportController::class, 'sampleCsv'])->name('admission.import.sample');
+
+// ══════════════════════════════════════════════════════════════════════════════
+// FEE MANAGEMENT  (gated: feature:fee_management)
+// ══════════════════════════════════════════════════════════════════════════════
+Route::middleware('check_feature:fee_management')->group(function () {
+
+    // ── Fee Types ──────────────────────────────────────────────────────────────
+    Route::get   ('fee_type/list',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'index'])  ->name('fee_type.list');
+    Route::get   ('fee_type/add',        [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'create']) ->name('fee_type.add');
+    Route::post  ('fee_type/add',        [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'store'])  ->name('fee_type.store');
+    Route::get   ('fee_type/edit/{id}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'edit'])   ->name('fee_type.edit');
+    Route::post  ('fee_type/edit/{id}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'update']) ->name('fee_type.update');
+    Route::get   ('fee_type/delete/{id}',[\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'destroy'])->name('fee_type.delete');
+
+    // ── Fee Groups ─────────────────────────────────────────────────────────────
+    Route::get   ('fee_group/list',          [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'index'])        ->name('fee_group.list');
+    Route::get   ('fee_group/add',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'create'])       ->name('fee_group.add');
+    Route::post  ('fee_group/add',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'store'])        ->name('fee_group.store');
+    Route::get   ('fee_group/edit/{id}',     [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'edit'])         ->name('fee_group.edit');
+    Route::post  ('fee_group/update/{id}',   [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'update'])       ->name('fee_group.update');
+    Route::get   ('fee_group/delete/{id}',   [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'destroy'])      ->name('fee_group.delete');
+    Route::get   ('fee_group/allocate',      [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateForm']) ->name('fee_group.allocate');
+    Route::post  ('fee_group/allocate',      [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateStore'])->name('fee_group.allocate.store');
+    Route::get   ('fee_group/items/{id}',    [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'groupItems'])   ->name('fee_group.items');
+
+    // ── Student Fees ───────────────────────────────────────────────────────────
+    Route::get   ('fee/list',                [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'index'])         ->name('fee.list');
+    Route::get   ('fee/add',                 [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'create'])        ->name('fee.add');
+    Route::post  ('fee/add',                 [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'store'])         ->name('fee.store');
+    Route::get   ('fee/edit/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'edit'])          ->name('fee.edit');
+    Route::post  ('fee/edit/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'update'])        ->name('fee.update');
+    Route::get   ('fee/delete/{id}',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'destroy'])       ->name('fee.delete');
+    Route::get   ('fee/collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'collectForm'])   ->name('fee.collect');
+    Route::post  ('fee/bulk-collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'bulkCollect'])->name('fee.bulk-collect');
+    Route::get   ('fee/student/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentLedger'])  ->name('fee.student');
+    Route::get   ('fee/receipt/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'collectForm'])   ->name('fee.receipt');
+    Route::get   ('fee/invoice/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'invoice'])       ->name('fee.invoice');
+    Route::get   ('fee/report',               [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'report'])        ->name('fee.report');
+    Route::get   ('fee/report-invoice',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'reportInvoice']) ->name('fee.report-invoice');
+
+    // ── AJAX helpers ──────────────────────────────────────────────────────────
+    Route::get('fee/ajax/students',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentsByClass'])  ->name('fee.ajax.students');
+    Route::get('fee/ajax/sections',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'sectionsByClass'])  ->name('fee.ajax.sections');
+    Route::get('fee/ajax/student/{id}/fees',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentFeesJson'])  ->name('fee.ajax.student-fees');
+});
+
 // ── Parents ────────────────────────────────────────────────────────────────────
+Route::get('parents/login-deactivate', [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'parents'])->name('parents.login-deactivate');
 Route::get('parents/export',                           [ParentController::class, 'export'])       ->name('parents.export');
 Route::get('parents/{id}/my-students',                 [ParentController::class, 'myStudents'])   ->name('parents.my-students');
 Route::post('parents/{parent_id}/assign/{student_id}', [ParentController::class, 'assignStudent'])->name('parents.assign-student');
@@ -66,31 +306,51 @@ Route::delete('parents/remove-student/{student_id}',   [ParentController::class,
 Route::post('parents/ajax',                            [ParentController::class, 'storeAjax'])    ->name('parents.store-ajax');
 Route::resource('parents', ParentController::class)->except(['show']);
 
-// ── Accountants ────────────────────────────────────────────────────────────────
-Route::get('accountants/export', [AccountantController::class, 'export'])->name('accountants.export');
-Route::resource('accountants', AccountantController::class)->except(['show']);
 
-// ── Librarians ─────────────────────────────────────────────────────────────────
-Route::get('librarians/export', [LibrarianController::class, 'export'])->name('librarians.export');
-Route::resource('librarians', LibrarianController::class)->except(['show']);
 
 // ── Classes ────────────────────────────────────────────────────────────────────
-Route::get ('classes',            [ClassController::class, 'index'])  ->name('sms.classes.index');
-Route::get ('classes/create',     [ClassController::class, 'create']) ->name('sms.classes.create');
-Route::post('classes',            [ClassController::class, 'store'])  ->name('sms.classes.store');
-Route::get ('classes/{id}/edit',  [ClassController::class, 'edit'])   ->name('sms.classes.edit');
-Route::put ('classes/{id}',       [ClassController::class, 'update']) ->name('sms.classes.update');
-Route::delete('classes/{id}',     [ClassController::class, 'destroy'])->name('sms.classes.destroy');
+Route::get('classes/export', [ClassController::class, 'export'])->name('sms.classes.export');
+Route::resource('classes', ClassController::class)
+    ->names('sms.classes')
+    ->except(['show']);
 
 // ── Class Sections ─────────────────────────────────────────────────────────────
-Route::get ('sections',           [ClassSectionController::class, 'index'])  ->name('sms.sections.index');
-Route::get ('sections/create',    [ClassSectionController::class, 'create']) ->name('sms.sections.create');
-Route::post('sections',           [ClassSectionController::class, 'store'])  ->name('sms.sections.store');
-Route::get ('sections/{id}/edit', [ClassSectionController::class, 'edit'])   ->name('sms.sections.edit');
-Route::put ('sections/{id}',      [ClassSectionController::class, 'update']) ->name('sms.sections.update');
-Route::delete('sections/{id}',    [ClassSectionController::class, 'destroy'])->name('sms.sections.destroy');
+Route::get('sections/export', [ClassSectionController::class, 'export'])->name('sms.sections.export');
+Route::resource('sections', ClassSectionController::class)
+    ->names('sms.sections')
+    ->except(['show']);
+// Subjects 
+Route::get('subjects/export', [SubjectController::class, 'export'])->name('sms.subjects.export');
+Route::resource('subjects', SubjectController::class)
+    ->names('sms.subjects')
+    ->except(['show']);
+
+// ── Assign Subjects ───────────────────────────────────────────────────────────
+Route::get('assign_subjects/sections', [AssignSubjectController::class, 'sections'])->name('assign-subjects.sections');
+Route::resource('assign_subjects', AssignSubjectController::class)
+    ->names('assign-subjects')
+    ->except(['show']);
+Route::redirect('assign_subject/list', '/admin/assign_subjects');
+Route::redirect('assign_subject/add', '/admin/assign_subjects/create');
+Route::get('assign_subject/edit/{id}', fn ($id) => redirect()->route('admin.assign-subjects.edit', $id));
+Route::get('assign_subject/edit_single/{id}', fn ($id) => redirect()->route('admin.assign-subjects.edit', $id));
+Route::get('assign_subject/delete/{id}', [AssignSubjectController::class, 'destroy']);
+
+// ── Class and Teacher Timetable ───────────────────────────────────────────────
+Route::get('class_timetables/teacher', [ClassTimeTableController::class, 'teacherSchedule'])->name('class-timetables.teacher');
+Route::get('class_timetables', [ClassTimeTableController::class, 'list'])->name('class-timetables.index');
+Route::post('class_timetables', [ClassTimeTableController::class, 'insert_update'])->name('class-timetables.store');
+Route::post('class_timetables/get_sections', [ClassTimeTableController::class, 'getSections'])->name('class-timetables.sections');
+Route::post('class_timetables/get_slot', [ClassTimeTableController::class, 'getSlot'])->name('class-timetables.slot');
+Route::post('class_timetables/get_subject', [ClassTimeTableController::class, 'get_subject'])->name('class-timetables.subjects');
+Route::get('class_timetable/list', [ClassTimeTableController::class, 'list']);
+Route::post('class_timetable/list', [ClassTimeTableController::class, 'insert_update']);
+Route::post('class_timetable/get_sections', [ClassTimeTableController::class, 'getSections']);
+Route::post('class_timetable/get_slot', [ClassTimeTableController::class, 'getSlot']);
+Route::post('class_timetable/get_subject', [ClassTimeTableController::class, 'get_subject']);
 
 // ── Academic Sessions ──────────────────────────────────────────────────────────
+Route::get ('academic',                       [AcademicSessionController::class, 'hub'])        ->name('sms.academic.index');
 Route::get ('academic-sessions',              [AcademicSessionController::class, 'index'])      ->name('sms.academic-sessions.index');
 Route::get ('academic-sessions/create',       [AcademicSessionController::class, 'create'])     ->name('sms.academic-sessions.create');
 Route::post('academic-sessions',              [AcademicSessionController::class, 'store'])      ->name('sms.academic-sessions.store');
@@ -98,6 +358,17 @@ Route::get ('academic-sessions/{id}/edit',    [AcademicSessionController::class,
 Route::put ('academic-sessions/{id}',         [AcademicSessionController::class, 'update'])     ->name('sms.academic-sessions.update');
 Route::delete('academic-sessions/{id}',       [AcademicSessionController::class, 'destroy'])    ->name('sms.academic-sessions.destroy');
 Route::post('academic-sessions/{id}/current', [AcademicSessionController::class, 'setAsCurrent'])->name('sms.academic-sessions.set-current');
+
+// ── Academic Upgrade / Student Promotion ───────────────────────────────────────
+Route::get ('academic/setup',       [StudentPromotionController::class, 'setup'])       ->name('academic.setup');
+Route::post('academic/save_rules',  [StudentPromotionController::class, 'saveRules'])   ->name('academic.save-rules');
+Route::post('academic/delete_rule', [StudentPromotionController::class, 'deleteRule'])  ->name('academic.delete-rule');
+Route::get ('academic/class-rule',  [StudentPromotionController::class, 'getClassRule'])->name('academic.class-rule');
+Route::get ('academic/preview',     [StudentPromotionController::class, 'preview'])     ->name('academic.preview');
+Route::post('academic/run',         [StudentPromotionController::class, 'run'])         ->name('academic.run');
+Route::get ('academic/review',      [StudentPromotionController::class, 'review'])      ->name('academic.review');
+Route::post('academic/confirm',     [StudentPromotionController::class, 'confirm'])     ->name('academic.confirm');
+Route::post('academic/rollback',    [StudentPromotionController::class, 'rollback'])    ->name('academic.rollback');
 
 // ── Frontend CMS ──────────────────────────────────────────────────────────────
 Route::prefix('frontend')->name('frontend.')->group(function () {
@@ -186,11 +457,11 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // ══════════════════════════════════════════════════════════════════════════════
 // SMS PORTALS  (/sms/...)
-// Non-admin roles: teacher, student, parent, accountant, librarian
+// Non-admin roles: employee, student, parent
 // ══════════════════════════════════════════════════════════════════════════════
 Route::prefix('sms')->name('sms.')->middleware(['auth', 'check_feature:sms'])->group(function () {
 
-    // Teacher portal
+    // Legacy teacher portal (employee access)
     Route::prefix('teacher')->name('teacher.')->middleware('user_type:2')->group(
         fn () => require base_path('routes/sms/teacher.php')
     );
@@ -205,15 +476,15 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'check_feature:sms'])->g
         fn () => require base_path('routes/sms/parent.php')
     );
 
-    // Accountant portal
-    Route::prefix('accountant')->name('accountant.')->middleware('user_type:5,1')->group(
-        fn () => require base_path('routes/sms/accountant.php')
-    );
-
-    // Librarian portal
-    Route::prefix('librarian')->name('librarian.')->middleware('user_type:6,1')->group(
-        fn () => require base_path('routes/sms/librarian.php')
-    );
+    // Unified Employee portal
+    Route::prefix('employee')->name('employee.')->middleware('user_type:2')->group(function () {
+        Route::get('dashboard', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeDashboardController::class, 'index'])
+            ->name('dashboard');
+        Route::get('leaves', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeLeaveController::class, 'index'])
+            ->name('leaves');
+        Route::post('leaves', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeLeaveController::class, 'store'])
+            ->name('leaves.store');
+    });
 });
 
 require base_path('routes/sms/website.php');

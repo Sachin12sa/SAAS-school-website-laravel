@@ -1,14 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — SchoolSaaS Super Admin</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@500;600;700&family=DM+Sans:wght@300;400;500&display=swap"
-        rel="stylesheet">
+    <title>@yield('title', 'Dashboard') — VidyaSetu Super Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -16,22 +13,19 @@
                 extend: {
                     colors: {
                         sa: {
-                            bg: '#0a0a0f',
-                            bg2: '#111118',
-                            bg3: '#16161f',
-                            border: 'rgba(255,255,255,0.07)',
-                            border2: 'rgba(255,255,255,0.12)',
-                            teal: '#00d4a0',
-                            amber: '#f5a623',
-                            red: '#ff4d4d',
-                            text: '#e8e8f0',
-                            muted: '#6b6b80',
-                            faint: '#2a2a38',
+                            bg:      '#060c1a',
+                            border:  'rgba(148,163,184,0.1)',
+                            teal:    '#00d4a0',
+                            amber:   '#f5a623',
+                            red:     '#f87171',
+                            blue:    '#38bdf8',
+                            text:    '#f1f5f9',
+                            muted:   '#64748b',
+                            faint:   'rgba(255,255,255,0.04)',
                         }
                     },
                     fontFamily: {
-                        sans: ['"DM Sans"', 'sans-serif'],
-                        head: ['"Syne"', 'sans-serif'],
+                        sans: ['"Outfit"', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
                     }
                 }
@@ -39,145 +33,420 @@
         }
     </script>
     <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #060c1a;
+            --glass:     rgba(8, 16, 38, 0.60);
+            --glass-2:   rgba(15, 25, 55, 0.55);
+            --border:    rgba(148, 163, 184, 0.1);
+            --border-2:  rgba(148, 163, 184, 0.18);
+            --teal:      #00d4a0;
+            --amber:     #f5a623;
+            --blue:      #38bdf8;
+            --text:      #f1f5f9;
+            --muted:     #64748b;
+            --sidebar-w: 224px;
+        }
+
+        html, body { height: 100%; }
+
         body {
-            font-family: 'DM Sans', sans-serif;
-            background: #0a0a0f;
-            color: #e8e8f0;
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
         }
 
-        .nav-active {
-            background: rgba(0, 212, 160, 0.12) !important;
-            color: #00d4a0 !important;
+        /* ─── Aurora background ──────────────────────────────────── */
+        .aurora {
+            position: fixed; inset: 0; z-index: 0;
+            overflow: hidden; pointer-events: none;
         }
 
-        .nav-active svg {
-            color: #00d4a0 !important;
+        .orb {
+            position: absolute; border-radius: 50%;
+            filter: blur(120px); will-change: transform;
         }
 
-        ::-webkit-scrollbar {
-            width: 4px;
+        .o1 {
+            width: 60vw; height: 60vw; max-width: 800px; max-height: 800px;
+            background: radial-gradient(circle, rgba(29,78,216,.45) 0%, transparent 70%);
+            top: -20%; left: -15%;
+            animation: f1 24s ease-in-out infinite;
+        }
+        .o2 {
+            width: 45vw; height: 45vw; max-width: 580px; max-height: 580px;
+            background: radial-gradient(circle, rgba(0,212,160,.2) 0%, transparent 70%);
+            top: 20%; right: -10%;
+            animation: f2 30s ease-in-out infinite;
+        }
+        .o3 {
+            width: 55vw; height: 55vw; max-width: 700px; max-height: 700px;
+            background: radial-gradient(circle, rgba(49,46,129,.35) 0%, transparent 70%);
+            bottom: -20%; left: 30%;
+            animation: f3 36s ease-in-out infinite;
+        }
+        .o4 {
+            width: 30vw; height: 30vw; max-width: 360px; max-height: 360px;
+            background: radial-gradient(circle, rgba(245,166,35,.12) 0%, transparent 70%);
+            top: 60%; left: 5%;
+            animation: f4 20s ease-in-out infinite;
+        }
+        .o5 {
+            width: 25vw; height: 25vw; max-width: 320px; max-height: 320px;
+            background: radial-gradient(circle, rgba(56,189,248,.18) 0%, transparent 70%);
+            top: 5%; right: 28%;
+            animation: f5 28s ease-in-out infinite;
         }
 
-        ::-webkit-scrollbar-track {
-            background: transparent;
+        @keyframes f1 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(4vw,-3vh) scale(1.06)} 66%{transform:translate(-2vw,5vh) scale(.94)} }
+        @keyframes f2 { 0%,100%{transform:translate(0,0) scale(1)} 40%{transform:translate(-5vw,3vh) scale(1.05)} 70%{transform:translate(3vw,-5vh) scale(.95)} }
+        @keyframes f3 { 0%,100%{transform:translate(0,0) scale(1)} 25%{transform:translate(3vw,-2vh) scale(1.04)} 75%{transform:translate(-3vw,2vh) scale(.96)} }
+        @keyframes f4 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-4vw,-6vh) scale(1.1)} }
+        @keyframes f5 { 0%,100%{transform:translate(0,0) scale(1)} 45%{transform:translate(4vw,4vh) scale(1.06)} }
+
+        .grain {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 180px 180px;
         }
 
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, .1);
-            border-radius: 2px;
+        .grid-lines {
+            position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(148,163,184,.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148,163,184,.025) 1px, transparent 1px);
+            background-size: 64px 64px;
         }
+
+        /* ─── Layout shell ───────────────────────────────────────── */
+        .shell {
+            position: relative; z-index: 10;
+            display: flex; height: 100vh; overflow: hidden;
+        }
+
+        /* ─── Sidebar ────────────────────────────────────────────── */
+        .sidebar {
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: var(--glass);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-right: 1px solid var(--border);
+            box-shadow:
+                1px 0 0 rgba(255,255,255,.04) inset,
+                4px 0 24px rgba(0,0,0,.3);
+        }
+
+        /* ─── Logo ───────────────────────────────────────────────── */
+        .logo-bar {
+            display: flex; align-items: center; gap: 10px;
+            padding: 0 16px; height: 56px; flex-shrink: 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo-icon {
+            width: 30px; height: 30px; border-radius: 10px;
+            background: linear-gradient(135deg, rgba(0,212,160,.9), rgba(56,189,248,.7));
+            border: 1px solid rgba(0,212,160,.35);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px rgba(0,212,160,.25);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: .8rem; color: #060c1a; flex-shrink: 0;
+            letter-spacing: -.02em;
+        }
+
+        .logo-text { line-height: 1; }
+        .logo-name { font-size: .82rem; font-weight: 700; color: var(--text); letter-spacing: -.02em; }
+        .logo-role { font-size: .6rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+
+        /* ─── Nav ────────────────────────────────────────────────── */
+        .nav-scroll {
+            flex: 1; overflow-y: auto;
+            padding: 10px 8px; scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,.08) transparent;
+        }
+
+        .nav-scroll::-webkit-scrollbar { width: 3px; }
+        .nav-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 2px; }
+
+        .nav-section-label {
+            padding: 14px 8px 5px;
+            font-size: .58rem; font-weight: 500;
+            letter-spacing: .12em; text-transform: uppercase;
+            color: var(--muted); font-family: 'JetBrains Mono', monospace;
+        }
+
+        .nav-link {
+            display: flex; align-items: center; gap: 9px;
+            padding: 7px 10px; border-radius: 8px;
+            font-size: .72rem; font-weight: 500;
+            color: var(--muted);
+            text-decoration: none;
+            transition: background .15s ease, color .15s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: rgba(255,255,255,.05);
+            color: var(--text);
+            border-color: rgba(255,255,255,.06);
+        }
+
+        .nav-link.active {
+            background: rgba(0,212,160,.1);
+            color: var(--teal);
+            border-color: rgba(0,212,160,.18);
+            box-shadow: inset 0 1px 0 rgba(0,212,160,.1);
+        }
+
+        .nav-link.active svg { color: var(--teal); }
+
+        /* ─── User footer ────────────────────────────────────────── */
+        .user-footer {
+            padding: 10px;
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .user-card {
+            display: flex; align-items: center; gap: 9px;
+            padding: 8px 10px; border-radius: 10px;
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--border);
+        }
+
+        .user-avatar {
+            width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: .6rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+            background: rgba(0,212,160,.1);
+            border: 1px solid rgba(0,212,160,.25);
+            color: var(--teal);
+        }
+
+        .user-name { font-size: .72rem; font-weight: 600; color: var(--text); }
+        .user-role { font-size: .58rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+        /* ─── Main ───────────────────────────────────────────────── */
+        .main {
+            flex: 1; display: flex; flex-direction: column;
+            min-width: 0; overflow: hidden;
+        }
+
+        /* ─── Topbar ─────────────────────────────────────────────── */
+        .topbar {
+            height: 56px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 28px;
+            background: rgba(8,16,38,.55);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            border-bottom: 1px solid var(--border);
+            box-shadow: 0 1px 0 rgba(255,255,255,.04) inset;
+            position: sticky; top: 0; z-index: 20;
+        }
+
+        .topbar-heading { font-size: .88rem; font-weight: 700; color: var(--text); letter-spacing: -.02em; }
+        .topbar-sub { font-size: .62rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 1px; }
+
+        /* ─── Flash messages ─────────────────────────────────────── */
+        .flash-ok {
+            margin: 16px 28px 0;
+            padding: 10px 14px;
+            background: rgba(0,212,160,.08);
+            border: 1px solid rgba(0,212,160,.2);
+            border-radius: 10px;
+            font-size: .75rem; color: var(--teal);
+            display: flex; align-items: center; gap: 8px;
+            backdrop-filter: blur(8px);
+        }
+
+        .flash-err {
+            margin: 16px 28px 0;
+            padding: 10px 14px;
+            background: rgba(248,113,113,.08);
+            border: 1px solid rgba(248,113,113,.2);
+            border-radius: 10px;
+            font-size: .75rem; color: var(--red);
+            display: flex; align-items: center; gap: 8px;
+            backdrop-filter: blur(8px);
+        }
+
+        /* ─── Content ────────────────────────────────────────────── */
+        .content-scroll {
+            flex: 1; overflow-y: auto; padding: 28px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255,255,255,.08) transparent;
+        }
+
+        .content-scroll::-webkit-scrollbar { width: 4px; }
+        .content-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 2px; }
+
+        /* ─── School picker inputs ───────────────────────────────── */
+        .picker-input {
+            width: 100%;
+            background: rgba(255,255,255,.05);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 6px 8px 6px 26px;
+            font-size: .68rem; color: var(--text);
+            outline: none;
+            font-family: 'Outfit', sans-serif;
+            transition: border-color .15s, background .15s;
+        }
+
+        .picker-input:focus {
+            border-color: rgba(0,212,160,.35);
+            background: rgba(255,255,255,.07);
+        }
+
+        .picker-input::placeholder { color: var(--muted); }
+
+        .picker-dropdown {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+            background: rgba(8,20,50,.92);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-2);
+            border-radius: 8px;
+            max-height: 180px; overflow-y: auto;
+            z-index: 999;
+            box-shadow: 0 12px 32px rgba(0,0,0,.6);
+        }
+
+        .picker-option {
+            padding: 7px 10px;
+            font-size: .68rem; color: var(--text);
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255,255,255,.04);
+            transition: background .1s, color .1s;
+        }
+
+        .picker-option:hover { background: rgba(0,212,160,.08); color: var(--teal); }
+        .picker-option:last-child { border-bottom: none; }
+
+        .picker-selected {
+            display: none;
+            margin-top: 4px;
+            padding: 6px 9px;
+            background: rgba(0,212,160,.07);
+            border: 1px solid rgba(0,212,160,.2);
+            border-radius: 7px;
+            align-items: center; justify-content: space-between; gap: 6px;
+            backdrop-filter: blur(8px);
+        }
+
+        .imp-textarea {
+            width: 100%;
+            background: rgba(255,255,255,.05);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 7px 9px;
+            font-size: .68rem; color: var(--text);
+            outline: none; resize: none;
+            font-family: 'Outfit', sans-serif; line-height: 1.5;
+            transition: border-color .15s;
+        }
+
+        .imp-textarea:focus { border-color: rgba(245,166,35,.35); }
+        .imp-textarea::placeholder { color: var(--muted); }
+
+        .imp-btn {
+            width: 100%; padding: 7px 10px;
+            border-radius: 7px; font-size: .7rem; font-weight: 600;
+            cursor: not-allowed;
+            background: rgba(245,166,35,.06);
+            border: 1px solid rgba(245,166,35,.15);
+            color: rgba(245,166,35,.4);
+            font-family: 'Outfit', sans-serif;
+            transition: all .15s;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+
+        /* ─── Badge pulse ────────────────────────────────────────── */
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+        /* ─── Scrollbar global ───────────────────────────────────── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 2px; }
     </style>
     @stack('styles')
 </head>
+<body>
 
-<body class="flex h-screen overflow-hidden">
+{{-- Aurora background --}}
+<div class="aurora" aria-hidden="true">
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+    <div class="orb o4"></div>
+    <div class="orb o5"></div>
+</div>
+<div class="grain"      aria-hidden="true"></div>
+<div class="grid-lines" aria-hidden="true"></div>
 
-    {{-- ── SIDEBAR ───────────────────────────────────────────────────── --}}
-    <aside class="w-56 flex-shrink-0 flex flex-col"
-        style="background:#111118;border-right:1px solid rgba(255,255,255,.07)">
+<div class="shell">
+
+    {{-- ══ SIDEBAR ══════════════════════════════════════════════════ --}}
+    <aside class="sidebar">
 
         {{-- Logo --}}
-        <div class="flex items-center gap-3 px-5 h-14 flex-shrink-0"
-            style="border-bottom:1px solid rgba(255,255,255,.07)">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-sa-bg font-head font-bold text-sm"
-                style="background:#00d4a0">S</div>
-            <div>
-                <p class="text-sa-text font-head font-semibold text-sm leading-tight">SchoolSaaS</p>
-                <p class="font-mono text-sa-muted" style="font-size:10px">super_admin</p>
+        <div class="logo-bar">
+            <div class="logo-icon">VS</div>
+            <div class="logo-text">
+                <div class="logo-name">VidyaSetu</div>
+                <div class="logo-role">super_admin</div>
             </div>
         </div>
 
         {{-- Nav --}}
-        <nav class="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
+        <nav class="nav-scroll">
             @php
                 $nav = [
                     'Platform' => [
-                        [
-                            'route' => 'superadmin.dashboard',
-                            'label' => 'Dashboard',
-                            'icon' =>
-                                'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
-                        ],
+                        ['route' => 'superadmin.dashboard', 'label' => 'Dashboard',
+                         'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                     ],
                     'School Subscription' => [
-                        [
-                            'route' => 'superadmin.subscriptions.index',
-                            'label' => 'Subscriptions',
-                            'icon' =>
-                                'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
-                        ],
-                        [
-                            'route' => 'superadmin.subscriptions.transactions',
-                            'label' => 'Pending Requests',
-                            'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-                        ],
-                        [
-                            'route' => 'superadmin.custom-domains.index',
-                            'label' => 'Custom Domains',
-                            'icon' =>
-                                'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-                        ],
-                        [
-                            'route' => 'superadmin.plans.index',
-                            'label' => 'Plans',
-                            'icon' =>
-                                'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
-                        ],
-                        [
-                            'route' => 'superadmin.settings.index',
-                            'label' => 'Settings',
-                            'icon' =>
-                                'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
-                        ],
+                        ['route' => 'superadmin.subscriptions.index',      'label' => 'Subscriptions',
+                         'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'],
+                        ['route' => 'superadmin.subscriptions.transactions','label' => 'Pending Requests',
+                         'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                        ['route' => 'superadmin.custom-domains.index',     'label' => 'Custom Domains',
+                         'icon' => 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+                        ['route' => 'superadmin.plans.index',              'label' => 'Plans',
+                         'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
+                        ['route' => 'superadmin.settings.index',           'label' => 'Settings',
+                         'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'],
                     ],
                     'Management' => [
-                        [
-                            'route' => 'superadmin.schools.index',
-                            'label' => 'All Schools',
-                            'icon' => 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z',
-                        ],
-                        [
-                            'route' => 'superadmin.admins.index',
-                            'label' => 'Admin Users',
-                            'icon' =>
-                                'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
-                        ],
-                        [
-                            'route' => 'superadmin.schools.create',
-                            'label' => '+ New School',
-                            'icon' => 'M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z',
-                        ],
+                        ['route' => 'superadmin.schools.index',  'label' => 'All Schools',
+                         'icon' => 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z'],
+                        ['route' => 'superadmin.admins.index',   'label' => 'Admin Users',
+                         'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
+                        ['route' => 'superadmin.schools.create', 'label' => '+ New School',
+                         'icon' => 'M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z'],
                     ],
                     'System' => [
-                        [
-                            'route' => 'superadmin.broadcasts.index',
-                            'label' => 'Broadcasts',
-                            'icon' =>
-                                'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
-                        ],
-                        [
-                            'route' => 'superadmin.health',
-                            'label' => 'System Health',
-                            'icon' =>
-                                'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-                        ],
+                        ['route' => 'superadmin.broadcasts.index', 'label' => 'Broadcasts',
+                         'icon' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z'],
+                        ['route' => 'superadmin.health',          'label' => 'System Health',
+                         'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
                     ],
                 ];
             @endphp
 
             @foreach ($nav as $section => $items)
-                <p class="px-3 pt-4 pb-1 font-mono text-sa-muted"
-                    style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#6b6b80">{{ $section }}
-                </p>
+                <p class="nav-section-label">{{ $section }}</p>
                 @foreach ($items as $item)
-                    <a href="{{ route($item['route']) }}"
-                        class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all
-                  {{ request()->routeIs($item['route']) || request()->routeIs(str_replace('.index', '.*', $item['route'])) ? 'nav-active' : '' }}"
-                        style="{{ request()->routeIs($item['route']) ? '' : 'color:#6b6b80' }}"
-                        onmouseover="if(!this.classList.contains('nav-active'))this.style.background='rgba(255,255,255,.04)',this.style.color='#e8e8f0'"
-                        onmouseout="if(!this.classList.contains('nav-active'))this.style.background='',this.style.color='#6b6b80'">
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                            stroke-width="1.8">
+                    @php $active = request()->routeIs($item['route']) || request()->routeIs(str_replace('.index','.*',$item['route'])); @endphp
+                    <a href="{{ route($item['route']) }}" class="nav-link {{ $active ? 'active' : '' }}">
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                         </svg>
                         {{ $item['label'] }}
@@ -185,117 +454,94 @@
                 @endforeach
             @endforeach
 
-            {{-- ── School Access / Impersonation ───────────────────── --}}
-            <div class="px-2 mt-3 mb-1">
-                <p class="px-1 pb-1.5 font-mono" style="font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#6b6b80">School Access</p>
+            {{-- ── School Access ─────────────────────────────────── --}}
+            <p class="nav-section-label">School Access</p>
 
-                {{-- Only active schools — suspended schools are excluded --}}
-                @php
-                    $saSchools = \App\Models\Tenant::select('id','name','subdomain')
-                        ->where('status', 'active')
-                        ->orderBy('name')
-                        ->get();
-                @endphp
+            @php
+                $saSchools = \App\Models\Tenant::select('id','name','subdomain')
+                    ->where('status','active')->orderBy('name')->get();
+            @endphp
 
-                {{-- ── Searchable school picker ── --}}
-                <div style="position:relative" id="sa-picker-wrap">
+            <div style="padding:0 4px;position:relative" id="sa-picker-wrap">
 
-                    {{-- Search input --}}
-                    <div style="position:relative">
-                        <svg style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:10px;height:10px;color:#6b6b80;pointer-events:none;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
-                        </svg>
-                        <input type="text" id="sa-search" autocomplete="off"
-                            placeholder="Search active schools…"
-                            onfocus="saOpenDropdown()"
-                            oninput="saFilterSchools(this.value)"
-                            onkeydown="saSearchKey(event)"
-                            style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:5px 8px 5px 24px;font-size:10px;color:#e8e8f0;outline:none;font-family:'DM Sans',sans-serif;box-sizing:border-box;">
-                    </div>
-
-                    {{-- Selected school display (shown after pick) --}}
-                    <div id="sa-selected-display" style="display:none;margin-top:4px;padding:5px 8px;background:rgba(0,212,160,.06);border:1px solid rgba(0,212,160,.2);border-radius:6px;display:none;align-items:center;justify-content:space-between;gap:6px">
-                        <span id="sa-selected-name" style="font-size:10px;color:#00d4a0;font-weight:600;font-family:'DM Sans',sans-serif;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
-                        <button type="button" onclick="saClearPick()" style="background:none;border:none;color:#6b6b80;cursor:pointer;padding:0;font-size:11px;flex-shrink:0;line-height:1" title="Clear selection">✕</button>
-                    </div>
-
-                    {{-- Dropdown list --}}
-                    <div id="sa-dropdown" style="display:none;position:absolute;top:calc(100% + 3px);left:0;right:0;background:#16161f;border:1px solid rgba(255,255,255,.12);border-radius:6px;max-height:180px;overflow-y:auto;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.5)">
-                        @foreach($saSchools as $st)
-                        <div class="sa-option" data-id="{{ $st->id }}" data-name="{{ $st->name }}"
-                            onclick="saPickSchool('{{ $st->id }}', '{{ addslashes($st->name) }}')"
-                            style="padding:7px 10px;font-size:10px;color:#e8e8f0;cursor:pointer;font-family:'DM Sans',sans-serif;border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s"
-                            onmouseover="this.style.background='rgba(0,212,160,.08)';this.style.color='#00d4a0'"
-                            onmouseout="this.style.background='';this.style.color='#e8e8f0'">
-                            <span style="display:block;font-weight:500">{{ $st->name }}</span>
-                            <span style="font-size:9px;color:#6b6b80;font-family:'JetBrains Mono',monospace">{{ $st->subdomain }}</span>
-                        </div>
-                        @endforeach
-                        <div id="sa-no-results" style="display:none;padding:10px;font-size:10px;color:#6b6b80;text-align:center;font-family:'DM Sans',sans-serif">
-                            No active schools match
-                        </div>
-                    </div>
+                {{-- Search input --}}
+                <div style="position:relative">
+                    <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);width:11px;height:11px;color:#64748b;pointer-events:none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+                    </svg>
+                    <input type="text" id="sa-search" autocomplete="off"
+                        placeholder="Search active schools…"
+                        onfocus="saOpenDropdown()"
+                        oninput="saFilterSchools(this.value)"
+                        onkeydown="saSearchKey(event)"
+                        class="picker-input">
                 </div>
 
-                {{-- Hidden school id used by the form --}}
-                <input type="hidden" id="sa-school-picker" value="">
+                {{-- Selected display --}}
+                <div id="sa-selected-display" class="picker-selected">
+                    <span id="sa-selected-name" style="font-size:.68rem;color:var(--teal);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+                    <button type="button" onclick="saClearPick()" style="background:none;border:none;color:var(--muted);cursor:pointer;padding:0;font-size:.7rem;line-height:1;flex-shrink:0" title="Clear">✕</button>
+                </div>
 
-                {{-- Reason + button — shown only when a school is picked --}}
-                <div id="sa-launch-btn" style="display:none;margin-top:8px">
-                    <textarea id="sa-reason" placeholder="Why are you entering? (required, min 10 chars)" rows="2"
-                        oninput="saCheckReason()"
-                        style="width:100%;background:#16161f;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 8px;font-size:10px;color:#e8e8f0;outline:none;resize:none;font-family:'DM Sans',sans-serif;line-height:1.4;box-sizing:border-box;"></textarea>
-                    <p style="font-size:9px;color:#6b6b80;margin:2px 0 5px;font-family:'JetBrains Mono',monospace">
-                        e.g. "Troubleshooting fee report for principal"
-                    </p>
-
-                    <button type="button" id="sa-imp-btn" onclick="saImpersonate()" disabled
-                        style="width:100%;padding:6px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:not-allowed;background:rgba(245,166,35,.06);border:1px solid rgba(245,166,35,.15);color:rgba(245,166,35,.4);font-family:'DM Sans',sans-serif;transition:all .15s">
-                        <span style="display:flex;align-items:center;justify-content:center;gap:5px">
-                            <svg style="width:11px;height:11px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                            </svg>
-                            Enter School
-                        </span>
-                    </button>
-                    <p style="font-size:9px;color:#6b6b80;text-align:center;margin-top:3px;font-family:'JetBrains Mono',monospace">Session is logged &amp; auditable</p>
+                {{-- Dropdown --}}
+                <div id="sa-dropdown" class="picker-dropdown" style="display:none">
+                    @foreach($saSchools as $st)
+                    <div class="picker-option sa-option" data-id="{{ $st->id }}" data-name="{{ $st->name }}"
+                        onclick="saPickSchool('{{ $st->id }}','{{ addslashes($st->name) }}')">
+                        <span style="display:block;font-weight:500">{{ $st->name }}</span>
+                        <span style="font-size:.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace">{{ $st->subdomain }}</span>
+                    </div>
+                    @endforeach
+                    <div id="sa-no-results" style="display:none;padding:10px;font-size:.65rem;color:var(--muted);text-align:center">No active schools match</div>
                 </div>
             </div>
 
-            {{-- Audit Log link --}}
-            <a href="{{ route('superadmin.impersonation-logs') }}"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all mt-1 mx-2
-                {{ request()->routeIs('superadmin.impersonation-logs') ? 'nav-active' : '' }}"
-                style="{{ request()->routeIs('superadmin.impersonation-logs') ? '' : 'color:#6b6b80' }}"
-                onmouseover="if(!this.classList.contains('nav-active'))this.style.background='rgba(255,255,255,.04)',this.style.color='#e8e8f0'"
-                onmouseout="if(!this.classList.contains('nav-active'))this.style.background='',this.style.color='#6b6b80'">
+            <input type="hidden" id="sa-school-picker" value="">
+
+            {{-- Reason + launch --}}
+            <div id="sa-launch-btn" style="display:none;padding:6px 4px 0">
+                <textarea id="sa-reason" class="imp-textarea" rows="2"
+                    placeholder="Why are you entering? (min 10 chars)"
+                    oninput="saCheckReason()"></textarea>
+                <p style="font-size:.58rem;color:var(--muted);margin:3px 0 5px;font-family:'JetBrains Mono',monospace;padding:0 2px">e.g. "Troubleshooting fee report"</p>
+
+                <button type="button" id="sa-imp-btn" onclick="saImpersonate()" disabled class="imp-btn">
+                    <svg style="width:12px;height:12px;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                    Enter School
+                </button>
+                <p style="font-size:.58rem;color:var(--muted);text-align:center;margin-top:4px;font-family:'JetBrains Mono',monospace">Session is logged &amp; auditable</p>
+            </div>
+
+            {{-- Audit log --}}
+            @php $active = request()->routeIs('superadmin.impersonation-logs'); @endphp
+            <a href="{{ route('superadmin.impersonation-logs') }}" class="nav-link mt-1 {{ $active ? 'active' : '' }}">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
                 </svg>
                 Audit Log
             </a>
 
-            {{-- Support Requests link (with live pending badge) --}}
-            @php $__pendingCount = \App\Models\ImpersonationRequest::pending()->count(); @endphp
-            <a href="{{ route('superadmin.support-requests') }}"
-                class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all mt-1 mx-2
-                {{ request()->routeIs('superadmin.support-requests') ? 'nav-active' : '' }}"
-                style="{{ request()->routeIs('superadmin.support-requests') ? '' : 'color:#6b6b80' }}"
-                onmouseover="if(!this.classList.contains('nav-active'))this.style.background='rgba(255,255,255,.04)',this.style.color='#e8e8f0'"
-                onmouseout="if(!this.classList.contains('nav-active'))this.style.background='',this.style.color='#6b6b80'">
+            {{-- Support requests --}}
+            @php
+                $__pendingCount = \App\Models\ImpersonationRequest::pending()->count();
+                $active = request()->routeIs('superadmin.support-requests');
+            @endphp
+            <a href="{{ route('superadmin.support-requests') }}" class="nav-link mt-0.5 {{ $active ? 'active' : '' }}">
                 <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"/>
                 </svg>
                 Support Requests
                 @if($__pendingCount > 0)
-                <span class="ml-auto font-mono font-bold flex-shrink-0"
-                    style="font-size:9px;padding:1px 6px;border-radius:20px;background:rgba(245,166,35,.2);color:#f5a623;border:1px solid rgba(245,166,35,.35);animation:pulse 2s infinite">
+                <span class="ml-auto flex-shrink-0 font-mono font-bold"
+                    style="font-size:.55rem;padding:2px 6px;border-radius:20px;background:rgba(245,166,35,.15);color:#f5a623;border:1px solid rgba(245,166,35,.3);animation:pulse 2s infinite">
                     {{ $__pendingCount }}
                 </span>
                 @endif
             </a>
 
-            {{-- Hidden impersonation form (reason injected by JS) --}}
+            {{-- Hidden form --}}
             <form id="sa-imp-form" method="POST" action="" style="display:none">
                 @csrf
                 <input type="hidden" id="sa-reason-input" name="reason">
@@ -303,26 +549,24 @@
 
         </nav>
 
-        {{-- User --}}
-        <div class="px-3 pb-3" style="border-top:1px solid rgba(255,255,255,.07);padding-top:12px">
-            <div class="flex items-center gap-2.5 px-2 py-2 rounded-lg" style="background:rgba(255,255,255,.03)">
-                <div class="w-7 h-7 rounded-full flex items-center justify-center font-mono font-bold flex-shrink-0"
-                    style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);color:#00d4a0;font-size:10px">
+        {{-- User footer --}}
+        <div class="user-footer">
+            <div class="user-card">
+                <div class="user-avatar">
                     {{ strtoupper(substr(auth('admin')->user()?->name ?? 'SA', 0, 2)) }}
                 </div>
-                <div class="flex-1 min-w-0">
-                    <p class="text-xs font-medium truncate" style="color:#e8e8f0">{{ auth('admin')->user()?->name }}</p>
-                    <p class="font-mono truncate" style="font-size:9px;color:#6b6b80">{{ auth('admin')->user()?->role }}
-                    </p>
+                <div style="flex:1;min-width:0">
+                    <div class="user-name truncate">{{ auth('admin')->user()?->name }}</div>
+                    <div class="user-role truncate">{{ auth('admin')->user()?->role }}</div>
                 </div>
                 <form method="POST" action="{{ route('superadmin.logout') }}">
                     @csrf
-                    <button type="submit" title="Logout" style="color:#6b6b80" onmouseover="this.style.color='#e8e8f0'"
-                        onmouseout="this.style.color='#6b6b80'">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                            stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    <button type="submit" title="Logout"
+                        style="background:none;border:none;cursor:pointer;color:var(--muted);display:flex;align-items:center;padding:4px;border-radius:6px;transition:color .15s"
+                        onmouseover="this.style.color='var(--red)'"
+                        onmouseout="this.style.color='var(--muted)'">
+                        <svg style="width:14px;height:14px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                         </svg>
                     </button>
                 </form>
@@ -330,74 +574,69 @@
         </div>
     </aside>
 
-    {{-- ── MAIN ────────────────────────────────────────────────────── --}}
-    <div class="flex-1 flex flex-col min-h-screen overflow-hidden">
+    {{-- ══ MAIN ═══════════════════════════════════════════════════════ --}}
+    <div class="main">
 
         {{-- Topbar --}}
-        <header class="h-14 flex items-center justify-between px-7 flex-shrink-0 sticky top-0 z-20"
-            style="background:#111118;border-bottom:1px solid rgba(255,255,255,.07)">
+        <header class="topbar">
             <div>
-                <h1 class="font-head text-sm font-semibold" style="color:#e8e8f0">@yield('heading', 'Dashboard')</h1>
-                <p class="font-mono mt-0.5" style="font-size:10px;color:#6b6b80">@yield('subheading', 'yoursaas.com platform control')</p>
+                <div class="topbar-heading">@yield('heading', 'Dashboard')</div>
+                <div class="topbar-sub">@yield('subheading', 'vidyasetu.com platform control')</div>
             </div>
-            <div class="flex items-center gap-3">
+            <div style="display:flex;align-items:center;gap:12px">
                 @yield('actions')
                 <a href="{{ url('/') }}" target="_blank"
-                    class="font-mono flex items-center gap-1.5 transition-colors" style="font-size:10px;color:#6b6b80"
-                    onmouseover="this.style.color='#e8e8f0'" onmouseout="this.style.color='#6b6b80'">
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    style="font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:5px;text-decoration:none;transition:color .15s"
+                    onmouseover="this.style.color='var(--text)'"
+                    onmouseout="this.style.color='var(--muted)'">
+                    <svg style="width:11px;height:11px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                     </svg>
                     view site
                 </a>
             </div>
         </header>
 
-        {{-- Flash --}}
-        @if (session('success'))
-            <div class="mx-7 mt-4 px-4 py-2.5 rounded-lg text-xs font-medium flex items-center gap-2"
-                style="background:rgba(0,212,160,.1);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                        clip-rule="evenodd" />
+        {{-- Flash messages --}}
+        @if(session('success'))
+            <div class="flash-ok">
+                <svg style="width:14px;height:14px;flex-shrink:0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                 </svg>
                 {{ session('success') }}
             </div>
         @endif
-        @if (session('error'))
-            <div class="mx-7 mt-4 px-4 py-2.5 rounded-lg text-xs font-medium"
-                style="background:rgba(255,77,77,.1);border:1px solid rgba(255,77,77,.2);color:#ff4d4d">
+        @if(session('error'))
+            <div class="flash-err">
+                <svg style="width:14px;height:14px;flex-shrink:0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                </svg>
                 {{ session('error') }}
             </div>
         @endif
 
         {{-- Content --}}
-        <main class="flex-1 overflow-y-auto p-7">
+        <main class="content-scroll">
             @yield('content')
         </main>
     </div>
 
-    @stack('scripts')
+</div>
+
+@stack('scripts')
 <script>
 /* ── Super Admin — Searchable School Picker & Impersonation ── */
-
-// Open the dropdown
 function saOpenDropdown() {
     document.getElementById('sa-dropdown').style.display = 'block';
     saFilterSchools(document.getElementById('sa-search').value);
 }
 
-// Close dropdown when clicking outside
 document.addEventListener('click', function(e) {
     const wrap = document.getElementById('sa-picker-wrap');
-    if (wrap && !wrap.contains(e.target)) {
+    if (wrap && !wrap.contains(e.target))
         document.getElementById('sa-dropdown').style.display = 'none';
-    }
 });
 
-// Filter the option list as the user types
 function saFilterSchools(query) {
     const q = query.toLowerCase().trim();
     const opts = document.querySelectorAll('.sa-option');
@@ -412,37 +651,24 @@ function saFilterSchools(query) {
     document.getElementById('sa-dropdown').style.display = 'block';
 }
 
-// Keyboard nav: Escape closes, Enter picks first visible
 function saSearchKey(e) {
-    if (e.key === 'Escape') {
-        document.getElementById('sa-dropdown').style.display = 'none';
-    }
+    if (e.key === 'Escape') document.getElementById('sa-dropdown').style.display = 'none';
     if (e.key === 'Enter') {
-        const first = document.querySelector('.sa-option[style*="block"], .sa-option:not([style*="none"])');
-        if (first && first.style.display !== 'none') first.click();
+        const first = document.querySelector('.sa-option:not([style*="none"])');
+        if (first) first.click();
     }
 }
 
-// Called when user clicks a school in the dropdown
 function saPickSchool(id, name) {
-    // Store the id in the hidden input (used by saImpersonate)
     document.getElementById('sa-school-picker').value = id;
-
-    // Show selected display, hide search input
     document.getElementById('sa-search').value = '';
     document.getElementById('sa-search').style.display = 'none';
     const disp = document.getElementById('sa-selected-display');
     disp.style.display = 'flex';
     document.getElementById('sa-selected-name').textContent = name;
-
-    // Close dropdown
     document.getElementById('sa-dropdown').style.display = 'none';
-
-    // Show reason + button panel
     const wrap = document.getElementById('sa-launch-btn');
     if (wrap) wrap.style.display = 'block';
-
-    // Reset reason & button
     const ta  = document.getElementById('sa-reason');
     const btn = document.getElementById('sa-imp-btn');
     if (ta)  ta.value = '';
@@ -450,7 +676,6 @@ function saPickSchool(id, name) {
     if (ta)  ta.focus();
 }
 
-// Clear the selection and go back to search
 function saClearPick() {
     document.getElementById('sa-school-picker').value = '';
     document.getElementById('sa-selected-display').style.display = 'none';
@@ -458,12 +683,10 @@ function saClearPick() {
     document.getElementById('sa-search').value = '';
     document.getElementById('sa-search').focus();
     document.getElementById('sa-launch-btn').style.display = 'none';
-    // Reset all options to visible
     document.querySelectorAll('.sa-option').forEach(o => o.style.display = 'block');
     document.getElementById('sa-no-results').style.display = 'none';
 }
 
-// Check reason length and toggle button
 function saCheckReason() {
     const ta  = document.getElementById('sa-reason');
     const btn = document.getElementById('sa-imp-btn');
@@ -486,19 +709,15 @@ function saSetBtnState(btn, enabled) {
     }
 }
 
-// Submit the impersonation form
 function saImpersonate() {
     const schoolId = document.getElementById('sa-school-picker')?.value;
     const reason   = document.getElementById('sa-reason')?.value?.trim();
     if (!schoolId || !reason || reason.length < 10) return;
-
     document.getElementById('sa-reason-input').value = reason;
-
     const form = document.getElementById('sa-imp-form');
     form.action = '/superadmin/schools/' + schoolId + '/impersonate';
     form.submit();
 }
 </script>
 </body>
-
 </html>

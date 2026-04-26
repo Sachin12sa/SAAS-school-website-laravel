@@ -13,7 +13,7 @@
         'issued' => ['label' => 'Issued', 'bg' => '#E6F1FB', 'color' => '#185FA5'],
         'returned' => ['label' => 'Returned', 'bg' => '#EAF3DE', 'color' => '#3B6D11'],
     ];
-    $s = array_merge($defaults, $map)[$value] ?? ['label' => $value, 'bg' => '#F1EFE8', 'color' => '#5F5E5A'];
+    $s = array_replace($defaults, $map)[$value] ?? ['label' => $value, 'bg' => '#F1EFE8', 'color' => '#5F5E5A'];
 @endphp
 <span
     style="background:{{ $s['bg'] }};color:{{ $s['color'] }};font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500;white-space:nowrap">

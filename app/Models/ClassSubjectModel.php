@@ -4,18 +4,23 @@ namespace App\Models;
 
 use App\Models\ClassSubjectTimetableModel;
 use App\Models\WeekModel;
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class ClassSubjectModel extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'class_subjects';
 
     protected $fillable = [
+        'tenant_id',
         'class_id',
         'section_id',
         'subject_id',
         'status',
+        'is_delete',
         'created_by',
     ];
     static public function getAssignSubjectID($class_id){
@@ -55,20 +60,30 @@ class ClassSubjectModel extends Model
     // getting subject for the student
     public static function mySubject($class_id,$section_id)
 {
+    $sectionId = (!empty($section_id) && $section_id != '0') ? (int) $section_id : null;
+
     return self::select(
             'class_subjects.subject_id',
             'class_subjects.class_id',
             DB::raw('MIN(class_subjects.id) as id'),
             'subjects.name as subject_name',
             'subjects.type as subject_type',
-            'class_sections.name as section_name'
+            DB::raw('MAX(class_sections.name) as section_name')
         )
         ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
-        ->join('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
+        ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
         ->where('class_subjects.class_id', $class_id)
-        ->where('class_subjects.section_id', $section_id)
+        ->when(
+            $sectionId,
+            fn ($q) => $q->where(fn ($inner) => $inner
+                ->where('class_subjects.section_id', $sectionId)
+                ->orWhereNull('class_subjects.section_id')),
+            fn ($q) => $q->whereNull('class_subjects.section_id')
+        )
         ->where('class_subjects.is_delete', 0)
+        ->where('class_subjects.status', 0)
         ->groupBy('class_subjects.subject_id', 'class_subjects.class_id', 'subjects.name', 'subjects.type')
+        ->orderBy('subjects.name')
         ->get();
 }
     

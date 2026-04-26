@@ -36,7 +36,7 @@
 
             @forelse($getRecord as $value)
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                    <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                         <span class="badge bg-warning bg-opacity-15 text-primary px-3 py-2 fw-semibold">
                             <i class="bi bi-award me-1"></i>{{ $value['name'] }}
                         </span>

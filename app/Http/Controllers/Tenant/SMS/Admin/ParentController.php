@@ -29,8 +29,15 @@ class ParentController extends Controller
     // ── Create form ──────────────────────────────────────────────────
     public function create()
     {
-            return view('tenant.sms.admin.parents.create', [
-            'header_title' => 'Add Parent',
+        return view('tenant.sms.admin.parents.create', [
+            'header_title'      => 'Add Parent',
+            'suggestedUsername' => User::generateUsername(tenant('subdomain'), 'p'),
+            'recentUsernames'   => User::where('user_type', 4)
+                ->where('is_delete', 0)
+                ->whereNotNull('username')
+                ->orderByDesc('id')
+                ->limit(6)
+                ->pluck('username'),
         ]);
     }
 
@@ -49,18 +56,21 @@ class ParentController extends Controller
             'occupation'    => 'nullable|string|max:100',
             'address'       => 'nullable|string|max:255',
             'status'        => 'required|in:0,1',
+            'username'      => [
+                'nullable', 'string', 'max:100',
+                Rule::unique('users', 'username')->where('tenant_id', $tenantId),
+            ],
             'password'      => 'required|min:6',
             'profile_pic'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'email' => [
-                'required', 'email',
-                Rule::unique('users', 'email')->where('tenant_id', $tenantId),
+                'nullable', 'email',
+                Rule::unique('users', 'email')->where('tenant_id', $tenantId)->whereNotNull('email'),
             ],
         ]);
 
         $parent                = new User;
         $parent->tenant_id     = $tenantId;
         $parent->user_type     = 4;
-        $parent->role          = 'parent';
         $parent->name          = trim($request->name);
         $parent->middle_name   = trim($request->middle_name);
         $parent->last_name     = trim($request->last_name);
@@ -70,7 +80,8 @@ class ParentController extends Controller
         $parent->occupation    = trim($request->occupation);
         $parent->current_address = trim($request->address);
         $parent->status        = $request->status;
-        $parent->email         = trim($request->email);
+        $parent->email         = $request->filled('email') ? trim($request->email) : null;
+        $parent->username      = trim($request->username) ?: User::generateUsername(tenant('subdomain'), 'p');
         $parent->password      = Hash::make($request->password);
         $parent->profile_pic   = $this->uploadPic($request, null, $tenantId);
         $parent->save();
@@ -106,8 +117,8 @@ class ParentController extends Controller
             'status'        => 'required|in:0,1',
             'profile_pic'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'email' => [
-                'required', 'email',
-                Rule::unique('users', 'email')->where('tenant_id', $tenantId)->ignore($id),
+                'nullable', 'email',
+                Rule::unique('users', 'email')->where('tenant_id', $tenantId)->ignore($id)->whereNotNull('email'),
             ],
         ]);
 
@@ -120,7 +131,7 @@ class ParentController extends Controller
         $parent->occupation    = trim($request->occupation);
         $parent->current_address = trim($request->address);
         $parent->status        = $request->status;
-        $parent->email         = trim($request->email);
+        $parent->email         = $request->filled('email') ? trim($request->email) : null;
 
         if ($request->filled('password')) {
             $parent->password = Hash::make($request->password);

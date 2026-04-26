@@ -41,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.role'    => \App\Http\Middleware\EnsureAdminRole::class,
             'user_type'     => \App\Http\Middleware\CheckUserType::class,
             'check_feature' => \App\Http\Middleware\CheckPlanFeature::class,
+            'can_access'    => \App\Http\Middleware\CheckEmployeePermission::class,
         ]);
 
         // Removed prependToPriorityList — not needed, TenancyServiceProvider handles routing

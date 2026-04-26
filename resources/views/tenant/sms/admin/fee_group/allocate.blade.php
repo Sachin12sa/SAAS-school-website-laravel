@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -99,9 +99,9 @@
                                     </label>
                                     <select name="section_id" id="sectionSelect" class="form-select">
                                         <option value="">All Sections</option>
-                                        @foreach ($getSections as $sec)
+                                        @foreach ($getAllSections as $sec)
                                             <option value="{{ $sec->id }}" data-class="{{ $sec->class_id }}"
-                                                {{ old('section_id') == $sec->id ? 'selected' : '' }}>
+                                                style="display:none" {{ old('section_id') == $sec->id ? 'selected' : '' }}>
                                                 {{ $sec->name }}
                                             </option>
                                         @endforeach
@@ -172,12 +172,11 @@
                                             <th>Roll</th>
                                             <th>Gender</th>
                                             <th>Mobile</th>
-                                            <th>Guardian</th>
                                         </tr>
                                     </thead>
                                     <tbody id="studentTableBody">
                                         <tr>
-                                            <td colspan="8" class="text-center text-muted py-4">
+                                            <td colspan="7" class="text-center text-muted py-4">
                                                 Filter by class to load students.
                                             </td>
                                         </tr>
@@ -208,15 +207,18 @@
 
         const el = id => document.getElementById(id);
 
-        // ── SECTION FILTER (show only sections for selected class) ────────────
+        // ── SECTION FILTER ────────────────────────────────────────────────────
         el('classSelect').addEventListener('change', function() {
             const clsId = this.value;
             const sec = el('sectionSelect');
-            [...sec.options].forEach(opt => {
-                if (!opt.value) return;
-                opt.hidden = clsId ? (opt.dataset.class !== clsId) : false;
-            });
             sec.value = '';
+            [...sec.options].forEach(opt => {
+                if (!opt.value) { opt.style.display = ''; return; }
+                opt.style.display = (clsId && opt.dataset.class == clsId) ? '' : 'none';
+            });
+            // Hide student box when class changes
+            el('studentBox').style.display = 'none';
+            el('saveBar').style.cssText = 'display:none!important';
         });
 
         // ── FEE GROUP PREVIEW ─────────────────────────────────────────────────
@@ -301,7 +303,6 @@
                 <td class="small">${s.roll || '—'}</td>
                 <td class="small">${s.gender || '—'}</td>
                 <td class="small">${s.mobile || '—'}</td>
-                <td class="small">${s.guardian || '—'}</td>
             </tr>`;
             });
             el('studentTableBody').innerHTML = html;

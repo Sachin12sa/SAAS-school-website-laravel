@@ -50,7 +50,7 @@
 
                 {{-- Filter Card --}}
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                    <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                         <i class="bi bi-funnel-fill text-warning"></i>
                         <h6 class="mb-0 fw-semibold">Filter Students</h6>
                     </div>
@@ -103,7 +103,7 @@
                 @include('message')
 
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                    <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                         <h6 class="mb-0 fw-semibold">
                             <i class="bi bi-table me-2 text-warning"></i>
                             All Students
@@ -244,7 +244,7 @@
                         </div>
                     </div>
 
-                    <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3">
+                    <div class="card-footer d-flex align-items-center justify-content-between py-3">
                         <span class="text-muted small">
                             Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }}
                             of {{ $getRecord->total() }} students

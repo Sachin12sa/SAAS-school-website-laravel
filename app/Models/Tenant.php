@@ -59,10 +59,20 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public function hasFeature(string $feature): bool
     {
-        $plan = Plan::where('slug', $this->plan)->first();
-        if (! $plan) return false;
+        $plan = $this->planModel();
+
+        if (! $plan) {
+            return false;
+        }
+
         $features = $plan->features ?? [];
+
         return in_array($feature, $features, strict: true);
+    }
+
+    public function hasPlan(): bool
+    {
+        return ! empty($this->plan) && $this->planModel() !== null;
     }
 
     public function planModel(): ?Plan

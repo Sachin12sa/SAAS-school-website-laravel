@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ClassController extends Controller
 {
@@ -27,16 +29,44 @@ class ClassController extends Controller
     // ── Store ─────────────────────────────────────────────────────────────────
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:classes,name'],
+        $data = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('classes', 'name')
+                    ->where('tenant_id', tenant('id'))
+                    ->where('is_delete', 0),
+            ],
+            'status' => ['required', 'in:0,1'],
+            'sections' => ['nullable', 'array'],
+            'sections.*.name' => ['nullable', 'string', 'max:50', 'distinct:ignore_case'],
+            'sections.*.capacity' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        ClassModel::create([
-            'name'       => trim($request->name),
-            'status'     => 0,
-            'is_delete'  => 0,
-            'created_by' => Auth::id(),
-        ]);
+        DB::transaction(function () use ($data) {
+            $class = ClassModel::create([
+                'name'       => trim($data['name']),
+                'status'     => $data['status'],
+                'is_delete'  => 0,
+                'created_by' => Auth::id(),
+            ]);
+
+            foreach ($data['sections'] ?? [] as $section) {
+                if (blank($section['name'] ?? null)) {
+                    continue;
+                }
+
+                ClassSectionModel::create([
+                    'class_id'   => $class->id,
+                    'name'       => trim($section['name']),
+                    'capacity'   => $section['capacity'] ?? null,
+                    'status'     => 0,
+                    'is_delete'  => 0,
+                    'created_by' => Auth::id(),
+                ]);
+            }
+        });
 
         return redirect()->route('admin.sms.classes.index')
             ->with('success', 'Class "' . $request->name . '" created successfully.');
@@ -60,7 +90,15 @@ class ClassController extends Controller
         $class = ClassModel::findOrFail($id);
 
         $request->validate([
-            'name'   => ['required', 'string', 'max:100', 'unique:classes,name,' . $id],
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('classes', 'name')
+                    ->ignore($id)
+                    ->where('tenant_id', tenant('id'))
+                    ->where('is_delete', 0),
+            ],
             'status' => ['required', 'in:0,1'],
         ]);
 

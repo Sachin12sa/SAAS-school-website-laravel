@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -113,7 +113,7 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
                 <div class="row g-3">
 
@@ -244,7 +244,7 @@
 
                                 <div class="card border-0 shadow-sm rounded-3">
                                     <div
-                                        class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-2">
+                                        class="card-header border-bottom d-flex align-items-center justify-content-between py-2">
                                         <h6 class="mb-0 fw-semibold small">
                                             <i class="bi bi-people-fill me-1 text-success"></i>
                                             Students
@@ -408,19 +408,23 @@
                                     </div>
 
                                     <div
-                                        class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+                                        class="card-footer border-top d-flex justify-content-between align-items-center py-3">
                                         <div class="text-muted small">
                                             <i class="bi bi-shield-check me-1 text-success"></i>
                                             Old records are never deleted. Each student gets a new record for
                                             <strong>{{ $toSession->name }}</strong>.
                                         </div>
-                                        <button type="button" class="btn px-5 fw-semibold text-white"
-                                            style="background:#059669;" onclick="confirmRun()">
-                                            <i class="bi bi-play-circle-fill me-2"></i>Run Upgrade
-                                            @if ($filterClassId)
+                                        @if ($filterClassId)
+                                            <button type="button" class="btn px-5 fw-semibold text-white"
+                                                style="background:#059669;" onclick="confirmRun()">
+                                                <i class="bi bi-play-circle-fill me-2"></i>Run Upgrade
                                                 for {{ $getClass->firstWhere('id', $filterClassId)?->name ?? 'Class' }}
-                                            @endif
-                                        </button>
+                                            </button>
+                                        @else
+                                            <span class="badge bg-warning bg-opacity-25 text-dark px-3 py-2">
+                                                <i class="bi bi-info-circle me-1"></i>Select one class from the left to run upgrade safely.
+                                            </span>
+                                        @endif
                                     </div>
                                 </div>
                             </form>

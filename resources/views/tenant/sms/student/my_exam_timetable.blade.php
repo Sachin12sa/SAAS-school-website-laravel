@@ -27,7 +27,7 @@
 
             @forelse($getRecord as $value)
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-3">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-3">
                         <div class="rounded-2 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0"
                              style="width:36px;height:36px;font-size:1rem;">
                             <i class="bi bi-award-fill"></i>

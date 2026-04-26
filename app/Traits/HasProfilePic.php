@@ -2,35 +2,34 @@
 
 namespace App\Traits;
 
-/**
- * Extracted from your SMS User model's getProfile() method.
- * Add to: User model (replaces existing getProfile())
- *
- * Usage in blade: <img src="{{ $user->profileUrl() }}">
- * Or with component: <x-avatar :user="$student" />
- */
 trait HasProfilePic
 {
+    /**
+     * Absolute URL for the user's profile picture.
+     * Always use url() (not asset()) so mobile API gets absolute path.
+     */
     public function profileUrl(): string
     {
-        if (
-            ! empty($this->profile_pic) &&
-            file_exists(storage_path('app/public/' . $this->profile_pic))
+        if (!empty($this->profile_pic)
+            && file_exists(storage_path('app/public/' . $this->profile_pic))
         ) {
-            return asset('storage/' . $this->profile_pic);
+            return url('storage/' . $this->profile_pic);
         }
-
-        return asset('dist/assets/img/user.jpg');
+        return url('dist/assets/img/user.jpg');
     }
 
-    /**
-     * Initials for avatar fallback — "Sachin Adhikari" → "SA"
-     */
+    /** Alias — backward-compatible with older Blade views. */
+    public function getProfile(): string
+    {
+        return $this->profileUrl();
+    }
+
+    /** Initials for avatar fallback: "Sachin Adhikari" → "SA" */
     public function initials(): string
     {
-        $parts = explode(' ', trim($this->name . ' ' . ($this->last_name ?? '')));
+        $parts = array_filter(explode(' ', trim($this->name . ' ' . ($this->last_name ?? ''))));
         return strtoupper(
-            substr($parts[0] ?? '?', 0, 1) .
+            substr(reset($parts) ?: '?', 0, 1) .
             substr(end($parts), 0, 1)
         );
     }

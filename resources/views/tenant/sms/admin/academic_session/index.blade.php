@@ -2,10 +2,25 @@
 
 @section('content')
 <x-page-header title="Academic Sessions" subtitle="Manage academic years for your school">
+    <a href="{{ route('admin.sms.academic.index') }}" class="btn btn-outline-secondary btn-sm me-2">
+        <i class="bi bi-grid-1x2-fill me-1"></i> Academic Center
+    </a>
     <a href="{{ route('admin.sms.academic-sessions.create') }}" class="btn btn-success btn-sm">
         <i class="bi bi-plus-circle me-1"></i> Add Session
     </a>
 </x-page-header>
+
+@if($getCurrent)
+    <div class="alert alert-success border-0 shadow-sm d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span>Current working session is <strong>{{ $getCurrent->name }}</strong>{{ $getCurrent->label ? ' - ' . $getCurrent->label : '' }}.</span>
+    </div>
+@else
+    <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <span>No current session selected. Set one session as current before admission and academic upgrade.</span>
+    </div>
+@endif
 
 <div class="card shadow-sm border-0 rounded-3">
     <div class="card-body p-0">

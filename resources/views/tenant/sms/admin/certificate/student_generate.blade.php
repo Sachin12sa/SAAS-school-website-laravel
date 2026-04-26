@@ -74,7 +74,8 @@
 @endsection
 
 @section('content')
-    <main class="app-main">
+    <main class="app-main ops-page">
+        <x-operations.styles />
 
         <div class="app-content-header">
             <div class="container-fluid">

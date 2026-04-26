@@ -4,21 +4,42 @@ namespace App\Models;
 
 use App\Models\ClassSubjectTimetableModel;
 use App\Models\WeekModel;
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class AssignClassTeacherModel extends Model
 {
-    use HasFactory;
+    use HasFactory, HasTenantScope;
 
-      protected  $table = 'assign_class_teachers';
-       protected $fillable = [
+    protected $table = 'assign_class_teachers';
+
+    protected $fillable = [
+        'tenant_id',
         'class_id',
         'teacher_id',
         'section_id',
         'status',
         'created_by',
+        'is_delete',
     ];
+
+    // ── Relations ─────────────────────────────────────────────────────
+    public function teacher(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'teacher_id');
+    }
+
+    public function class(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ClassModel::class, 'class_id');
+    }
+
+    public function section(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(ClassSectionModel::class, 'section_id');
+    }
+
     public static function getRecord()
         {
             $query = self::select(
@@ -31,8 +52,8 @@ class AssignClassTeacherModel extends Model
                 )
                 ->join('users as teacher', 'teacher.id', '=', 'assign_class_teachers.teacher_id')
                 ->join('classes', 'classes.id', '=', 'assign_class_teachers.class_id')
-                ->join('users', 'users.id', '=', 'assign_class_teachers.created_by')
-                ->join('class_sections', 'class_sections.id', '=', 'assign_class_teachers.section_id')
+                ->leftJoin('users', 'users.id', '=', 'assign_class_teachers.created_by')
+                ->leftJoin('class_sections', 'class_sections.id', '=', 'assign_class_teachers.section_id')
                 ->where('assign_class_teachers.is_delete', 0);
 
             if (request()->filled('class_name')) {

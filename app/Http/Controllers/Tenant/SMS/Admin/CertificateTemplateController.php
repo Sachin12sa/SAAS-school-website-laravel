@@ -1,0 +1,262 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\SMS\Admin;
+
+use App\Models\CertificateTemplate;
+use App\Models\ClassModel;
+use App\Models\ClassSectionModel;
+use App\Models\Designation;
+use App\Models\User;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class CertificateTemplateController extends Controller
+{
+    // ── TEMPLATE LIST ──────────────────────────────────────────────────────
+
+    public function list()
+    {
+        $data['getRecord']    = CertificateTemplate::getRecord();
+        $data['header_title'] = 'Certificate Templates';
+        return view('tenant.sms.admin.certificate.list', $data);
+    }
+
+    // ── ADD FORM ───────────────────────────────────────────────────────────
+
+    public function add()
+    {
+        $data['header_title'] = 'Add Certificate Template';
+        return view('tenant.sms.admin.certificate.add', $data);
+    }
+
+    // ── INSERT ─────────────────────────────────────────────────────────────
+
+    public function insert(Request $request)
+    {
+        $request->validate([
+            'name'            => 'required|string|max:200',
+            'applicable_user' => 'required|in:student,employee',
+            'page_layout'     => ['required', Rule::in(array_keys(CertificateTemplate::pageLayouts()))],
+            'photo_style'     => 'required|in:square,circle,none',
+            'photo_size'      => 'nullable|integer|min:0|max:500',
+            'top_space'       => 'nullable|integer|min:0|max:1000',
+            'bottom_space'    => 'nullable|integer|min:0|max:1000',
+            'right_space'     => 'nullable|integer|min:0|max:1000',
+            'left_space'      => 'nullable|integer|min:0|max:1000',
+            'signature_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'logo_image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'background_image'=> 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'content'         => 'required|string',
+        ]);
+
+        $data = $request->only([
+            'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
+            'top_space', 'bottom_space', 'right_space', 'left_space', 'content',
+        ]);
+        $data['created_by'] = Auth::id();
+        $data['status']     = 1;
+
+        // Handle file uploads
+        foreach (['signature_image', 'logo_image', 'background_image'] as $field) {
+            if ($request->hasFile($field)) {
+                $data[$field] = $request->file($field)->store('certificates', 'public');
+            }
+        }
+
+        CertificateTemplate::create($data);
+
+        return redirect('admin/certificate/list')->with('success', 'Certificate template created successfully.');
+    }
+
+    // ── EDIT FORM ──────────────────────────────────────────────────────────
+
+    public function edit($id)
+    {
+        $data['getRecord']    = CertificateTemplate::getSingle($id);
+        if (empty($data['getRecord'])) abort(404);
+        $data['header_title'] = 'Edit Certificate Template';
+        return view('tenant.sms.admin.certificate.edit', $data);
+    }
+
+    // ── UPDATE ─────────────────────────────────────────────────────────────
+
+    public function update($id, Request $request)
+    {
+        $request->validate([
+            'name'            => 'required|string|max:200',
+            'applicable_user' => 'required|in:student,employee',
+            'page_layout'     => ['required', Rule::in(array_keys(CertificateTemplate::pageLayouts()))],
+            'photo_style'     => 'required|in:square,circle,none',
+            'photo_size'      => 'nullable|integer|min:0|max:500',
+            'top_space'       => 'nullable|integer|min:0|max:1000',
+            'bottom_space'    => 'nullable|integer|min:0|max:1000',
+            'right_space'     => 'nullable|integer|min:0|max:1000',
+            'left_space'      => 'nullable|integer|min:0|max:1000',
+            'signature_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'logo_image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'background_image'=> 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'content'         => 'required|string',
+        ]);
+
+        $record = CertificateTemplate::findOrFail($id);
+
+        $data = $request->only([
+            'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
+            'top_space', 'bottom_space', 'right_space', 'left_space', 'content',
+        ]);
+
+        foreach (['signature_image', 'logo_image', 'background_image'] as $field) {
+            if ($request->hasFile($field)) {
+                if ($record->$field) {
+                    Storage::disk('public')->delete($record->$field);
+                }
+                $data[$field] = $request->file($field)->store('certificates', 'public');
+            }
+        }
+
+        $record->update($data);
+
+        return redirect('admin/certificate/list')->with('success', 'Certificate template updated successfully.');
+    }
+
+    // ── DELETE (soft) ──────────────────────────────────────────────────────
+
+    public function delete($id)
+    {
+        $record = CertificateTemplate::findOrFail($id);
+        $record->is_delete = 1;
+        $record->save();
+        return redirect('admin/certificate/list')->with('success', 'Certificate template deleted.');
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // STUDENT CERTIFICATE GENERATE
+    // ══════════════════════════════════════════════════════════════════════
+
+    public function studentGenerate(Request $request)
+    {
+        $data['getClasses']   = ClassModel::getClass();
+        $data['getSections']  = ClassSectionModel::getRecord();
+        $data['getTemplates'] = CertificateTemplate::getActive('student');
+        $data['getStudents']  = collect();
+        $data['header_title'] = 'Student Certificate Generate';
+
+        if ($request->isMethod('post')) {
+            $request->validate([
+                'class_id'    => 'required|exists:classes,id',
+                'template_id' => 'required|exists:certificate_templates,id',
+            ]);
+
+            $query = User::select(
+                    'users.id', 'users.name', 'users.last_name', 'users.admission_number',
+                    'users.roll_number', 'users.gender', 'users.mobile_number',
+                    'users.religion', 'users.section_id',
+                    'classes.name as class_name',
+                    'class_sections.name as section_name'
+                )
+                ->join('classes', 'classes.id', '=', 'users.class_id')
+                ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
+                ->where('users.user_type', 3)
+                ->where('users.is_delete', 0)
+                ->where('users.status', 0)
+                ->where('users.class_id', $request->class_id);
+
+            if ($request->section_id) {
+                $query->where('users.section_id', $request->section_id);
+            }
+
+            $data['getStudents']  = $query->orderBy('users.roll_number')->get();
+            $data['selectedClass']    = $request->class_id;
+            $data['selectedSection']  = $request->section_id;
+            $data['selectedTemplate'] = $request->template_id;
+            $data['printDate']        = $request->print_date ?? now()->toDateString();
+        }
+
+        return view('tenant.sms.admin.certificate.student_generate', $data);
+    }
+
+    // ── Print student certificates ─────────────────────────────────────────
+
+    public function studentPrint(Request $request)
+    {
+        $request->validate([
+            'student_ids'  => 'required|array|min:1',
+            'template_id'  => 'required|exists:certificate_templates,id',
+            'print_date'   => 'required|date',
+        ]);
+
+        $template = CertificateTemplate::findOrFail($request->template_id);
+        $students = User::select(
+                'users.*',
+                'classes.name as class_name',
+                'class_sections.name as section_name',
+                'parents.name as father_name',
+                'parents.last_name as father_last_name',
+            )
+            ->join('classes', 'classes.id', '=', 'users.class_id')
+            ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
+            ->leftJoin('users as parents', 'parents.id', '=', 'users.parent_id')
+            ->whereIn('users.id', $request->student_ids)
+            ->get();
+
+        return view('tenant.sms.admin.certificate.student_print', compact('template', 'students', 'request'));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // EMPLOYEE CERTIFICATE GENERATE
+    // ══════════════════════════════════════════════════════════════════════
+
+    public function employeeGenerate(Request $request)
+    {
+        $data['getTemplates'] = CertificateTemplate::getActive('employee');
+        $data['getEmployees'] = collect();
+        $data['designations'] = Designation::orderBy('name')->get();
+        $data['header_title'] = 'Employee Certificate Generate';
+
+        if ($request->isMethod('post')) {
+            $request->validate([
+                'designation_id' => 'required|exists:designations,id',
+                'template_id' => 'required|exists:certificate_templates,id',
+            ]);
+
+            $data['getEmployees'] = User::select(
+                    'users.id', 'users.name', 'users.last_name',
+                    'users.user_type', 'users.mobile_number', 'users.email',
+                    'users.designation_id', 'designations.name as designation_name'
+                )
+                ->leftJoin('designations', 'designations.id', '=', 'users.designation_id')
+                ->where('users.designation_id', $request->designation_id)
+                ->where('users.is_delete', 0)
+                ->where('users.status', 0)
+                ->orderBy('users.name')
+                ->get();
+
+            $data['selectedDesignation'] = $request->designation_id;
+            $data['selectedTemplate'] = $request->template_id;
+            $data['printDate']        = $request->print_date ?? now()->toDateString();
+        }
+
+        return view('tenant.sms.admin.certificate.employee_generate', $data);
+    }
+
+    // ── Print employee certificates ────────────────────────────────────────
+
+    public function employeePrint(Request $request)
+    {
+        $request->validate([
+            'employee_ids' => 'required|array|min:1',
+            'template_id'  => 'required|exists:certificate_templates,id',
+            'print_date'   => 'required|date',
+        ]);
+
+        $template  = CertificateTemplate::findOrFail($request->template_id);
+        $employees = User::select('users.*')
+            ->whereIn('users.id', $request->employee_ids)
+            ->get();
+
+        return view('tenant.sms.admin.certificate.employee_print', compact('template', 'employees', 'request'));
+    }
+}

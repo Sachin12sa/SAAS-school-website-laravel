@@ -27,7 +27,7 @@
 
             {{-- Search --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-funnel-fill text-warning"></i>
                     <h6 class="mb-0 fw-semibold">Search Homework</h6>
                 </div>
@@ -69,7 +69,7 @@
             @include('message')
 
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-list-task text-warning"></i>
                     <h6 class="mb-0 fw-semibold">Homework List</h6>
                 </div>
@@ -146,7 +146,7 @@
                         </table>
                     </div>
                 </div>
-                <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3 px-4">
+                <div class="card-footer border-top d-flex justify-content-between align-items-center py-3 px-4">
                     <span class="text-muted small">{{ $getRecord->total() }} {{ Str::plural('record', $getRecord->total()) }}</span>
                     {{ $getRecord->appends(request()->query())->links() }}
                 </div>

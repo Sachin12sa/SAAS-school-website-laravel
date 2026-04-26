@@ -1,6 +1,8 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Tenant\SMS\Student\StudentDashboardController; // or Teacher, Parent, etc.
+use App\Http\Controllers\Tenant\SMS\Student\StudentDashboardController;
+
+Route::get('dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
 
 // //  Student
 // Route::group(['middleware' => 'student'], function () {

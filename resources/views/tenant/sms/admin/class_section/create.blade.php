@@ -1,47 +1,31 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-<x-page-header title="Add Section" subtitle="Create a new class section">
-    <a href="{{ route('admin.sms.sections.index') }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-arrow-left me-1"></i> Back
-    </a>
-</x-page-header>
+    <x-form-page title="Add Section" subtitle="Back to Section List" :back-url="route('admin.sms.sections.index')"
+        :action="route('admin.sms.sections.store')" method="POST" icon="bi-diagram-3-fill" icon-color="success"
+        submit-text="Create Section" submit-icon="bi-check-circle-fill" submit-color="btn-success">
 
-<div class="row justify-content-center">
-    <div class="col-lg-6">
-        <div class="card shadow-sm border-0 rounded-3">
-            <div class="card-body p-4">
-                <form method="POST" action="{{ route('admin.sms.sections.store') }}">
-                    @csrf
-
-                    <x-form-select name="class_id" label="Class" required>
-                        <option value="">— Select Class —</option>
-                        @foreach($getClass as $class)
-                            <option value="{{ $class->id }}"
-                                @selected(old('class_id', request('class_id')) == $class->id)>
-                                {{ $class->name }}
-                            </option>
-                        @endforeach
-                    </x-form-select>
-
-                    <x-form-input
-                        name="name"
-                        label="Section Name"
-                        placeholder="e.g. A, B, Red, Blue"
-                        required
-                    />
-
-                    <div class="d-flex gap-2 mt-3">
-                        <button type="submit" class="btn btn-success px-4">
-                            <i class="bi bi-check-circle me-1"></i> Create Section
-                        </button>
-                        <a href="{{ route('admin.sms.sections.index') }}" class="btn btn-outline-secondary px-4">
-                            Cancel
-                        </a>
+        <div class="card border-0 shadow-sm">
+            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                <i class="bi bi-grid-fill text-success" style="font-size:14px"></i>
+                <h6 class="mb-0 fw-semibold">Section Details</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <x-form-select name="class_id" label="Class" :required="true" :options="$getClass"
+                            :selected="old('class_id', $selectedClassId)" placeholder="-- Select Class --" />
                     </div>
-                </form>
+                    <div class="col-md-4">
+                        <x-form-input name="name" label="Section Name" placeholder="e.g. A, B, Red, Blue"
+                            :required="true" />
+                    </div>
+                    <div class="col-md-4">
+                        <x-form-input name="capacity" label="Capacity" placeholder="Enter capacity" type="number"
+                            :required="true" min="1" />
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-</div>
+    </x-form-page>
 @endsection

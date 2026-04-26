@@ -149,7 +149,7 @@
                             </table>
                         </div>
                     </div>
-                    <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3">
+                    <div class="card-footer d-flex align-items-center justify-content-between py-3">
                         <span class="text-muted small">
                             Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }} of
                             {{ $getRecord->total() }}

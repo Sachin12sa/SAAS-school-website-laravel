@@ -83,7 +83,7 @@
                 </td>
 
                 {{-- Status --}}
-                <td><x-status :value="$value->status ?? 0" /></td>
+                <td><x-status :value="$value->status ?? 1" /></td>
 
                 {{-- Actions --}}
                 <td class="text-center pe-4">
@@ -92,7 +92,7 @@
                             class="btn btn-sm btn-outline-secondary px-3">
                             <i class="bi bi-pencil-fill me-1"></i>Edit
                         </a>
-                        <x-confirm-modal :action="route('sms.admin.students.destroy', $value->id)" :message="'Delete ' . $value->name . ' ' . $value->last_name . '? This cannot be undone.'" method="DELETE">
+                        <x-confirm-modal :action="route('admin.students.destroy', $value->id)" :message="'Delete ' . $value->name . ' ' . $value->last_name . '? This cannot be undone.'" method="DELETE">
                             <button type="button" class="btn btn-sm btn-outline-danger px-2">
                                 <i class="bi bi-trash3-fill"></i>
                             </button>

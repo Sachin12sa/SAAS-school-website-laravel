@@ -1,208 +1,92 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
+
 @section('content')
-<main class="app-main">
+    <x-data-table title="Subject List" :rows="$getRecord" :columns="['#', 'Subject', 'Code', 'Credit Hours', 'Type', 'Calculate', 'Status', 'Actions']"
+        :search-url="route('admin.sms.subjects.index')" :export-url="route('admin.sms.subjects.export')"
+        :create-url="route('admin.sms.subjects.create')" create-text="Add New Subject" create-icon="bi-journal-plus"
+        create-color="primary" empty-msg="No subjects found" :search-fields="[
+            ['name' => 'name', 'label' => 'Subject Name', 'icon' => 'bi-search', 'placeholder' => 'Search by subject name...'],
+            ['name' => 'code', 'label' => 'Subject Code', 'icon' => 'bi-upc-scan', 'placeholder' => 'Search by code...'],
+            [
+                'name' => 'type',
+                'label' => 'Subject Type',
+                'type' => 'select',
+                'icon' => 'bi-tag',
+                'options' => ['0' => 'Theory', '1' => 'Practical'],
+                'placeholder' => '-- All Types --',
+            ],
+            ['name' => 'date', 'label' => 'Created Date', 'type' => 'date', 'icon' => 'bi-calendar-event'],
+        ]">
 
-    <div class="app-content-header">
-        <div class="container-fluid">
-
-            <div class="row align-items-center mb-4">
-                <div class="col-sm-6">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="rounded-3 bg-purple bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0"
-                             style="width:46px;height:46px;font-size:1.4rem;background:rgba(111,66,193,.1)!important;color:#6f42c1!important;">
+        @foreach ($getRecord as $key => $value)
+            <tr class="align-middle">
+                <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $key }}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 bg-primary bg-opacity-10 text-primary"
+                            style="width:30px;height:30px;font-size:.8rem;">
                             <i class="bi bi-journal-text"></i>
                         </div>
                         <div>
-                            <h4 class="mb-0 fw-semibold text-dark">Subject List</h4>
-                            <span class="text-muted small">
-                                <i class="bi bi-collection me-1"></i>
-                                {{ $getRecord->total() }} {{ Str::plural('record', $getRecord->total()) }} found
-                            </span>
+                            <div class="fw-semibold small text-dark">{{ $value->name }}</div>
+                            @if ($value->author)
+                                <div class="text-muted" style="font-size:.72rem;">{{ $value->author }}</div>
+                            @endif
                         </div>
                     </div>
-                </div>
-                <div class="col-sm-6 text-end">
-                    <a href="{{ url('admin/subject/add') }}" class="btn px-4 shadow-sm"
-                       style="background:#6f42c1;color:#fff;">
-                        <i class="bi bi-plus-circle-fill me-2"></i>Add New Subject
-                    </a>
-                </div>
-            </div>
-
-            {{-- ── Filter Card ──────────────────────────────────────── --}}
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
-                    <i class="bi bi-funnel-fill" style="color:#6f42c1;"></i>
-                    <h6 class="mb-0 fw-semibold">Filter Subjects</h6>
-                </div>
-                <div class="card-body bg-light bg-opacity-50">
-                    <form method="get" action="">
-                        <div class="row g-3 align-items-end">
-
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-journal-text me-1"></i>Subject Name
-                                </label>
-                                <input type="text" name="name"
-                                       value="{{ request('name') }}"
-                                       class="form-control" placeholder="Search by name…">
-                            </div>
-
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-tag me-1"></i>Subject Type
-                                </label>
-                                {{-- Fixed: all three options had value="0" --}}
-                                <select name="type" class="form-select">
-                                    <option value="">— All Types —</option>
-                                    <option {{ request('type') === '0' ? 'selected' : '' }} value="0">Theory</option>
-                                    <option {{ request('type') === '1' ? 'selected' : '' }} value="1">Practical</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-calendar3 me-1"></i>Created Date
-                                </label>
-                                <input type="date" name="date"
-                                       value="{{ request('date') ? date('Y-m-d', strtotime(request('date'))) : '' }}"
-                                       class="form-control">
-                            </div>
-
-                            <div class="col-md-3 d-flex gap-2">
-                                <button type="submit" class="btn flex-fill text-white" style="background:#6f42c1;">
-                                    <i class="bi bi-search me-1"></i>Search
-                                </button>
-                                <a href="{{ url('admin/subject/list') }}" class="btn btn-outline-secondary flex-fill">
-                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
-                                </a>
-                            </div>
-
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-        </div>
-    </div>
-
-    <div class="app-content">
-        <div class="container-fluid">
-            @include('message')
-
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
-                    <h6 class="mb-0 fw-semibold">
-                        <i class="bi bi-table me-2" style="color:#6f42c1;"></i>All Subjects
-                    </h6>
-                    <span class="badge" style="background:rgba(111,66,193,.1);color:#6f42c1;">
-                        Page {{ $getRecord->currentPage() }} of {{ $getRecord->lastPage() }}
+                </td>
+                <td>
+                    <span class="badge bg-light text-dark border px-2 py-1">
+                        {{ $value->code }}
                     </span>
-                </div>
-
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr class="table-light text-uppercase text-secondary" style="font-size:.72rem;letter-spacing:.05em;">
-                                    <th class="ps-4" width="60">#</th>
-                                    <th>Subject Name</th>
-                                    <th>Type</th>
-                                    <th>Status</th>
-                                    <th>Created By</th>
-                                    <th>Created Date</th>
-                                    <th class="text-center pe-4" width="160">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($getRecord as $key => $value)
-                                    <tr>
-                                        <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $key }}</td>
-
-                                        <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
-                                                     style="width:30px;height:30px;font-size:.8rem;background:rgba(111,66,193,.1);color:#6f42c1;">
-                                                    <i class="bi bi-journal-text"></i>
-                                                </div>
-                                                <span class="fw-semibold small text-dark">{{ $value->name }}</span>
-                                            </div>
-                                        </td>
-
-                                        <td>
-                                            @if($value->type == 0)
-                                                <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">
-                                                    <i class="bi bi-book me-1"></i>Theory
-                                                </span>
-                                            @else
-                                                <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">
-                                                    <i class="bi bi-eyedropper me-1"></i>Practical
-                                                </span>
-                                            @endif
-                                        </td>
-
-                                        <td>
-                                            @if($value->status == 0)
-                                                <span class="badge rounded-pill bg-success bg-opacity-10 text-success px-3 py-1">
-                                                    <i class="bi bi-circle-fill me-1" style="font-size:.45rem;vertical-align:middle;"></i>Active
-                                                </span>
-                                            @else
-                                                <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger px-3 py-1">
-                                                    <i class="bi bi-circle-fill me-1" style="font-size:.45rem;vertical-align:middle;"></i>Inactive
-                                                </span>
-                                            @endif
-                                        </td>
-
-                                        <td>
-                                            <div class="d-flex align-items-center gap-2">
-                                                <i class="bi bi-person-circle text-muted"></i>
-                                                <span class="small">{{ $value->created_by_name ?? 'System' }}</span>
-                                            </div>
-                                        </td>
-
-                                        <td>
-                                            <div class="small text-dark">{{ $value->created_at->format('d M Y') }}</div>
-                                            <div class="text-muted" style="font-size:.72rem;">{{ $value->created_at->format('h:i A') }}</div>
-                                        </td>
-
-                                        <td class="text-center pe-4">
-                                            <div class="d-flex align-items-center justify-content-center gap-2">
-                                                <a href="{{ url('admin/subject/edit/' . $value->id) }}"
-                                                   class="btn btn-sm btn-outline-primary px-3">
-                                                    <i class="bi bi-pencil-fill me-1"></i>Edit
-                                                </a>
-                                                <a href="{{ url('admin/subject/delete/' . $value->id) }}"
-                                                   class="btn btn-sm btn-outline-danger px-2"
-                                                   onclick="return confirm('Are you sure you want to delete this subject?')">
-                                                    <i class="bi bi-trash3-fill"></i>
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="7" class="text-center py-5">
-                                            <i class="bi bi-journal-x d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-                                            <div class="fw-semibold small text-muted">No subjects found</div>
-                                            <div class="text-muted" style="font-size:.78rem;">Try adjusting your filters.</div>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                </td>
+                <td>
+                    <div class="small text-dark">
+                        <span class="fw-semibold">T:</span> {{ rtrim(rtrim(number_format((float) $value->theory_credit_hour, 2), '0'), '.') }}
                     </div>
-                </div>
-
-                <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3">
-                    <span class="text-muted small">
-                        Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }} of {{ $getRecord->total() }} subjects
-                    </span>
-                    {{ $getRecord->appends(request()->query())->links() }}
-                </div>
-            </div>
-
-        </div>
-    </div>
-
-</main>
+                    <div class="small text-muted">
+                        <span class="fw-semibold">P:</span> {{ rtrim(rtrim(number_format((float) $value->practical_credit_hour, 2), '0'), '.') }}
+                    </div>
+                </td>
+                <td>
+                    @if ($value->type == 0)
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">
+                            <i class="bi bi-book me-1"></i>Theory
+                        </span>
+                    @else
+                        <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">
+                            <i class="bi bi-eyedropper me-1"></i>Practical
+                        </span>
+                    @endif
+                </td>
+                <td>
+                    @if ($value->calculate_marks)
+                        <span class="badge bg-success bg-opacity-10 text-success px-2 py-1">Yes</span>
+                    @else
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1">No</span>
+                    @endif
+                </td>
+                <td>
+                    <x-status :value="$value->status" :map="[
+                        0 => ['label' => 'Active', 'bg' => '#E1F5EE', 'color' => '#085041'],
+                        1 => ['label' => 'Inactive', 'bg' => '#FCEBEB', 'color' => '#A32D2D'],
+                    ]" />
+                </td>
+                <td class="text-center pe-4">
+                    <div class="d-flex align-items-center justify-content-center gap-1">
+                        <a href="{{ route('admin.sms.subjects.edit', $value->id) }}"
+                            class="btn btn-sm btn-outline-primary border p-1 px-2" style="border-radius: 6px;">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <x-confirm-modal :action="route('admin.sms.subjects.destroy', $value->id)" :message="'Delete subject ' . $value->name . '?'" method="DELETE">
+                            <button type="button" class="btn btn-sm btn-outline-danger border p-1 px-2"
+                                style="border-radius: 6px;">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </x-confirm-modal>
+                    </div>
+                </td>
+            </tr>
+        @endforeach
+    </x-data-table>
 @endsection

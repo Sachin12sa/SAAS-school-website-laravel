@@ -32,7 +32,7 @@
             <div class="row justify-content-center">
                 <div class="col-md-6">
                     <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                        <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                             <i class="bi bi-mortarboard-fill" style="color:#6f42c1;"></i>
                             <h6 class="mb-0 fw-semibold">Exam Details</h6>
                         </div>
@@ -64,7 +64,7 @@
                                 </div>
                             </div>
 
-                            <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+                            <div class="card-footer border-top d-flex justify-content-between align-items-center py-3">
                                 <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>Fields marked <span class="text-danger">*</span> are required.</span>
                                 <div class="d-flex gap-2">
                                     <a href="{{ url('admin/examination/exam/list') }}" class="btn btn-outline-secondary px-4">

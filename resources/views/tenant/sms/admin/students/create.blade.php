@@ -10,7 +10,7 @@
             {{-- ══ LEFT: Profile Photo ══════════════════════════════════════════════ --}}
             <div class="col-lg-3">
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                         <i class="bi bi-image text-warning" style="font-size:14px"></i>
                         <h6 class="mb-0 fw-semibold">Profile Photo</h6>
                     </div>
@@ -43,7 +43,7 @@
 
                 {{-- ── Enrollment Information ──────────────────────────────────── --}}
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                         <i class="bi bi-mortarboard text-warning" style="font-size:14px"></i>
                         <h6 class="mb-0 fw-semibold">Enrollment Information</h6>
                     </div>
@@ -131,13 +131,26 @@
                                 <x-form-select name="status" label="Status" :required="true" :options="[['id' => '1', 'name' => 'Active'], ['id' => '0', 'name' => 'Inactive']]"
                                     :selected="'1'" />
                             </div>
+                            {{-- Category --}}
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-diagram-3 me-1"></i>Category
+                                </label>
+                                <select name="category_id" id="category_id" class="form-select">
+                                    <option value="">-- Select Category --</option>
+                                    @foreach ($getCategories as $category)
+                                        <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="form-text text-muted small">Select a category.</div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 {{-- ── Personal Details ────────────────────────────────────────── --}}
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                         <i class="bi bi-person-vcard text-warning" style="font-size:14px"></i>
                         <h6 class="mb-0 fw-semibold">Personal Details</h6>
                     </div>
@@ -154,7 +167,7 @@
 
                             {{-- Date of Birth --}}
                             <div class="col-md-4">
-                                <x-bs-date-input name="date_of_joining" label="Date of Joining" :required="true" />
+                                <x-bs-date-input name="date_of_birth" label="Date of Birth" :required="true" />
                             </div>
 
                             {{-- Mobile --}}
@@ -221,10 +234,54 @@
                         </div>
                     </div>
                 </div>
+                {{-- ── Address Information (From Image 1) ──────────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-geo-alt-fill text-warning" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Address Information</h6>
+                    </div>
+                    <div class="card-body">
 
+                        {{-- Permanent Address --}}
+                        <h6 class="fw-bold mb-3 text-dark" style="font-size: 15px;">Permanent Address</h6>
+                        <div class="mb-4">
+                            <x-nepal-address prefix="perm" />
+                        </div>
+
+                        {{-- Current Address --}}
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <h6 class="fw-bold mb-0 text-dark" style="font-size: 15px;">Current Address</h6>
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" id="same_as_permanent"
+                                    onchange="copyAddress()">
+                                <label class="form-check-label fw-bold small" for="same_as_permanent">Same as Permanent
+                                    Address</label>
+                            </div>
+                        </div>
+                        <x-nepal-address prefix="temp" />
+                    </div>
+                </div>
+
+                {{-- ── Siblings Info (From Image 1) ────────────────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-people-fill text-warning" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Siblings Info</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group" style="max-width: 500px;">
+                            <input type="text" id="sibling_search" class="form-control"
+                                placeholder="Enter Student Name or Username">
+                            <button class="btn btn-info text-white" type="button"
+                                style="background-color: #5bc0de; border-color: #46b8da;">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 {{-- ── Parent / Guardian ───────────────────────────────────────── --}}
                 <div class="card border-0 shadow-sm mb-4" id="parent-section">
-                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-people-fill text-warning" style="font-size:14px"></i>
                             <h6 class="mb-0 fw-semibold">Parent / Guardian</h6>
@@ -324,25 +381,147 @@
                 </div>
 
                 {{-- ── Login Credentials ───────────────────────────────────────── --}}
+                @php
+                    $stuSubdomain = tenant('subdomain');
+                    $stuCodeUsername = $suggestedUsername ?? $stuSubdomain . 's001';
+                    $stuRecentList = $recentUsernames ?? collect();
+                @endphp
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                         <i class="bi bi-shield-lock-fill text-warning" style="font-size:14px"></i>
                         <h6 class="mb-0 fw-semibold">Login Credentials</h6>
                     </div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <x-form-input name="email" type="email" label="Email Address" :required="true"
-                                    placeholder="student@school.com" />
+
+                        {{-- Recently Assigned --}}
+                        @if ($stuRecentList->isNotEmpty())
+                            <div class="mb-4 p-3 rounded-3" style="background:#f8f9fa;border:1px solid #e9ecef;">
+                                <div class="small fw-semibold text-secondary mb-2">
+                                    <i class="bi bi-clock-history me-1"></i>Recently Assigned Usernames
+                                    <span class="text-muted fw-normal ms-1">(last {{ $stuRecentList->count() }})</span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach ($stuRecentList as $uname)
+                                        <span class="badge rounded-pill px-3 py-2 font-monospace"
+                                            style="background:#fef3c7;color:#92400e;font-size:.8rem;border:1px solid #fde68a;">
+                                            <i class="bi bi-person-badge me-1"
+                                                style="font-size:.7rem;"></i>{{ $uname }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                                <div class="text-muted mt-2" style="font-size:.72rem;">
+                                    <i class="bi bi-info-circle me-1"></i>Already taken — next available ones are suggested
+                                    below.
+                                </div>
                             </div>
-                            <div class="col-md-6">
+                        @endif
+
+                        {{-- Auto-Generate Options --}}
+                        <div class="mb-4">
+                            <div class="small fw-semibold text-secondary mb-2">
+                                <i class="bi bi-magic me-1"></i>Auto-Generated Username Options
+                                <span class="text-muted fw-normal">(click Use to fill the field)</span>
+                            </div>
+                            <div class="row g-3">
+                                {{-- Type 1: Code --}}
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 h-100"
+                                        style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fde68a;">
+                                        <div class="d-flex align-items-start gap-2 mb-2">
+                                            <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                                                style="width:32px;height:32px;background:#b45309;">
+                                                <i class="bi bi-hash text-white" style="font-size:.8rem;"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold text-dark" style="font-size:.82rem;">Type 1 — Code
+                                                    Username</div>
+                                                <div class="text-muted" style="font-size:.71rem;">System-generated
+                                                    sequential format</div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <code class="px-3 py-2 rounded-2 fw-bold"
+                                                style="background:#b45309;color:#fff;font-size:1rem;letter-spacing:.04em;">{{ $stuCodeUsername }}</code>
+                                            <button type="button" class="btn btn-warning btn-sm px-3 fw-semibold"
+                                                onclick="stuUseUsername('{{ $stuCodeUsername }}')">
+                                                <i class="bi bi-check2 me-1"></i>Use
+                                            </button>
+                                        </div>
+                                        <div class="text-muted mt-2" style="font-size:.7rem;">
+                                            Format: <span class="font-monospace">{{ $stuSubdomain }}s001,
+                                                {{ $stuSubdomain }}s002…</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Type 2: Name-based --}}
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded-3 h-100"
+                                        style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #bbf7d0;">
+                                        <div class="d-flex align-items-start gap-2 mb-2">
+                                            <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                                                style="width:32px;height:32px;background:#16a34a;">
+                                                <i class="bi bi-person-fill text-white" style="font-size:.8rem;"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold text-dark" style="font-size:.82rem;">Type 2 — Name
+                                                    Username</div>
+                                                <div class="text-muted" style="font-size:.71rem;">Based on first + last
+                                                    name</div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <code class="px-3 py-2 rounded-2 fw-bold" id="stuNameUsername"
+                                                style="background:#15803d;color:#fff;font-size:1rem;letter-spacing:.04em;">—</code>
+                                            <button type="button" class="btn btn-success btn-sm px-3 fw-semibold"
+                                                id="stuUseNameBtn" onclick="stuUseUsernameFromName()" disabled>
+                                                <i class="bi bi-check2 me-1"></i>Use
+                                            </button>
+                                        </div>
+                                        <div class="text-muted mt-2" style="font-size:.7rem;">
+                                            Fill First &amp; Last Name above to generate
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            {{-- Username --}}
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-person-badge me-1"></i>Username
+                                </label>
+                                <div class="input-group">
+                                    <span
+                                        class="input-group-text bg-warning bg-opacity-10 text-warning border-warning border-opacity-25">
+                                        <i class="bi bi-at"></i>
+                                    </span>
+                                    <input type="text" name="username" id="stuUsernameField"
+                                        value="{{ old('username', $stuCodeUsername) }}"
+                                        class="form-control font-monospace fw-semibold @error('username') is-invalid @enderror"
+                                        placeholder="{{ $stuCodeUsername }}">
+                                </div>
+                                @error('username')
+                                    <div class="text-danger small mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            {{-- Email --}}
+                            <div class="col-md-4">
+                                <x-form-input name="email" type="email" label="Email Address (Optional)"
+                                    :value="old('email')" placeholder="student@school.com" />
+                            </div>
+
+                            {{-- Password --}}
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">
                                     <i class="bi bi-lock me-1"></i>Password <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-group">
                                     <input type="password" name="password" id="studentPwd" required
                                         class="form-control @error('password') is-invalid @enderror"
-                                        placeholder="Set a strong password">
+                                        placeholder="Min 5 characters">
                                     <button type="button" class="btn btn-outline-secondary px-3"
                                         onclick="togglePwd('studentPwd',this)" tabindex="-1">
                                         <i class="bi bi-eye"></i>
@@ -352,6 +531,107 @@
                                     <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror
                             </div>
+                        </div>
+
+                        <script>
+                            function stuUseUsername(val) {
+                                document.getElementById('stuUsernameField').value = val;
+                            }
+
+                            function stuUseUsernameFromName() {
+                                const val = document.getElementById('stuNameUsername').textContent.trim();
+                                if (val && val !== '—') stuUseUsername(val);
+                            }
+                            (function() {
+                                const nameEl = document.querySelector('input[name="name"]');
+                                const lastEl = document.querySelector('input[name="last_name"]');
+                                const displayEl = document.getElementById('stuNameUsername');
+                                const useBtn = document.getElementById('stuUseNameBtn');
+                                if (!nameEl || !displayEl) return;
+
+                                function slugify(s) {
+                                    return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9.]/g, '');
+                                }
+
+                                function update() {
+                                    const fn = slugify(nameEl.value);
+                                    const ln = lastEl ? slugify(lastEl.value) : '';
+                                    const suggested = fn && ln ? fn + '.' + ln : (fn || ln);
+                                    displayEl.textContent = suggested || '—';
+                                    if (useBtn) useBtn.disabled = !suggested;
+                                }
+                                nameEl.addEventListener('input', update);
+                                if (lastEl) lastEl.addEventListener('input', update);
+                                update();
+                            })();
+                        </script>
+                    </div>
+                </div>
+
+                {{-- ── Previous School Detail (From Image 2) ───────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3">
+                        <h6 class="mb-0 fw-bold fs-5 text-dark" style="text-decoration: underline;">Previous School Detail
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <span class="fs-6 text-secondary">Previous School <small class="text-muted">(If
+                                    any)</small></span>
+                            <button type="button"
+                                class="btn btn-sm text-primary p-0 d-flex align-items-center gap-1 fw-semibold"
+                                onclick="addSchoolRow()">
+                                <i class="bi bi-plus-square text-primary"></i> Add Next
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle mb-0" id="previousSchoolTable">
+                                <thead class="table-light small fw-bold">
+                                    <tr>
+                                        <th style="min-width: 150px;">Name<span class="text-danger">*</span></th>
+                                        <th style="min-width: 100px;">Level</th>
+                                        <th style="min-width: 150px;">University/Board</th>
+                                        <th style="min-width: 100px;">Type</th>
+                                        <th style="min-width: 120px;">Symbol number</th>
+                                        <th style="min-width: 150px;">Registration Number</th>
+                                        <th style="min-width: 100px;">Passed Year</th>
+                                        <th style="min-width: 100px;">Percentage</th>
+                                        <th style="width: 40px;" class="text-center"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="previousSchoolBody">
+                                    <tr>
+                                        <td><input type="text" name="prev_school_name[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td><input type="text" name="prev_school_level[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td><input type="text" name="prev_school_board[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td>
+                                            <select name="prev_school_type[]" class="form-select form-select-sm">
+                                                <option value=""></option>
+                                                <option value="Government">Government</option>
+                                                <option value="Private">Private</option>
+                                            </select>
+                                        </td>
+                                        <td><input type="text" name="prev_school_symbol[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td><input type="text" name="prev_school_reg[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td><input type="text" name="prev_school_year[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td><input type="text" name="prev_school_percentage[]"
+                                                class="form-control form-control-sm"></td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-sm text-danger p-0"
+                                                onclick="removeSchoolRow(this)">
+                                                <i class="bi bi-trash-fill fs-5"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -406,8 +686,104 @@
                     document.getElementById('roll_number').value = data.roll_number;
                 });
         }
+        // ── Address Checkbox Logic ───────────────────────────────────────────────
+        function copyAddress() {
+            const isChecked = document.getElementById('same_as_permanent').checked;
 
-        // ── Parent assignment ────────────────────────────────────────────
+            if (isChecked) {
+                // Step 1: copy + trigger province (populates temp district list)
+                const permProv = document.getElementById('perm_province');
+                const tempProv = document.getElementById('temp_province');
+                tempProv.value = permProv.value;
+                tempProv.dispatchEvent(new Event('change'));
+
+                // Step 2: after districts populated, copy + trigger district
+                setTimeout(() => {
+                    const permDist = document.getElementById('perm_district');
+                    const tempDist = document.getElementById('temp_district');
+                    tempDist.value = permDist.value;
+                    tempDist.dispatchEvent(new Event('change'));
+
+                    // Step 3: after municipalities populated, copy municipality + address
+                    setTimeout(() => {
+                        document.getElementById('temp_municipality').value =
+                            document.getElementById('perm_municipality').value;
+                        document.getElementById('temp_address').value =
+                            document.getElementById('perm_address').value;
+
+                        // Lock temp fields
+                        ['temp_province', 'temp_district', 'temp_municipality', 'temp_address']
+                        .forEach(id => {
+                            const el = document.getElementById(id);
+                            if (el.tagName === 'SELECT') el.setAttribute('disabled', true);
+                            else el.setAttribute('readonly', true);
+                        });
+                    }, 50);
+                }, 50);
+            } else {
+                // Clear + re-enable
+                ['temp_province', 'temp_district', 'temp_municipality'].forEach(id => {
+                    const el = document.getElementById(id);
+                    el.innerHTML = '<option value="">Select ' + id.replace('temp_', '').charAt(0).toUpperCase() + id
+                        .replace('temp_', '').slice(1) + '</option>';
+                    el.removeAttribute('disabled');
+                });
+                const addr = document.getElementById('temp_address');
+                addr.value = '';
+                addr.removeAttribute('readonly');
+            }
+        }
+
+        // ── Dynamic Previous School Rows ─────────────────────────────────────────
+        function addSchoolRow() {
+            const tbody = document.getElementById('previousSchoolBody');
+            const tr = document.createElement('tr');
+
+            tr.innerHTML = `
+        <td><input type="text" name="prev_school_name[]" class="form-control form-control-sm"></td>
+        <td><input type="text" name="prev_school_level[]" class="form-control form-control-sm"></td>
+        <td><input type="text" name="prev_school_board[]" class="form-control form-control-sm"></td>
+        <td>
+            <select name="prev_school_type[]" class="form-select form-select-sm">
+                <option value=""></option>
+                <option value="Government">Government</option>
+                <option value="Private">Private</option>
+            </select>
+        </td>
+        <td><input type="text" name="prev_school_symbol[]" class="form-control form-control-sm"></td>
+        <td><input type="text" name="prev_school_reg[]" class="form-control form-control-sm"></td>
+        <td><input type="text" name="prev_school_year[]" class="form-control form-control-sm"></td>
+        <td><input type="text" name="prev_school_percentage[]" class="form-control form-control-sm"></td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm text-danger p-0" onclick="removeSchoolRow(this)">
+                <i class="bi bi-trash-fill fs-5"></i>
+            </button>
+        </td>
+    `;
+
+            tbody.appendChild(tr);
+        }
+
+        function removeSchoolRow(btn) {
+            const tbody = document.getElementById('previousSchoolBody');
+            // Ensure we don't delete the last remaining row completely (optional UX choice)
+            if (tbody.children.length > 1) {
+                btn.closest('tr').remove();
+            } else {
+                // If it's the last row, just clear the inputs instead of removing the row
+                const inputs = btn.closest('tr').querySelectorAll('input, select');
+                inputs.forEach(input => input.value = '');
+            }
+        }
+
+        // Ensure form submission doesn't drop disabled "Current Address" select values
+        document.querySelector('form').addEventListener('submit', function() {
+            const selects = document.querySelectorAll('#temp_province, #temp_district, #temp_municipality');
+            selects.forEach(select => select.removeAttribute('disabled'));
+        });
+
+        // Nepal address dropdowns are handled by the x-nepal-address component
+
         const assignedIds = new Set();
 
         function assignParent(id, name) {

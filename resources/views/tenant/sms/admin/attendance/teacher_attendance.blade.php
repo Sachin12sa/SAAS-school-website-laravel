@@ -1,9 +1,9 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('content')
+<x-attendance.styles />
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<main class="app-main">
-
+<div class="attendance-page">
     <div class="app-content-header">
         <div class="container-fluid">
             <div class="row align-items-center mb-4">
@@ -14,15 +14,18 @@
                             <i class="bi bi-person-check-fill"></i>
                         </div>
                         <div>
-                            <h4 class="mb-0 fw-semibold text-dark">Teacher Attendance</h4>
-                            <span class="text-muted small">Mark daily attendance for all teachers</span>
+                            <h4 class="mb-0 fw-semibold text-dark">Employee Attendance</h4>
+                            <span class="text-muted small">Mark daily attendance for employees</span>
                         </div>
                     </div>
                 </div>
                 <div class="col-sm-6 text-end">
-                    <a href="{{ url('admin/attendance/teacher_attendance_report') }}" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-bar-chart-fill me-1"></i>View Report
-                    </a>
+                    <div class="d-flex justify-content-sm-end gap-2 flex-wrap">
+                        <x-export-actions :export-url="route('admin.attendance.employee.export')" />
+                        <a href="{{ route('admin.attendance.employee.report') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-bar-chart-fill me-1"></i>View Report
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -30,16 +33,16 @@
 
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
 
             {{-- Date Picker --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-calendar3 text-primary"></i>
                     <h6 class="mb-0 fw-semibold">Select Date</h6>
                 </div>
                 <div class="card-body bg-light bg-opacity-50">
-                    <form method="GET" action="{{ url('admin/attendance/teacher_attendance') }}" id="dateForm">
+                    <form method="GET" action="{{ route('admin.attendance.employee') }}" id="dateForm">
                         <div class="row g-3 align-items-end">
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">
@@ -50,7 +53,7 @@
                                            class="form-control"
                                            name="attendance_date"
                                            id="attendance_date"
-                                           value="{{ Request::get('attendance_date', date('Y-m-d')) }}"
+                                           value="{{ request('attendance_date', date('Y-m-d')) }}"
                                            required>
                                     <span class="input-group-text" onclick="document.getElementById('attendance_date').showPicker()">
                                         <i class="bi bi-calendar3"></i>
@@ -59,20 +62,20 @@
                             </div>
                             <div class="col-md-3 d-flex gap-2">
                                 <button type="submit" class="btn btn-primary fw-semibold flex-fill">
-                                    <i class="bi bi-search me-1"></i>Load Teachers
+                                    <i class="bi bi-search me-1"></i>Load Employees
                                 </button>
-                                @if(Request::get('attendance_date'))
-                                    <a href="{{ url('admin/teacher_attendance') }}" class="btn btn-outline-secondary flex-fill">
+                                @if(request('attendance_date'))
+                                    <a href="{{ route('admin.attendance.employee') }}" class="btn btn-outline-secondary flex-fill">
                                         <i class="bi bi-arrow-counterclockwise"></i>
                                     </a>
                                 @endif
                             </div>
-                            @if(Request::get('attendance_date'))
+                            @if(request('attendance_date'))
                                 <div class="col-md-5 text-end">
                                     <div class="d-inline-flex align-items-center gap-3 small">
                                         <span class="text-muted">
                                             <i class="bi bi-calendar-event me-1"></i>
-                                            {{ \Carbon\Carbon::parse(Request::get('attendance_date'))->format('l, d F Y') }}
+                                            {{ \Carbon\Carbon::parse(request('attendance_date'))->format('l, d F Y') }}
                                         </span>
                                         <span id="save-summary" class="text-muted"></span>
                                     </div>
@@ -84,18 +87,18 @@
             </div>
 
             {{-- Teacher List --}}
-            @if(Request::get('attendance_date') && !empty($getTeacher))
+            @if(request('attendance_date') && !empty($getTeacher))
+                <x-attendance.summary-cards :summary="$summary" :types="$attendanceTypes" />
 
                 {{-- Quick-mark all buttons --}}
                 <div class="card border-0 shadow-sm mb-3">
                     <div class="card-body py-2 px-4 d-flex align-items-center gap-3 flex-wrap">
                         <span class="text-muted small fw-semibold me-2">Mark All:</span>
-                        @foreach([1=>'success',2=>'danger',3=>'warning',4=>'info'] as $type => $color)
-                            @php $labels = [1=>'Present',2=>'Absent',3=>'Late',4=>'Half Day']; @endphp
+                        @foreach($attendanceTypes as $type => $meta)
                             <button type="button"
-                                    class="btn btn-sm btn-{{ $color }} mark-all-btn fw-semibold"
+                                    class="btn btn-sm btn-{{ $meta['color'] }} mark-all-btn fw-semibold"
                                     data-type="{{ $type }}">
-                                <i class="bi bi-check2-all me-1"></i>All {{ $labels[$type] }}
+                                <i class="bi bi-check2-all me-1"></i>All {{ $meta['label'] }}
                             </button>
                         @endforeach
                         <div class="ms-auto">
@@ -107,13 +110,13 @@
                 </div>
 
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                    <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                         <div class="d-flex align-items-center gap-2">
                             <i class="bi bi-people-fill text-primary"></i>
-                            <h6 class="mb-0 fw-semibold">Teachers — {{ Request::get('attendance_date') }}</h6>
+                            <h6 class="mb-0 fw-semibold">Employees — {{ request('attendance_date') }}</h6>
                         </div>
                         <span class="badge bg-primary bg-opacity-10 text-primary px-3">
-                            {{ count($getTeacher) }} teachers
+                            {{ count($getTeacher) }} employees
                         </span>
                     </div>
                     <div class="card-body p-0">
@@ -123,7 +126,7 @@
                                        style="font-size:.72rem;letter-spacing:.04em;">
                                     <tr>
                                         <th class="ps-4">#</th>
-                                        <th style="min-width:220px;">Teacher</th>
+                                        <th style="min-width:220px;">Employee</th>
                                         <th>Attendance</th>
                                         <th class="text-center">Save</th>
                                     </tr>
@@ -133,7 +136,7 @@
                                         @php
                                             $existing = \App\Models\TeacherAttendanceModel::getAttendance(
                                                 $teacher->id,
-                                                Request::get('attendance_date')
+                                                request('attendance_date')
                                             );
                                             $current = $existing?->attendance_type;
                                         @endphp
@@ -161,8 +164,7 @@
                                             </td>
                                             <td>
                                                 <div class="d-flex gap-3 flex-wrap">
-                                                    @foreach([1=>'success',2=>'danger',3=>'warning',4=>'info'] as $val => $col)
-                                                        @php $lbls = [1=>'Present',2=>'Absent',3=>'Late',4=>'Half Day']; @endphp
+                                                    @foreach($attendanceTypes as $val => $meta)
                                                         <div class="form-check form-check-inline mb-0">
                                                             <input class="form-check-input attendance-radio"
                                                                    type="radio"
@@ -171,9 +173,9 @@
                                                                    value="{{ $val }}"
                                                                    data-teacher-id="{{ $teacher->id }}"
                                                                    {{ $current == $val ? 'checked' : '' }}>
-                                                            <label class="form-check-label small fw-semibold text-{{ $col }}"
+                                                            <label class="form-check-label small fw-semibold text-{{ $meta['color'] }}"
                                                                    for="att_{{ $teacher->id }}_{{ $val }}">
-                                                                {{ $lbls[$val] }}
+                                                                {{ $meta['label'] }}
                                                             </label>
                                                         </div>
                                                     @endforeach
@@ -193,7 +195,7 @@
                             </table>
                         </div>
                     </div>
-                    <div class="card-footer bg-white border-top py-3 px-4 d-flex justify-content-between align-items-center">
+                    <div class="card-footer border-top py-3 px-4 d-flex justify-content-between align-items-center">
                         <span class="text-muted small">
                             Changes are saved immediately when you click Save or Save All.
                         </span>
@@ -203,26 +205,25 @@
                     </div>
                 </div>
 
-            @elseif(Request::get('attendance_date') && empty($getTeacher))
+            @elseif(request('attendance_date') && empty($getTeacher))
                 <div class="card border-0 shadow-sm">
                     <div class="card-body text-center py-5">
                         <i class="bi bi-people d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-                        <div class="fw-semibold small text-muted">No teachers found</div>
-                        <div class="text-muted" style="font-size:.78rem;">There are no active teachers in the system.</div>
+                        <div class="fw-semibold small text-muted">No employees found</div>
+                        <div class="text-muted" style="font-size:.78rem;">There are no active employees in the system.</div>
                     </div>
                 </div>
             @else
                 <div class="card border-0 shadow-sm">
                     <div class="card-body text-center py-5">
                         <i class="bi bi-calendar3 d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.3;"></i>
-                        <div class="fw-semibold small text-muted">Select a date above to load teachers</div>
+                        <div class="fw-semibold small text-muted">Select a date above to load employees</div>
                     </div>
                 </div>
             @endif
 
         </div>
     </div>
-</main>
 
 {{-- Fixed toast --}}
 <div id="att-toast"
@@ -230,13 +231,14 @@
      style="position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;min-width:280px;border-radius:.65rem;"
      role="alert"></div>
 
+</div>
 @endsection
 
 @section('script')
 <script>
-const SAVE_URL      = '{{ url("admin/attendance/teacher_attendance/save") }}';
+const SAVE_URL      = '{{ route("admin.attendance.employee.save") }}';
 const CSRF          = '{{ csrf_token() }}';
-const ATT_DATE      = '{{ Request::get("attendance_date") }}';
+const ATT_DATE      = '{{ request("attendance_date") }}';
 
 // ── Toast ──────────────────────────────────────────────────────────────────
 function showToast(msg, type = 'success') {
@@ -265,12 +267,14 @@ async function saveRow(teacherId) {
             body: JSON.stringify({ teacher_id: teacherId, attendance_date: ATT_DATE, attendance_type: radio.value })
         });
         const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Save failed.');
         showToast(data.message || 'Saved.');
+        if (data.summary) updateSummaryCards(data.summary);
         status.textContent = '✓ Saved';
         status.className   = 'row-status ms-2 text-success small fw-semibold';
         setTimeout(() => { status.textContent = ''; }, 3000);
     } catch (e) {
-        showToast('Server error. Please try again.', 'danger');
+        showToast(e.message || 'Server error. Please try again.', 'danger');
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-cloud-upload me-1"></i>Save';
@@ -289,11 +293,14 @@ async function saveAll() {
     let saved = 0, failed = 0;
     for (const radio of radios) {
         try {
-            await fetch(SAVE_URL, {
+            const res = await fetch(SAVE_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
                 body: JSON.stringify({ teacher_id: radio.dataset.teacherId, attendance_date: ATT_DATE, attendance_type: radio.value })
             });
+            if (!res.ok) throw new Error('Save failed.');
+            const data = await res.json();
+            if (data.summary) updateSummaryCards(data.summary);
             saved++;
         } catch { failed++; }
     }
@@ -322,5 +329,21 @@ document.querySelectorAll('.save-row-btn').forEach(btn => {
 
 document.getElementById('saveAllBtn')    ?.addEventListener('click', saveAll);
 document.getElementById('saveAllBtnBottom')?.addEventListener('click', saveAll);
+
+function updateSummaryCards(summary) {
+    const labels = {
+        Marked: summary.marked || 0,
+        Unmarked: summary.unmarked || 0,
+        Present: summary.types?.[1] || 0,
+        Absent: summary.types?.[2] || 0,
+        Late: summary.types?.[3] || 0,
+        'Half Day': summary.types?.[4] || 0
+    };
+
+    Object.entries(labels).forEach(([label, value]) => {
+        const el = document.querySelector(`[data-summary-label="${label}"]`);
+        if (el) el.textContent = value;
+    });
+}
 </script>
 @endsection

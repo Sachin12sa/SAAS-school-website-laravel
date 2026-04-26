@@ -2,19 +2,26 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class ClassSubjectTimetableModel extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'class_subject_timetables';
     protected $fillable = [
+        'tenant_id',
         'class_id',
         'subject_id',
         'section_id',
+        'teacher_id',
         'week_id',
         'start_time',
         'end_time',
-        'room_number'
+        'room_number',
+        'is_break',
+        'title',
     ];
     static public function getRecordClassSubject($class_id, $section_id, $subject_id, $week_id)
 {

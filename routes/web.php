@@ -69,7 +69,8 @@ Route::post('/settings',                               [\App\Http\Controllers\Ce
     Route::post('/support-requests/{impersonationRequest}/approve',       [TenantController::class, 'approveRequest'])   ->name('support-requests.approve');
     Route::post('/support-requests/{impersonationRequest}/reject',        [TenantController::class, 'rejectRequest'])    ->name('support-requests.reject');
 
-    Route::resource('plans',  PlanController::class);
+    Route::resource('plans', PlanController::class);
+    Route::patch('plans/{plan}/toggle-active', [PlanController::class, 'toggleActive'])->name('plans.toggle-active');
     Route::resource('admins', AdminUserController::class);
 
     // ── Global Broadcasts ─────────────────────────────────────────────────────

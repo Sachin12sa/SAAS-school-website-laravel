@@ -1,6 +1,8 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Tenant\SMS\Parent\ParentDashboardController; // or Teacher, Parent, etc.
+use App\Http\Controllers\Tenant\SMS\Parent\ParentDashboardController;
+
+Route::get('dashboard', [ParentDashboardController::class, 'index'])->name('dashboard');
 
 // //  parent
 // Route::group(['middleware' => 'parent'], function () {

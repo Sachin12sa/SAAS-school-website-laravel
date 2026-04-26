@@ -74,7 +74,8 @@
 @endsection
 
 @section('content')
-    <main class="app-main">
+    <main class="app-main ops-page">
+        <x-operations.styles />
 
         <div class="app-content-header">
             <div class="container-fluid">
@@ -106,14 +107,14 @@
                             @csrf
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-4">
-                                    <label class="form-label fw-semibold small">Role <span
+                                    <label class="form-label fw-semibold small">Designation <span
                                             class="text-danger">*</span></label>
-                                    <select name="role" class="form-select" required>
-                                        <option value="">-- Select Role --</option>
-                                        @foreach ($getRoles as $userType => $label)
-                                            <option value="{{ $userType }}"
-                                                {{ isset($selectedRole) && $selectedRole == $userType ? 'selected' : '' }}>
-                                                {{ $label }}
+                                    <select name="designation_id" class="form-select" required>
+                                        <option value="">-- Select Designation --</option>
+                                        @foreach ($designations as $designation)
+                                            <option value="{{ $designation->id }}"
+                                                {{ isset($selectedDesignation) && $selectedDesignation == $designation->id ? 'selected' : '' }}>
+                                                {{ $designation->name }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -176,9 +177,7 @@
                                                 </th>
                                                 <th width="50">#</th>
                                                 <th>Name</th>
-                                                <th>Staff Id</th>
-                                                {{-- <th>Department</th>
-                                                <th>Designation</th> --}}
+                                                <th>Designation</th>
                                                 <th>Mobile No</th>
                                             </tr>
                                         </thead>
@@ -196,10 +195,8 @@
                                                     <td class="text-muted">{{ $i + 1 }}</td>
                                                     <td class="fw-semibold">{{ $emp->name }} {{ $emp->last_name }}</td>
                                                     <td class="text-muted small">
-                                                        {{ $getRoles[$emp->user_type] ?? '—' }}
+                                                        {{ $emp->designation_name ?? '—' }}
                                                     </td>
-                                                    {{-- <td class="text-muted">{{ $emp->department ?? '—' }}</td>
-                                                    <td class="text-muted">{{ $emp->designation ?? '—' }}</td> --}}
                                                     <td class="text-muted">{{ $emp->mobile_number ?? '—' }}</td>
                                                 </tr>
                                             @endforeach
@@ -221,7 +218,7 @@
                     </form>
                 @elseif(isset($getEmployees) && $getEmployees->count() === 0)
                     <div class="alert alert-warning">
-                        <i class="bi bi-info-circle me-2"></i>No employees found for the selected role.
+                        <i class="bi bi-info-circle me-2"></i>No employees found for the selected designation.
                     </div>
                 @endif
 

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
     <main class="app-main">
 
@@ -71,7 +71,7 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
                 {{-- Summary Cards --}}
                 <div class="row g-3 mb-4">
@@ -159,7 +159,7 @@
 
                 {{-- Results Table --}}
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                    <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                         <h6 class="mb-0 fw-semibold">
                             <i class="bi bi-table me-2 text-success"></i>Promotion Results
                         </h6>
@@ -275,7 +275,7 @@
                         </div>
                     </div>
 
-                    <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3">
+                    <div class="card-footer d-flex align-items-center justify-content-between py-3">
                         <span class="text-muted small">
                             Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }} of
                             {{ $getRecord->total() }} records

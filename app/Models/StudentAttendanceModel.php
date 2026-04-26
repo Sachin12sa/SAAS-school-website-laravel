@@ -2,18 +2,54 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Request;
 class StudentAttendanceModel extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'student_attendances'; 
     protected $fillable = [
+        'tenant_id',
         'student_id',
         'class_id',
         'attendance_date',
         'attendance_type',
         'created_by'
     ];
+
+    protected $casts = [
+        'attendance_date' => 'date',
+    ];
+
+    public const TYPES = [
+        1 => ['label' => 'Present', 'color' => 'success', 'icon' => 'bi-check-circle-fill'],
+        2 => ['label' => 'Absent', 'color' => 'danger', 'icon' => 'bi-x-circle-fill'],
+        3 => ['label' => 'Late', 'color' => 'warning', 'icon' => 'bi-clock-fill'],
+        4 => ['label' => 'Half Day', 'color' => 'info', 'icon' => 'bi-circle-half'],
+    ];
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function class(): BelongsTo
+    {
+        return $this->belongsTo(ClassModel::class, 'class_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public static function typeMeta(?int $type): array
+    {
+        return self::TYPES[(int) $type] ?? ['label' => 'Unknown', 'color' => 'secondary', 'icon' => 'bi-question-circle'];
+    }
 
     static public function CheckAlreadyAttendance($student_id,$class_id,$attendance_date)
     {

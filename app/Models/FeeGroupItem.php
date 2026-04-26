@@ -2,15 +2,23 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class FeeGroupItem extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'fee_group_items';
 
     protected $fillable = [
-        'fee_group_id', 'fee_type_id', 'due_date', 'amount',
+        'tenant_id', 'fee_group_id', 'fee_type_id', 'due_date', 'amount',
     ];
+
+    protected function casts(): array
+    {
+        return ['due_date' => 'date'];
+    }
 
     public function feeType()
     {

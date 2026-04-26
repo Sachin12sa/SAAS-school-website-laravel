@@ -425,7 +425,7 @@
                 <a href="{{ url('admin/fee_group/list') }}"     class="nav-sub-item {{ request()->is('admin/fee_group*')     ? 'active' : '' }}">Fee Groups</a>
                 <a href="{{ url('admin/fee_group/allocate') }}" class="nav-sub-item {{ request()->is('admin/fee_group/allocate*') ? 'active' : '' }}">Fees Allocation</a>
                 <a href="{{ url('admin/fee/list') }}"           class="nav-sub-item {{ request()->is('admin/fee/list*')      ? 'active' : '' }}">Student Fees</a>
-                <a href="{{ url('admin/fee/payment_report') }}" class="nav-sub-item {{ request()->is('admin/fee/payment_report*') ? 'active' : '' }}">Payment Report</a>
+                <a href="{{ url('admin/fee/report') }}" class="nav-sub-item {{ request()->is('admin/fee/report*') ? 'active' : '' }}">Payment Report</a>
             </div>
         </div>
 

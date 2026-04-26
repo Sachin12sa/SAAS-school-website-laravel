@@ -51,34 +51,17 @@
         {{-- ── Search / Filter Card ────────────────────────────────────── --}}
         @if ($searchUrl)
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-funnel-fill text-{{ $createColor }}"></i>
                         <h6 class="mb-0 fw-semibold">Filter {{ strtolower($title) }}</h6>
                     </div>
                     {{-- Export buttons --}}
                     @if ($exportUrl)
-                        <div class="d-flex gap-2">
-                            <a href="{{ $exportUrl }}?format=csv{{ request()->getQueryString() ? '&' . request()->getQueryString() : '' }}"
-                                class="btn btn-sm btn-outline-success px-3" title="Export CSV">
-                                <i class="bi bi-filetype-csv me-1"></i>CSV
-                            </a>
-                            <a href="{{ $exportUrl }}?format=excel{{ request()->getQueryString() ? '&' . request()->getQueryString() : '' }}"
-                                class="btn btn-sm btn-outline-primary px-3" title="Export Excel">
-                                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel
-                            </a>
-                            <a href="{{ $exportUrl }}?format=pdf{{ request()->getQueryString() ? '&' . request()->getQueryString() : '' }}"
-                                class="btn btn-sm btn-outline-danger px-3" title="Export PDF">
-                                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
-                            </a>
-                            <button onclick="window.print()" class="btn btn-sm btn-outline-secondary px-3"
-                                title="Print">
-                                <i class="bi bi-printer me-1"></i>Print
-                            </button>
-                        </div>
+                        <x-export-actions :export-url="$exportUrl" />
                     @endif
                 </div>
-                <div class="card-body bg-light bg-opacity-50">
+                <div class="card-body">
                     <form method="GET" action="{{ $searchUrl }}">
                         <div class="row g-3 align-items-end">
 
@@ -160,7 +143,7 @@
         <x-alert />
 
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+            <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                 <h6 class="mb-0 fw-semibold">
                     <i class="bi bi-table me-2 text-{{ $createColor }}"></i>{{ $title }}
                 </h6>
@@ -209,7 +192,7 @@
 
             {{-- Pagination footer --}}
             @if ($rows && method_exists($rows, 'links'))
-                <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3">
+                <div class="card-footer d-flex align-items-center justify-content-between py-3">
                     <span class="text-muted small">
                         @if (method_exists($rows, 'firstItem') && $rows->firstItem())
                             Showing {{ $rows->firstItem() }}–{{ $rows->lastItem() }} of {{ $rows->total() }} records

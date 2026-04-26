@@ -26,7 +26,7 @@
             @include('message')
 
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-journal-bookmark-fill me-2" style="color:#d39e00;"></i>Subject List
                     </h6>

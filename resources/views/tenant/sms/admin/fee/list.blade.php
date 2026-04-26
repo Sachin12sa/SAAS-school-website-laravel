@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -245,6 +245,23 @@
             color: #6b7280;
             font-size: .95rem;
         }
+
+        /* ── Grouped student row ──────────────────────────────────── */
+        .student-summary-row:hover {
+            background: #f0f7ff !important;
+        }
+
+        .student-summary-row.row-overdue {
+            border-left: 3px solid #dc2626;
+        }
+
+        .student-summary-row.row-paid {
+            opacity: .8;
+        }
+
+        .expand-icon {
+            transition: transform .2s ease;
+        }
     </style>
 @endsection
 
@@ -283,21 +300,17 @@
                     </div>
                 @endif
 
-                {{-- ── Summary Stats ── --}}
+                {{-- ── Summary Stats (always reflects full tenant totals, not current filter) ── --}}
                 @php
-                    $allFees = $getRecord->getCollection();
-                    $statTotal = $getRecord->total();
+                    $statTotal   = $summary['total_collected'] >= 0 ? \App\Models\StudentFee::where('is_delete', 0)->count() : 0;
                     $statPending = \App\Models\StudentFee::where('is_delete', 0)->where('status', 'pending')->count();
                     $statPartial = \App\Models\StudentFee::where('is_delete', 0)->where('status', 'partial')->count();
-                    $statPaid = \App\Models\StudentFee::where('is_delete', 0)->where('status', 'paid')->count();
+                    $statPaid    = \App\Models\StudentFee::where('is_delete', 0)->where('status', 'paid')->count();
                     $statOverdue = \App\Models\StudentFee::where('is_delete', 0)
-                        ->where('status', '!=', 'pending')
-                        ->where('due_date', '<', now()->toDateString())
-                        ->count();
-                    $statDue = \App\Models\StudentFee::where('is_delete', 0)
-                        ->where('status', '!=', 'paid')
-                        ->sum(\DB::raw('amount - paid_amount'));
-                    $statCollected = \App\Models\StudentFee::where('is_delete', 0)->sum('paid_amount');
+                                    ->whereIn('status', ['pending', 'partial'])
+                                    ->where('due_date', '<', now()->toDateString())
+                                    ->count();
+                    $statCollected = $summary['total_collected'];
                 @endphp
                 <div class="row g-3 mb-3">
                     <div class="col-6 col-xl-2">
@@ -490,180 +503,154 @@
                     </form>
                 </div>
 
-                {{-- ── Table ── --}}
+                {{-- ── Grouped Student Table ── --}}
                 <div class="fee-table-wrap">
-                    {{-- Table header with count --}}
-                    <div
-                        style="padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;background:#fff;">
+                    {{-- Table header --}}
+                    <div style="padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;background:#fff;">
                         <span style="font-size:.78rem;color:#6b7280;font-weight:500;">
-                            Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }}
-                            of {{ number_format($getRecord->total()) }} records
+                            Showing {{ $getRecord->firstItem() ?? 0 }}–{{ $getRecord->lastItem() ?? 0 }}
+                            of {{ number_format($getRecord->total()) }} students
                         </span>
-                        <div style="font-size:.72rem;color:#9ca3af;display:flex;gap:16px;">
-                            <span><span
-                                    style="width:8px;height:8px;background:#dc2626;border-radius:50%;display:inline-block;margin-right:4px;"></span>Overdue</span>
-                            <span><span
-                                    style="width:8px;height:8px;background:#f59e0b;border-radius:50%;display:inline-block;margin-right:4px;"></span>Partial</span>
-                            <span><span
-                                    style="width:8px;height:8px;background:#16a34a;border-radius:50%;display:inline-block;margin-right:4px;"></span>Paid</span>
-                        </div>
+                        <span style="font-size:.72rem;color:#9ca3af;">Click a row to expand individual fees</span>
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table table-hover">
+                        <table class="table" style="margin-bottom:0;">
                             <thead>
                                 <tr>
-                                    <th>#</th>
+                                    <th style="width:36px;">#</th>
                                     <th>Student</th>
-                                    <th>Class</th>
-                                    <th>Fee Type</th>
-                                    <th class="text-end">Amount</th>
-                                    <th>Payment</th>
-                                    <th>Due Date</th>
+                                    <th>Class / Section</th>
+                                    <th class="text-center">Fees</th>
+                                    <th class="text-end">Total Due</th>
+                                    <th class="text-end">Paid</th>
+                                    <th class="text-end">Balance</th>
                                     <th>Status</th>
-                                    <th>Method</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($getRecord as $i => $row)
                                     @php
-                                        $bal = $row->amount - $row->paid_amount;
-                                        $isOverdue = $row->status !== 'paid' && $row->due_date < now()->toDateString();
-                                        $pct =
-                                            $row->amount > 0
-                                                ? min(100, round(($row->paid_amount / $row->amount) * 100))
-                                                : 0;
+                                        $pct = $row->total_amount > 0
+                                            ? min(100, round(($row->total_paid / $row->total_amount) * 100))
+                                            : 0;
+                                        $hasUnpaid = $row->pending_count + $row->partial_count > 0;
+                                        $rowClass  = $row->overdue_count > 0 ? 'row-overdue' : ($hasUnpaid ? '' : 'row-paid');
                                     @endphp
-                                    <tr
-                                        class="{{ $isOverdue ? 'row-overdue' : ($row->status === 'paid' ? 'row-paid' : '') }}">
-                                        <td class="small text-muted" style="width:40px;">
-                                            {{ $getRecord->firstItem() + $i }}
-                                        </td>
 
-                                        {{-- Student --}}
+                                    {{-- ── Student summary row (clickable) ── --}}
+                                    <tr class="student-summary-row {{ $rowClass }}"
+                                        style="cursor:pointer;"
+                                        onclick="toggleFees({{ $row->student_id }}, this)">
+
+                                        <td class="small text-muted">{{ $getRecord->firstItem() + $i }}</td>
+
                                         <td>
-                                            <a href="{{ url('admin/fee/student/' . $row->student_id) }}"
-                                                class="stu-name">
-                                                {{ $row->student_name }} {{ $row->student_last_name }}
-                                            </a>
-                                            <div class="stu-adm">{{ $row->admission_number }}</div>
-                                        </td>
-
-                                        {{-- Class --}}
-                                        <td class="small text-muted" style="white-space:nowrap;">
-                                            {{ $row->class_name }}
-                                            <br>
-                                            <div class="stu-adm"> {{ $row->section_name }}</div>
-
-
-                                        </td>
-
-                                        {{-- Fee type --}}
-                                        <td class="small fw-semibold" style="white-space:nowrap;">
-                                            {{ $row->fee_type_name }}
-                                        </td>
-
-                                        {{-- Amount --}}
-                                        <td class="text-end amt-cell" style="white-space:nowrap;">
-                                            <div class="small fw-bold">Rs. {{ number_format($row->amount, 2) }}</div>
-                                            @if ($bal > 0)
-                                                <div class="small text-danger">−Rs. {{ number_format($bal, 2) }}</div>
-                                            @endif
-                                        </td>
-
-                                        {{-- Payment progress --}}
-                                        <td style="min-width:130px;">
-                                            <div class="d-flex justify-content-between"
-                                                style="font-size:.68rem;color:#6b7280;">
-                                                <span>Rs. {{ number_format($row->paid_amount, 2) }}</span>
-                                                <span>{{ $pct }}%</span>
-                                            </div>
-                                            <div class="pay-progress">
-                                                <div class="pay-progress-fill"
-                                                    style="width:{{ $pct }}%;background:{{ $pct == 100 ? '#16a34a' : ($pct > 0 ? '#f59e0b' : '#dc2626') }};">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="expand-icon" id="icon-{{ $row->student_id }}"
+                                                    style="width:20px;height:20px;border-radius:5px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:#6b7280;flex-shrink:0;transition:transform .2s;">
+                                                    <i class="bi bi-chevron-right"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="stu-name">
+                                                        {{ $row->student_name }} {{ $row->student_last_name }}
+                                                    </div>
+                                                    <div class="stu-adm">{{ $row->admission_number }}</div>
                                                 </div>
                                             </div>
                                         </td>
 
-                                        {{-- Due date --}}
-                                        <td style="white-space:nowrap;">
-                                            <div
-                                                class="small {{ $isOverdue ? 'text-danger fw-semibold' : 'text-muted' }}">
-                                                @bsDate($row->due_date)
-                                            </div>
-                                            @if ($isOverdue)
-                                                <div style="font-size:.62rem;color:#dc2626;font-weight:700;">OVERDUE</div>
+                                        <td class="small text-muted">
+                                            <span style="font-weight:600;color:#374151;">{{ $row->class_name ?? '—' }}</span>
+                                            @if($row->section_name)
+                                                <span style="color:#9ca3af;"> · {{ $row->section_name }}</span>
                                             @endif
                                         </td>
 
-                                        {{-- Status --}}
+                                        <td class="text-center">
+                                            <span style="font-size:.78rem;background:#eff6ff;color:#1d4ed8;padding:3px 10px;border-radius:20px;font-weight:700;">
+                                                {{ $row->fee_count }}
+                                            </span>
+                                        </td>
+
+                                        <td class="text-end amt-cell">
+                                            <span style="font-weight:600;font-size:.85rem;">Rs. {{ number_format($row->total_amount, 0) }}</span>
+                                        </td>
+
+                                        <td class="text-end amt-cell">
+                                            <span style="color:#16a34a;font-weight:600;font-size:.85rem;">Rs. {{ number_format($row->total_paid, 0) }}</span>
+                                            <div class="pay-progress" style="margin-top:4px;">
+                                                <div class="pay-progress-fill"
+                                                    style="width:{{ $pct }}%;background:{{ $pct == 100 ? '#16a34a' : ($pct > 0 ? '#f59e0b' : '#dc2626') }};"></div>
+                                            </div>
+                                        </td>
+
+                                        <td class="text-end amt-cell">
+                                            <span style="color:{{ $row->total_balance > 0 ? '#dc2626' : '#16a34a' }};font-weight:700;font-size:.9rem;">
+                                                Rs. {{ number_format($row->total_balance, 0) }}
+                                            </span>
+                                        </td>
+
                                         <td>
-                                            @if ($row->status === 'paid')
-                                                <span class="status-badge sb-paid">
-                                                    <i class="bi bi-check-circle-fill"></i> Paid
-                                                </span>
-                                            @elseif($row->status === 'partial')
-                                                <span class="status-badge sb-partial">
-                                                    <i class="bi bi-clock-history"></i> Partial
-                                                </span>
-                                            @else
-                                                <span class="status-badge sb-pending">
-                                                    <i class="bi bi-hourglass-split"></i> Pending
-                                                </span>
-                                                @if ($isOverdue)
-                                                    <span class="status-badge sb-overdue">
-                                                        <i class="bi bi-exclamation-triangle-fill"></i> Overdue
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @if($row->paid_count > 0)
+                                                    <span class="status-badge sb-paid" title="{{ $row->paid_count }} paid">
+                                                        <i class="bi bi-check-circle-fill"></i> {{ $row->paid_count }}
                                                     </span>
                                                 @endif
-                                            @endif
+                                                @if($row->partial_count > 0)
+                                                    <span class="status-badge sb-partial" title="{{ $row->partial_count }} partial">
+                                                        <i class="bi bi-clock-history"></i> {{ $row->partial_count }}
+                                                    </span>
+                                                @endif
+                                                @if($row->pending_count > 0)
+                                                    <span class="status-badge sb-pending" title="{{ $row->pending_count }} pending">
+                                                        <i class="bi bi-hourglass-split"></i> {{ $row->pending_count }}
+                                                    </span>
+                                                @endif
+                                                @if($row->overdue_count > 0)
+                                                    <span class="status-badge" style="background:#fee2e2;color:#991b1b;" title="{{ $row->overdue_count }} overdue">
+                                                        <i class="bi bi-alarm-fill"></i> {{ $row->overdue_count }}
+                                                    </span>
+                                                @endif
+                                            </div>
                                         </td>
 
-                                        {{-- Method --}}
-                                        <td>
-                                            @if ($row->payment_method === 'cash')
-                                                <span class="status-badge" style="background:#dcfce7;color:#15803d;">💵
-                                                    Cash</span>
-                                            @elseif($row->payment_method === 'bank')
-                                                <span class="status-badge" style="background:#dbeafe;color:#1d4ed8;">🏦
-                                                    Bank</span>
-                                            @elseif($row->payment_method === 'online')
-                                                <span class="status-badge" style="background:#fef9c3;color:#92400e;">📱
-                                                    Online</span>
-                                            @else
-                                                <span class="small text-muted">—</span>
-                                            @endif
-                                        </td>
-
-                                        {{-- Actions --}}
-                                        <td>
-                                            <div class="d-flex gap-1 flex-wrap">
+                                        <td onclick="event.stopPropagation()">
+                                            <div class="d-flex gap-1">
                                                 <a href="{{ url('admin/fee/student/' . $row->student_id) }}"
-                                                    class="act-btn act-ledger" title="Student Ledger">
+                                                    class="act-btn act-ledger" title="Full Ledger">
                                                     <i class="bi bi-person-lines-fill"></i>
                                                 </a>
-
-                                                @if ($row->status !== 'paid')
-                                                    <a href="{{ url('admin/fee/collect/' . $row->id) }}"
+                                                @if($hasUnpaid)
+                                                    <a href="{{ url('admin/fee/collect/' . $row->student_id) }}"
                                                         class="act-btn act-collect" title="Collect Payment">
                                                         <i class="bi bi-cash-stack"></i>
                                                     </a>
                                                 @endif
-                                                <a href="{{ url('admin/fee/edit/' . $row->id) }}"
-                                                    class="act-btn act-edit" title="Edit">
-                                                    <i class="bi bi-pencil"></i>
-                                                </a>
-                                                <a href="{{ url('admin/fee/delete/' . $row->id) }}"
-                                                    class="act-btn act-delete" title="Delete"
-                                                    onclick="return confirm('Delete this fee record?')">
-                                                    <i class="bi bi-trash"></i>
+                                                <a href="{{ url('admin/fee/invoice/' . $row->student_id) }}"
+                                                    class="act-btn act-edit" title="Print Invoice" target="_blank">
+                                                    <i class="bi bi-printer"></i>
                                                 </a>
                                             </div>
                                         </td>
                                     </tr>
+
+                                    {{-- ── Expanded fee detail row (hidden by default) ── --}}
+                                    <tr id="expand-{{ $row->student_id }}" style="display:none;">
+                                        <td colspan="9" style="padding:0;background:#f8faff;border-bottom:2px solid #dbeafe;">
+                                            <div id="detail-{{ $row->student_id }}" style="padding:12px 24px 16px;">
+                                                <div class="text-muted small" style="padding:12px 0;">
+                                                    <i class="bi bi-arrow-clockwise me-1"></i> Loading fees…
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+
                                 @empty
                                     <tr>
-                                        <td colspan="10">
+                                        <td colspan="9">
                                             <div class="empty-state">
                                                 <div class="es-icon"><i class="bi bi-inbox"></i></div>
                                                 <div class="es-title">No fee records found</div>
@@ -692,62 +679,133 @@
 
 @section('script')
     <script>
-        const classFilter = document.getElementById('classFilter');
+        // ── Filter dropdowns ──────────────────────────────────────────────────────
+        const classFilter  = document.getElementById('classFilter');
         const sectionFilter = document.getElementById('sectionFilter');
         const studentSelect = document.querySelector('select[name="student_id"]');
 
-        // Store all student options on load
-        const allStudentOptions = [...studentSelect.options].map(opt => ({
-            value: opt.value,
-            text: opt.text,
-            cls: opt.dataset.class ?? '',
-        }));
+        const allStudentOptions = studentSelect
+            ? [...studentSelect.options].map(opt => ({ value: opt.value, text: opt.text, cls: opt.dataset.class ?? '' }))
+            : [];
 
-        // ── Filter sections by class ───────────────────────────────────────
         function filterSections(clsId) {
             [...sectionFilter.options].forEach(opt => {
                 if (!opt.value) return;
                 opt.hidden = clsId ? opt.dataset.class !== clsId : false;
             });
-            // If current selection no longer belongs to class, reset it
             const sel = sectionFilter.options[sectionFilter.selectedIndex];
-            if (sel.value && clsId && sel.dataset.class !== clsId) {
-                sectionFilter.value = '';
-            }
+            if (sel.value && clsId && sel.dataset.class !== clsId) sectionFilter.value = '';
         }
 
-        // ── Filter students by class ───────────────────────────────────────
         function filterStudents(clsId) {
             const current = studentSelect.value;
-            // Rebuild options
             studentSelect.innerHTML = '<option value="">All Students</option>';
             allStudentOptions.forEach(s => {
                 if (!s.value) return;
-                if (clsId && s.cls !== clsId) return; // hide other classes
+                if (clsId && s.cls !== clsId) return;
                 const opt = document.createElement('option');
-                opt.value = s.value;
-                opt.text = s.text;
-                opt.dataset.class = s.cls;
+                opt.value = s.value; opt.text = s.text; opt.dataset.class = s.cls;
                 if (s.value === current && (!clsId || s.cls === clsId)) opt.selected = true;
                 studentSelect.appendChild(opt);
             });
         }
 
-        // ── On class change ────────────────────────────────────────────────
-        classFilter.addEventListener('change', function() {
+        classFilter.addEventListener('change', function () {
             filterSections(this.value);
             filterStudents(this.value);
             sectionFilter.value = '';
             studentSelect.value = '';
         });
 
-        // ── On page load — apply saved filter values from URL ─────────────
         (function init() {
             const clsId = classFilter.value;
-            if (clsId) {
-                filterSections(clsId);
-                filterStudents(clsId);
-            }
+            if (clsId) { filterSections(clsId); filterStudents(clsId); }
         })();
+
+        // ── Expandable fee detail rows ────────────────────────────────────────────
+        const loaded = {}; // cache fetched student fee data
+
+        function statusBadge(s, isOverdue) {
+            if (s === 'paid')    return '<span class="status-badge sb-paid"><i class="bi bi-check-circle-fill"></i> Paid</span>';
+            if (s === 'partial') return '<span class="status-badge sb-partial"><i class="bi bi-clock-history"></i> Partial</span>';
+            const over = isOverdue ? ' <span class="status-badge" style="background:#fee2e2;color:#991b1b;font-size:.62rem;"><i class="bi bi-alarm-fill"></i> Overdue</span>' : '';
+            return '<span class="status-badge sb-pending"><i class="bi bi-hourglass-split"></i> Pending</span>' + over;
+        }
+
+        function renderFees(studentId, fees) {
+            if (!fees.length) {
+                return '<p class="small text-muted mb-0">No fee records.</p>';
+            }
+            const today = new Date().toISOString().slice(0, 10);
+            let rows = fees.map(f => {
+                const bal = f.final_amount - f.paid_amount;
+                const isOverdue = f.status !== 'paid' && f.due_date && f.due_date < today;
+                const fmt = v => 'Rs. ' + Number(v).toLocaleString('en-IN', {minimumFractionDigits:0});
+                return `<tr style="font-size:.8rem;${isOverdue ? 'border-left:3px solid #dc2626;' : ''}">
+                    <td style="padding:8px 10px;font-weight:600;color:#374151;">${f.fee_type}</td>
+                    <td style="padding:8px 10px;text-align:right;">${fmt(f.final_amount)}</td>
+                    <td style="padding:8px 10px;text-align:right;color:#16a34a;">${fmt(f.paid_amount)}</td>
+                    <td style="padding:8px 10px;text-align:right;color:${bal > 0 ? '#dc2626' : '#16a34a'};font-weight:700;">${fmt(bal)}</td>
+                    <td style="padding:8px 10px;color:${isOverdue ? '#dc2626' : '#6b7280'};">${f.due_date ?? '—'}</td>
+                    <td style="padding:8px 10px;">${statusBadge(f.status, isOverdue)}</td>
+                    <td style="padding:8px 10px;">
+                        <div class="d-flex gap-1">
+                            <a href="{{ url('admin/fee/edit') }}/${f.id}" class="act-btn act-edit" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <a href="{{ url('admin/fee/delete') }}/${f.id}" class="act-btn act-delete" title="Delete" onclick="return confirm('Delete this fee?')"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            return `<table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr style="font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:#9ca3af;">
+                        <th style="padding:6px 10px;font-weight:700;">Fee Type</th>
+                        <th style="padding:6px 10px;text-align:right;">Amount</th>
+                        <th style="padding:6px 10px;text-align:right;">Paid</th>
+                        <th style="padding:6px 10px;text-align:right;">Balance</th>
+                        <th style="padding:6px 10px;">Due Date</th>
+                        <th style="padding:6px 10px;">Status</th>
+                        <th style="padding:6px 10px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+        }
+
+        function toggleFees(studentId, summaryRow) {
+            const expandRow = document.getElementById('expand-' + studentId);
+            const detail    = document.getElementById('detail-' + studentId);
+            const icon      = document.getElementById('icon-' + studentId);
+            const isOpen    = expandRow.style.display !== 'none';
+
+            // Close all others
+            document.querySelectorAll('[id^="expand-"]').forEach(r => r.style.display = 'none');
+            document.querySelectorAll('[id^="icon-"]').forEach(ic => {
+                ic.style.transform = '';
+                ic.querySelector('i')?.classList.replace('bi-chevron-down', 'bi-chevron-right');
+            });
+
+            if (isOpen) return; // was open → just close
+
+            expandRow.style.display = '';
+            icon.style.transform = 'rotate(90deg)';
+            icon.querySelector('i')?.classList.replace('bi-chevron-right', 'bi-chevron-down');
+
+            if (loaded[studentId]) {
+                detail.innerHTML = renderFees(studentId, loaded[studentId]);
+                return;
+            }
+
+            fetch('{{ url("admin/fee/ajax/student") }}/' + studentId + '/fees')
+                .then(r => r.json())
+                .then(fees => {
+                    loaded[studentId] = fees;
+                    detail.innerHTML = renderFees(studentId, fees);
+                })
+                .catch(() => {
+                    detail.innerHTML = '<p class="small text-danger">Failed to load fees.</p>';
+                });
+        }
     </script>
 @endsection

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('content')
-    <main class="app-main">
+    <main class="app-main ops-page">
+        <x-operations.styles />
 
         <div class="app-content-header">
             <div class="container-fluid">
@@ -31,12 +32,13 @@
                     <div class="card-body">
                         <form method="GET" class="row g-3 align-items-end">
                             <div class="col-md-4">
-                                <label class="form-label fw-semibold small">Role <span class="text-danger">*</span></label>
-                                <select name="role" class="form-select" required>
-                                    <option value="">— Select Role —</option>
-                                    @foreach (['teacher' => 'Teacher', 'admin' => 'Admin', 'accountant' => 'Accountant', 'librarian' => 'Librarian'] as $val => $lbl)
-                                        <option value="{{ $val }}" {{ request('role') == $val ? 'selected' : '' }}>
-                                            {{ $lbl }}</option>
+                                <label class="form-label fw-semibold small">Designation <span class="text-danger">*</span></label>
+                                <select name="designation_id" class="form-select" required>
+                                    <option value="">— Select Designation —</option>
+                                    @foreach ($designations as $designation)
+                                        <option value="{{ $designation->id }}" {{ request('designation_id') == $designation->id ? 'selected' : '' }}>
+                                            {{ $designation->name }}
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
@@ -48,7 +50,7 @@
                                     @foreach ($templates as $tpl)
                                         <option value="{{ $tpl->id }}"
                                             {{ request('template_id') == $tpl->id ? 'selected' : '' }}>
-                                            {{ $tpl->name }} ({{ ucfirst($tpl->applicable_user) }})
+                                            {{ $tpl->name }} ({{ $tpl->applicable_user_label }})
                                         </option>
                                     @endforeach
                                 </select>
@@ -102,7 +104,7 @@
                                                 <th class="small text-muted" style="font-size:.68rem;">Name</th>
                                                 <th class="small text-muted" style="font-size:.68rem;">Email</th>
                                                 <th class="small text-muted" style="font-size:.68rem;">Mobile</th>
-                                                <th class="small text-muted" style="font-size:.68rem;">Gender</th>
+                                                <th class="small text-muted" style="font-size:.68rem;">Designation</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -124,7 +126,7 @@
                                                     </td>
                                                     <td class="small text-muted">{{ $s->email }}</td>
                                                     <td class="small">{{ $s->mobile_number ?? '—' }}</td>
-                                                    <td class="small">{{ $s->gender ?? '—' }}</td>
+                                                    <td class="small">{{ $s->designation?->name ?? '—' }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>
@@ -133,18 +135,18 @@
                             </div>
                         </div>
                     </form>
-                @elseif(request('role'))
+                @elseif(request('designation_id'))
                     <div class="card border-0 shadow-sm rounded-3">
                         <div class="card-body text-center py-5 text-muted">
                             <i class="bi bi-inbox d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
-                            No staff found for the selected role.
+                            No staff found for the selected designation.
                         </div>
                     </div>
                 @else
                     <div class="card border-0 shadow-sm rounded-3">
                         <div class="card-body text-center py-5 text-muted">
                             <i class="bi bi-filter d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
-                            Select a role and template, then click Filter.
+                            Select a designation and template, then click Filter.
                         </div>
                     </div>
                 @endif

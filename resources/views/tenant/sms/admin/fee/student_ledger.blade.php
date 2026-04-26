@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -68,7 +68,7 @@
                             target="_blank">
                             <i class="bi bi-printer me-1"></i> Print Invoice
                         </a>
-                        <a href="{{ url('admin/fee/bulk-collect/' . $student->id) }}" class="btn btn-primary btn-sm">
+                        <a href="{{ url('admin/fee/collect/' . $student->id) }}" class="btn btn-primary btn-sm">
                             <i class="bi bi-cash-stack me-1"></i> Collect Payment
                         </a>
                         <a href="{{ url('admin/fee/list') }}" class="btn btn-outline-secondary btn-sm">
@@ -253,7 +253,7 @@
                                             <td class="no-print">
                                                 <div class="d-flex gap-1">
                                                     @if ($row->status !== 'paid')
-                                                        <a href="{{ url('admin/fee/collect/' . $row->id) }}"
+                                                        <a href="{{ url('admin/fee/collect/' . $row->student_id) }}"
                                                             class="btn btn-sm btn-success" title="Collect">
                                                             <i class="bi bi-cash"></i>
                                                         </a>

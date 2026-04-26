@@ -19,7 +19,7 @@ class AuthController extends Controller
                     return redirect('admin/dashboard');
                 }
                 else if(Auth::user()->user_type == 2){
-                    return redirect('teacher/dashboard');
+                    return redirect('sms/employee/dashboard');
                     
                 }
                 else if(Auth::user()->user_type == 3){
@@ -28,14 +28,6 @@ class AuthController extends Controller
                 }
                 else if(Auth::user()->user_type == 4){
                     return redirect('parent/dashboard');
-                    
-                }
-                else if(Auth::user()->user_type == 5){
-                    return redirect('accountant/dashboard');
-                    
-                }
-                else if(Auth::user()->user_type == 6){
-                    return redirect('librarian/dashboard');
                     
                 }
 
@@ -52,7 +44,7 @@ class AuthController extends Controller
                     return redirect('admin/dashboard');
                 }
                 else if(Auth::user()->user_type == 2){
-                    return redirect('teacher/dashboard');
+                    return redirect('sms/employee/dashboard');
                     
                 }
                 else if(Auth::user()->user_type == 3){
@@ -61,14 +53,6 @@ class AuthController extends Controller
                 }
                 else if(Auth::user()->user_type == 4){
                     return redirect('parent/dashboard');
-                    
-                }
-                else if(Auth::user()->user_type == 5){
-                    return redirect('accountant/dashboard');
-                    
-                }
-                else if(Auth::user()->user_type == 6){
-                    return redirect('librarian/dashboard');
                     
                 }
                 
@@ -136,4 +120,3 @@ class AuthController extends Controller
         }
     
 }
-

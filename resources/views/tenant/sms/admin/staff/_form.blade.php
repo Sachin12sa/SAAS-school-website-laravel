@@ -9,7 +9,7 @@
     {{-- ══ LEFT: Profile Photo ══════════════════════════════════════════════ --}}
     <div class="col-lg-3">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                 <i class="bi bi-image text-{{ $color }}" style="font-size:14px"></i>
                 <h6 class="mb-0 fw-semibold">Profile Photo</h6>
             </div>
@@ -43,7 +43,7 @@
 
         {{-- ── Personal Information ───────────────────────────────────── --}}
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                 <i class="bi bi-person-vcard text-{{ $color }}" style="font-size:14px"></i>
                 <h6 class="mb-0 fw-semibold">Personal Information</h6>
             </div>
@@ -106,8 +106,8 @@
 
                     {{-- Status --}}
                     <div class="col-md-4">
-                        <x-form-select name="status" label="Status" :required="true" :options="[['id' => '0', 'name' => 'Active'], ['id' => '01', 'name' => 'Inactive']]"
-                            :selected="old('status', $record?->status ?? '0')" />
+                        <x-form-select name="status" label="Status" :required="true" :options="[['id' => '1', 'name' => 'Active'], ['id' => '0', 'name' => 'Inactive']]"
+                            :selected="old('status', $record?->status ?? '1')" />
                     </div>
                 </div>
             </div>
@@ -115,7 +115,7 @@
 
         {{-- ── Address & Qualifications ─────────────────────────────────── --}}
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                 <i class="bi bi-geo-alt-fill text-{{ $color }}" style="font-size:14px"></i>
                 <h6 class="mb-0 fw-semibold">Address &amp; Qualifications</h6>
             </div>
@@ -156,7 +156,7 @@
 
         {{-- ── Login Credentials ───────────────────────────────────────── --}}
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                 <i class="bi bi-shield-lock-fill text-{{ $color }}" style="font-size:14px"></i>
                 <h6 class="mb-0 fw-semibold">Login Credentials</h6>
             </div>

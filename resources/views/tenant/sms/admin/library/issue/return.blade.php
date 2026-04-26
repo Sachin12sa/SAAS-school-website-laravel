@@ -1,312 +1,161 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
-    <main class="app-main">
-        <div class="app-content-header">
-            <div class="container-fluid">
-                <div class="row align-items-center py-1">
-                    <div class="col-sm-6">
-                        <h4 class="mb-0 fw-semibold">
-                            <i class="bi bi-arrow-return-left me-2 text-success"></i>Return Book
-                        </h4>
+
+<div class="app-content-header">
+    <div class="container-fluid">
+        <x-page-header title="Return Book"
+            :breadcrumbs="[['label'=>'Issues','url'=>url('admin/library/issue/list')],['label'=>'Return #'.$getRecord->id,'url'=>'#']]"/>
+    </div>
+</div>
+
+<div class="app-content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <x-alert />
+
+                {{-- Current issue info --}}
+                <div class="card border-0 shadow-sm rounded-3 mb-3">
+                    <div class="card-header py-3 border-bottom">
+                        <h6 class="mb-0 fw-semibold"><i class="bi bi-book me-2 text-success"></i>Issue Details</h6>
                     </div>
-                    <div class="col-sm-6 text-sm-end">
-                        <a href="{{ url('admin/library/issue/list') }}" class="btn btn-outline-secondary btn-sm">
-                            <i class="bi bi-arrow-left me-1"></i> Back
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="app-content">
-            <div class="container-fluid">
-                <div class="row justify-content-center">
-                    <div class="col-lg-7">
-
-                        @php
-                            // Safe date strings — works with Carbon, datetime, or date
-                            $dueDateStr = substr((string) $getRecord->due_date, 0, 10);
-                            $issueDateStr = substr((string) $getRecord->issue_date, 0, 10);
-                            $isOverdue = $dueDateStr < now()->toDateString();
-                        @endphp
-
-                        {{-- Issue summary --}}
-                        <div class="card border-0 shadow-sm rounded-3 mb-3">
-                            <div
-                                class="card-header bg-transparent border-bottom small fw-semibold text-muted text-uppercase">
-                                Issue Details
-                            </div>
-                            <div class="card-body">
-                                <div class="row g-3">
-                                    <div class="col-sm-6">
-                                        <div class="text-muted small">Book</div>
-                                        <div class="fw-semibold">{{ $getRecord->book->title }}</div>
-                                        <div class="text-muted small">{{ $getRecord->book->author }}</div>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <div class="text-muted small">Member</div>
-                                        <div class="fw-semibold">{{ $getRecord->member->name }}
-                                            {{ $getRecord->member->last_name }}</div>
-                                        <div class="text-muted small">
-                                            {{ $getRecord->member->user_type == 2 ? 'Teacher' : 'Student' }}</div>
-                                    </div>
-                                    <div class="col-sm-4">
-                                        <div class="text-muted small">Issue Date</div>
-                                        <div class="fw-semibold">{{ \Carbon\Carbon::parse($issueDateStr)->format('d M Y') }}
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-4">
-                                        <div class="text-muted small">Due Date</div>
-                                        <div class="fw-semibold {{ $isOverdue ? 'text-danger' : 'text-success' }}">
-                                            {{ \Carbon\Carbon::parse($dueDateStr)->format('d M Y') }}
-                                            @if ($isOverdue)
-                                                <span class="badge bg-danger ms-1">Overdue</span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                    <div class="col-sm-4">
-                                        <div class="text-muted small">Fine / Day</div>
-                                        <div class="fw-semibold">Rs. {{ $getRecord->fine_per_day }}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Info notice --}}
-                        <div class="alert alert-info d-flex gap-2 align-items-start mb-3">
-                            <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
-                            <div class="small">
-                                This form records the physical return only.
-                                Any fine generated will appear in <strong>Library → Fines</strong> for separate payment
-                                collection.
-                                @if ($hasDamageCols)
-                                    If the book is torn or lost, it will be <strong>removed from stock permanently</strong>.
-                                @endif
-                            </div>
-                        </div>
-
-                        <form action="{{ url('admin/library/issue/return/' . $getRecord->id) }}" method="POST">
-                            @csrf
-
-                            {{-- Return details --}}
-                            <div class="card border-0 shadow-sm rounded-3 mb-3">
-                                <div
-                                    class="card-header bg-transparent border-bottom small fw-semibold text-muted text-uppercase">
-                                    Return Details
-                                </div>
-                                <div class="card-body">
-                                    <div class="row g-3">
-                                        <div class="col-sm-6">
-                                            <label class="form-label fw-semibold small">
-                                                Return Date <span class="text-danger">*</span>
-                                            </label>
-                                            <input type="date" name="return_date" id="returnDate" class="form-control"
-                                                value="{{ now()->toDateString() }}" required>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <label class="form-label fw-semibold small">Note</label>
-                                            <input type="text" name="note" class="form-control"
-                                                placeholder="Optional note">
-                                        </div>
-                                    </div>
-
-                                    {{-- Fine preview --}}
-                                    <div id="fineBox" class="mt-3 p-3 rounded-3"
-                                        style="display:none;background:#fff3cd;border:1px solid #ffecb5;">
-                                        <div class="fw-semibold mb-1" style="color:#856404;">
-                                            <i class="bi bi-exclamation-triangle me-1"></i>
-                                            Late return — fine will be generated
-                                        </div>
-                                        <div class="d-flex justify-content-between small">
-                                            <span style="color:#856404;">Days late</span>
-                                            <span class="fw-semibold" id="daysLate">0</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between small mt-1">
-                                            <span style="color:#856404;">Fine per day</span>
-                                            <span class="fw-semibold">Rs. {{ $getRecord->fine_per_day }}</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between border-top mt-2 pt-2">
-                                            <span class="fw-semibold" style="color:#856404;">Late fine</span>
-                                            <span class="fw-bold fs-6" style="color:#dc3545;" id="lateFineAmt">Rs. 0</span>
-                                        </div>
-                                        <div class="small mt-1" style="color:#856404;">
-                                            <i class="bi bi-info-circle me-1"></i>
-                                            Collect fine separately from Library → Fines.
-                                        </div>
-                                    </div>
-                                    <div id="noFineBox" class="alert alert-success mt-3 mb-0">
-                                        <i class="bi bi-check-circle me-2"></i>No late fine — returned on time.
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- Book condition (only shown if migration has run) --}}
-                            @if ($hasDamageCols)
-                                <div class="card border-0 shadow-sm rounded-3 mb-3">
-                                    <div
-                                        class="card-header bg-transparent border-bottom small fw-semibold text-muted text-uppercase">
-                                        <i class="bi bi-book me-1"></i> Book Condition
-                                    </div>
-                                    <div class="card-body">
-
-                                        {{-- Condition radio buttons --}}
-                                        <label class="form-label fw-semibold small mb-2">
-                                            Select condition <span class="text-danger">*</span>
-                                        </label>
-                                        <div class="d-flex gap-3 flex-wrap mb-3">
-                                            @foreach ([['good', 'Good', 'success', 'bi-check-circle-fill', 'Book is clean and intact.'], ['damaged', 'Damaged', 'warning', 'bi-exclamation-triangle-fill', 'Book has minor damage but is usable.'], ['torn', 'Torn', 'danger', 'bi-x-circle-fill', 'Book is severely damaged — will be removed from stock.'], ['lost', 'Lost', 'dark', 'bi-question-circle-fill', 'Book cannot be found — will be removed from stock.']] as [$val, $label, $color, $icon, $hint])
-                                                <div>
-                                                    <input type="radio" class="btn-check" name="book_condition"
-                                                        id="cond_{{ $val }}" value="{{ $val }}"
-                                                        onchange="handleCondition('{{ $val }}')"
-                                                        {{ $val === 'good' ? 'checked' : '' }}>
-                                                    <label
-                                                        class="btn btn-outline-{{ $color }} d-flex flex-column align-items-center px-3 py-2"
-                                                        for="cond_{{ $val }}"
-                                                        style="min-width:90px;cursor:pointer;">
-                                                        <i class="bi {{ $icon }} mb-1"
-                                                            style="font-size:1.2rem;"></i>
-                                                        <span class="small fw-semibold">{{ $label }}</span>
-                                                    </label>
-                                                </div>
-                                            @endforeach
-                                        </div>
-
-                                        {{-- Condition hint --}}
-                                        <div id="condHint" class="small text-muted mb-3">
-                                            Book is clean and intact.
-                                        </div>
-
-                                        {{-- Torn / lost warning --}}
-                                        <div id="tornLostAlert" class="alert alert-danger small py-2 mb-3"
-                                            style="display:none;">
-                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                                            <strong>Warning:</strong> This book will be
-                                            <strong>permanently removed from library stock</strong>.
-                                            The total quantity will be reduced by 1.
-                                        </div>
-
-                                        {{-- Damage charge (shown for damaged / torn / lost) --}}
-                                        <div id="damageSection" style="display:none;">
-                                            <div class="p-3 rounded-3 border"
-                                                style="background:rgba(220,53,69,.04);border-color:rgba(220,53,69,.2)!important;">
-                                                <div class="fw-semibold small text-danger mb-3">
-                                                    <i class="bi bi-cash-coin me-1"></i> Damage / Loss Charge
-                                                </div>
-                                                <div class="row g-3">
-                                                    <div class="col-sm-5">
-                                                        <label class="form-label fw-semibold small">Charge Amount
-                                                            (Rs.)</label>
-                                                        <input type="number" name="damage_charge" id="damageCharge"
-                                                            class="form-control" min="0" step="0.01"
-                                                            value="0" placeholder="0.00" oninput="updateTotal()">
-                                                        <div class="form-text">Enter 0 to waive the charge.</div>
-                                                    </div>
-                                                    <div class="col-sm-7">
-                                                        <label class="form-label fw-semibold small">Damage Notes</label>
-                                                        <textarea name="damage_note" class="form-control" rows="2" placeholder="Describe the damage..."></textarea>
-                                                    </div>
-                                                </div>
-
-                                                {{-- Total summary --}}
-                                                <div class="mt-3 p-2 rounded-2"
-                                                    style="background:rgba(220,53,69,.08);border:1px solid rgba(220,53,69,.15);">
-                                                    <div class="d-flex justify-content-between small text-muted">
-                                                        <span>Late fine</span>
-                                                        <span id="totalLateFine">Rs. 0.00</span>
-                                                    </div>
-                                                    <div class="d-flex justify-content-between small text-muted mt-1">
-                                                        <span>Damage charge</span>
-                                                        <span id="totalDamage">Rs. 0.00</span>
-                                                    </div>
-                                                    <div
-                                                        class="d-flex justify-content-between fw-bold border-top mt-2 pt-2">
-                                                        <span class="text-danger">Total Fine</span>
-                                                        <span class="text-danger fs-6" id="grandTotal">Rs. 0.00</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            @endif
-
-                            <button type="submit" class="btn btn-success w-100 fw-semibold py-2">
-                                <i class="bi bi-arrow-return-left me-1"></i> Confirm Return
-                            </button>
-                        </form>
-
+                    <div class="card-body">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <td class="text-muted small fw-semibold" style="width:130px">Book</td>
+                                <td class="fw-semibold">{{ $getRecord->book->title ?? '—' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small fw-semibold">Member</td>
+                                <td>{{ $getRecord->member->name ?? '—' }} {{ $getRecord->member->last_name ?? '' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small fw-semibold">Issue Date</td>
+                                <td>{{ \Carbon\Carbon::parse($getRecord->issue_date)->format('Y-m-d') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small fw-semibold">Due Date</td>
+                                <td class="{{ $getRecord->status=='overdue'?'text-danger fw-semibold':'' }}">
+                                    {{ \Carbon\Carbon::parse($getRecord->due_date)->format('Y-m-d') }}
+                                    @if($getRecord->status=='overdue')
+                                        <span class="badge bg-danger bg-opacity-10 text-danger ms-1">Overdue</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted small fw-semibold">Fine Rate</td>
+                                <td>Rs.{{ $getRecord->fine_per_day }}/day</td>
+                            </tr>
+                        </table>
                     </div>
                 </div>
+
+                <x-form-card title="Process Return"
+                    action="{{ url('admin/library/issue/return/'.$getRecord->id) }}"
+                    cancelUrl="{{ url('admin/library/issue/list') }}"
+                    color="success">
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">
+                            <i class="bi bi-calendar-check me-1 text-success"></i>Return Date <span class="text-danger">*</span>
+                        </label>
+                        <input type="date" name="return_date" id="return_date" class="form-control"
+                               value="{{ date('Y-m-d') }}" required onchange="calcFine()">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">
+                            <i class="bi bi-clipboard-check me-1 text-success"></i>Book Condition on Return
+                        </label>
+                        <select name="book_condition" id="book_condition" class="form-select" onchange="calcFine()">
+                            <option value="good">Good — back to stock</option>
+                            <option value="damaged">Damaged — back to stock + damage charge</option>
+                            <option value="torn">Torn — removed from stock</option>
+                            <option value="lost">Lost — removed from stock</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6" id="damageRow" style="display:none">
+                        <label class="form-label fw-semibold small text-secondary">
+                            <i class="bi bi-exclamation-triangle me-1 text-warning"></i>Damage Charge (Rs.)
+                        </label>
+                        <input type="number" step="0.01" name="damage_charge" id="damage_charge" class="form-control"
+                               value="0" min="0" onchange="calcFine()">
+                    </div>
+
+                    <div class="col-md-6" id="damageNoteRow" style="display:none">
+                        <label class="form-label fw-semibold small text-secondary">Damage Note</label>
+                        <input type="text" name="damage_note" class="form-control" placeholder="Describe the damage…">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary">Note</label>
+                        <input type="text" name="note" class="form-control" placeholder="Optional note">
+                    </div>
+
+                    {{-- Live fine calculator --}}
+                    <div class="col-12">
+                        <div class="rounded-3 p-3 border" id="fineCalc">
+                            <div class="row g-2 text-center">
+                                <div class="col-4">
+                                    <div class="small text-muted fw-semibold">Days Late</div>
+                                    <div class="fw-bold fs-5 text-danger" id="daysLateDisp">0</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-muted fw-semibold">Late Fine</div>
+                                    <div class="fw-bold fs-5 text-warning" id="lateFineDisp">Rs. 0</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-muted fw-semibold">Total Fine</div>
+                                    <div class="fw-bold fs-5 text-danger" id="totalFineDisp">Rs. 0</div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-2" id="fineMsg">
+                                <span class="badge bg-success bg-opacity-10 text-success">On time — no fine</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </x-form-card>
             </div>
         </div>
-    </main>
+    </div>
+</div>
 
-    <script>
-        var DUE_DATE = '{{ $dueDateStr }}';
-        var FINE_PER_DAY = {{ (int) $getRecord->fine_per_day }};
-        var lateFineVal = 0;
+<script>
+const dueDate     = '{{ \Carbon\Carbon::parse($getRecord->due_date)->format("Y-m-d") }}';
+const finePerDay  = {{ (int)$getRecord->fine_per_day }};
 
-        var condHints = {
-            good: 'Book is clean and intact.',
-            damaged: 'Book has minor damage but is still usable.',
-            torn: 'Book is severely damaged and will be removed from stock.',
-            lost: 'Book cannot be located and will be removed from stock.',
-        };
+function calcFine() {
+    const returnDate   = document.getElementById('return_date').value;
+    const condition    = document.getElementById('book_condition').value;
+    const damageCharge = parseFloat(document.getElementById('damage_charge').value) || 0;
+    const showDamage   = condition === 'damaged';
+    document.getElementById('damageRow').style.display     = showDamage ? '' : 'none';
+    document.getElementById('damageNoteRow').style.display = (showDamage || condition==='torn'||condition==='lost') ? '' : 'none';
 
-        function calcFine(dateStr) {
-            if (!dateStr) return;
-            var dp = DUE_DATE.split('-'),
-                rp = dateStr.split('-');
-            var due = new Date(+dp[0], dp[1] - 1, +dp[2]);
-            var ret = new Date(+rp[0], rp[1] - 1, +rp[2]);
-            var days = Math.max(0, Math.round((ret - due) / 86400000));
+    let daysLate = 0, lateFine = 0;
+    if (returnDate && dueDate) {
+        const due = new Date(dueDate), ret = new Date(returnDate);
+        const diff = Math.floor((ret - due) / 86400000);
+        daysLate = Math.max(0, diff);
+        lateFine = daysLate * finePerDay;
+    }
+    const totalFine = lateFine + (showDamage ? damageCharge : 0);
 
-            lateFineVal = days * FINE_PER_DAY;
-            document.getElementById('daysLate').textContent = days;
-            document.getElementById('lateFineAmt').textContent = fmt(lateFineVal);
-            document.getElementById('fineBox').style.display = days > 0 ? '' : 'none';
-            document.getElementById('noFineBox').style.display = days > 0 ? 'none' : '';
-            updateTotal();
-        }
+    document.getElementById('daysLateDisp').textContent = daysLate;
+    document.getElementById('lateFineDisp').textContent = 'Rs. ' + lateFine.toFixed(2);
+    document.getElementById('totalFineDisp').textContent= 'Rs. ' + totalFine.toFixed(2);
 
-        function handleCondition(val) {
-            var hint = document.getElementById('condHint');
-            var dmgSection = document.getElementById('damageSection');
-            var tornAlert = document.getElementById('tornLostAlert');
+    const msg = document.getElementById('fineMsg');
+    if (daysLate === 0 && totalFine === 0) {
+        msg.innerHTML = '<span class="badge bg-success bg-opacity-10 text-success">On time — no fine</span>';
+    } else {
+        msg.innerHTML = '<span class="badge bg-danger bg-opacity-10 text-danger">Fine will be recorded as unpaid</span>';
+    }
+}
 
-            if (hint) hint.textContent = condHints[val] || '';
-            if (dmgSection) dmgSection.style.display = (val !== 'good') ? '' : 'none';
-            if (tornAlert) tornAlert.style.display = (val === 'torn' || val === 'lost') ? '' : 'none';
-
-            if (val === 'good' && document.getElementById('damageCharge')) {
-                document.getElementById('damageCharge').value = 0;
-            }
-            updateTotal();
-        }
-
-        function updateTotal() {
-            var dmgEl = document.getElementById('damageCharge');
-            var dmgVal = dmgEl ? (parseFloat(dmgEl.value) || 0) : 0;
-            var grand = lateFineVal + dmgVal;
-            if (document.getElementById('totalLateFine')) {
-                document.getElementById('totalLateFine').textContent = fmt(lateFineVal);
-                document.getElementById('totalDamage').textContent = fmt(dmgVal);
-                document.getElementById('grandTotal').textContent = fmt(grand);
-            }
-        }
-
-        function fmt(n) {
-            return 'Rs. ' + Number(n).toLocaleString('en-IN', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
-
-        document.getElementById('returnDate').addEventListener('change', function() {
-            calcFine(this.value);
-        });
-        calcFine(document.getElementById('returnDate').value);
-    </script>
+document.getElementById('book_condition').addEventListener('change', calcFine);
+calcFine();
+</script>
 @endsection

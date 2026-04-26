@@ -34,7 +34,7 @@
                     {{-- ══ LEFT: Profile Photo ══════════════════════════════ --}}
                     <div class="col-lg-3">
                         <div class="card border-0 shadow-sm h-100">
-                            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                                 <i class="bi bi-image text-warning"></i>
                                 <h6 class="mb-0 fw-semibold">Profile Photo</h6>
                             </div>
@@ -68,7 +68,7 @@
                     {{-- ══ RIGHT: Account Details ══════════════════════════ --}}
                     <div class="col-lg-9">
                         <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                                 <i class="bi bi-person-lines-fill text-primary"></i>
                                 <h6 class="mb-0 fw-semibold">Personal Information</h6>
                             </div>
@@ -114,7 +114,7 @@
 
                                 </div>
                             </div>
-                            <div class="card-footer bg-white border-top d-flex justify-content-end py-3">
+                            <div class="card-footer border-top d-flex justify-content-end py-3">
                                 <button type="submit" class="btn btn-primary px-5 fw-semibold shadow-sm">
                                     <i class="bi bi-check2-circle me-2"></i>Update Account
                                 </button>

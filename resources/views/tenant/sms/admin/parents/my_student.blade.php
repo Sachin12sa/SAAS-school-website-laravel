@@ -31,7 +31,7 @@
 
             {{-- ── Search Card ──────────────────────────────────────── --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                     <i class="bi bi-search text-danger"></i>
                     <h6 class="mb-0 fw-semibold">Search &amp; Assign Student</h6>
                 </div>
@@ -93,7 +93,7 @@
             {{-- ── Search Results ──────────────────────────────────── --}}
             @if(!empty($getSearchStudent) && $getSearchStudent->count())
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                    <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                         <h6 class="mb-0 fw-semibold">
                             <i class="bi bi-search me-2 text-info"></i>Search Results
                         </h6>
@@ -162,7 +162,7 @@
 
             {{-- ── Assigned Students ───────────────────────────────── --}}
             <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-people-fill me-2 text-danger"></i>Assigned Students
                     </h6>

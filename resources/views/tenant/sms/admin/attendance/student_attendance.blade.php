@@ -1,8 +1,8 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
+    <x-attendance.styles />
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <main class="app-main">
-
+    <div class="attendance-page">
         <div class="app-content-header">
             <div class="container-fluid">
 
@@ -19,16 +19,19 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-sm-6 d-flex justify-content-sm-end mt-3 mt-sm-0">
+                        <x-export-actions :export-url="route('admin.attendance.student.export')" />
+                    </div>
                 </div>
 
                 {{-- Filter --}}
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+                    <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
                         <i class="bi bi-funnel-fill text-success"></i>
                         <h6 class="mb-0 fw-semibold">Select Class &amp; Date</h6>
                     </div>
                     <div class="card-body bg-light bg-opacity-50">
-                        <form method="GET" action="{{ url('admin/attendance/student_attendance') }}">
+                        <form method="GET" action="{{ route('admin.attendance.student') }}">
                             <div class="row g-3 align-items-end">
 
                                 <div class="col-md-4" style="padding-bottom: 25px;">
@@ -38,26 +41,40 @@
                                     <select name="class_id" id="getClass" required class="form-select">
                                         <option value="">— Select Class —</option>
                                         @foreach ($getClass as $class)
-                                            <option {{ Request::get('class_id') == $class->id ? 'selected' : '' }}
+                                            <option {{ request('class_id') == $class->id ? 'selected' : '' }}
                                                 value="{{ $class->id }}">{{ $class->name }}</option>
                                         @endforeach
                                     </select>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-md-3" id="sectionFilterWrap" style="padding-bottom: 25px;display:none;">
+                                    <label class="form-label fw-semibold small text-secondary">
+                                        <i class="bi bi-diagram-3 me-1"></i>Section <span class="text-danger">*</span>
+                                    </label>
+                                    <select name="section_id" id="getSection" class="form-select">
+                                        <option value="">— Select Section —</option>
+                                        @foreach (($selectedClass?->activeSections ?? collect()) as $section)
+                                            <option value="{{ $section->id }}" {{ request('section_id') == $section->id ? 'selected' : '' }}>
+                                                {{ $section->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
                                     <label class="form-label fw-semibold small text-secondary">
                                         <i class="bi bi-calendar3 me-1"></i>Attendance Date <span
                                             class="text-danger">*</span>
                                     </label>
                                     <x-bs-date-input name="attendance_date" id="attendance_date" required
-                                        value="{{ Request::get('attendance_date') }}" class="form-control" />
+                                        value="{{ request('attendance_date') }}" class="form-control" />
                                 </div>
 
-                                <div class="col-md-4 d-flex gap-2" style="padding-bottom: 25px;">
+                                <div class="col-md-2 d-flex gap-2" style="padding-bottom: 25px;">
                                     <button type="submit" class="btn btn-success flex-fill fw-semibold">
                                         <i class="bi bi-search me-1"></i>Load Students
                                     </button>
-                                    <a href="{{ url('admin/attendance/student_attendance') }}"
+                                    <a href="{{ route('admin.attendance.student') }}"
                                         class="btn btn-outline-secondary flex-fill">
                                         <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
                                     </a>
@@ -76,26 +93,33 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
-                @if (!empty(Request::get('class_id')) && !empty(Request::get('attendance_date')))
+                @if (!empty(request('class_id')) && !empty(request('attendance_date')) && (! $classHasSections || request('section_id')))
+                    <x-attendance.summary-cards :summary="$summary" :types="$attendanceTypes" />
 
                     <div class="card border-0 shadow-sm">
                         <div
-                            class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                            class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                             <h6 class="mb-0 fw-semibold">
                                 <i class="bi bi-person-check-fill me-2 text-success"></i>Mark Attendance
                             </h6>
                             <div class="d-flex align-items-center gap-2">
-                                @if (Request::get('class_id'))
+                                @if (request('class_id'))
                                     <span class="badge bg-primary bg-opacity-10 text-primary px-3">
                                         <i class="bi bi-building me-1"></i>
-                                        {{ $getClass->firstWhere('id', Request::get('class_id'))->name ?? '' }}
+                                        {{ $getClass->firstWhere('id', request('class_id'))->name ?? '' }}
+                                    </span>
+                                @endif
+                                @if (request('section_id'))
+                                    <span class="badge bg-info bg-opacity-10 text-info px-3">
+                                        <i class="bi bi-diagram-3 me-1"></i>
+                                        {{ $selectedClass?->activeSections?->firstWhere('id', (int) request('section_id'))?->name ?? 'Section' }}
                                     </span>
                                 @endif
                                 <span class="badge bg-success bg-opacity-10 text-success px-3">
                                     <i class="bi bi-calendar3 me-1"></i>
-                                    {{ \Carbon\Carbon::parse(Request::get('attendance_date'))->format('d M Y') }}
+                                    {{ \Carbon\Carbon::parse(request('attendance_date'))->format('d M Y') }}
                                 </span>
                             </div>
                         </div>
@@ -135,8 +159,8 @@
                                                     $attendance_type = '';
                                                     $getAttendance = $value->getAttendance(
                                                         $value->id,
-                                                        Request::get('class_id'),
-                                                        Request::get('attendance_date'),
+                                                        request('class_id'),
+                                                        request('attendance_date'),
                                                     );
                                                     if (!empty($getAttendance->attendance_type)) {
                                                         $attendance_type = $getAttendance->attendance_type;
@@ -167,12 +191,7 @@
 
                                                     <td>
                                                         @php
-                                                            $options = [
-                                                                1 => ['label' => 'Present', 'color' => 'success'],
-                                                                2 => ['label' => 'Absent', 'color' => 'danger'],
-                                                                3 => ['label' => 'Late', 'color' => 'warning'],
-                                                                4 => ['label' => 'Half Day', 'color' => 'info'],
-                                                            ];
+                                                            $options = $attendanceTypes;
                                                         @endphp
                                                         <div class="d-flex flex-wrap gap-2">
                                                             @foreach ($options as $val => $opt)
@@ -211,10 +230,18 @@
                     </div>
 
                 @endif
+                @if (!empty(request('class_id')) && !empty(request('attendance_date')) && $classHasSections && !request('section_id'))
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body text-center py-5">
+                            <i class="bi bi-diagram-3 d-block mb-2 text-muted" style="font-size:2.5rem;opacity:.35;"></i>
+                            <div class="fw-semibold small text-muted">Please select a section for this class.</div>
+                            <div class="text-muted" style="font-size:.78rem;">This class has sections, so attendance is marked section-wise.</div>
+                        </div>
+                    </div>
+                @endif
             </div>
         </div>
-
-    </main>
+    </div>
 
     <style>
         .att-label {
@@ -274,6 +301,29 @@
             3: 'warning',
             4: 'info'
         };
+        const classSections = @json($getClass->mapWithKeys(fn($class) => [$class->id => $class->activeSections->map(fn($section) => ['id' => $section->id, 'name' => $section->name])->values()]));
+        const selectedSectionId = '{{ request('section_id') }}';
+
+        function syncSectionFilter() {
+            const classId = $('#getClass').val();
+            const sections = classSections[classId] || [];
+            const $wrap = $('#sectionFilterWrap');
+            const $section = $('#getSection');
+
+            $section.empty().append('<option value="">— Select Section —</option>');
+            sections.forEach((section) => {
+                const selected = String(section.id) === String(selectedSectionId) ? 'selected' : '';
+                $section.append(`<option value="${section.id}" ${selected}>${section.name}</option>`);
+            });
+
+            if (sections.length) {
+                $wrap.show();
+                $section.attr('required', 'required');
+            } else {
+                $wrap.hide();
+                $section.removeAttr('required').val('');
+            }
+        }
 
         function applyLabel($radio) {
             const $allLabels = $radio.closest('td').find('.att-label');
@@ -283,9 +333,15 @@
 
         // Apply active state on page load for pre-checked radios
         $(document).ready(function() {
+            syncSectionFilter();
             $('.SaveAttendance:checked').each(function() {
                 applyLabel($(this));
             });
+        });
+
+        $(document).on('change', '#getClass', function() {
+            $('#getSection').val('');
+            syncSectionFilter();
         });
 
         // Mark-all buttons
@@ -308,7 +364,8 @@
             const student_id = $radio.data('student-id');
             const attendance_type = $radio.val();
             const class_id = $('#getClass').val();
-            const attendance_date = $('#attendance_date').val();
+            const section_id = $('#getSection').val();
+            const attendance_date = $('input[name="attendance_date"]').val();
 
             if (!class_id || !attendance_date) {
                 showAjaxMessage('Please select class and date first.', 'danger');
@@ -317,17 +374,19 @@
 
             $.ajax({
                 type: 'POST',
-                url: '{{ url('admin/attendance/student_attendance_save') }}',
+                url: '{{ route('admin.attendance.student.save') }}',
                 data: {
                     _token: '{{ csrf_token() }}',
                     student_id: student_id,
                     attendance_type: attendance_type,
                     class_id: class_id,
+                    section_id: section_id,
                     attendance_date: attendance_date
                 },
                 dataType: 'json',
                 success: function(data) {
                     showAjaxMessage(data.message, 'success');
+                    if (data.summary) updateSummaryCards(data.summary);
                 },
                 error: function(xhr) {
                     const msg = (xhr.status === 422 && xhr.responseJSON) ?
@@ -335,6 +394,22 @@
                         'A server error occurred. Please try again.';
                     showAjaxMessage(msg, 'danger');
                 }
+            });
+        }
+
+        function updateSummaryCards(summary) {
+            const labels = {
+                Marked: summary.marked || 0,
+                Unmarked: summary.unmarked || 0,
+                Present: summary.types?.[1] || 0,
+                Absent: summary.types?.[2] || 0,
+                Late: summary.types?.[3] || 0,
+                'Half Day': summary.types?.[4] || 0
+            };
+
+            Object.entries(labels).forEach(([label, value]) => {
+                const el = document.querySelector(`[data-summary-label="${label}"]`);
+                if (el) el.textContent = value;
             });
         }
     </script>

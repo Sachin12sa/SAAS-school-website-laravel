@@ -50,8 +50,7 @@
 
                 {{-- Status --}}
                 <td>
-                    {{-- status=0 means active in your DB, x-status expects 1=active --}}
-                    <x-status :value="$value->status ?? 0" />
+                    <x-status :value="$value->status ?? 1" />
                 </td>
 
                 {{-- Created --}}

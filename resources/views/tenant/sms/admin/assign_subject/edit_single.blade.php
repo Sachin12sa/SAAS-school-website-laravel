@@ -32,7 +32,7 @@
                 <div class="row justify-content-center">
                     <div class="col-md-6">
                         <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-white border-bottom py-3 d-flex align-items-center gap-2">
+                            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                                 <i class="bi bi-pencil-fill text-warning"></i>
                                 <h6 class="mb-0 fw-semibold">Edit Single Assignment</h6>
                             </div>
@@ -128,7 +128,7 @@
                                 </div>
 
                                 <div
-                                    class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+                                    class="card-footer border-top d-flex justify-content-between align-items-center py-3">
                                     <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>Fields marked <span
                                             class="text-danger">*</span> are required.</span>
                                     <div class="d-flex gap-2">

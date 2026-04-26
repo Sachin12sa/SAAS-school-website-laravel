@@ -16,7 +16,7 @@
         <form method="POST" action="{{ route('superadmin.plans.store') }}">
             @csrf
 
-            {{-- Basic info --}}
+            {{-- ── Basic info ────────────────────────────────────────── --}}
             <div class="rounded-xl p-6 mb-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
                 <h2 class="font-head text-sm font-semibold mb-5 pb-4"
                     style="color:#e8e8f0;border-bottom:1px solid rgba(255,255,255,.07)">
@@ -24,13 +24,14 @@
                 </h2>
 
                 <div class="grid grid-cols-2 gap-5">
+
                     {{-- Name --}}
                     <div class="col-span-2">
                         <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
                             Plan Name <span style="color:#ff4d4d">*</span>
                         </label>
                         <input type="text" name="name" value="{{ old('name') }}" required
-                            placeholder="e.g. Pro, Basic, Enterprise"
+                            placeholder="e.g. Starter, Pro, Enterprise"
                             class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                             style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                             onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
@@ -45,8 +46,7 @@
                         <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
                             Price <span style="color:#ff4d4d">*</span>
                         </label>
-                        <input type="number" name="price" value="{{ old('price', '0') }}" required min="0"
-                            step="0.01" placeholder="0.00"
+                        <input type="number" name="price" value="{{ old('price', '0') }}" required min="0" step="0.01"
                             class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                             style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                             onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
@@ -66,20 +66,21 @@
                             style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                             onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                            <option value="NPR" {{ old('currency') === 'NPR' ? 'selected' : '' }}>NPR — Nepali Rupee
-                            </option>
-                            <option value="USD" {{ old('currency') === 'USD' ? 'selected' : '' }}>USD — US Dollar
-                            </option>
+                            <option value="NPR" {{ old('currency', 'NPR') === 'NPR' ? 'selected' : '' }}>NPR — Nepali Rupee</option>
+                            <option value="USD" {{ old('currency') === 'USD' ? 'selected' : '' }}>USD — US Dollar</option>
                         </select>
                         @error('currency')
                             <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
                         @enderror
                     </div>
+
                     {{-- Discount --}}
                     <div>
-                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2"
-                            style="color:#6b6b80">Discount</label>
+                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+                            Discount
+                        </label>
                         <input type="number" name="discount" value="{{ old('discount', 0) }}" min="0" step="0.01"
+                            placeholder="0.00"
                             class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                             style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                             onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
@@ -88,25 +89,21 @@
 
                     {{-- Period Type + Value --}}
                     <div>
-                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2"
-                            style="color:#6b6b80">Subscription Period <span style="color:#ff4d4d">*</span></label>
+                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+                            Subscription Period <span style="color:#ff4d4d">*</span>
+                        </label>
                         <div class="flex gap-2">
                             <select name="period_type" id="period_type" required
                                 class="flex-1 px-4 py-2.5 rounded-xl text-sm outline-none"
                                 style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                                 onchange="document.getElementById('period_value_wrap').style.display=this.value==='lifetime'?'none':'block'">
-                                <option value="days" {{ old('period_type') === 'days' ? 'selected' : '' }}>Days
-                                </option>
-                                <option value="months" {{ old('period_type', 'months') === 'months' ? 'selected' : '' }}>
-                                    Monthly</option>
-                                <option value="years" {{ old('period_type') === 'years' ? 'selected' : '' }}>Yearly
-                                </option>
-                                <option value="lifetime" {{ old('period_type') === 'lifetime' ? 'selected' : '' }}>Lifetime
-                                </option>
+                                <option value="days"     {{ old('period_type') === 'days'     ? 'selected' : '' }}>Days</option>
+                                <option value="months"   {{ old('period_type','months') === 'months' ? 'selected' : '' }}>Monthly</option>
+                                <option value="years"    {{ old('period_type') === 'years'    ? 'selected' : '' }}>Yearly</option>
+                                <option value="lifetime" {{ old('period_type') === 'lifetime' ? 'selected' : '' }}>Lifetime</option>
                             </select>
                             <div id="period_value_wrap" class="flex-1">
-                                <input type="number" name="period_value" value="{{ old('period_value', 1) }}"
-                                    min="1" placeholder="Enter value"
+                                <input type="number" name="period_value" value="{{ old('period_value', 1) }}" min="1"
                                     class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
                                     style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                                     onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
@@ -115,44 +112,7 @@
                         </div>
                     </div>
 
-                    {{-- Limits row --}}
-                    <div class="col-span-2">
-                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
-                            Limits <span class="font-mono text-[9px]" style="color:#6b6b80">(0 = unlimited)</span>
-                        </label>
-                        <div class="grid grid-cols-4 gap-3">
-                            @foreach ([['student_limit', 'Students'], ['parents_limit', 'Parents'], ['staff_limit', 'Staff'], ['teacher_limit', 'Teachers']] as [$name, $lbl])
-                                <div>
-                                    <label class="block font-mono text-[9px] mb-1"
-                                        style="color:#6b6b80">{{ $lbl }}</label>
-                                    <input type="number" name="{{ $name }}" value="{{ old($name, 0) }}"
-                                        min="0" class="w-full px-3 py-2 rounded-xl text-sm outline-none"
-                                        style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                                        onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    {{-- Toggles --}}
-                    <div class="col-span-2 flex items-center gap-6 pt-2">
-                        @foreach ([['is_recommended', 'Recommended Plan'], ['is_free_trial', 'Free Trial'], ['show_website', 'Show on Website']] as [$name, $lbl])
-                            <label class="flex items-center gap-2.5 cursor-pointer">
-                                <div class="relative w-9 h-5 rounded-full transition-all toggle-track"
-                                    style="background:{{ old($name) ? '#00d4a0' : 'rgba(255,255,255,.12)' }}"
-                                    onclick="let cb=this.previousElementSibling.querySelector('input');cb.checked=!cb.checked;this.style.background=cb.checked?'#00d4a0':'rgba(255,255,255,.12)';this.querySelector('div').style.transform=cb.checked?'translateX(16px)':''">
-                                    <input type="checkbox" name="{{ $name }}" value="1" class="sr-only"
-                                        {{ old($name) ? 'checked' : '' }}>
-                                    <div class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-all"
-                                        style="transform:{{ old($name) ? 'translateX(16px)' : '' }}"></div>
-                                </div>
-                                <span class="font-mono text-[10px]" style="color:#6b6b80">{{ $lbl }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-
-                    {{-- Billing interval --}}
+                    {{-- Billing Interval --}}
                     <div>
                         <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
                             Billing Interval <span style="color:#ff4d4d">*</span>
@@ -162,8 +122,8 @@
                             style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                             onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                            <option value="month" {{ old('interval') === 'month' ? 'selected' : '' }}>Monthly</option>
-                            <option value="year" {{ old('interval') === 'year' ? 'selected' : '' }}>Yearly</option>
+                            <option value="month" {{ old('interval', 'month') === 'month' ? 'selected' : '' }}>Monthly</option>
+                            <option value="year"  {{ old('interval') === 'year'  ? 'selected' : '' }}>Yearly</option>
                         </select>
                         @error('interval')
                             <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
@@ -173,67 +133,166 @@
                     {{-- Stripe Price ID --}}
                     <div>
                         <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
-                            Stripe Price ID <span class="font-mono text-[9px]" style="color:#6b6b80">(optional)</span>
+                            Stripe Price ID <span class="font-mono text-[9px]">(optional)</span>
                         </label>
                         <input type="text" name="stripe_price_id" value="{{ old('stripe_price_id') }}"
                             placeholder="price_xxxxxxxxxxxxxxxx"
-                            class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all font-mono"
+                            class="w-full px-4 py-2.5 rounded-xl text-sm outline-none font-mono transition-all"
                             style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
                             onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.1)'">
                     </div>
+
+                    {{-- Limits row --}}
+                    <div class="col-span-2">
+                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+                            Limits <span class="font-mono text-[9px]">(0 = unlimited)</span>
+                        </label>
+                        <div class="grid grid-cols-4 gap-3">
+                            @foreach([['student_limit','Students'],['parents_limit','Parents'],['staff_limit','Staff'],['teacher_limit','Teachers']] as [$n,$l])
+                                <div>
+                                    <label class="block font-mono text-[9px] mb-1" style="color:#6b6b80">{{ $l }}</label>
+                                    <input type="number" name="{{ $n }}" value="{{ old($n, 0) }}" min="0"
+                                        class="w-full px-3 py-2 rounded-xl text-sm outline-none"
+                                        style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
+                                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                                        onblur="this.style.borderColor='rgba(255,255,255,.1)'">
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Toggles --}}
+                    <div class="col-span-2">
+                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-3" style="color:#6b6b80">Options</label>
+                        <div class="flex items-center gap-6">
+                            @foreach([['is_recommended','Recommended'],['is_free_trial','Free Trial'],['show_website','Show on Website']] as [$n,$l])
+                                <label class="flex items-center gap-2.5 cursor-pointer" id="toggle_{{ $n }}_wrap">
+                                    <div class="relative w-9 h-5 rounded-full transition-colors duration-200 toggle-track"
+                                        id="track_{{ $n }}"
+                                        style="background:{{ old($n) ? '#00d4a0' : 'rgba(255,255,255,.12)' }}">
+                                        <input type="checkbox" name="{{ $n }}" value="1"
+                                            id="cb_{{ $n }}" class="sr-only"
+                                            {{ old($n) ? 'checked' : '' }}
+                                            onchange="syncToggle('{{ $n }}',this.checked)">
+                                        <div class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform duration-200"
+                                            id="thumb_{{ $n }}"
+                                            style="transform:{{ old($n) ? 'translateX(16px)' : 'translateX(0)' }}"></div>
+                                    </div>
+                                    <span class="font-mono text-[10px]" style="color:#6b6b80">{{ $l }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
-            {{-- Features checkbox grid --}}
+            {{-- ── Feature Access ────────────────────────────────────── --}}
             <div class="rounded-xl p-6 mb-6" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
                 <div class="flex items-center justify-between mb-5 pb-4"
                     style="border-bottom:1px solid rgba(255,255,255,.07)">
                     <div>
                         <h2 class="font-head text-sm font-semibold" style="color:#e8e8f0">Feature Access</h2>
-                        <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">Select which modules schools on this
-                            plan can access</p>
+                        <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">
+                            Select which modules schools on this plan can access
+                        </p>
                     </div>
-                    <button type="button" onclick="toggleAll(this)"
+                    <button type="button" onclick="toggleAll()"
                         class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
                         style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                        onmouseover="this.style.background='rgba(0,212,160,.08)'" onmouseout="this.style.background=''">
-                        Toggle all
+                        onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                        onmouseout="this.style.background=''">
+                        Toggle All
                     </button>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3" id="features-grid">
-                    @foreach ($features as $key => $label)
-                        <label class="flex items-start gap-3 p-4 rounded-xl cursor-pointer transition-all feature-card"
-                            style="border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)"
-                            onmouseover="this.style.borderColor='rgba(0,212,160,.25)'"
-                            onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='rgba(255,255,255,.06)'">
-                            <input type="checkbox" name="features[]" value="{{ $key }}"
-                                {{ in_array($key, old('features', [])) ? 'checked' : '' }}
-                                class="mt-0.5 w-4 h-4 rounded flex-shrink-0 accent-teal-400"
-                                onchange="updateCardStyle(this)">
-                            <div>
-                                <p class="text-xs font-medium" style="color:#e8e8f0">{{ $label }}</p>
-                                <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">{{ $key }}</p>
+                @php $selectedFeatures = old('features', []); @endphp
+
+                <div class="space-y-6" id="features-root">
+                    @foreach($groups as $groupName => $items)
+                        @php
+                            $groupId = \Illuminate\Support\Str::slug($groupName);
+                            $groupKeys = array_keys($items);
+                        @endphp
+                        <div class="feature-group" data-group="{{ $groupId }}">
+                            {{-- Group header --}}
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="font-mono text-[10px] uppercase tracking-widest font-semibold"
+                                    style="color:#00d4a0">{{ $groupName }}</span>
+                                <button type="button"
+                                    onclick="toggleGroup('{{ $groupId }}')"
+                                    class="px-2.5 py-1 rounded-lg font-mono text-[9px] transition-all"
+                                    style="border:1px solid rgba(255,255,255,.08);color:#6b6b80"
+                                    onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
+                                    onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
+                                    Select all
+                                </button>
                             </div>
-                        </label>
+
+                            {{-- Feature cards --}}
+                            <div class="grid grid-cols-2 gap-3">
+                                @foreach($items as $key => [$label, $desc, $iconPath])
+                                    @php $checked = in_array($key, $selectedFeatures); @endphp
+                                    <label class="feature-card flex items-start gap-3 p-4 rounded-xl cursor-pointer transition-all"
+                                        style="border:1px solid {{ $checked ? 'rgba(0,212,160,.4)' : 'rgba(255,255,255,.06)' }};background:{{ $checked ? 'rgba(0,212,160,.06)' : 'rgba(255,255,255,.02)' }}"
+                                        onmouseover="if(!this.querySelector('input').checked)this.style.borderColor='rgba(0,212,160,.2)'"
+                                        onmouseout="if(!this.querySelector('input').checked){this.style.borderColor='rgba(255,255,255,.06)'}">
+                                        {{-- SVG icon --}}
+                                        <div class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center mt-0.5"
+                                            style="background:rgba(0,212,160,.08)">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                                                stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+                                                style="color:#00d4a0">
+                                                <path d="{{ $iconPath }}"/>
+                                            </svg>
+                                        </div>
+                                        {{-- Text --}}
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <p class="text-xs font-semibold leading-tight" style="color:#e8e8f0">{{ $label }}</p>
+                                                <input type="checkbox" name="features[]" value="{{ $key }}"
+                                                    {{ $checked ? 'checked' : '' }}
+                                                    class="ml-auto w-4 h-4 rounded flex-shrink-0 accent-teal-400"
+                                                    onchange="updateCard(this)">
+                                            </div>
+                                            <p class="font-mono text-[9px] mt-1 leading-snug" style="color:#6b6b80">{{ $desc }}</p>
+                                            <span class="font-mono text-[8px]" style="color:#374151">{{ $key }}</span>
+                                        </div>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        @if(!$loop->last)
+                            <hr style="border-color:rgba(255,255,255,.05)">
+                        @endif
                     @endforeach
                 </div>
 
                 @error('features')
-                    <p class="mt-2 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
+                    <p class="mt-3 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
                 @enderror
+
+                {{-- Selected counter --}}
+                <div class="mt-4 font-mono text-[10px]" style="color:#6b6b80">
+                    <span id="selected-count">{{ count($selectedFeatures) }}</span> feature(s) selected
+                </div>
             </div>
 
             {{-- Submit --}}
             <div class="flex items-center justify-end gap-3">
                 <a href="{{ route('superadmin.plans.index') }}"
-                    class="px-5 py-2.5 rounded-xl text-xs font-medium transition-all" style="color:#6b6b80"
-                    onmouseover="this.style.color='#e8e8f0'" onmouseout="this.style.color='#6b6b80'">
+                    class="px-5 py-2.5 rounded-xl text-xs font-medium transition-all"
+                    style="color:#6b6b80"
+                    onmouseover="this.style.color='#e8e8f0'"
+                    onmouseout="this.style.color='#6b6b80'">
                     Cancel
                 </a>
-                <button type="submit" class="px-6 py-2.5 rounded-xl text-xs font-semibold transition-all"
-                    style="background:#00d4a0;color:#0a0a0f" onmouseover="this.style.opacity='.9'"
+                <button type="submit"
+                    class="px-6 py-2.5 rounded-xl text-xs font-semibold transition-all"
+                    style="background:#00d4a0;color:#0a0a0f"
+                    onmouseover="this.style.opacity='.9'"
                     onmouseout="this.style.opacity='1'">
                     Create Plan
                 </button>
@@ -242,31 +301,64 @@
     </div>
 
     @push('scripts')
-        <script>
-            function updateCardStyle(checkbox) {
-                const card = checkbox.closest('label');
-                if (checkbox.checked) {
-                    card.style.borderColor = 'rgba(0,212,160,.4)';
-                    card.style.background = 'rgba(0,212,160,.06)';
-                } else {
-                    card.style.borderColor = 'rgba(255,255,255,.06)';
-                    card.style.background = 'rgba(255,255,255,.02)';
-                }
-            }
+    <script>
+        // ── Toggle helpers ────────────────────────────────────────────
+        function syncToggle(name, checked) {
+            document.getElementById('track_' + name).style.background = checked ? '#00d4a0' : 'rgba(255,255,255,.12)';
+            document.getElementById('thumb_' + name).style.transform  = checked ? 'translateX(16px)' : 'translateX(0)';
+        }
 
-            function toggleAll(btn) {
-                const checkboxes = document.querySelectorAll('#features-grid input[type="checkbox"]');
-                const allChecked = Array.from(checkboxes).every(c => c.checked);
-                checkboxes.forEach(c => {
-                    c.checked = !allChecked;
-                    updateCardStyle(c);
-                });
-            }
-
-            // Init checked state styles on page load
-            document.querySelectorAll('#features-grid input[type="checkbox"]').forEach(c => {
-                if (c.checked) updateCardStyle(c);
+        // Click on track triggers checkbox
+        document.querySelectorAll('.toggle-track').forEach(track => {
+            track.addEventListener('click', () => {
+                const cb = track.querySelector('input[type="checkbox"]');
+                cb.checked = !cb.checked;
+                cb.dispatchEvent(new Event('change'));
             });
-        </script>
+        });
+
+        // ── Feature card helpers ─────────────────────────────────────
+        function updateCard(checkbox) {
+            const card = checkbox.closest('label.feature-card');
+            if (checkbox.checked) {
+                card.style.borderColor = 'rgba(0,212,160,.4)';
+                card.style.background  = 'rgba(0,212,160,.06)';
+            } else {
+                card.style.borderColor = 'rgba(255,255,255,.06)';
+                card.style.background  = 'rgba(255,255,255,.02)';
+            }
+            updateCounter();
+        }
+
+        function toggleGroup(groupId) {
+            const group = document.querySelector(`.feature-group[data-group="${groupId}"]`);
+            const boxes = group.querySelectorAll('input[type="checkbox"]');
+            const allOn = Array.from(boxes).every(c => c.checked);
+            boxes.forEach(c => { c.checked = !allOn; updateCard(c); });
+        }
+
+        function toggleAll() {
+            const boxes = document.querySelectorAll('#features-root input[type="checkbox"]');
+            const allOn = Array.from(boxes).every(c => c.checked);
+            boxes.forEach(c => { c.checked = !allOn; updateCard(c); });
+        }
+
+        function updateCounter() {
+            const count = document.querySelectorAll('#features-root input[type="checkbox"]:checked').length;
+            document.getElementById('selected-count').textContent = count;
+        }
+
+        // Init on load
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('#features-root input[type="checkbox"]:checked')
+                .forEach(c => updateCard(c));
+
+            // Period type: hide value on lifetime
+            const pt = document.getElementById('period_type');
+            if (pt && pt.value === 'lifetime') {
+                document.getElementById('period_value_wrap').style.display = 'none';
+            }
+        });
+    </script>
     @endpush
 @endsection

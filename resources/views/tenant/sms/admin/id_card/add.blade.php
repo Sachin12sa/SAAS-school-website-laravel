@@ -166,7 +166,8 @@
 @endsection
 
 @section('content')
-    <main class="app-main">
+    <main class="app-main ops-page">
+        <x-operations.styles />
 
         <div class="app-content-header">
             <div class="container-fluid">
@@ -221,7 +222,7 @@
                                             <label class="form-label fw-semibold small">Applicable User <span
                                                     class="text-danger">*</span></label>
                                             <select name="applicable_user" class="form-select" required id="inp-user">
-                                                @foreach (['student' => 'Student', 'teacher' => 'Teacher', 'admin' => 'Admin', 'accountant' => 'Accountant', 'librarian' => 'Librarian'] as $val => $lbl)
+                                                @foreach (['student' => 'Student', 'staff' => 'Staff'] as $val => $lbl)
                                                     <option value="{{ $val }}"
                                                         {{ old('applicable_user', $getRecord->applicable_user ?? '') == $val ? 'selected' : '' }}>
                                                         {{ $lbl }}
@@ -490,10 +491,7 @@
         document.getElementById('inp-user').addEventListener('change', function() {
             var labels = {
                 student: 'Student',
-                teacher: 'Teacher',
-                admin: 'Administrator',
-                accountant: 'Accountant',
-                librarian: 'Librarian'
+                staff: 'Staff'
             };
             document.getElementById('prev-role').textContent = labels[this.value] || this.value;
         });

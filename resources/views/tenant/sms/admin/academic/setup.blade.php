@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -141,7 +141,7 @@
                         </div>
                     </div>
                     <div class="col-sm-6 text-end">
-                        <a href="{{ url('admin/academic_session/list') }}" class="btn btn-outline-secondary btn-sm">
+                        <a href="{{ route('admin.sms.academic-sessions.index') }}" class="btn btn-outline-secondary btn-sm">
                             <i class="bi bi-arrow-left me-1"></i>Sessions
                         </a>
                     </div>
@@ -158,7 +158,7 @@
         <div class="app-content">
             <div class="container-fluid">
 
-                @include('message')
+                <x-alert />
 
                 {{-- ── SECTION 1: Session pickers ── --}}
                 <div class="card border-0 shadow-sm rounded-3 mb-3">
@@ -203,7 +203,7 @@
                                     @endforeach
                                 </select>
                                 <div class="form-text">
-                                    <a href="{{ url('admin/academic_session/add') }}" target="_blank"
+                                    <a href="{{ route('admin.sms.academic-sessions.create') }}" target="_blank"
                                         class="text-success fw-semibold">
                                         <i class="bi bi-plus-circle me-1"></i>Create new session
                                     </a>

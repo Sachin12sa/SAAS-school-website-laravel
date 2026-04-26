@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -629,7 +629,7 @@
                                             <input type="hidden" name="payments[{{ $i }}][paid_amount]"
                                                 id="h-amt-{{ $i }}" value="{{ $isPaid ? 0 : $bal }}">
                                             <input type="hidden" name="payments[{{ $i }}][discount_type]"
-                                                id="h-dtype-{{ $i }}" value="none">
+                                                id="h-dtype-{{ $i }}" value="">
                                             <input type="hidden" name="payments[{{ $i }}][discount_value]"
                                                 id="h-dval-{{ $i }}" value="0">
 
@@ -721,7 +721,7 @@
                                                                 id="dtype-{{ $i }}"
                                                                 data-idx="{{ $i }}"
                                                                 onchange="onDiscChange({{ $i }})">
-                                                                <option value="none">None</option>
+                                                                <option value="">None</option>
                                                                 <option value="percent">%</option>
                                                                 <option value="flat">Rs.</option>
                                                             </select>
@@ -808,7 +808,7 @@
 
         function syncHidden(idx) {
             var visAmt = parseFloat(document.getElementById('pamt-' + idx)?.value) || 0;
-            var visType = document.getElementById('dtype-' + idx)?.value || 'none';
+            var visType = document.getElementById('dtype-' + idx)?.value || '';
             var visDisc = parseFloat(document.getElementById('dval-' + idx)?.value) || 0;
 
             var chk = document.getElementById('fchk-' + idx);
@@ -816,7 +816,7 @@
 
             // If row is unchecked → submit 0 so controller skips it
             var submitAmt = active ? visAmt : 0;
-            var submitType = active ? visType : 'none';
+            var submitType = active ? visType : '';
             var submitDisc = active ? visDisc : 0;
 
             var hAmt = document.getElementById('h-amt-' + idx);
@@ -872,7 +872,7 @@
             var dtype = document.getElementById('dtype-' + idx);
             var dval = document.getElementById('dval-' + idx);
 
-            if (dtype.value !== 'none') {
+            if (dtype.value !== '') {
                 dval.style.display = '';
             } else {
                 dval.style.display = 'none';
@@ -886,7 +886,7 @@
         // ── Recalculate net display for one row ───────────────────────────────────────
         function recalcNet(idx) {
             var amt = parseFloat(document.getElementById('pamt-' + idx)?.value) || 0;
-            var dtype = document.getElementById('dtype-' + idx)?.value || 'none';
+            var dtype = document.getElementById('dtype-' + idx)?.value || '';
             var dval = parseFloat(document.getElementById('dval-' + idx)?.value) || 0;
             var preview = document.getElementById('dpreview-' + idx);
             var net = document.getElementById('pnet-' + idx);
@@ -919,7 +919,7 @@
                 if (!chk.checked || chk.disabled) return;
                 var idx = chk.dataset.idx;
                 var amt = parseFloat(document.getElementById('pamt-' + idx)?.value) || 0;
-                var dtype = document.getElementById('dtype-' + idx)?.value || 'none';
+                var dtype = document.getElementById('dtype-' + idx)?.value || '';
                 var dval = parseFloat(document.getElementById('dval-' + idx)?.value) || 0;
 
                 var disc = 0;

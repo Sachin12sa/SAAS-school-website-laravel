@@ -15,6 +15,7 @@ class ClassSectionModel extends Model
         'tenant_id',
         'class_id',
         'name',
+        'capacity',
         'status',
         'is_delete',
         'created_by',
@@ -56,6 +57,7 @@ class ClassSectionModel extends Model
             ->join('classes', 'classes.id', '=', 'class_sections.class_id')
             ->leftJoin('users', 'users.id', '=', 'class_sections.created_by')
             ->where('class_sections.is_delete', 0)
+            ->when(request('class_id'), fn ($q) => $q->where('class_sections.class_id', request('class_id')))
             ->when(request('class_name'),   fn ($q) => $q->where('classes.name',        'like', '%' . request('class_name') . '%'))
             ->when(request('section_name'), fn ($q) => $q->where('class_sections.name', 'like', '%' . request('section_name') . '%'))
             ->when(request('date'),         fn ($q) => $q->whereDate('class_sections.created_at', request('date')))

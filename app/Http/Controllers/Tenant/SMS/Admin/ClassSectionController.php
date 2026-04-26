@@ -7,6 +7,7 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ClassSectionController extends Controller
 {
@@ -24,6 +25,7 @@ class ClassSectionController extends Controller
     {
         return view('tenant.sms.admin.class_section.create', [
             'getClass' => ClassModel::getClass(),
+            'selectedClassId' => request('class_id'),
         ]);
     }
 
@@ -31,13 +33,13 @@ class ClassSectionController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
             'name'     => ['required', 'string', 'max:100'],
+            'capacity' => ['required', 'integer', 'min:1'],
         ]);
 
-        // Check uniqueness within this class
-        $exists = ClassSectionModel::where('class_id', $request->class_id)
-            ->where('name', $request->name)
+        $exists = ClassSectionModel::where('name', $request->name)
+            ->where('class_id', $request->class_id)
             ->where('is_delete', 0)
             ->exists();
 
@@ -49,6 +51,7 @@ class ClassSectionController extends Controller
         ClassSectionModel::create([
             'class_id'   => $request->class_id,
             'name'       => trim($request->name),
+            'capacity'   => $request->capacity,
             'status'     => 0,
             'is_delete'  => 0,
             'created_by' => Auth::id(),
@@ -61,7 +64,7 @@ class ClassSectionController extends Controller
     // ── Edit ──────────────────────────────────────────────────────────────────
     public function edit(int $id)
     {
-        $section  = ClassSectionModel::findOrFail($id);
+        $section = ClassSectionModel::findOrFail($id);
         $getClass = ClassModel::getClass();
 
         return view('tenant.sms.admin.class_section.edit', compact('section', 'getClass'));
@@ -73,14 +76,15 @@ class ClassSectionController extends Controller
         $section = ClassSectionModel::findOrFail($id);
 
         $request->validate([
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
             'name'     => ['required', 'string', 'max:100'],
+            'capacity' => ['required', 'integer', 'min:1'],
             'status'   => ['required', 'in:0,1'],
         ]);
 
         // Check uniqueness within this class (excluding self)
-        $exists = ClassSectionModel::where('class_id', $request->class_id)
-            ->where('name', $request->name)
+        $exists = ClassSectionModel::where('name', $request->name)
+            ->where('class_id', $request->class_id)
             ->where('is_delete', 0)
             ->where('id', '!=', $id)
             ->exists();
@@ -93,6 +97,7 @@ class ClassSectionController extends Controller
         $section->update([
             'class_id' => $request->class_id,
             'name'     => trim($request->name),
+            'capacity' => $request->capacity,
             'status'   => $request->status,
         ]);
 

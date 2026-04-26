@@ -5,20 +5,16 @@
         $__adYear = \Carbon\Carbon::now()->format('Y');
         $__prefix = match (Auth::user()->user_type ?? 1) {
             1 => 'admin',
-            2 => 'teacher',
+            2 => 'admin',
             3 => 'student',
             4 => 'parent',
-            5 => 'accountant',
-            6 => 'librarian',
             default => 'admin',
         };
         $__roleLabel = match (Auth::user()->user_type ?? 1) {
             1 => 'Admin',
-            2 => 'Teacher',
+            2 => 'Employee',
             3 => 'Student',
             4 => 'Parent',
-            5 => 'Accountant',
-            6 => 'Librarian',
             default => 'User',
         };
     @endphp

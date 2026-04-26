@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Tenant\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class LoginController extends Controller
 {
@@ -19,17 +22,49 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+        $request->validate([
+            'email'    => ['required', 'string'],
             'password' => ['required'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        $login    = trim($request->input('email'));
+        $password = $request->input('password');
+        $remember = $request->boolean('remember');
+
+        // Resolve user — accept email address OR username
+        if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
+            $resolved = User::where('email', $login)->first();
+        } else {
+            $resolved = User::where('username', $login)->first();
+        }
+
+        $authed = false;
+        if ($resolved && Hash::check($password, $resolved->password)) {
+            if ($resolved->email) {
+                $authed = Auth::attempt(['email' => $resolved->email, 'password' => $password], $remember);
+            } else {
+                // No email — log in directly
+                Auth::login($resolved, $remember);
+                $authed = true;
+            }
+        }
+
+        if ($authed) {
             $request->session()->regenerate();
 
-            $user = Auth::user();
+            // Block super admin accounts from logging into school portals
+            $authedEmail = Auth::user()->email;
+            if ($authedEmail && Admin::where('email', $authedEmail)->exists()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
 
-            return redirect($this->dashboardPathFor((int) $user->user_type));
+                return back()
+                    ->withErrors(['email' => 'These credentials belong to the super admin portal. Please login at the main portal.'])
+                    ->onlyInput('email');
+            }
+
+            return redirect($this->dashboardPathFor((int) Auth::user()->user_type));
         }
 
         return back()
@@ -49,12 +84,10 @@ class LoginController extends Controller
     private function dashboardPathFor(int $userType): string
     {
         return match ($userType) {
-            1 => '/admin/dashboard',
-            2 => '/sms/teacher/dashboard',
-            3 => '/sms/student/dashboard',
-            4 => '/sms/parent/dashboard',
-            5 => '/sms/accountant/dashboard',
-            6 => '/sms/librarian/dashboard',
+            1       => '/admin/dashboard',
+            2, 5, 6 => '/sms/employee/dashboard',
+            3       => '/sms/student/dashboard',
+            4       => '/sms/parent/dashboard',
             default => '/admin/dashboard',
         };
     }

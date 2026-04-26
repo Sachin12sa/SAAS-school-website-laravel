@@ -1,414 +1,1210 @@
 <!doctype html>
+{{-- ═══════════════════════════════════════════════════════════════════
+     VidyaSetu — School Management System
+     Global Layout with Glassmorphism Design System
+     Dark mode toggled via html.dark class (persisted in localStorage)
+     ═══════════════════════════════════════════════════════════════════ --}}
 <html lang="en">
-<!--begin::Head-->
 
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'School'))</title>
-
-    <!--begin::Accessibility Meta Tags-->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'VidyaSetu'))</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#007bff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)" />
-    <!--end::Accessibility Meta Tags-->
+    <meta name="theme-color" content="#0D9488">
 
-    <!--begin::Primary Meta Tags-->
-    <meta name="title" content="AdminLTE v4 | Dashboard" />
-    <meta name="author" content="ColorlibHQ" />
-    <meta name="description"
-        content="AdminLTE is a Free Bootstrap 5 Admin Dashboard, 30 example pages using Vanilla JS. Fully accessible with WCAG 2.1 AA compliance." />
-    <meta name="keywords"
-        content="bootstrap 5, bootstrap, bootstrap 5 admin dashboard, bootstrap 5 dashboard, bootstrap 5 charts, bootstrap 5 calendar, bootstrap 5 datepicker, bootstrap 5 tables, bootstrap 5 datatable, vanilla js datatable, colorlibhq, colorlibhq dashboard, colorlibhq admin dashboard, accessible admin panel, WCAG compliant" />
-    <!--end::Primary Meta Tags-->
+    {{-- ── Anti-flash dark mode script — MUST be first in <head> ──────── --}}
+    <script>
+        (function() {
+            var saved = localStorage.getItem('vs_theme');
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (saved === 'dark' || (!saved && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
 
-    <!--begin::Accessibility Features-->
-    <!-- Skip links will be dynamically added by accessibility.js -->
-    <meta name="supported-color-schemes" content="light dark" />
-    <link rel="preload" href="{{ asset('dist/css/adminlte.css') }}" as="style" />
-    <!--end::Accessibility Features-->
-
-    <!--begin::Fonts-->
+    {{-- ── Fonts ──────────────────────────────────────────────────────── --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css"
-        integrity="sha256-tXJfXfp6Ewt1ilPzLDtQnJV4hclT9XuaZUKyUvmyr+Q=" crossorigin="anonymous" media="print"
-        onload="this.media = 'all'" />
-    <!--end::Fonts-->
+        crossorigin="anonymous" media="print" onload="this.media='all'" />
 
-    <!--begin::Third Party Plugin(OverlayScrollbars)-->
+    {{-- ── Third-party CSS ─────────────────────────────────────────────── --}}
+    <link rel="preload" href="{{ asset('dist/css/adminlte.css') }}" as="style" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css"
         crossorigin="anonymous" />
-    <!--end::Third Party Plugin(OverlayScrollbars)-->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <!--begin::Third Party Plugin(Bootstrap Icons)-->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
         crossorigin="anonymous" />
-    <!--end::Third Party Plugin(Bootstrap Icons)-->
-
-    <!--begin::Required Plugin(AdminLTE)-->
     <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css') }}" />
-    <!--end::Required Plugin(AdminLTE)-->
-
-    <!-- apexcharts -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.css"
-        integrity="sha256-4MX+61mt9NVvvuPjUWdUdyfZfxSB1/Rf9WtqRHgG5S0=" crossorigin="anonymous" />
-    {{-- selext2 --}}
-
-    <!-- jsvectormap -->
+        crossorigin="anonymous" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css"
-        integrity="sha256-+uGLJmmTKOqBr+2E6KDYs/NRsHxSkONXFHUL0fy2O/4=" crossorigin="anonymous" />
-    {{-- Neplai date Picker --}}
+        crossorigin="anonymous" />
     <link href="https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/css/nepali.datepicker.v5.0.6.min.css"
-        rel="stylesheet" type="text/css" />
+        rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+
+    {{-- ════════════════════════════════════════════════════════════════
+         GLOBAL GLASSMORPHISM DESIGN SYSTEM
+         Covers entire page: body, cards, tables, inputs, modals, etc.
+         Light mode: vibrant gradient bg + white-glass cards
+         Dark mode : deep gradient bg + dark-glass cards
+         ════════════════════════════════════════════════════════════════ --}}
     <style>
+        /* ── Base font ─────────────────────────────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            font-family: 'Outfit', 'Source Sans 3', sans-serif !important;
+        }
+
+        /* ── CSS Custom Properties ─────────────────────────────────────── */
+        :root {
+            --vs-bg-light: linear-gradient(135deg, #f0d3bc 0%, #276862be 55%, #bfe2ea 100%);
+            --vs-bg-dark: linear-gradient(135deg, #0f0c29 0%, #0d1b2a 45%, #0a2e2e 100%);
+            /* ── Milky cool-grey glass — opaque enough to read text on ── */
+            --vs-glass-bg: rgba(241, 245, 249, 0.54);
+            --vs-glass-border: rgba(255, 255, 255, 0.65);
+            --vs-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+            --vs-text-primary: #ffffff;
+            --vs-text-secondary: rgba(255, 255, 255, 0.75);
+            --vs-text-muted: rgba(255, 255, 255, 0.50);
+            /* ── Inputs inside cards need more surface ── */
+            --vs-input-bg: rgba(255, 255, 255, 0.60);
+            --vs-input-border: rgba(148, 163, 184, 0.55);
+            --vs-input-focus: rgba(6, 182, 212, 0.50);
+            --vs-teal: #0D9488;
+            --vs-cyan: #06B6D4;
+            --vs-indigo: #3730A3;
+        }
+
+        html.dark {
+            --vs-glass-bg: rgba(15, 20, 40, 0.68);
+            --vs-glass-border: rgba(255, 255, 255, 0.11);
+            --vs-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            --vs-input-bg: rgba(255, 255, 255, 0.09);
+            --vs-input-border: rgba(255, 255, 255, 0.17);
+        }
+
+        /* ── BODY: gradient background ─────────────────────────────────── */
+        body.layout-fixed,
+        body {
+            background: var(--vs-bg-light) !important;
+            background-attachment: fixed !important;
+            min-height: 100vh;
+        }
+
+        html.dark body.layout-fixed,
+        html.dark body {
+            background: var(--vs-bg-dark) !important;
+            background-attachment: fixed !important;
+        }
+
+        /* ── App wrapper / content areas — transparent ─────────────────── */
+        .app-main,
+        .app-content,
+        .content-wrapper,
+        .app-content-header {
+            background: transparent !important;
+        }
+
+        /* ── Global glass card — milky cool-grey surface ──────────────── */
+        .card {
+            background: var(--vs-glass-bg) !important;
+            backdrop-filter: blur(22px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+            border: 1px solid var(--vs-glass-border) !important;
+            box-shadow: var(--vs-glass-shadow) !important;
+            border-radius: 16px !important;
+            color: #1e293b !important;
+            transition: box-shadow 0.3s ease, transform 0.2s ease;
+        }
+
+        html.dark .card {
+            color: #e2e8f0 !important;
+        }
+
+        .card:hover {
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32), 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.70) !important;
+            transform: translateY(-1px);
+        }
+
+        /* ── Card-scoped dark text — all content inside cards reads dark ── */
+        .card h1, .card h2, .card h3, .card h4, .card h5, .card h6 {
+            color: #0f172a !important;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45);
+        }
+
+        html.dark .card h1, html.dark .card h2, html.dark .card h3,
+        html.dark .card h4, html.dark .card h5, html.dark .card h6 {
+            color: #f1f5f9 !important;
+            text-shadow: none;
+        }
+
+        .card .form-label {
+            color: #374151 !important;
+            font-weight: 600 !important;
+        }
+
+        html.dark .card .form-label {
+            color: rgba(255, 255, 255, 0.80) !important;
+        }
+
+        .card label,
+        .card .small,
+        .card small {
+            color: #4b5563 !important;
+        }
+
+        html.dark .card label,
+        html.dark .card .small,
+        html.dark .card small {
+            color: rgba(255, 255, 255, 0.65) !important;
+        }
+
+        .card .text-muted {
+            color: #6b7280 !important;
+        }
+
+        html.dark .card .text-muted {
+            color: rgba(255, 255, 255, 0.48) !important;
+        }
+
+        .card .text-dark,
+        .card .fw-semibold {
+            color: #111827 !important;
+        }
+
+        html.dark .card .text-dark,
+        html.dark .card .fw-semibold {
+            color: #f8fafc !important;
+        }
+
+        .card .text-secondary {
+            color: #64748b !important;
+        }
+
+        html.dark .card .text-secondary {
+            color: rgba(255, 255, 255, 0.55) !important;
+        }
+
+        .card-header {
+            background: rgba(255, 255, 255, 0.40) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.55) !important;
+            color: #0f172a !important;
+            font-weight: 600;
+            padding: 14px 18px !important;
+            border-radius: 15px 15px 0 0 !important;
+        }
+
+        html.dark .card-header {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: #fff !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+        }
+
+        .card-body {
+            color: #1e293b !important;
+        }
+
+        html.dark .card-body {
+            color: #e2e8f0 !important;
+        }
+
+        .card-footer {
+            background: rgba(255, 255, 255, 0.32) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.50) !important;
+            color: #475569 !important;
+            border-radius: 0 0 15px 15px !important;
+        }
+
+        html.dark .card-footer {
+            background: rgba(255, 255, 255, 0.04) !important;
+            color: rgba(255, 255, 255, 0.55) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+        }
+
+        .card-title,
+        .card-text {
+            color: #0f172a !important;
+        }
+
+        html.dark .card-title,
+        html.dark .card-text {
+            color: #f1f5f9 !important;
+        }
+
+        /* ── Tables (default: white text on dark glass) ───────────────── */
+        .table {
+            color: var(--vs-text-primary) !important;
+            border-color: rgba(255, 255, 255, 0.10) !important;
+        }
+
+        .table th,
+        .table thead th {
+            color: var(--vs-text-secondary) !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+            font-size: .75rem !important;
+            font-weight: 700 !important;
+            letter-spacing: .06em !important;
+            text-transform: uppercase !important;
+            padding: 10px 14px !important;
+            white-space: nowrap;
+        }
+
+        html.dark .table thead th {
+            background: rgba(0, 0, 0, 0.20) !important;
+        }
+
+        .table td {
+            border-color: rgba(255, 255, 255, 0.07) !important;
+            vertical-align: middle;
+            padding: 10px 14px !important;
+            font-size: .84rem !important;
+        }
+
+        .table tbody tr { transition: background 0.15s; }
+
+        .table tbody tr:hover td {
+            background: rgba(255, 255, 255, 0.07) !important;
+        }
+
+        .table-striped>tbody>tr:nth-of-type(odd)>* {
+            background: rgba(255, 255, 255, 0.04) !important;
+            color: var(--vs-text-primary) !important;
+        }
+
+        .table-bordered {
+            border-color: rgba(255, 255, 255, 0.10) !important;
+        }
+
+        /* ── Tables inside milky cards — switch to dark text ───────────── */
+        .card .table {
+            color: #1e293b !important;
+            border-color: rgba(0, 0, 0, 0.07) !important;
+        }
+
+        .card .table th,
+        .card .table thead th {
+            color: #475569 !important;
+            background: rgba(241, 245, 249, 0.60) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+        }
+
+        .card .table td {
+            color: #1e293b !important;
+            border-color: rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .card .table tbody tr:hover td {
+            background: rgba(6, 182, 212, 0.07) !important;
+        }
+
+        .card .table-light,
+        .card .table-light th {
+            background: rgba(241, 245, 249, 0.70) !important;
+            color: #475569 !important;
+        }
+
+        /* Dark mode: keep white text in dark cards */
+        html.dark .card .table            { color: #e2e8f0 !important; }
+        html.dark .card .table th,
+        html.dark .card .table thead th   { color: rgba(255,255,255,0.65) !important; background: rgba(0,0,0,0.20) !important; }
+        html.dark .card .table td         { color: #e2e8f0 !important; }
+        html.dark .card .table tbody tr:hover td { background: rgba(255,255,255,0.06) !important; }
+
+        /* DataTables specific */
+        .dataTables_wrapper .dataTables_length label,
+        .dataTables_wrapper .dataTables_filter label,
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate .paginate_button {
+            color: var(--vs-text-secondary) !important;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+        .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+            border-radius: 8px;
+        }
+
+        .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: rgba(255, 255, 255, 0.12) !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+            color: #fff !important;
+            border-radius: 8px;
+        }
+
+        .dataTables_wrapper .dataTables_filter input,
+        .dataTables_wrapper .dataTables_length select {
+            background: var(--vs-input-bg) !important;
+            border: 1px solid var(--vs-input-border) !important;
+            color: #fff !important;
+            border-radius: 8px !important;
+            padding: 4px 10px !important;
+        }
+
+        .dataTables_wrapper .dataTables_filter input::placeholder {
+            color: rgba(255, 255, 255, 0.40);
+        }
+
+        table.dataTable>tbody>tr.odd>* {
+            box-shadow: none !important;
+            background: rgba(255, 255, 255, 0.03) !important;
+        }
+
+        table.dataTable>tbody>tr.even>* {
+            box-shadow: none !important;
+        }
+
+        table.dataTable.no-footer {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+        }
+
+        /* ── Form inputs (default: white text — on dark/gradient surfaces) */
+        .form-control,
+        .form-select {
+            background: var(--vs-input-bg) !important;
+            border: 1px solid var(--vs-input-border) !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+            transition: border-color .2s, box-shadow .2s !important;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background: rgba(255, 255, 255, 0.22) !important;
+            border-color: var(--vs-cyan) !important;
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.20) !important;
+            color: #fff !important;
+        }
+
+        .form-control::placeholder { color: rgba(255, 255, 255, 0.40) !important; }
+
+        .form-control option,
+        .form-select option {
+            background: #1e293b !important;
+            color: #fff !important;
+        }
+
+        .input-group-text {
+            background: rgba(255, 255, 255, 0.10) !important;
+            border: 1px solid var(--vs-input-border) !important;
+            color: rgba(255, 255, 255, 0.65) !important;
+        }
+
+        .form-label {
+            color: var(--vs-text-secondary) !important;
+            font-size: .82rem !important;
+            font-weight: 500 !important;
+            margin-bottom: 4px !important;
+        }
+
+        /* ── Form inputs inside milky cards — dark text ────────────────── */
+        .card .form-control,
+        .card .form-select {
+            background: rgba(255, 255, 255, 0.72) !important;
+            border: 1px solid rgba(148, 163, 184, 0.45) !important;
+            color: #1e293b !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07) inset;
+        }
+
+        .card .form-control:focus,
+        .card .form-select:focus {
+            background: rgba(255, 255, 255, 0.90) !important;
+            border-color: var(--vs-teal) !important;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18) !important;
+            color: #0f172a !important;
+        }
+
+        .card .form-control::placeholder { color: #94a3b8 !important; }
+
+        .card .input-group-text {
+            background: rgba(241, 245, 249, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.45) !important;
+            color: #64748b !important;
+        }
+
+        /* Dark mode: keep dark input inside dark card */
+        html.dark .card .form-control,
+        html.dark .card .form-select {
+            background: rgba(255, 255, 255, 0.09) !important;
+            border: 1px solid rgba(255, 255, 255, 0.17) !important;
+            color: #fff !important;
+        }
+
+        html.dark .card .form-control::placeholder { color: rgba(255,255,255,0.38) !important; }
+
+        .form-check-input {
+            background-color: rgba(255, 255, 255, 0.15) !important;
+            border-color: rgba(255, 255, 255, 0.30) !important;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--vs-teal) !important;
+            border-color: var(--vs-teal) !important;
+        }
+
+        .form-check-label {
+            color: var(--vs-text-secondary) !important;
+        }
+
+        /* ── Select2 ───────────────────────────────────────────────────── */
+        .select2-container--default .select2-selection--single,
+        .select2-container--default .select2-selection--multiple {
+            background: var(--vs-input-bg) !important;
+            border: 1px solid var(--vs-input-border) !important;
+            border-radius: 10px !important;
+            color: #fff !important;
+            height: auto !important;
+            padding: 5px 10px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #fff !important;
+            padding-left: 0 !important;
+            line-height: 1.6 !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            top: 6px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-top-color: rgba(255, 255, 255, 0.60) !important;
+        }
+
+        .select2-dropdown {
+            background: rgba(15, 20, 50, 0.95) !important;
+            backdrop-filter: blur(16px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 10px !important;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.40) !important;
+            color: #fff !important;
+        }
+
+        .select2-container--default .select2-results__option {
+            color: rgba(255, 255, 255, 0.80) !important;
+            padding: 7px 12px !important;
+            font-size: .84rem !important;
+        }
+
+        .select2-container--default .select2-results__option--highlighted {
+            background: linear-gradient(90deg, rgba(13, 148, 136, .45), rgba(6, 182, 212, .45)) !important;
+            color: #fff !important;
+        }
+
+        .select2-container--default .select2-results__option--selected {
+            background: rgba(13, 148, 136, 0.25) !important;
+        }
+
+        .select2-search--dropdown .select2-search__field {
+            background: rgba(255, 255, 255, 0.10) !important;
+            border: 1px solid rgba(255, 255, 255, 0.20) !important;
+            color: #fff !important;
+            border-radius: 7px !important;
+        }
+
+        /* ── Buttons ───────────────────────────────────────────────────── */
+        .btn-primary {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+            font-weight: 600 !important;
+            border-radius: 10px !important;
+            transition: all .2s !important;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0F766E, #0891B2) !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(6, 182, 212, .40) !important;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.15) !important;
+            border: 1px solid rgba(255, 255, 255, 0.20) !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #fff !important;
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.75) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-danger:hover {
+            background: rgb(220, 38, 38) !important;
+            transform: translateY(-1px) !important;
+        }
+
+        .btn-success {
+            background: rgba(34, 197, 94, 0.75) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-warning {
+            background: rgba(245, 158, 11, 0.80) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-info {
+            background: rgba(6, 182, 212, 0.70) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-light {
+            background: rgba(255, 255, 255, 0.18) !important;
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+            color: #fff !important;
+            border-radius: 10px !important;
+        }
+
+        .btn-outline-primary {
+            border-color: var(--vs-teal) !important;
+            color: var(--vs-teal) !important;
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--vs-teal) !important;
+            color: #fff !important;
+        }
+
+        /* ── btn-secondary on dark bg: glass white ─────────────────────── */
+        .btn-outline-secondary {
+            border-color: rgba(255, 255, 255, 0.40) !important;
+            color: rgba(255, 255, 255, 0.80) !important;
+        }
+
+        .btn-outline-secondary:hover {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #fff !important;
+        }
+
+        /* ── Inside milky cards: outline buttons use proper dark colours ── */
+        .card .btn-secondary {
+            background: rgba(100, 116, 139, 0.12) !important;
+            border: 1px solid rgba(100, 116, 139, 0.35) !important;
+            color: #475569 !important;
+        }
+
+        .card .btn-secondary:hover {
+            background: rgba(100, 116, 139, 0.22) !important;
+            color: #1e293b !important;
+        }
+
+        .card .btn-outline-secondary {
+            border-color: rgba(100, 116, 139, 0.50) !important;
+            color: #475569 !important;
+        }
+
+        .card .btn-outline-secondary:hover {
+            background: rgba(100, 116, 139, 0.12) !important;
+            color: #1e293b !important;
+            border-color: #64748b !important;
+        }
+
+        .card .btn-outline-success {
+            border-color: #16a34a !important;
+            color: #16a34a !important;
+        }
+
+        .card .btn-outline-success:hover {
+            background: #16a34a !important;
+            color: #fff !important;
+        }
+
+        .card .btn-outline-danger {
+            border-color: #dc2626 !important;
+            color: #dc2626 !important;
+        }
+
+        .card .btn-outline-danger:hover {
+            background: #dc2626 !important;
+            color: #fff !important;
+        }
+
+        .card .btn-light {
+            background: rgba(241, 245, 249, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.40) !important;
+            color: #475569 !important;
+        }
+
+        .btn:focus {
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, .25) !important;
+        }
+
+        /* ── Badges ────────────────────────────────────────────────────── */
+        .badge {
+            font-weight: 600 !important;
+            font-size: .70rem !important;
+            border-radius: 20px !important;
+            padding: 3px 9px !important;
+        }
+
+        .badge.bg-primary {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+        }
+
+        .badge.bg-success {
+            background: rgba(34, 197, 94, .75) !important;
+        }
+
+        .badge.bg-danger {
+            background: rgba(239, 68, 68, .75) !important;
+        }
+
+        .badge.bg-warning {
+            background: rgba(245, 158, 11, .75) !important;
+            color: #fff !important;
+        }
+
+        .badge.bg-info {
+            background: rgba(6, 182, 212, .75) !important;
+        }
+
+        .badge.bg-secondary {
+            background: rgba(255, 255, 255, .20) !important;
+        }
+
+        /* ── Alerts ────────────────────────────────────────────────────── */
+        .alert {
+            backdrop-filter: blur(12px) !important;
+            border-radius: 12px !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, 0.18) !important;
+            border-color: rgba(34, 197, 94, 0.30) !important;
+            color: #86efac !important;
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.18) !important;
+            border-color: rgba(239, 68, 68, 0.30) !important;
+            color: #fca5a5 !important;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.18) !important;
+            border-color: rgba(245, 158, 11, 0.30) !important;
+            color: #fcd34d !important;
+        }
+
+        .alert-info {
+            background: rgba(6, 182, 212, 0.15) !important;
+            border-color: rgba(6, 182, 212, 0.30) !important;
+            color: #7dd3fc !important;
+        }
+
+        /* ── Pagination ────────────────────────────────────────────────── */
+        .page-link {
+            background: rgba(255, 255, 255, 0.10) !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+            color: #fff !important;
+            border-radius: 8px !important;
+            margin: 0 2px;
+            transition: all .15s;
+        }
+
+        .page-link:hover {
+            background: rgba(255, 255, 255, 0.18) !important;
+            color: #fff !important;
+        }
+
+        .page-item.active .page-link {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+            border-color: transparent !important;
+        }
+
+        .page-item.disabled .page-link {
+            background: rgba(255, 255, 255, 0.05) !important;
+            color: rgba(255, 255, 255, 0.30) !important;
+        }
+
+        /* Pagination inside milky cards — dark text ─────────────────── */
+        .card .page-link {
+            background: rgba(255, 255, 255, 0.65) !important;
+            border-color: rgba(148, 163, 184, 0.35) !important;
+            color: #475569 !important;
+        }
+
+        .card .page-link:hover {
+            background: rgba(255, 255, 255, 0.90) !important;
+            color: #0f172a !important;
+        }
+
+        .card .page-item.active .page-link {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+        }
+
+        .card .page-item.disabled .page-link {
+            background: rgba(241, 245, 249, 0.50) !important;
+            color: #94a3b8 !important;
+        }
+
+        html.dark .card .page-link           { background: rgba(255,255,255,0.08) !important; color: rgba(255,255,255,0.65) !important; }
+        html.dark .card .page-link:hover      { background: rgba(255,255,255,0.15) !important; color: #fff !important; }
+
+        /* ── Modals ────────────────────────────────────────────────────── */
+        .modal-content {
+            background: rgba(15, 20, 50, 0.90) !important;
+            backdrop-filter: blur(24px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-radius: 18px !important;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.50) !important;
+            color: #fff !important;
+        }
+
+        html:not(.dark) .modal-content {
+            background: rgba(255, 255, 255, 0.85) !important;
+            color: #1e293b !important;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-radius: 17px 17px 0 0 !important;
+        }
+
+        .modal-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+        }
+
+        .modal-title {
+            color: #fff !important;
+            font-weight: 700 !important;
+        }
+
+        html:not(.dark) .modal-title {
+            color: #1e293b !important;
+        }
+
+        .btn-close {
+            filter: invert(1) !important;
+        }
+
+        html:not(.dark) .btn-close {
+            filter: none !important;
+        }
+
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+
+        /* ── Breadcrumbs ───────────────────────────────────────────────── */
+        .breadcrumb {
+            background: transparent !important;
+        }
+
+        .breadcrumb-item a {
+            color: rgba(255, 255, 255, 0.70) !important;
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            color: var(--vs-cyan) !important;
+        }
+
+        .breadcrumb-item.active {
+            color: rgba(255, 255, 255, 0.50) !important;
+        }
+
+        .breadcrumb-item+.breadcrumb-item::before {
+            color: rgba(255, 255, 255, 0.35) !important;
+        }
+
+        /* ── Dropdowns ─────────────────────────────────────────────────── */
+        .dropdown-menu {
+            background: rgba(15, 20, 50, 0.92) !important;
+            backdrop-filter: blur(20px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35) !important;
+        }
+
+        .dropdown-item {
+            color: rgba(255, 255, 255, 0.80) !important;
+            font-size: .83rem !important;
+            border-radius: 7px;
+            margin: 1px 4px;
+        }
+
+        .dropdown-item:hover,
+        .dropdown-item:focus {
+            background: rgba(255, 255, 255, 0.10) !important;
+            color: #fff !important;
+        }
+
+        .dropdown-divider {
+            border-color: rgba(255, 255, 255, 0.10) !important;
+        }
+
+        /* ── Nav tabs ──────────────────────────────────────────────────── */
+        .nav-tabs {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+        }
+
+        .nav-tabs .nav-link {
+            color: rgba(255, 255, 255, 0.60) !important;
+            border: 1px solid transparent !important;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 500;
+            transition: all .15s;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: rgba(255, 255, 255, 0.90) !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        .nav-tabs .nav-link.active {
+            background: rgba(255, 255, 255, 0.14) !important;
+            border-color: rgba(255, 255, 255, 0.18) rgba(255, 255, 255, 0.18) transparent !important;
+            color: #fff !important;
+            font-weight: 600;
+        }
+
+        /* ── Nav pills ─────────────────────────────────────────────────── */
+        .nav-pills .nav-link {
+            color: rgba(255, 255, 255, 0.65) !important;
+            border-radius: 10px !important;
+        }
+
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+            color: #fff !important;
+        }
+
+        /* ── Content header / page titles ──────────────────────────────── */
+        .app-content-header h3,
+        .app-content-header .breadcrumb-item,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            color: var(--vs-text-primary) !important;
+        }
+
+        /* ── Small labels & text ────────────────────────────────────────── */
+        label,
+        .small,
+        small {
+            color: var(--vs-text-secondary) !important;
+        }
+
+        p {
+            color: var(--vs-text-secondary) !important;
+        }
+
+        a {
+            color: var(--vs-cyan) !important;
+        }
+
+        a:hover {
+            color: #67e8f9 !important;
+        }
+
+        /* ── Text utility overrides ────────────────────────────────────── */
+        .text-muted {
+            color: var(--vs-text-muted) !important;
+        }
+
+        .text-body {
+            color: var(--vs-text-primary) !important;
+        }
+
+        .text-dark {
+            color: var(--vs-text-primary) !important;
+        }
+
+        .text-secondary {
+            color: var(--vs-text-secondary) !important;
+        }
+
+        /* ── App content padding ───────────────────────────────────────── */
+        .app-content {
+            padding: 20px 16px !important;
+        }
+
+        /* ── Nepali datepicker ─────────────────────────────────────────── */
         .nepali-datepicker-widget {
             z-index: 99999 !important;
         }
 
         .nepali-datepicker-widget table td.active {
-            background: #0d6efd !important;
+            background: var(--vs-teal) !important;
         }
 
         .nepali-datepicker-widget table td:hover {
-            background: #e7f1ff !important;
+            background: rgba(13, 148, 136, .25) !important;
+        }
+
+        /* ── Section title headings (page-header pattern) ─────────────── */
+        .vs-page-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, .25);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .vs-page-sub {
+            font-size: .83rem;
+            color: rgba(255, 255, 255, .55);
+            margin-top: 2px;
+        }
+
+        /* ── Split-pane layout (form left + list right) ─────────────────── */
+        .vs-split-pane {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        @media (max-width: 992px) {
+            .vs-split-pane {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Glass section header (red bar style matching screenshots) ─── */
+        .vs-section-header {
+            background: linear-gradient(90deg, rgba(239, 68, 68, .70), rgba(220, 38, 38, .40));
+            border-left: 3px solid #ef4444;
+            padding: 8px 14px;
+            border-radius: 0 8px 8px 0;
+            font-size: .80rem;
+            font-weight: 700;
+            letter-spacing: .04em;
+            color: #fff;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── Inline edit input for lists ───────────────────────────────── */
+        .vs-inline-input {
+            background: var(--vs-input-bg) !important;
+            border: 1px solid var(--vs-input-border) !important;
+            color: #fff !important;
+            border-radius: 8px !important;
+            padding: 4px 10px !important;
+            font-size: .82rem !important;
+        }
+
+        .vs-inline-input:focus {
+            border-color: var(--vs-cyan) !important;
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, .20) !important;
+            outline: none;
+        }
+
+        /* ── Scrollbar global ───────────────────────────────────────────── */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, .20);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, .35);
+        }
+
+        /* ── Fix AdminLTE specifics ────────────────────────────────────── */
+        .bg-body-tertiary {
+            background: transparent !important;
+        }
+
+        .main-header {
+            background: transparent !important;
         }
     </style>
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet" />
-    @yield('style')
 
+    {{-- Per-page styles injected after global CSS so they can override ── --}}
+    @yield('style')
 </head>
-<!--end::Head-->
-<!--begin::Body-->
 
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
 
-    {{-- ═══════════════════════════════════════════════════════════════════════════
-         IMPERSONATION BANNER — visible only when a super admin is impersonating
-         ═══════════════════════════════════════════════════════════════════════════ --}}
-    @if(session('impersonating'))
-    @php $imp = session('impersonating'); @endphp
-    <div id="impersonation-banner"
-         style="position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(90deg,#7c3aed,#5b21b6);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(124,58,237,.4)">
-        <div style="display:flex;align-items:center;gap:10px">
-            {{-- Eye icon --}}
-            <svg style="width:16px;height:16px;color:#e9d5ff;flex-shrink:0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-            </svg>
-            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#e9d5ff;font-weight:600">
-                IMPERSONATING:
-            </span>
-            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#fff;font-weight:700">
-                {{ $imp['tenant_name'] }}
-            </span>
-            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(233,213,255,.6)">
-                · Any changes you make will affect this school's real data
-            </span>
+    {{-- ── IMPERSONATION BANNER ─────────────────────────────────────── --}}
+    @if (session('impersonating'))
+        @php $imp = session('impersonating'); @endphp
+        <div id="impersonation-banner"
+            style="position:fixed;top:0;left:0;right:0;z-index:99999;background:linear-gradient(90deg,#7c3aed,#5b21b6);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(124,58,237,.4)">
+            <div style="display:flex;align-items:center;gap:10px">
+                <svg style="width:16px;height:16px;color:#e9d5ff;flex-shrink:0" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <span
+                    style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#e9d5ff;font-weight:600">IMPERSONATING:</span>
+                <span
+                    style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#fff;font-weight:700">{{ $imp['tenant_name'] }}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:rgba(233,213,255,.6)">· Changes
+                    affect this school's real data</span>
+            </div>
+            <form method="POST" action="{{ route('impersonate.exit') }}">
+                @csrf
+                <button type="submit"
+                    style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:5px 14px;border-radius:6px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);cursor:pointer;">
+                    ← Exit impersonation
+                </button>
+            </form>
         </div>
-        <form method="POST" action="{{ route('impersonate.exit') }}">
-            @csrf
-            <button type="submit"
-                style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:5px 14px;border-radius:6px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);cursor:pointer;transition:background .15s"
-                onmouseover="this.style.background='rgba(255,255,255,.25)'"
-                onmouseout="this.style.background='rgba(255,255,255,.15)'">
-                ← Exit impersonation
-            </button>
-        </form>
-    </div>
-    {{-- Push content down so banner doesn't overlap --}}
-    <style>
-        body.layout-fixed .app-wrapper { margin-top: 37px !important; }
-    </style>
+        <style>
+            body.layout-fixed .app-wrapper {
+                margin-top: 37px !important;
+            }
+        </style>
     @endif
 
-    {{-- ═══════════════════════════════════════════════════════════════════════════
-         GLOBAL BROADCAST BANNER — injected by super admin for all schools
-         ═══════════════════════════════════════════════════════════════════════════ --}}
-    @php
-        $globalBroadcast = \App\Models\GlobalBroadcast::getActiveBanner();
-    @endphp
-    @if($globalBroadcast && !session('impersonating'))
+    {{-- ── GLOBAL BROADCAST BANNER ─────────────────────────────────── --}}
+    @php $globalBroadcast = \App\Models\GlobalBroadcast::getActiveBanner(); @endphp
+    @if ($globalBroadcast && !session('impersonating'))
         @php
             $bcColors = $globalBroadcast->severityColors();
-            $bcStyle  = match($globalBroadcast->severity) {
+            $bcStyle = match ($globalBroadcast->severity) {
                 'warning' => 'background:#7c3a00;border-bottom:1px solid #f5a623',
-                'danger'  => 'background:#5a0000;border-bottom:1px solid #ff4d4d',
-                default   => 'background:#003d2e;border-bottom:1px solid #00d4a0',
+                'danger' => 'background:#5a0000;border-bottom:1px solid #ff4d4d',
+                default => 'background:#003d2e;border-bottom:1px solid #00d4a0',
             };
         @endphp
         <div id="global-broadcast-banner"
-             style="position:fixed;top:{{ session('impersonating') ? '37px' : '0' }};left:0;right:0;z-index:99998;{{ $bcStyle }};padding:7px 20px;display:flex;align-items:center;justify-content:space-between;">
+            style="position:fixed;top:0;left:0;right:0;z-index:99998;{{ $bcStyle }};padding:7px 20px;display:flex;align-items:center;justify-content:space-between;">
             <div style="display:flex;align-items:center;gap:10px">
-                <svg style="width:15px;height:15px;flex-shrink:0;color:{{ $bcColors['text'] }}" fill="none" stroke="{{ $bcColors['text'] }}" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $bcColors['icon'] }}"/>
-                </svg>
-                <strong style="font-family:monospace;font-size:11px;color:{{ $bcColors['text'] }}">{{ $globalBroadcast->title }}:</strong>
-                <span style="font-family:monospace;font-size:11px;color:{{ $bcColors['text'] }};opacity:.85">{{ $globalBroadcast->message }}</span>
+                <strong
+                    style="font-family:monospace;font-size:11px;color:{{ $bcColors['text'] }}">{{ $globalBroadcast->title }}:</strong>
+                <span
+                    style="font-family:monospace;font-size:11px;color:{{ $bcColors['text'] }};opacity:.85">{{ $globalBroadcast->message }}</span>
             </div>
             <button onclick="document.getElementById('global-broadcast-banner').style.display='none'"
-                style="font-family:monospace;font-size:10px;padding:3px 10px;border-radius:4px;background:transparent;color:{{ $bcColors['text'] }};border:1px solid {{ $bcColors['border'] }};cursor:pointer;opacity:.7"
-                onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.7'">
+                style="font-family:monospace;font-size:10px;padding:3px 10px;border-radius:4px;background:transparent;color:{{ $bcColors['text'] }};border:1px solid {{ $bcColors['border'] }};cursor:pointer;opacity:.7">
                 Dismiss
             </button>
         </div>
         <style>
-            @if(!session('impersonating'))
-            body.layout-fixed .app-wrapper { margin-top: 37px !important; }
-            @endif
+            body.layout-fixed .app-wrapper {
+                margin-top: 37px !important;
+            }
         </style>
     @endif
 
+    {{-- ── MAIN APP WRAPPER ────────────────────────────────────────── --}}
     <div class="app-wrapper">
         @include('tenant.sms.layouts.header')
-        <main class="app-main"> {{-- Add this wrapper --}}
+        <main class="app-main">
             @yield('content')
-        </main> {{-- Close the wrapper --}}
+        </main>
         @include('tenant.sms.layouts.footer')
     </div>
-    <!--end::App Wrapper-->
-    <!--begin::Script-->
-    <!--begin::Third Party Plugin(OverlayScrollbars)-->
+
+    {{-- ── SCRIPTS ─────────────────────────────────────────────────── --}}
     <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/browser/overlayscrollbars.browser.es6.min.js"
         crossorigin="anonymous"></script>
-    <!--end::Third Party Plugin(OverlayScrollbars)--><!--begin::Required Plugin(popperjs for Bootstrap 5)-->
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous">
     </script>
-    <!--end::Required Plugin(popperjs for Bootstrap 5)--><!--begin::Required Plugin(Bootstrap 5)-->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
-    <!--end::Required Plugin(Bootstrap 5)--><!--begin::Required Plugin(AdminLTE)-->
-    <script src="{{ asset('dist/js/adminlte.min.js') }}"></script> <!--end::Required Plugin(AdminLTE)--><!--begin::OverlayScrollbars Configure-->
+    <script src="{{ asset('dist/js/adminlte.min.js') }}"></script>
+
     <script>
-        const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';
-        const Default = {
-            scrollbarTheme: 'os-theme-light',
-            scrollbarAutoHide: 'leave',
-            scrollbarClickScroll: true,
-        };
+        /* ── OverlayScrollbars ─────────────────────────────────────────── */
         document.addEventListener('DOMContentLoaded', function() {
-            const sidebarWrapper = document.querySelector(SELECTOR_SIDEBAR_WRAPPER);
-
-            // Disable OverlayScrollbars on mobile devices to prevent touch interference
+            const sidebarWrapper = document.querySelector('.sidebar-wrapper');
             const isMobile = window.innerWidth <= 992;
-
-            if (
-                sidebarWrapper &&
-                OverlayScrollbarsGlobal?.OverlayScrollbars !== undefined &&
-                !isMobile
-            ) {
+            if (sidebarWrapper && !isMobile && OverlayScrollbarsGlobal?.OverlayScrollbars) {
                 OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {
                     scrollbars: {
-                        theme: Default.scrollbarTheme,
-                        autoHide: Default.scrollbarAutoHide,
-                        clickScroll: Default.scrollbarClickScroll,
+                        theme: 'os-theme-light',
+                        autoHide: 'leave',
+                        clickScroll: true
                     },
                 });
             }
         });
     </script>
-    <!--end::OverlayScrollbars Configure-->
 
-    <!-- OPTIONAL SCRIPTS -->
-
-    <!-- sortablejs -->
+    {{-- Optional chart libraries (only load on pages that need them) --}}
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" crossorigin="anonymous"></script>
-
-    <!-- sortablejs -->
     <script>
-        new Sortable(document.querySelector('.connectedSortable'), {
-            group: 'shared',
-            handle: '.card-header',
+        /* ── Sortable — only if the target element exists ─────────────── */
+        document.addEventListener('DOMContentLoaded', function() {
+            var sortEl = document.querySelector('.connectedSortable');
+            if (sortEl) {
+                new Sortable(sortEl, {
+                    group: 'shared',
+                    handle: '.card-header'
+                });
+                sortEl.querySelectorAll('.card-header').forEach(function(h) {
+                    h.style.cursor = 'move';
+                });
+            }
         });
-
-        const cardHeaders = document.querySelectorAll('.connectedSortable .card-header');
-        cardHeaders.forEach((cardHeader) => {
-            cardHeader.style.cursor = 'move';
-        });
     </script>
 
-    <!-- apexcharts -->
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.min.js"
-        integrity="sha256-+vh8GkaU7C9/wbSLIcwq82tQ2wTf44aOHA8HlBMwRI8=" crossorigin="anonymous"></script>
-
-    <!-- ChartJS -->
-    <script>
-        // NOTICE!! DO NOT USE ANY OF THIS JAVASCRIPT
-        // IT'S ALL JUST JUNK FOR DEMO
-        // ++++++++++++++++++++++++++++++++++++++++++
-
-        const sales_chart_options = {
-            series: [{
-                    name: 'Digital Goods',
-                    data: [28, 48, 40, 19, 86, 27, 90],
-                },
-                {
-                    name: 'Electronics',
-                    data: [65, 59, 80, 81, 56, 55, 40],
-                },
-            ],
-            chart: {
-                height: 300,
-                type: 'area',
-                toolbar: {
-                    show: false,
-                },
-            },
-            legend: {
-                show: false,
-            },
-            colors: ['#0d6efd', '#20c997'],
-            dataLabels: {
-                enabled: false,
-            },
-            stroke: {
-                curve: 'smooth',
-            },
-            xaxis: {
-                type: 'datetime',
-                categories: [
-                    '2023-01-01',
-                    '2023-02-01',
-                    '2023-03-01',
-                    '2023-04-01',
-                    '2023-05-01',
-                    '2023-06-01',
-                    '2023-07-01',
-                ],
-            },
-            tooltip: {
-                x: {
-                    format: 'MMMM yyyy',
-                },
-            },
-        };
-
-        const sales_chart = new ApexCharts(
-            document.querySelector('#revenue-chart'),
-            sales_chart_options,
-        );
-        sales_chart.render();
-    </script>
-
-    <!-- jsvectormap -->
-    <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js"
-        integrity="sha256-/t1nN2956BT869E6H4V1dnt0X5pAQHPytli+1nTZm2Y=" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js"
-        integrity="sha256-XPpPaZlU8S/HWf7FZLAncLg2SAkP8ScUTII89x9D3lY=" crossorigin="anonymous"></script>
-
-    <!-- jsvectormap -->
-    <script>
-        // World map by jsVectorMap
-        new jsVectorMap({
-            selector: '#world-map',
-            map: 'world',
-        });
-
-        // Sparkline charts
-        const option_sparkline1 = {
-            series: [{
-                data: [1000, 1200, 920, 927, 931, 1027, 819, 930, 1021],
-            }, ],
-            chart: {
-                type: 'area',
-                height: 50,
-                sparkline: {
-                    enabled: true,
-                },
-            },
-            stroke: {
-                curve: 'straight',
-            },
-            fill: {
-                opacity: 0.3,
-            },
-            yaxis: {
-                min: 0,
-            },
-            colors: ['#DCE6EC'],
-        };
-
-        const sparkline1 = new ApexCharts(document.querySelector('#sparkline-1'), option_sparkline1);
-        sparkline1.render();
-
-        const option_sparkline2 = {
-            series: [{
-                data: [515, 519, 520, 522, 652, 810, 370, 627, 319, 630, 921],
-            }, ],
-            chart: {
-                type: 'area',
-                height: 50,
-                sparkline: {
-                    enabled: true,
-                },
-            },
-            stroke: {
-                curve: 'straight',
-            },
-            fill: {
-                opacity: 0.3,
-            },
-            yaxis: {
-                min: 0,
-            },
-            colors: ['#DCE6EC'],
-        };
-
-        const sparkline2 = new ApexCharts(document.querySelector('#sparkline-2'), option_sparkline2);
-        sparkline2.render();
-
-        const option_sparkline3 = {
-            series: [{
-                data: [15, 19, 20, 22, 33, 27, 31, 27, 19, 30, 21],
-            }, ],
-            chart: {
-                type: 'area',
-                height: 50,
-                sparkline: {
-                    enabled: true,
-                },
-            },
-            stroke: {
-                curve: 'straight',
-            },
-            fill: {
-                opacity: 0.3,
-            },
-            yaxis: {
-                min: 0,
-            },
-            colors: ['#DCE6EC'],
-        };
-
-        const sparkline3 = new ApexCharts(document.querySelector('#sparkline-3'), option_sparkline3);
-        sparkline3.render();
-    </script>
-    {{-- ── jQuery (MUST come before Bootstrap, AdminLTE, and all blade scripts) ── --}}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
-
-    <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/browser/overlayscrollbars.browser.es6.min.js"
-        crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous">
-    </script>
-    {{-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.min.js" crossorigin="anonymous"></script> --}}
-    {{-- <script src="{{ asset('dist/js/adminlte.min.js') }}"></script> --}}
-
-    {{-- ── Select2 ── --}}
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
-
-    {{-- ── Nepali Datepicker ── --}}
-    <script src="https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/js/nepali.datepicker.v5.0.6.min.js">
-    </script>
-
-    {{-- already in your file --}}
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js" crossorigin="anonymous">
     </script>
     <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js" crossorigin="anonymous"></script>
 
+    {{-- ── jQuery (required by Select2, Nepali Datepicker, DataTables) ─ --}}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
+    <script src="https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/js/nepali.datepicker.v5.0.6.min.js">
+    </script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    {{-- Nepal address data — available globally on every page ──────── --}}
+    <script src="{{ asset('js/nepal-address.js') }}"></script>
+
+    {{-- Per-page scripts ─────────────────────────────────────────────── --}}
     @yield('script')
     @stack('scripts')
 
 </body>
-<!--end::Body-->
 
 </html>
