@@ -88,7 +88,7 @@
     {{-- ── Content ──────────────────────────────────────────────── --}}
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
 
             {{-- ── Search Results ──────────────────────────────────── --}}
             @if(!empty($getSearchStudent) && $getSearchStudent->count())

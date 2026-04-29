@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('content')
 <main class="app-main">
@@ -24,7 +24,7 @@
 
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-message />
 
             <div class="card border-0 shadow-sm">
                 <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
@@ -114,6 +114,14 @@
                                                 <a href="{{ url('parent/my_student/submitted_homework/'.$value->id) }}"
                                                    class="btn btn-sm btn-outline-secondary fw-semibold" title="Submitted">
                                                     <i class="bi bi-box-arrow-in-down me-1"></i>Submitted
+                                                </a>
+                                                <a href="{{ url('parent/my_student/assignments/'.$value->id) }}"
+                                                   class="btn btn-sm btn-outline-success fw-semibold" title="Assignments">
+                                                    <i class="bi bi-clipboard2-data me-1"></i>Assignments
+                                                </a>
+                                                <a href="{{ url('parent/my_student/submitted_assignments/'.$value->id) }}"
+                                                   class="btn btn-sm btn-outline-info fw-semibold" title="Submitted Assignments">
+                                                    <i class="bi bi-clipboard2-check me-1"></i>Submitted AS
                                                 </a>
                                                 <a href="{{ url('parent/my_student/fees/'.$value->id) }}"
                                                     class="btn btn-sm btn-outline-primary">

@@ -103,7 +103,7 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
                 @if (!empty($getSubject) && $getSubject->count() > 0)
 

@@ -12,6 +12,8 @@
         2 => 'Employee',
         3 => 'Student',
         4 => 'Parent',
+        5 => 'Accountant',
+        6 => 'Librarian',
         default => 'User',
     };
     $__roleShort = match ($__type) {
@@ -19,6 +21,8 @@
         2 => 'Employee',
         3 => 'Student',
         4 => 'Parent',
+        5 => 'Accountant',
+        6 => 'Librarian',
         default => 'User',
     };
     $__roleColor = match ($__type) {
@@ -26,6 +30,8 @@
         2 => '#22c55e',
         3 => '#f59e0b',
         4 => '#06b6d4',
+        5 => '#0d9488',
+        6 => '#7c3aed',
         default => '#6b7280',
     };
     $__roleBg = match ($__type) {
@@ -33,6 +39,8 @@
         2 => 'rgba(34,197,94,.18)',
         3 => 'rgba(245,158,11,.18)',
         4 => 'rgba(6,182,212,.18)',
+        5 => 'rgba(13,148,136,.18)',
+        6 => 'rgba(124,58,237,.18)',
         default => 'rgba(107,114,128,.18)',
     };
     $__prefix = match ($__type) {
@@ -45,6 +53,16 @@
 
     $__bsToday = \App\Helpers\NepaliCalendar::today();
     $__dayEn = \Carbon\Carbon::now()->format('l');
+
+    $__workspaceKey = 'school';
+    foreach (config('workspaces', []) as $__key => $__workspace) {
+        foreach ($__workspace['match'] ?? [] as $__pattern) {
+            if (request()->is($__pattern)) {
+                $__workspaceKey = $__key;
+                break 2;
+            }
+        }
+    }
 @endphp
 
 {{-- ════════════════════════════════════════════════════════════════════
@@ -393,6 +411,146 @@
         background: rgba(255, 255, 255, .15);
     }
 
+    .school-notification-list {
+        padding: 6px;
+    }
+
+    .school-notification-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 10px;
+        border-radius: 10px;
+        color: #1f2937;
+        text-decoration: none;
+        transition: background .14s ease, border-color .14s ease;
+        border: 1px solid transparent;
+    }
+
+    .school-notification-card:hover {
+        background: rgba(13, 148, 136, .08);
+        border-color: rgba(13, 148, 136, .12);
+        color: #111827;
+    }
+
+    html.dark .school-notification-card {
+        color: rgba(255, 255, 255, .82);
+    }
+
+    html.dark .school-notification-card:hover {
+        background: rgba(255, 255, 255, .07);
+        border-color: rgba(255, 255, 255, .08);
+        color: #fff;
+    }
+
+    .school-notification-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        background: rgba(14, 165, 233, .12);
+        color: #0284c7;
+        font-size: .95rem;
+    }
+
+    .notif-tone-success .school-notification-icon {
+        background: rgba(34, 197, 94, .13);
+        color: #16a34a;
+    }
+
+    .notif-tone-warning .school-notification-icon {
+        background: rgba(245, 158, 11, .16);
+        color: #d97706;
+    }
+
+    .notif-tone-danger .school-notification-icon {
+        background: rgba(239, 68, 68, .14);
+        color: #dc2626;
+    }
+
+    .notif-tone-fee .school-notification-icon {
+        background: rgba(13, 148, 136, .13);
+        color: #0d9488;
+    }
+
+    .school-notification-body {
+        min-width: 0;
+        flex: 1;
+        display: block;
+    }
+
+    .school-notification-title {
+        display: block;
+        font-size: .84rem;
+        font-weight: 600;
+        line-height: 1.2;
+        color: inherit;
+    }
+
+    .school-notification-text {
+        display: block;
+        margin-top: 3px;
+        font-size: .76rem;
+        line-height: 1.35;
+        color: #64748b;
+    }
+
+    html.dark .school-notification-text {
+        color: rgba(255, 255, 255, .58);
+    }
+
+    .school-notification-time {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 5px;
+        font-size: .68rem;
+        color: #94a3b8;
+    }
+
+    .school-notification-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #0ea5e9;
+        flex: 0 0 auto;
+        margin-top: 6px;
+    }
+
+    .school-notification-card.is-read {
+        opacity: .72;
+    }
+
+    .school-notification-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 28px 16px;
+        color: #64748b;
+        font-size: .82rem;
+    }
+
+    html.dark .school-notification-empty {
+        color: rgba(255, 255, 255, .58);
+    }
+
+    .school-notification-empty-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(34, 197, 94, .12);
+        color: #16a34a;
+        font-size: 1rem;
+    }
+
     /* Badge pulse */
     @keyframes badgePulse {
 
@@ -697,6 +855,239 @@
         box-shadow: none !important;
     }
 
+    /* Nested treeview (grandchild submenu) */
+    .nav-treeview .nav-treeview {
+        background: rgba(0, 0, 0, .25) !important;
+        margin: 2px 6px !important;
+    }
+
+    .nav-treeview .nav-treeview .nav-link {
+        padding: 6px 12px 6px 46px !important;
+        font-size: .76rem !important;
+    }
+
+    .nav-treeview .nav-item>.nav-link .nav-arrow {
+        margin-left: auto;
+        font-size: .65rem;
+        opacity: .6;
+        transition: transform .25s ease;
+    }
+
+    .nav-treeview .nav-item.menu-open>.nav-link .nav-arrow {
+        transform: rotate(90deg);
+    }
+
+    /* Section-level master dropdown header look */
+    .sidebar-menu>li.nav-section>.nav-link {
+        font-size: .68rem !important;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: rgba(125, 211, 252, .85) !important;
+        font-weight: 700 !important;
+        padding: 10px 16px !important;
+        margin: 8px 8px 2px !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link:hover {
+        color: #fff !important;
+        background: rgba(255, 255, 255, .04) !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link.active {
+        color: #7dd3fc !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link.active::before {
+        display: none !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link .nav-icon {
+        font-size: .95rem !important;
+        opacity: .95;
+        width: 28px !important;
+        height: 28px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 8px !important;
+        background: linear-gradient(135deg, rgba(13, 148, 136, .18), rgba(55, 48, 163, .14));
+        border: 1px solid rgba(13, 148, 136, .25);
+        margin-right: 10px !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link.active .nav-icon {
+        background: linear-gradient(135deg, rgba(13, 148, 136, .45), rgba(6, 182, 212, .35));
+        border-color: rgba(94, 234, 212, .55);
+        color: #fff !important;
+        box-shadow: 0 4px 14px -2px rgba(13, 148, 136, .45);
+    }
+
+    /* Master section: title + subtitle stack */
+    .sidebar-menu>li.nav-section>.nav-link {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0 !important;
+        padding: 11px 14px !important;
+        margin: 4px 8px !important;
+        border-radius: 10px !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link p {
+        line-height: 1.15 !important;
+        flex: 1;
+        margin: 0 !important;
+        display: block;
+        font-size: .82rem !important;
+        text-transform: none !important;
+        letter-spacing: 0 !important;
+        color: #f1f5f9 !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link.active p,
+    .sidebar-menu>li.nav-section.menu-open>.nav-link p {
+        color: #fff !important;
+    }
+
+    .nav-sec-title {
+        font-size: .82rem;
+        font-weight: 500;
+        letter-spacing: 0;
+    }
+
+    .nav-sec-sub {
+        display: none !important;
+    }
+
+    /* Item count pill: hidden by design. Navigation should describe sections, not count them. */
+    .nav-count-pill {
+        display: none !important;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 19px;
+        padding: 0 7px;
+        margin-left: 8px;
+        font-size: .63rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        border-radius: 10px;
+        background: rgba(13, 148, 136, .18);
+        color: #5eead4;
+        border: 1px solid rgba(13, 148, 136, .30);
+        flex-shrink: 0;
+    }
+
+    .sidebar-menu>li.nav-section.menu-open>.nav-link .nav-count-pill,
+    .sidebar-menu>li.nav-section>.nav-link.active .nav-count-pill {
+        background: rgba(94, 234, 212, .25);
+        color: #fff;
+        border-color: rgba(94, 234, 212, .5);
+    }
+
+    /* Human-made sidebar pass: calmer spacing, flatter hierarchy, fewer effects. */
+    .sidebar-menu>li.nav-section>.nav-link {
+        min-height: 56px !important;
+        padding: 10px 14px !important;
+        border: 1px solid transparent !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link:hover,
+    .sidebar-menu>li.nav-section.menu-open>.nav-link,
+    .sidebar-menu>li.nav-section>.nav-link.active {
+        background: rgba(20, 184, 166, .10) !important;
+        border-color: rgba(94, 234, 212, .18) !important;
+        box-shadow: none !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link .nav-icon {
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        background: rgba(20, 184, 166, .10) !important;
+        border-color: rgba(94, 234, 212, .18) !important;
+    }
+
+    .nav-sec-title {
+        font-size: .92rem !important;
+        font-weight: 500 !important;
+    }
+
+    .nav-sec-sub {
+        font-size: .70rem !important;
+        color: rgba(226, 232, 240, .56) !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .nav-group-header {
+        margin: 18px 18px 8px !important;
+        padding: 0 !important;
+        font-size: .68rem !important;
+        letter-spacing: .11em !important;
+        color: rgba(125, 211, 252, .78) !important;
+    }
+
+    .sidebar-menu .nav-treeview {
+        margin: 4px 12px 10px 48px !important;
+        padding: 6px !important;
+        border-radius: 12px !important;
+        background: rgba(15, 23, 42, .24) !important;
+        border: 1px solid rgba(148, 163, 184, .08) !important;
+    }
+
+    .sidebar-menu .nav-treeview .nav-link {
+        min-height: 36px !important;
+        padding: 8px 10px !important;
+        border-radius: 9px !important;
+    }
+
+    /* Master arrow */
+    .sidebar-menu>li.nav-section>.nav-link .nav-arrow {
+        font-size: .7rem;
+        margin-left: 6px;
+        opacity: .55;
+        transition: transform .25s ease, opacity .2s ease;
+        flex-shrink: 0;
+    }
+
+    .sidebar-menu>li.nav-section.menu-open>.nav-link .nav-arrow {
+        transform: rotate(90deg);
+        opacity: .95;
+    }
+
+    /* Group header decoration (visual divider over master groups) */
+    .nav-group-header {
+        padding: 14px 20px 6px !important;
+        margin-top: 8px !important;
+        font-size: .6rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: .15em !important;
+        color: rgba(125, 211, 252, .65) !important;
+        font-weight: 700 !important;
+        pointer-events: none;
+        display: flex !important;
+        align-items: center !important;
+        gap: 10px !important;
+    }
+
+    .nav-group-header::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(125, 211, 252, .22), rgba(125, 211, 252, 0));
+    }
+
+    .nav-group-header i {
+        font-size: .75rem;
+        color: rgba(94, 234, 212, .7);
+    }
+
     /* Scrollbar */
     .sidebar-wrapper::-webkit-scrollbar {
         width: 3px;
@@ -729,6 +1120,127 @@
     .menu-open>.nav-link .nav-arrow {
         transform: rotate(90deg);
     }
+
+    /* Sidebar readability refinement: simpler font, lighter weight, readable nested menus. */
+    .app-sidebar,
+    .app-sidebar .nav-link,
+    .app-sidebar .nav-header,
+    .app-sidebar .user-panel,
+    .app-sidebar .brand-link,
+    .app-header,
+    .app-header .nav-link,
+    .app-header button {
+        font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+        letter-spacing: 0 !important;
+    }
+
+    .app-header,
+    .app-header .nav-link,
+    .app-header button,
+    .nav-datetime,
+    .academic-year-pill,
+    .profile-trigger {
+        font-weight: 500 !important;
+    }
+
+    .sidebar-menu .nav-link {
+        min-height: 38px !important;
+        padding: 8px 12px !important;
+        margin: 2px 10px !important;
+        font-size: .86rem !important;
+        font-weight: 500 !important;
+        line-height: 1.25 !important;
+        transform: none !important;
+    }
+
+    .sidebar-menu .nav-link:hover {
+        transform: none !important;
+    }
+
+    .sidebar-menu .nav-link.active {
+        font-weight: 600 !important;
+    }
+
+    .sidebar-menu .nav-link p {
+        min-width: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        white-space: normal !important;
+        text-overflow: clip !important;
+        line-height: 1.25 !important;
+    }
+
+    .nav-header,
+    .nav-group-header {
+        font-size: .68rem !important;
+        font-weight: 700 !important;
+        letter-spacing: .09em !important;
+        margin: 18px 18px 8px !important;
+        padding: 0 !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link {
+        min-height: 50px !important;
+        margin: 3px 8px !important;
+        padding: 9px 12px !important;
+    }
+
+    .sidebar-menu>li.nav-section>.nav-link .nav-icon {
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 9px !important;
+        margin-right: 11px !important;
+    }
+
+    .nav-sec-title {
+        font-size: .95rem !important;
+        font-weight: 500 !important;
+        line-height: 1.15 !important;
+    }
+
+    .nav-sec-sub {
+        display: none !important;
+    }
+
+    .sidebar-menu .nav-treeview {
+        width: auto !important;
+        min-width: 0 !important;
+        margin: 4px 10px 10px 24px !important;
+        padding: 5px 6px !important;
+        border-radius: 10px !important;
+    }
+
+    .sidebar-menu .nav-treeview .nav-link {
+        min-height: 34px !important;
+        margin: 1px 0 !important;
+        padding: 7px 10px !important;
+        font-size: .82rem !important;
+        font-weight: 500 !important;
+    }
+
+    .sidebar-menu .nav-treeview .nav-link .nav-icon {
+        width: 18px !important;
+        min-width: 18px !important;
+        margin-right: 9px !important;
+        font-size: .86rem !important;
+    }
+
+    .sidebar-menu .nav-treeview .nav-treeview {
+        width: auto !important;
+        margin: 3px 0 6px 18px !important;
+        padding: 4px !important;
+        border-radius: 9px !important;
+    }
+
+    .sidebar-menu .nav-treeview .nav-treeview .nav-link {
+        padding: 7px 9px !important;
+        font-size: .80rem !important;
+    }
+
+    .sidebar-menu .nav-treeview .nav-treeview .nav-link p {
+        max-width: none !important;
+    }
+
 </style>
 
 {{-- ════════════════════════════════════════════════════════════════════
@@ -781,6 +1293,11 @@
 
         {{-- Right: Actions --}}
         <ul class="navbar-nav ms-auto align-items-center gap-1">
+
+            {{-- ── Workspace Switcher ───────────────────────────── --}}
+            @if (in_array($__type, [1, 2, 5, 6], true))
+                <x-workspace.launcher />
+            @endif
 
             {{-- ── Dark Mode Toggle ─────────────────────────────── --}}
             <li class="nav-item">
@@ -853,7 +1370,7 @@
                             <div style="font-size:.78rem;">Loading…</div>
                         </div>
                     </div>
-                    <a href="{{ url($__prefix . '/my_notice_board') }}" class="drop-view-all" style="color:#0d9488;">
+                    <a href="{{ route('admin.notifications.index') }}" class="drop-view-all" style="color:#0d9488;">
                         See all notifications <i class="bi bi-arrow-right ms-1"></i>
                     </a>
                 </div>
@@ -1021,12 +1538,67 @@
                     }
                 @endphp
 
+                @if (in_array($__type, [1, 2, 5, 6], true) && $__workspaceKey !== 'school')
+                    @include('tenant.sms.layouts.partials.workspace-sidebar', ['workspaceKey' => $__workspaceKey])
+                @else
+
                 {{-- ══════════════════════════════════════════════════════
                      ADMIN (user_type = 1)
                      ══════════════════════════════════════════════════════ --}}
                 @if ($__type == 1)
 
-                    {{-- ── Dashboard ── --}}
+                    @php
+                        // ── Master section active flags (one dropdown per section) ──
+                        $secAdmissions = request()->is([
+                            'admin/students*',
+                            'admin/admission*',
+                            'admin/parents*',
+                            'admin/employees*',
+                        ]);
+                        $secAcademics = request()->is([
+                            'admin/classes*',
+                            'admin/sections*',
+                            'admin/subjects*',
+                            'admin/assign_subjects*',
+                            'admin/assign_subject*',
+                            'admin/assign_class_teacher*',
+                            'admin/class_timetable*',
+                            'admin/class_timetables*',
+                            'admin/examination*',
+                            'admin/homework*',
+                            'admin/assignments*',
+                            'admin/attendance*',
+                            'admin/academic*',
+                            'admin/academic-sessions*',
+                        ]);
+                        $secFinance = request()->is([
+                            'admin/payroll*',
+                            'admin/staff-payslips*',
+                            'admin/fee*',
+                            'admin/fee_type*',
+                            'admin/fee_group*',
+                            'admin/office-accounting*',
+                            'admin/finance-report*',
+                        ]);
+                        $secOperations = request()->is([
+                            'admin/certificate*',
+                            'admin/id_card*',
+                        ]);
+                        $secLibrary = request()->is('admin/library*');
+                        $secInventory = request()->is('admin/inventory*');
+                        $secNotifications = request()->is('admin/notifications*');
+                        $secCommunication = request()->is([
+                            'admin/communicate/notice_board*',
+                            'admin/communicate/send_email*',
+                        ]);
+                        $secWebsite = request()->routeIs('admin.frontend.*');
+                        $secSupport = request()->routeIs('admin.support-access.*');
+                        $secSettings = request()->routeIs('admin.settings*');
+                        $secAccount = request()->is(['admin/account*', 'admin/profile*', 'admin/change_password*']);
+                        $showWorkspaceModulesInSms = false;
+                    @endphp
+
+                    {{-- ── Dashboard (single, flat) ── --}}
                     <li class="nav-header">School Hub</li>
                     <li class="nav-item">
                         <a href="{{ url('admin/dashboard') }}"
@@ -1035,169 +1607,124 @@
                             <p>Dashboard</p>
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a href="{{ route('admin.notifications.index') }}"
+                            class="nav-link {{ $secNotifications ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-bell-fill"></i>
+                            <p>Notifications</p>
+                        </a>
+                    </li>
+                    @if ($showWorkspaceModulesInSms)
+                        <li class="nav-item {{ $secInventory ? 'menu-open' : '' }}">
+                            <a href="#" class="nav-link {{ $secInventory ? 'active' : '' }}">
+                                <i class="nav-icon bi bi-box-seam-fill"></i>
+                                <p>Inventory <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            </a>
+                            <ul class="nav nav-treeview">
+                                @foreach ([['admin/inventory', 'bi-speedometer2', 'Dashboard'], ['admin/inventory/product', 'bi-box-seam', 'Products'], ['admin/inventory/category', 'bi-tags-fill', 'Categories'], ['admin/inventory/store', 'bi-shop', 'Stores'], ['admin/inventory/supplier', 'bi-truck', 'Suppliers'], ['admin/inventory/unit', 'bi-rulers', 'Units'], ['admin/inventory/purchase', 'bi-cart-plus', 'Purchases'], ['admin/inventory/sales', 'bi-receipt', 'Sales'], ['admin/inventory/issue', 'bi-box-arrow-up-right', 'Issue']] as [$u, $i, $l])
+                                    <li class="nav-item">
+                                        <a href="{{ url($u) }}"
+                                            class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                            <i class="nav-icon bi {{ $i }}"></i>
+                                            <p>{{ $l }}</p>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </li>
+                    @endif
+
+                    <li class="nav-header nav-group-header"><i class="bi bi-people-fill"></i> School & People</li>
 
                     {{-- ── Admission ── --}}
-                    <li class="nav-header">Admissions</li>
-                    @php $admActive = request()->is(['admin/students/create','admin/admission*','admin/students/online*','admin/students/multi*','admin/students/import*','admin/students/category*']); @endphp
-                    <li class="nav-item {{ $admActive ? 'menu-open' : '' }}">
+                    @php $admActive = request()->is(['admin/students/create','admin/admission*']); @endphp
+                    <li class="nav-item nav-section {{ $admActive ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $admActive ? 'active' : '' }}">
                             <i class="nav-icon bi bi-pen-fill"></i>
-                            <p>Admission <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Admission</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ url('admin/students/create') }}"
-                                    class="nav-link {{ request()->is('admin/students/create') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-plus-fill"></i>
-                                    <p>Create Admission</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/admission/online') }}"
-                                    class="nav-link {{ request()->is('admin/admission/online*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-globe2"></i>
-                                    <p>Online Admission</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/students/multi-class') }}"
-                                    class="nav-link {{ request()->is('admin/students/multi-class*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-diagram-3-fill"></i>
-                                    <p>Multi Class</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/students/import') }}"
-                                    class="nav-link {{ request()->is('admin/students/import*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-upload"></i>
-                                    <p>Multiple Import</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/students/category') }}"
-                                    class="nav-link {{ request()->is('admin/students/category*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-tags-fill"></i>
-                                    <p>Category</p>
-                                </a>
-                            </li>
+                            @foreach ([['admin/students/create', 'bi-person-plus-fill', 'Create Admission'], ['admin/admission/online', 'bi-globe2', 'Online Admission'], ['admin/admission/multi-class', 'bi-diagram-3-fill', 'Multi Class'], ['admin/admission/import', 'bi-upload', 'Multiple Import'], ['admin/admission/category', 'bi-tags-fill', 'Category']] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}"
+                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
                         </ul>
                     </li>
 
                     {{-- ── Student Details ── --}}
-                    @php $stuActive = request()->is(['admin/students*']) && !request()->is(['admin/students/create','admin/students/multi*','admin/students/import*','admin/students/category*']); @endphp
-                    <li class="nav-item {{ $stuActive ? 'menu-open' : '' }}">
+                    @php $stuActive = request()->is(['admin/students*']) && !request()->is(['admin/students/create']); @endphp
+                    <li class="nav-item nav-section {{ $stuActive ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $stuActive ? 'active' : '' }}">
                             <i class="nav-icon bi bi-mortarboard-fill"></i>
-                            <p>Student Details <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Students</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ url('admin/students') }}"
-                                    class="nav-link {{ request()->is('admin/students') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-list-ul"></i>
-                                    <p>Student List</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/students/login-deactivate') }}"
-                                    class="nav-link {{ request()->is('admin/students/login-deactivate*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-x-fill"></i>
-                                    <p>Login Deactivate</p>
-                                </a>
-                            </li>
+                            @foreach ([['admin/students', 'bi-list-ul', 'Student List'], ['admin/students/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}"
+                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
                         </ul>
                     </li>
 
                     {{-- ── Parents ── --}}
                     @php $parActive = request()->is('admin/parents*'); @endphp
-                    <li class="nav-item {{ $parActive ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $parActive ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $parActive ? 'active' : '' }}">
                             <i class="nav-icon bi bi-house-heart-fill"></i>
-                            <p>Parents <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Parents</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ url('admin/parents') }}"
-                                    class="nav-link {{ request()->is('admin/parents') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-people-fill"></i>
-                                    <p>Parents List</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/parents/create') }}"
-                                    class="nav-link {{ request()->is('admin/parents/create') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-plus-fill"></i>
-                                    <p>Add Parent</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/parents/login-deactivate') }}"
-                                    class="nav-link {{ request()->is('admin/parents/login-deactivate*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-x-fill"></i>
-                                    <p>Login Deactivate</p>
-                                </a>
-                            </li>
+                            @foreach ([['admin/parents', 'bi-people-fill', 'Parents List'], ['admin/parents/create', 'bi-person-plus-fill', 'Add Parent'], ['admin/parents/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}"
+                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
                         </ul>
                     </li>
 
-                    {{-- ── Employee ── --}}
+                    {{-- ── Staff ── --}}
                     @php $empActive = request()->is(['admin/employees*']); @endphp
-                    <li class="nav-item {{ $empActive ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $empActive ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $empActive ? 'active' : '' }}">
                             <i class="nav-icon bi bi-people-fill"></i>
-                            <p>Employee <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Staff</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ url('admin/employees') }}"
-                                    class="nav-link {{ request()->is('admin/employees') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-card-list"></i>
-                                    <p>Employee List</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/employees/department') }}"
-                                    class="nav-link {{ request()->is('admin/employees/department*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-building"></i>
-                                    <p>Departments</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/employees/designation') }}"
-                                    class="nav-link {{ request()->is('admin/employees/designation*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-award-fill"></i>
-                                    <p>Designations</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/employees/permissions') }}"
-                                    class="nav-link {{ request()->is('admin/employees/permissions*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-shield-check-fill"></i>
-                                    <p>Permissions</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ url('admin/employees/create') }}"
-                                    class="nav-link {{ request()->is('admin/employees/create') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-plus-fill"></i>
-                                    <p>Add Employee</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ url('admin/employees/login-deactivate') }}"
-                                    class="nav-link {{ request()->is('admin/employees/login-deactivate*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-x-fill"></i>
-                                    <p>Login Deactivate</p>
-                                </a>
-                            </li>
+                            @foreach ([['admin/employees', 'bi-card-list', 'Employee List'], ['admin/employees/department', 'bi-building', 'Departments'], ['admin/employees/designation', 'bi-award-fill', 'Designations'], ['admin/employees/permissions', 'bi-shield-check-fill', 'Permissions'], ['admin/employees/create', 'bi-person-plus-fill', 'Add Employee'], ['admin/employees/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}"
+                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
                         </ul>
                     </li>
 
-                    {{-- ── Academics ── --}}
-                    <li class="nav-header">Academics</li>
+                    <li class="nav-header nav-group-header"><i class="bi bi-journal-bookmark-fill"></i> Academics &
+                        Teaching</li>
+
+                    {{-- ── Classes & Subjects ── --}}
                     @php
-                        // Ensure the patterns match your actual URL structure
                         $acaA = request()->is([
                             'admin/classes*',
                             'admin/section*',
@@ -1208,11 +1735,11 @@
                             'admin/class_timetables*',
                         ]);
                     @endphp
-
-                    <li class="nav-item {{ $acaA ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $acaA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $acaA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-journal-bookmark-fill"></i>
-                            <p>Classes & Subjects <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Classes & Subjects</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([['admin/classes', 'bi-building', 'Classes'], ['admin/sections', 'bi-grid', 'Sections'], ['admin/subjects', 'bi-journal-bookmark-fill', 'Subjects'], ['admin/assign_subjects', 'bi-pencil-square', 'Assign Subject'], ['admin/assign_class_teacher/list', 'bi-person-check-fill', 'Class Teacher Assign'], ['admin/class_timetables', 'bi-calendar3-week', 'Class Timetable'], ['admin/class_timetables/teacher', 'bi-person-video3', 'Teacher Timetable']] as [$u, $i, $l])
@@ -1227,11 +1754,13 @@
                         </ul>
                     </li>
 
+                    {{-- ── Assessments ── --}}
                     @php $exA = request()->is('admin/examination*'); @endphp
-                    <li class="nav-item {{ $exA ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $exA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $exA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-clipboard2-check-fill"></i>
-                            <p>Assessments <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Assessments</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([['admin/examination/exam/list', 'bi-card-list', 'Exam List'], ['admin/examination/exam_schedule', 'bi-calendar-event-fill', 'Schedule'], ['admin/examination/marks_register', 'bi-table', 'Marks Register'], ['admin/examination/marks_grade/list', 'bi-award-fill', 'Marks Grade']] as [$u, $i, $l])
@@ -1246,14 +1775,16 @@
                         </ul>
                     </li>
 
-                    @php $hwA = request()->is('admin/homework*'); @endphp
-                    <li class="nav-item {{ $hwA ? 'menu-open' : '' }}">
+                    {{-- ── Tasks ── --}}
+                    @php $hwA = request()->is('admin/homework*') || request()->is('admin/assignments*'); @endphp
+                    <li class="nav-item nav-section {{ $hwA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $hwA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-journal-text"></i>
-                            <p>Homework <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Tasks</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/homework/homework', 'bi-pencil-fill', 'Assign Homework'], ['admin/homework/homework_report', 'bi-file-earmark-bar-graph-fill', 'Report']] as [$u, $i, $l])
+                            @foreach ([['admin/homework/homework', 'bi-pencil-fill', 'Homework'], ['admin/assignments', 'bi-clipboard2-data-fill', 'Assignments'], ['admin/homework/homework_report', 'bi-file-earmark-bar-graph-fill', 'Homework Report'], ['admin/assignments-report', 'bi-graph-up-arrow', 'Assignment Report']] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
                                         class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
@@ -1265,11 +1796,13 @@
                         </ul>
                     </li>
 
+                    {{-- ── Attendance ── --}}
                     @php $atA = request()->is('admin/attendance*'); @endphp
-                    <li class="nav-item {{ $atA ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $atA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $atA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-person-check"></i>
-                            <p>Attendance <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Attendance</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([['admin/attendance/student_attendance', 'bi-calendar-check', 'Student Attendance'], ['admin/attendance/attendance_report', 'bi-bar-chart-line-fill', 'Student Report'], ['admin/attendance/teacher_attendance', 'bi-pencil-square', 'Employee Attendance'], ['admin/attendance/teacher_attendance_report', 'bi-bar-chart-fill', 'Employee Report']] as [$u, $i, $l])
@@ -1284,11 +1817,15 @@
                         </ul>
                     </li>
 
+                    <li class="nav-header nav-group-header"><i class="bi bi-arrow-up-circle-fill"></i> Academic Upgrade
+                    </li>
+
                     @php $upgA = request()->is('admin/academic*') || request()->is('admin/academic-sessions*'); @endphp
-                    <li class="nav-item {{ $upgA ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $upgA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $upgA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-arrow-up-circle-fill"></i>
-                            <p>Academic Upgrade <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Academic Upgrade</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
@@ -1315,80 +1852,97 @@
                         </ul>
                     </li>
 
-                    {{-- ── Finance ── --}}
-                    <li class="nav-header">Finance</li>
-                    @php $payA = request()->is('admin/staff-payslips*') || request()->is('admin/payroll*'); @endphp
-                    <li class="nav-item {{ $payA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $payA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-receipt-cutoff"></i>
-                            <p>Payroll <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    @if ($showWorkspaceModulesInSms)
+                    <li class="nav-header nav-group-header"><i class="bi bi-cash-stack"></i> Finance & Accounting</li>
+
+                    {{-- ── Finance (master dropdown) ── --}}
+                    <li class="nav-item nav-section {{ $secFinance ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secFinance ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-cash-stack"></i>
+                            <p>
+                                <span class="nav-sec-title">Finance</span>
+                            </p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/payroll/templates', 'bi-diagram-3-fill', 'Salary Template'], ['admin/payroll/assignments', 'bi-person-lines-fill', 'Salary Assign'], ['admin/payroll/payments', 'bi-cash-stack', 'Salary Payment'], ['admin/staff-payslips', 'bi-receipt-cutoff', 'Payslips'], ['admin/payroll/advances', 'bi-cash-coin', 'Advance Salary'], ['admin/payroll/leave-categories', 'bi-tags-fill', 'Leave Category'], ['admin/payroll/leaves', 'bi-calendar2-check', 'Leave Applications'], ['admin/payroll/awards', 'bi-award-fill', 'Award']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
+                            @php $payA = request()->is('admin/staff-payslips*') || request()->is('admin/payroll*'); @endphp
+                            <li class="nav-item {{ $payA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $payA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-receipt-cutoff"></i>
+                                    <p>Payroll <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/payroll/templates', 'bi-diagram-3-fill', 'Salary Template'], ['admin/payroll/assignments', 'bi-person-lines-fill', 'Salary Assign'], ['admin/payroll/payments', 'bi-cash-stack', 'Salary Payment'], ['admin/staff-payslips', 'bi-receipt-cutoff', 'Payslips'], ['admin/payroll/advances', 'bi-cash-coin', 'Advance Salary'], ['admin/payroll/leave-categories', 'bi-tags-fill', 'Leave Category'], ['admin/payroll/leaves', 'bi-calendar2-check', 'Leave Applications'], ['admin/payroll/awards', 'bi-award-fill', 'Award']] as [$u, $i, $l])
+                                        <li class="nav-item">
+                                            <a href="{{ url($u) }}"
+                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                                <i class="nav-icon bi {{ $i }}"></i>
+                                                <p>{{ $l }}</p>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
+
+                            @php $feA = request()->is(['admin/fee_type*','admin/fee*','admin/fee_group*']); @endphp
+                            <li class="nav-item {{ $feA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $feA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-cash-coin"></i>
+                                    <p>Fee Management <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/fee_type/list', 'bi-tags-fill', 'Fee Types'], ['admin/fee_group/list', 'bi-collection-fill', 'Fee Groups'], ['admin/fee_group/allocate', 'bi-people-fill', 'Fees Allocation'], ['admin/fee/list', 'bi-receipt-cutoff', 'Student Fees'], ['admin/fee/add', 'bi-plus-circle-fill', 'Assign Fee'], ['admin/fee/report', 'bi-bar-chart-line-fill', 'Payment Report']] as [$u, $i, $l])
+                                        <li class="nav-item">
+                                            <a href="{{ url($u) }}"
+                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                                <i class="nav-icon bi {{ $i }}"></i>
+                                                <p>{{ $l }}</p>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
+
+                            @php $oaA = request()->is('admin/office-accounting*'); @endphp
+                            <li class="nav-item {{ $oaA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $oaA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-wallet2"></i>
+                                    <p>Office Accounting <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/office-accounting/accounts', 'bi-bank', 'Account'], ['admin/office-accounting/deposits', 'bi-arrow-down-circle', 'New Deposit'], ['admin/office-accounting/expenses', 'bi-arrow-up-circle', 'New Expense'], ['admin/office-accounting/transactions', 'bi-list-ol', 'All Transactions'], ['admin/office-accounting/voucher-heads', 'bi-tags-fill', 'Voucher Head']] as [$u, $i, $l])
+                                        <li class="nav-item">
+                                            <a href="{{ url($u) }}"
+                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                                <i class="nav-icon bi {{ $i }}"></i>
+                                                <p>{{ $l }}</p>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('admin.finance-report.index') }}"
+                                    class="nav-link {{ request()->routeIs('admin.finance-report.*') || request()->is('admin/office-accounting/advanced-report*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-graph-up-arrow"></i>
+                                    <p>Advanced Report</p>
+                                </a>
+                            </li>
+
                         </ul>
-                    </li>
+                    </li>{{-- / Finance master --}}
+                    @endif
 
-                    @php $feA = request()->is(['admin/fee_type*','admin/fee*','admin/fee_group*']); @endphp
-                    <li class="nav-item {{ $feA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $feA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-cash-coin"></i>
-                            <p>Fee Management <i class="nav-arrow bi bi-chevron-right"></i></p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/fee_type/list', 'bi-tags-fill', 'Fee Types'], ['admin/fee_group/list', 'bi-collection-fill', 'Fee Groups'], ['admin/fee_group/allocate', 'bi-people-fill', 'Fees Allocation'], ['admin/fee/list', 'bi-receipt-cutoff', 'Student Fees'], ['admin/fee/add', 'bi-plus-circle-fill', 'Assign Fee'], ['admin/fee/report', 'bi-bar-chart-line-fill', 'Payment Report']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
+                    <li class="nav-header nav-group-header"><i class="bi bi-book-fill"></i> Library</li>
 
-                    @php $oaA = request()->is('admin/office-accounting*'); @endphp
-                    <li class="nav-item {{ $oaA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $oaA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-wallet2"></i>
-                            <p>Office Accounting <i class="nav-arrow bi bi-chevron-right"></i></p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/office-accounting/accounts', 'bi-bank', 'Account'], ['admin/office-accounting/deposits', 'bi-arrow-down-circle', 'New Deposit'], ['admin/office-accounting/expenses', 'bi-arrow-up-circle', 'New Expense'], ['admin/office-accounting/transactions', 'bi-list-ol', 'All Transactions'], ['admin/office-accounting/voucher-heads', 'bi-tags-fill', 'Voucher Head']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    <li class="nav-item">
-                        <a href="{{ route('admin.finance-report.index') }}"
-                            class="nav-link {{ request()->routeIs('admin.finance-report.*') || request()->is('admin/office-accounting/advanced-report*') ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-graph-up-arrow"></i>
-                            <p>Advanced Report</p>
-                        </a>
-                    </li>
-
-                    {{-- ── Operations ── --}}
-                    <li class="nav-header">Operations</li>
+                    {{-- ── Library ── --}}
                     @php $lbA = request()->is('admin/library*'); @endphp
-                    <li class="nav-item {{ $lbA ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section {{ $lbA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $lbA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-book-fill"></i>
-                            <p>Library <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p><span class="nav-sec-title">Library</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines'], ['admin/library/return_policy', 'bi-journal-text', 'Return Policy']] as [$u, $i, $l])
@@ -1403,46 +1957,59 @@
                         </ul>
                     </li>
 
-                    @php $certA = request()->is('admin/certificate*'); @endphp
-                    <li class="nav-item {{ $certA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $certA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-patch-check"></i>
-                            <p>Certificates <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    <li class="nav-header nav-group-header"><i class="bi bi-tools"></i> Daily Operations</li>
+
+                    {{-- ── Operations ── --}}
+                    <li class="nav-item nav-section {{ $secOperations ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secOperations ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-tools"></i>
+                            <p><span class="nav-sec-title">Operations</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/certificate/list', 'bi-list-ul', 'Templates'], ['admin/certificate/student-generate', 'bi-mortarboard', 'Student Certificate'], ['admin/certificate/employee-generate', 'bi-person-badge', 'Employee Certificate']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
+                            @php $certA = request()->is('admin/certificate*'); @endphp
+                            <li class="nav-item {{ $certA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $certA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-patch-check"></i>
+                                    <p>Certificates <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/certificate/list', 'bi-list-ul', 'Templates'], ['admin/certificate/student-generate', 'bi-mortarboard', 'Student Certificate'], ['admin/certificate/employee-generate', 'bi-person-badge', 'Employee Certificate']] as [$u, $i, $l])
+                                        <li class="nav-item">
+                                            <a href="{{ url($u) }}"
+                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                                <i class="nav-icon bi {{ $i }}"></i>
+                                                <p>{{ $l }}</p>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
 
-                    @php $icA = request()->is('admin/id_card*'); @endphp
-                    <li class="nav-item {{ $icA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $icA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-person-badge-fill"></i>
-                            <p>ID Cards <i class="nav-arrow bi bi-chevron-right"></i></p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/id_card/list', 'bi-layout-text-sidebar-reverse', 'Templates'], ['admin/id_card/student_generate', 'bi-people-fill', 'Student IDs'], ['admin/id_card/staff_generate', 'bi-person-workspace', 'Staff IDs']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
+                            @php $icA = request()->is('admin/id_card*'); @endphp
+                            <li class="nav-item {{ $icA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $icA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-person-badge-fill"></i>
+                                    <p>ID Cards <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/id_card/list', 'bi-layout-text-sidebar-reverse', 'Templates'], ['admin/id_card/student_generate', 'bi-people-fill', 'Student IDs'], ['admin/id_card/staff_generate', 'bi-person-workspace', 'Staff IDs']] as [$u, $i, $l])
+                                        <li class="nav-item">
+                                            <a href="{{ url($u) }}"
+                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                                <i class="nav-icon bi {{ $i }}"></i>
+                                                <p>{{ $l }}</p>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
 
-                    {{-- ── Communication ── --}}
-                    <li class="nav-header">Communication</li>
+                        </ul>
+                    </li>{{-- / Operations master --}}
+
+                    <li class="nav-header nav-group-header"><i class="bi bi-chat-dots-fill"></i> Chat System</li>
+
                     <li class="nav-item">
                         <a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}">
@@ -1450,14 +2017,18 @@
                             <p>Messages</p>
                         </a>
                     </li>
-                    @php $cmA = request()->is('admin/communicate*'); @endphp
-                    <li class="nav-item {{ $cmA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $cmA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-megaphone-fill"></i>
-                            <p>Broadcasts <i class="nav-arrow bi bi-chevron-right"></i></p>
+
+                    <li class="nav-header nav-group-header"><i class="bi bi-broadcast"></i> Communication & Web</li>
+
+                    {{-- ── Communication (master dropdown) ── --}}
+                    <li class="nav-item nav-section {{ $secCommunication ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secCommunication ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-broadcast"></i>
+                            <p><span class="nav-sec-title">Broadcasts</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/communicate/notice_board', 'bi-pin-angle-fill', 'Notice Board'], ['admin/communicate/send_email', 'bi-envelope-fill', 'Send Email']] as [$u, $i, $l])
+                            @foreach ([['admin/communicate/notice_board', 'bi-pin-angle-fill', 'Notice Board'], ['admin/communicate/send_email', 'bi-envelope-fill', 'Email']] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
                                         class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
@@ -1467,65 +2038,113 @@
                                 </li>
                             @endforeach
                         </ul>
-                    </li>
+                    </li>{{-- / Communication master --}}
 
-                    {{-- ── Website / CMS ── --}}
+                    @if ($showWorkspaceModulesInSms)
+                    {{-- ── Website / CMS (master dropdown) ── --}}
                     @php $__feActive = request()->routeIs('admin.frontend.*'); @endphp
-                    <li class="nav-header">Website</li>
-                    <li class="nav-item {{ $__feActive ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $__feActive ? 'active' : '' }}">
+                    <li class="nav-item nav-section {{ $secWebsite ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secWebsite ? 'active' : '' }}">
                             <i class="nav-icon bi bi-globe2"></i>
-                            <p>CMS / Frontend <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <p>
+                                <span class="nav-sec-title">Website</span>
+                            </p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menu'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Sections'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Manage Pages'], ['admin.frontend.sliders.index', 'bi-images', 'Sliders'], ['admin.frontend.features.index', 'bi-stars', 'Features'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.services.index', 'bi-briefcase-fill', 'Services'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News']] as [$rn, $i, $l])
+                            <li class="nav-item {{ $__feActive ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $__feActive ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-globe2"></i>
+                                    <p>CMS / Frontend <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menu'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Sections'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Manage Pages'], ['admin.frontend.sliders.index', 'bi-images', 'Sliders'], ['admin.frontend.features.index', 'bi-stars', 'Features'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.services.index', 'bi-briefcase-fill', 'Services'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News']] as [$rn, $i, $l])
+                                        <li class="nav-item">
+                                            <a href="{{ route($rn, $rn === 'admin.frontend.page-section.index' ? 'home' : []) }}"
+                                                class="nav-link {{ request()->routeIs(str_replace('.index', '.*', $rn)) ? 'active' : '' }}">
+                                                <i class="nav-icon bi {{ $i }}"></i>
+                                                <p>{{ $l }}</p>
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </li>
+
+                        </ul>
+                    </li>{{-- / Website master --}}
+                    @endif
+
+                    <li class="nav-header nav-group-header"><i class="bi bi-sliders"></i> School Settings</li>
+
+                    <li class="nav-item">
+                        <a href="{{ route('admin.settings') }}"
+                            class="nav-link {{ $secSettings ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-sliders"></i>
+                            <p>School Settings</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-header nav-group-header"><i class="bi bi-shield-lock-fill"></i> System & Account
+                    </li>
+
+                    {{-- ── Support (master dropdown) ── --}}
+                    <li class="nav-item nav-section {{ $secSupport ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secSupport ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-life-preserver"></i>
+                            <p>
+                                <span class="nav-sec-title">Support</span>
+                            </p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            @php
+                                $__hasPendingReq = \App\Models\ImpersonationRequest::where(
+                                    'tenant_id',
+                                    auth()->user()->tenant_id ?? '',
+                                )
+                                    ->where('status', 'pending')
+                                    ->where('expires_at', '>', now())
+                                    ->exists();
+                            @endphp
+                            <li class="nav-item">
+                                <a href="{{ route('admin.support-access.index') }}"
+                                    class="nav-link {{ request()->routeIs('admin.support-access.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-headset"></i>
+                                    <p>
+                                        Request Support
+                                        @if ($__hasPendingReq)
+                                            <span class="badge badge-warning right"
+                                                style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">Pending</span>
+                                        @endif
+                                    </p>
+                                </a>
+                            </li>
+
+                        </ul>
+                    </li>{{-- / Support master --}}
+
+                    {{-- ── Account (master dropdown) ── --}}
+                    <li class="nav-item nav-section {{ $secAccount ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secAccount ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-person-circle"></i>
+                            <p>
+                                <span class="nav-sec-title">Account</span>
+                            </p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            @foreach ([['admin/account', 'bi-person-circle', 'My Account', 'admin/account*'], ['admin/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'admin/profile/change_password*']] as [$u, $i, $l, $m])
                                 <li class="nav-item">
-                                    <a href="{{ route($rn, $rn === 'admin.frontend.page-section.index' ? 'home' : []) }}"
-                                        class="nav-link {{ request()->routeIs(str_replace('.index', '.*', $rn)) ? 'active' : '' }}">
+                                    <a href="{{ url($u) }}"
+                                        class="nav-link {{ request()->is($m) ? 'active' : '' }}">
                                         <i class="nav-icon bi {{ $i }}"></i>
                                         <p>{{ $l }}</p>
                                     </a>
                                 </li>
                             @endforeach
+
                         </ul>
-                    </li>
-
-                    {{-- ── Support ── --}}
-                    <li class="nav-header">Support</li>
-                    @php
-                        $__hasPendingReq = \App\Models\ImpersonationRequest::where(
-                            'tenant_id',
-                            auth()->user()->tenant_id ?? '',
-                        )
-                            ->where('status', 'pending')
-                            ->where('expires_at', '>', now())
-                            ->exists();
-                    @endphp
-                    <li class="nav-item">
-                        <a href="{{ route('admin.support-access.index') }}"
-                            class="nav-link {{ request()->routeIs('admin.support-access.*') ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-headset"></i>
-                            <p>
-                                Request Support
-                                @if ($__hasPendingReq)
-                                    <span class="badge badge-warning right"
-                                        style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">Pending</span>
-                                @endif
-                            </p>
-                        </a>
-                    </li>
-
-                    {{-- ── Account ── --}}
-                    <li class="nav-header">Account</li>
-                    @foreach ([['admin/account', 'bi-person-circle', 'My Account', 'admin/account*'], ['admin/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'admin/change_password*']] as [$u, $i, $l, $m])
-                        <li class="nav-item">
-                            <a href="{{ url($u) }}"
-                                class="nav-link {{ request()->is($m) ? 'active' : '' }}">
-                                <i class="nav-icon bi {{ $i }}"></i>
-                                <p>{{ $l }}</p>
-                            </a>
-                        </li>
-                    @endforeach
+                    </li>{{-- / Account master --}}
 
                 @endif {{-- /admin --}}
 
@@ -1564,15 +2183,15 @@
                                         </a>
                                     </li>
                                     <li class="nav-item">
-                                        <a href="{{ url('admin/students/multi-class') }}"
-                                            class="nav-link {{ request()->is('admin/students/multi-class*') ? 'active' : '' }}">
+                                        <a href="{{ url('admin/admission/multi-class') }}"
+                                            class="nav-link {{ request()->is('admin/admission/multi-class*') ? 'active' : '' }}">
                                             <i class="nav-icon bi bi-diagram-3-fill"></i>
                                             <p>Multi Class</p>
                                         </a>
                                     </li>
                                     <li class="nav-item">
-                                        <a href="{{ url('admin/students/import') }}"
-                                            class="nav-link {{ request()->is('admin/students/import*') ? 'active' : '' }}">
+                                        <a href="{{ url('admin/admission/import') }}"
+                                            class="nav-link {{ request()->is('admin/admission/import*') ? 'active' : '' }}">
                                             <i class="nav-icon bi bi-upload"></i>
                                             <p>Import Students</p>
                                         </a>
@@ -1672,16 +2291,16 @@
                         </li>
                     @endif
 
-                    {{-- Homework --}}
+                    {{-- Homework / Assignments --}}
                     @if ($__u->canAccess('homework'))
-                        @php $hwE = request()->is('admin/homework*'); @endphp
+                        @php $hwE = request()->is('admin/homework*') || request()->is('admin/assignments*'); @endphp
                         <li class="nav-item {{ $hwE ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link {{ $hwE ? 'active' : '' }}">
                                 <i class="nav-icon bi bi-journal-text"></i>
-                                <p>Homework <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                <p>Tasks <i class="nav-arrow bi bi-chevron-right"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
-                                @foreach ([['admin/homework/homework', 'bi-pencil-fill', 'Assign'], ['admin/homework/homework_report', 'bi-bar-chart-line-fill', 'Report']] as [$u, $i, $l])
+                                @foreach ([['admin/homework/homework', 'bi-pencil-fill', 'Homework'], ['admin/assignments', 'bi-clipboard2-data-fill', 'Assignments'], ['admin/homework/homework_report', 'bi-bar-chart-line-fill', 'HW Report'], ['admin/assignments-report', 'bi-graph-up-arrow', 'Assignment Report']] as [$u, $i, $l])
                                     <li class="nav-item">
                                         <a href="{{ url($u) }}"
                                             class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
@@ -1850,15 +2469,15 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{{ url('admin/account') }}"
-                            class="nav-link {{ request()->is('admin/account*') ? 'active' : '' }}">
+                        <a href="{{ route('sms.employee.account') }}"
+                            class="nav-link {{ request()->routeIs('sms.employee.account*') ? 'active' : '' }}">
                             <i class="nav-icon bi bi-person-circle"></i>
                             <p>My Account</p>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{{ url('admin/profile/change_password') }}"
-                            class="nav-link {{ request()->is('admin/change_password*') ? 'active' : '' }}">
+                        <a href="{{ route('sms.employee.password') }}"
+                            class="nav-link {{ request()->routeIs('sms.employee.password*') ? 'active' : '' }}">
                             <i class="nav-icon bi bi-shield-lock-fill"></i>
                             <p>Change Password</p>
                         </a>
@@ -1870,7 +2489,21 @@
                      ══════════════════════════════════════════════════════ --}}
                 @if ($__type == 3)
                     <li class="nav-header">Main</li>
-                    @foreach ([['student/dashboard', 'bi-speedometer2', 'Dashboard', 'student/dashboard'], ['student/my_subject', 'bi-journal-bookmark-fill', 'My Subjects', 'student/my_subject*'], ['student/my_timetable', 'bi-calendar3-week', 'My Timetable', 'student/my_timetable*'], ['student/my_exam_timetable', 'bi-calendar-event-fill', 'Exam Timetable', 'student/my_exam_timetable*'], ['student/my_exam_result', 'bi-award-fill', 'Exam Results', 'student/my_exam_result*'], ['student/my_attendance', 'bi-calendar-check', 'My Attendance', 'student/my_attendance*'], ['student/my_notice_board', 'bi-pin-angle-fill', 'Notice Board', 'student/my_notice_board*'], ['student/my_homework', 'bi-pencil-square', 'My Homework', 'student/my_homework*'], ['student/my_submitted_homework', 'bi-check2-square', 'Submitted', 'student/my_submitted_homework*'], ['student/my_fees', 'bi-cash-coin', 'My Fees', 'student/my_fees*'], ['student/my_calender', 'bi-calendar3', 'My Calendar', 'student/my_calender*']] as [$u, $i, $l, $m])
+                    @foreach ([
+        ['student/dashboard', 'bi-speedometer2', 'Dashboard', 'student/dashboard'],
+        ['student/my_subject', 'bi-journal-bookmark-fill', 'My Subjects', 'student/my_subject*'],
+        ['student/my_timetable', 'bi-calendar3-week', 'My Timetable', 'student/my_timetable*'],
+        ['student/my_exam_timetable', 'bi-calendar-event-fill', 'Exam Timetable', 'student/my_exam_timetable*'],
+        ['student/my_exam_result', 'bi-award-fill', 'Exam Results', 'student/my_exam_result*'],
+        ['student/my_attendance', 'bi-calendar-check', 'My Attendance', 'student/my_attendance*'],
+        ['student/my_notice_board', 'bi-pin-angle-fill', 'Notice Board', 'student/my_notice_board*'],
+        ['student/my_homework', 'bi-pencil-square', 'My Homework', 'student/my_homework*'],
+        ['student/my_submitted_homework', 'bi-check2-square', 'Submitted HW', 'student/my_submitted_homework*'],
+        ['student/my_assignments', 'bi-clipboard2-data-fill', 'My Assignments', 'student/my_assignments*'],
+        ['student/my_submitted_assignments', 'bi-clipboard2-check-fill', 'Submitted Assignments', 'student/my_submitted_assignments*'],
+        ['student/my_fees', 'bi-cash-coin', 'My Fees', 'student/my_fees*'],
+        ['student/my_calender', 'bi-calendar3', 'My Calendar', 'student/my_calender*'],
+    ] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
@@ -1892,7 +2525,7 @@
                             <p>Messages</p>
                         </a></li>
                     <li class="nav-header">Account</li>
-                    @foreach ([['student/account', 'bi-person-circle', 'My Account', 'student/account*'], ['student/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'student/change_password*']] as [$u, $i, $l, $m])
+                    @foreach ([['sms/student/account', 'bi-person-circle', 'My Account', 'sms/student/account*'], ['sms/student/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/student/profile/change_password*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
@@ -1920,7 +2553,7 @@
                             <p>Messages</p>
                         </a></li>
                     <li class="nav-header">Account</li>
-                    @foreach ([['parent/account', 'bi-person-circle', 'My Account', 'parent/account*'], ['parent/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'parent/change_password*']] as [$u, $i, $l, $m])
+                    @foreach ([['sms/parent/account', 'bi-person-circle', 'My Account', 'sms/parent/account*'], ['sms/parent/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/parent/profile/change_password*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
@@ -1954,7 +2587,7 @@
                             <p>Messages</p>
                         </a></li>
                     <li class="nav-header">Account</li>
-                    @foreach ([['accountant/account', 'bi-person-circle', 'My Account', 'accountant/account*'], ['accountant/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'accountant/change_password*']] as [$u, $i, $l, $m])
+                    @foreach ([['sms/employee/account', 'bi-person-circle', 'My Account', 'sms/employee/account*'], ['sms/employee/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/employee/profile/change_password*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
@@ -1997,13 +2630,15 @@
                             <p>Messages</p>
                         </a></li>
                     <li class="nav-header">Account</li>
-                    @foreach ([['librarian/account', 'bi-person-circle', 'My Account', 'librarian/account*'], ['librarian/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'librarian/change_password*']] as [$u, $i, $l, $m])
+                    @foreach ([['sms/employee/account', 'bi-person-circle', 'My Account', 'sms/employee/account*'], ['sms/employee/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/employee/profile/change_password*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
                                 <p>{{ $l }}</p>
                             </a></li>
                     @endforeach
+                @endif
+
                 @endif
 
                 {{-- Sign Out --}}
@@ -2101,7 +2736,7 @@
 
         /* ── Notifications ─────────────────────────────────────────────── */
         function fetchNotifications() {
-            fetch('{{ url('admin/notifications/global') }}', {
+            fetch('{{ route('admin.notifications.global') }}', {
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest'
                     }
@@ -2122,7 +2757,7 @@
         }
 
         window.markAllNotifsRead = function() {
-            fetch('{{ url('notifications/mark-read') }}', {
+            fetch('{{ route('admin.notifications.mark_read') }}', {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,

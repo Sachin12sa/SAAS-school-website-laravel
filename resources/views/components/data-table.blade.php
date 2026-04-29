@@ -170,7 +170,7 @@
                         </thead>
                         <tbody>
                             {{-- Rows injected via slot --}}
-                            {{ $slot }}
+                            {{ $slot ?? '' }}
 
                             {{-- Empty state --}}
                             @if ($rows && (is_countable($rows) ? count($rows) === 0 : false))

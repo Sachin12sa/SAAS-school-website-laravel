@@ -66,7 +66,7 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
                 @forelse($getRecord as $value)
                     <div class="card border-0 shadow-sm mb-3"

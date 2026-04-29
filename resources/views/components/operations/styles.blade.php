@@ -25,7 +25,7 @@
         }
 
         .ops-page .app-content {
-            color: var(--ops-text);
+            color: var(--ops-text) !important;
         }
 
         .ops-hero {
@@ -77,7 +77,7 @@
             border-radius: 14px !important;
             box-shadow: 0 18px 42px rgba(15, 23, 42, .13);
             overflow: hidden;
-            color: var(--ops-text);
+            color: var(--ops-text) !important;
         }
 
         .ops-panel__header,
@@ -128,20 +128,56 @@
         .ops-page .form-select,
         .ops-page textarea,
         .ops-page input[type="file"] {
-            background: rgba(255,255,255,.82);
-            border: 1px solid rgba(148, 163, 184, .42);
-            border-radius: 10px;
-            color: var(--ops-text);
-            min-height: 42px;
+            background: rgba(255,255,255,.92) !important;
+            border: 1px solid rgba(148, 163, 184, .42) !important;
+            border-radius: 10px !important;
+            color: var(--ops-text) !important;
+            min-height: 42px !important;
+            box-shadow: none !important;
+        }
+
+        .ops-page label,
+        .ops-page .form-label,
+        .ops-page .form-check-label {
+            color: var(--ops-text) !important;
+            font-weight: 700 !important;
+        }
+
+        .ops-page .form-control::placeholder,
+        .ops-page textarea::placeholder {
+            color: rgba(100, 116, 139, .78) !important;
+        }
+
+        .ops-page .form-select option,
+        .ops-page select option {
+            background: #ffffff !important;
+            color: #14213d !important;
         }
 
         html.dark .ops-page .form-control,
         html.dark .ops-page .form-select,
         html.dark .ops-page textarea,
         html.dark .ops-page input[type="file"] {
-            background: rgba(15, 23, 42, .72);
-            border-color: rgba(148, 163, 184, .28);
-            color: #f8fafc;
+            background: rgba(15, 23, 42, .72) !important;
+            border-color: rgba(148, 163, 184, .28) !important;
+            color: #f8fafc !important;
+        }
+
+        html.dark .ops-page label,
+        html.dark .ops-page .form-label,
+        html.dark .ops-page .form-check-label {
+            color: #f8fafc !important;
+        }
+
+        html.dark .ops-page .form-control::placeholder,
+        html.dark .ops-page textarea::placeholder {
+            color: rgba(203, 213, 225, .58) !important;
+        }
+
+        html.dark .ops-page .form-select option,
+        html.dark .ops-page select option {
+            background: #111827 !important;
+            color: #f8fafc !important;
         }
 
         .ops-page .text-muted,

@@ -17,8 +17,9 @@
     <script>
         (function() {
             var saved = localStorage.getItem('vs_theme');
+            var schoolDefault = @json(\App\Models\SiteSetting::get('default_theme', 'system'));
             var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (saved === 'dark' || (!saved && prefersDark)) {
+            if (saved === 'dark' || (!saved && schoolDefault === 'dark') || (!saved && schoolDefault === 'system' && prefersDark)) {
                 document.documentElement.classList.add('dark');
             }
         })();

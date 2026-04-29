@@ -1,7 +1,13 @@
 <?php
 use App\Http\Controllers\Tenant\SMS\Teacher\TeacherDashboardController;
+use App\Http\Controllers\Tenant\SMS\AccountController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
+Route::get('account', [AccountController::class, 'edit'])->name('account');
+Route::post('account', [AccountController::class, 'update'])->name('account.update');
+Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
+Route::post('profile/change_password', [AccountController::class, 'updatePassword'])->name('password.update');
 
 // // Middleware already applied: ['auth', 'check_feature:sms', 'user_type:2']
 

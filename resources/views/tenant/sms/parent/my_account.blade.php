@@ -27,7 +27,7 @@
 
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
             <div class="row g-4">
 
                 {{-- Sidebar --}}

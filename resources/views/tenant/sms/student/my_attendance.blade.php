@@ -87,7 +87,7 @@
 
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
 
             <div class="card border-0 shadow-sm">
                 <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">

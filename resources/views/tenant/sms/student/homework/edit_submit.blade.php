@@ -32,7 +32,7 @@
 
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
 
             {{-- Original Assignment Details --}}
             <div class="card border-0 shadow-sm mb-4">

@@ -22,11 +22,11 @@
                     </div>
                 </div>
 
-                @isset($actions)
+                @if (isset($actions))
                     <div class="d-flex gap-2 flex-wrap">
                         {{ $actions }}
                     </div>
-                @endisset
+                @endif
             </div>
         </div>
     </div>
@@ -34,7 +34,7 @@
     <div class="app-content">
         <div class="container-fluid">
             <x-alert />
-            {{ $slot }}
+            {{ $slot ?? '' }}
         </div>
     </div>
 </main>

@@ -24,7 +24,7 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
                 {{-- Day tabs --}}
                 <ul class="nav nav-pills gap-2 mb-4" id="dayTabs">

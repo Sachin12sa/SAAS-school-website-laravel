@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController;
 use App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController;
 use App\Http\Controllers\Tenant\SMS\Admin\FeeController;
+use App\Http\Controllers\Tenant\SMS\Admin\HealthWorkspaceController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFaqController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFeatureController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendGalleryCategoryController;
@@ -18,7 +19,9 @@ use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSliderController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendTestimonialController;
 use App\Http\Controllers\Tenant\Auth\LoginController;
 use App\Http\Controllers\Tenant\SMS\AcademicSessionController;
+use App\Http\Controllers\Tenant\SMS\AccountController;
 use App\Http\Controllers\Tenant\SMS\Admin\AccountantController;
+use App\Http\Controllers\Tenant\SMS\Admin\AcademicTaskController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminDashboardController;
 use App\Http\Controllers\Tenant\SMS\Admin\AttendanceController;
@@ -36,10 +39,13 @@ use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\ImpersonationEntryController;
 use App\Http\Controllers\Tenant\SMS\Admin\LibrarianController;
 use App\Http\Controllers\Tenant\SMS\Admin\ChatController;
+use App\Http\Controllers\Tenant\SMS\Admin\CommunicateController;
 use App\Http\Controllers\Tenant\SMS\Admin\CertificateTemplateController;
 use App\Http\Controllers\Tenant\SMS\Admin\IdCardController;
+use App\Http\Controllers\Tenant\SMS\Admin\InventoryController;
 use App\Http\Controllers\Tenant\SMS\Admin\LibraryController;
 use App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController;
+use App\Http\Controllers\Tenant\SMS\Admin\NotificationCenterController;
 use App\Http\Controllers\Tenant\SMS\Admin\OfficeAccountingController;
 use App\Http\Controllers\Tenant\SMS\Admin\ParentController;
 use App\Http\Controllers\Tenant\SMS\Admin\StaffPayslipController;
@@ -48,6 +54,11 @@ use App\Http\Controllers\Tenant\SMS\Admin\StudentPromotionController;
 use App\Http\Controllers\Tenant\SMS\Admin\StudentController;
 use App\Http\Controllers\Tenant\SMS\Admin\SupportAccessController;
 use App\Http\Controllers\Tenant\SMS\Admin\TeacherController;
+use App\Models\HomeworkModel;
+use App\Models\HomeworkSubmitModel;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 
@@ -64,6 +75,11 @@ Route::get('admin/impersonate-entry',
 Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+Route::get('account', [AccountController::class, 'edit'])->name('account');
+Route::post('account', [AccountController::class, 'update'])->name('account.update');
+Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
+Route::post('profile/change_password', [AccountController::class, 'updatePassword'])->name('password.update');
+Route::redirect('profile/my_account', '/admin/account');
 
 // ── Support Access Requests (school admin → invite super admin) ───────────────
 Route::get   ('support-access',          [\App\Http\Controllers\Tenant\SMS\Admin\SupportAccessController::class, 'index']) ->name('support-access.index');
@@ -121,6 +137,7 @@ Route::post('assign_class_teacher/get_sections',          [\App\Http\Controllers
 Route::middleware('user_type:6')->group(function () {
     Route::get ('library/book/list',          [LibraryController::class, 'bookList'])   ->name('library.book.list');
     Route::get ('library/book/add',           [LibraryController::class, 'bookAdd'])    ->name('library.book.add');
+    Route::get ('library/return_policy',      [LibraryController::class, 'returnPolicy'])->name('library.return_policy');
     Route::post('library/book/add',           [LibraryController::class, 'bookInsert']) ->name('library.book.insert');
     Route::get ('library/book/edit/{id}',     [LibraryController::class, 'bookEdit'])   ->name('library.book.edit');
     Route::post('library/book/edit/{id}',     [LibraryController::class, 'bookUpdate']) ->name('library.book.update');
@@ -154,8 +171,24 @@ Route::post('chat/delete_message',     [ChatController::class, 'deleteMessage'])
 Route::post('chat/search_user',        [ChatController::class, 'getChatSearchUser'])   ->name('chat.search_user');
 Route::post('chat/search_all_users',   [ChatController::class, 'searchAllUsers'])      ->name('chat.search_all');
 Route::get ('chat/global-unread',      [ChatController::class, 'globalUnread'])        ->name('chat.global_unread');
-Route::get ('notifications/global',    [ChatController::class, 'globalNotifications']) ->name('notifications.global');
-Route::post('notifications/mark-read', [ChatController::class, 'markNotificationsRead'])->name('notifications.mark_read');
+
+// ── Communication — notices and email ────────────────────────────────────────
+Route::get ('communicate/notice_board',             [CommunicateController::class, 'noticeBoard'])       ->name('communicate.notice_board');
+Route::get ('communicate/notice_board/add',         [CommunicateController::class, 'addNoticeBoard'])    ->name('communicate.notice_board.add');
+Route::post('communicate/notice_board/add',         [CommunicateController::class, 'insertNoticeBoard']) ->name('communicate.notice_board.insert');
+Route::get ('communicate/notice_board/edit/{id}',   [CommunicateController::class, 'editNoticeBoard'])   ->name('communicate.notice_board.edit');
+Route::post('communicate/notice_board/edit/{id}',   [CommunicateController::class, 'updateNoticeBoard']) ->name('communicate.notice_board.update');
+Route::get ('communicate/notice_board/delete/{id}', [CommunicateController::class, 'deleteNoticeBoard']) ->name('communicate.notice_board.delete');
+Route::get ('communicate/send_email',               [CommunicateController::class, 'sendEmail'])         ->name('communicate.send_email');
+Route::post('communicate/send_email',               [CommunicateController::class, 'sendEmailUser'])     ->name('communicate.send_email.send');
+Route::get ('communicate/search_user',              [CommunicateController::class, 'searchEmail'])       ->name('communicate.search_user');
+
+Route::get ('notifications',           [NotificationCenterController::class, 'index'])       ->name('notifications.index');
+Route::get ('notifications/global',    [NotificationCenterController::class, 'global'])      ->name('notifications.global');
+Route::post('notifications/mark-read', [NotificationCenterController::class, 'markAllRead']) ->name('notifications.mark_read');
+Route::get ('notifications/{id}/read', [NotificationCenterController::class, 'read'])        ->name('notifications.read');
+Route::patch('notifications/preferences', [NotificationCenterController::class, 'updatePreferences'])
+    ->name('notifications.preferences.update');
 
 // ── Operations — Certificates & ID Cards ─────────────────────────────────────
 Route::get ('certificate/list',              [CertificateTemplateController::class, 'list'])             ->name('certificate.list');
@@ -221,8 +254,35 @@ Route::get('staff-payslips/create', [StaffPayslipController::class, 'create'])->
 Route::resource('staff-payslips', StaffPayslipController::class)->except(['create'])->names('staff-payslips');
 Route::get('finance-report', [FinanceReportController::class, 'index'])->name('finance-report.index');
 
+// ── Homework & Assignments ─────────────────────────────────────────────────
+Route::middleware('check_feature:homework')->group(function () {
+    Route::get('tasks/ajax/sections', [AcademicTaskController::class, 'sectionsByClass'])->name('tasks.ajax.sections');
+    Route::get('tasks/ajax/subjects', [AcademicTaskController::class, 'subjectsByClassSection'])->name('tasks.ajax.subjects');
+
+    Route::get('homework/homework', fn () => app(AcademicTaskController::class)->index(request(), 'homework'))->name('homework.index');
+    Route::get('homework/homework/add', fn () => app(AcademicTaskController::class)->create('homework'))->name('homework.create');
+    Route::post('homework/homework/add', fn () => app(AcademicTaskController::class)->store(request(), 'homework'))->name('homework.store');
+    Route::get('homework/homework/edit/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->edit('homework', $task))->name('homework.edit');
+    Route::post('homework/homework/edit/{task}', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->update($request, 'homework', $task))->name('homework.update');
+    Route::match(['get', 'post'], 'homework/homework/delete/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->destroy('homework', $task))->name('homework.destroy');
+    Route::get('homework/homework/submitted/{task}', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->submissions($request, 'homework', $task))->name('homework.submissions');
+    Route::get('homework/homework_report', fn (Request $request) => app(AcademicTaskController::class)->submissions($request, 'homework'))->name('homework.report');
+    Route::post('homework/homework/submissions/{submission}/evaluate', fn (Request $request, HomeworkSubmitModel $submission) => app(AcademicTaskController::class)->evaluate($request, 'homework', $submission))->name('homework.evaluate');
+
+    Route::get('assignments', fn (Request $request) => app(AcademicTaskController::class)->index($request, 'assignment'))->name('assignments.index');
+    Route::get('assignments/create', fn () => app(AcademicTaskController::class)->create('assignment'))->name('assignments.create');
+    Route::post('assignments', fn (Request $request) => app(AcademicTaskController::class)->store($request, 'assignment'))->name('assignments.store');
+    Route::get('assignments/{task}/edit', fn (HomeworkModel $task) => app(AcademicTaskController::class)->edit('assignment', $task))->name('assignments.edit');
+    Route::put('assignments/{task}', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->update($request, 'assignment', $task))->name('assignments.update');
+    Route::delete('assignments/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->destroy('assignment', $task))->name('assignments.destroy');
+    Route::get('assignments/{task}/submissions', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->submissions($request, 'assignment', $task))->name('assignments.submissions');
+    Route::get('assignments-report', fn (Request $request) => app(AcademicTaskController::class)->submissions($request, 'assignment'))->name('assignments.report');
+    Route::post('assignments/submissions/{submission}/evaluate', fn (Request $request, HomeworkSubmitModel $submission) => app(AcademicTaskController::class)->evaluate($request, 'assignment', $submission))->name('assignments.evaluate');
+});
+
 // ── Office Accounting ────────────────────────────────────────────────────────
 Route::middleware('check_feature:office_accounting')->group(function () {
+    Route::redirect('finance', '/admin/office-accounting/accounts')->name('finance.dashboard');
     Route::get('office-accounting/advanced-report', [FinanceReportController::class, 'index'])->name('office-accounting.advanced-report');
     Route::get('office-accounting/accounts', [OfficeAccountingController::class, 'accounts'])->name('office-accounting.accounts');
     Route::post('office-accounting/accounts', [OfficeAccountingController::class, 'storeAccount'])->name('office-accounting.accounts.store');
@@ -236,6 +296,39 @@ Route::middleware('check_feature:office_accounting')->group(function () {
     Route::post('office-accounting/voucher-heads', [OfficeAccountingController::class, 'storeVoucherHead'])->name('office-accounting.voucher-heads.store');
     Route::put('office-accounting/voucher-heads/{head}', [OfficeAccountingController::class, 'updateVoucherHead'])->name('office-accounting.voucher-heads.update');
     Route::delete('office-accounting/voucher-heads/{head}', [OfficeAccountingController::class, 'destroyVoucherHead'])->name('office-accounting.voucher-heads.destroy');
+});
+
+// ── Health Workspace Placeholder ─────────────────────────────────────────────
+Route::middleware('check_feature:health')->group(function () {
+    Route::get('health', [HealthWorkspaceController::class, 'dashboard'])->name('health.dashboard');
+});
+
+// ── Inventory ────────────────────────────────────────────────────────────────
+Route::middleware('check_feature:inventory')->group(function () {
+    Route::get('inventory', [InventoryController::class, 'dashboard'])->name('inventory.dashboard');
+    Route::get('inventory/category', [InventoryController::class, 'categories'])->name('inventory.categories');
+    Route::post('inventory/category', [InventoryController::class, 'storeCategory'])->name('inventory.categories.store');
+    Route::delete('inventory/category/{category}', [InventoryController::class, 'destroyCategory'])->name('inventory.categories.destroy');
+    Route::get('inventory/unit', [InventoryController::class, 'units'])->name('inventory.units');
+    Route::post('inventory/unit', [InventoryController::class, 'storeUnit'])->name('inventory.units.store');
+    Route::delete('inventory/unit/{unit}', [InventoryController::class, 'destroyUnit'])->name('inventory.units.destroy');
+    Route::get('inventory/store', [InventoryController::class, 'stores'])->name('inventory.stores');
+    Route::post('inventory/store', [InventoryController::class, 'storeStore'])->name('inventory.stores.store');
+    Route::delete('inventory/store/{store}', [InventoryController::class, 'destroyStore'])->name('inventory.stores.destroy');
+    Route::get('inventory/supplier', [InventoryController::class, 'suppliers'])->name('inventory.suppliers');
+    Route::post('inventory/supplier', [InventoryController::class, 'storeSupplier'])->name('inventory.suppliers.store');
+    Route::delete('inventory/supplier/{supplier}', [InventoryController::class, 'destroySupplier'])->name('inventory.suppliers.destroy');
+    Route::get('inventory/product', [InventoryController::class, 'products'])->name('inventory.products');
+    Route::post('inventory/product', [InventoryController::class, 'storeProduct'])->name('inventory.products.store');
+    Route::delete('inventory/product/{product}', [InventoryController::class, 'destroyProduct'])->name('inventory.products.destroy');
+    Route::get('inventory/purchase', [InventoryController::class, 'purchases'])->name('inventory.purchases');
+    Route::post('inventory/purchase', [InventoryController::class, 'storePurchase'])->name('inventory.purchases.store');
+    Route::get('inventory/sales', [InventoryController::class, 'sales'])->name('inventory.sales');
+    Route::post('inventory/sales', [InventoryController::class, 'storeSale'])->name('inventory.sales.store');
+    Route::get('inventory/issue', [InventoryController::class, 'issues'])->name('inventory.issues');
+    Route::post('inventory/issue', [InventoryController::class, 'storeIssue'])->name('inventory.issues.store');
+    Route::get('inventory/ajax/users-by-designation', [InventoryController::class, 'usersByDesignation'])->name('inventory.users-by-designation');
+    Route::get('inventory/ajax/products-by-category', [InventoryController::class, 'productsByCategory'])->name('inventory.products-by-category');
 });
 
 // ── Admission Category ─────────────────────────────────────────────────────────
@@ -371,7 +464,9 @@ Route::post('academic/confirm',     [StudentPromotionController::class, 'confirm
 Route::post('academic/rollback',    [StudentPromotionController::class, 'rollback'])    ->name('academic.rollback');
 
 // ── Frontend CMS ──────────────────────────────────────────────────────────────
-Route::prefix('frontend')->name('frontend.')->group(function () {
+Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website')->group(function () {
+
+    Route::redirect('/', '/admin/frontend/setting')->name('dashboard');
 
     // Setting
     Route::get ('setting',        [FrontendSettingController::class, 'index']) ->name('setting.index');
@@ -484,7 +579,60 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'check_feature:sms'])->g
             ->name('leaves');
         Route::post('leaves', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeLeaveController::class, 'store'])
             ->name('leaves.store');
+        Route::get('account', [AccountController::class, 'edit'])->name('account');
+        Route::post('account', [AccountController::class, 'update'])->name('account.update');
+        Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
+        Route::post('profile/change_password', [AccountController::class, 'updatePassword'])->name('password.update');
     });
+});
+
+Route::middleware(['auth', 'check_feature:sms', 'check_feature:homework'])->group(function () {
+    Route::middleware('user_type:3')->group(function () {
+        Route::get('student/my_homework', fn (Request $request) => app(AcademicTaskController::class)->studentIndex($request, 'homework'))->name('student.homework.index');
+        Route::get('student/my_homework/submit_homework/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmitForm('homework', $task))->name('student.homework.submit');
+        Route::post('student/my_homework/submit_homework/{task}', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmit($request, 'homework', $task))->name('student.homework.submit.store');
+        Route::get('student/my_submitted_homework', fn (Request $request) => app(AcademicTaskController::class)->studentSubmitted($request, 'homework'))->name('student.homework.submitted');
+        Route::get('student/homework/edit_submit/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmitForm('homework', $task))->name('student.homework.edit-submit');
+        Route::post('student/homework/edit_submit/{task}', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmit($request, 'homework', $task))->name('student.homework.edit-submit.store');
+
+        Route::get('student/my_assignments', fn (Request $request) => app(AcademicTaskController::class)->studentIndex($request, 'assignment'))->name('student.assignments.index');
+        Route::get('student/my_assignments/submit/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmitForm('assignment', $task))->name('student.assignments.submit');
+        Route::post('student/my_assignments/submit/{task}', fn (Request $request, HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmit($request, 'assignment', $task))->name('student.assignments.submit.store');
+        Route::get('student/my_submitted_assignments', fn (Request $request) => app(AcademicTaskController::class)->studentSubmitted($request, 'assignment'))->name('student.assignments.submitted');
+    });
+
+    Route::middleware('user_type:4')->group(function () {
+        Route::get('parent/my_student', fn () => view('tenant.sms.parent.my_student', [
+            'getRecord' => User::getMyStudent(Auth::id()),
+            'header_title' => 'My Children',
+        ]))->name('parent.children');
+        Route::get('parent/my_student/homework/{student}', fn (Request $request, User $student) => app(AcademicTaskController::class)->parentIndex($request, 'homework', $student))->name('parent.homework.index');
+        Route::get('parent/my_student/submitted_homework/{student}', fn (Request $request, User $student) => app(AcademicTaskController::class)->parentSubmitted($request, 'homework', $student))->name('parent.homework.submitted');
+        Route::get('parent/my_student/assignments/{student}', fn (Request $request, User $student) => app(AcademicTaskController::class)->parentIndex($request, 'assignment', $student))->name('parent.assignments.index');
+        Route::get('parent/my_student/submitted_assignments/{student}', fn (Request $request, User $student) => app(AcademicTaskController::class)->parentSubmitted($request, 'assignment', $student))->name('parent.assignments.submitted');
+    });
+});
+
+Route::middleware(['auth', 'check_feature:sms'])->group(function () {
+    Route::redirect('student/dashboard', '/sms/student/dashboard');
+    Route::redirect('student/account', '/sms/student/account');
+    Route::redirect('student/profile/change_password', '/sms/student/profile/change_password');
+    Route::redirect('parent/dashboard', '/sms/parent/dashboard');
+    Route::redirect('parent/account', '/sms/parent/account');
+    Route::redirect('parent/profile/change_password', '/sms/parent/profile/change_password');
+    Route::redirect('employee/dashboard', '/sms/employee/dashboard');
+    Route::redirect('employee/account', '/sms/employee/account');
+    Route::redirect('employee/profile/change_password', '/sms/employee/profile/change_password');
+    Route::redirect('employee/change_password', '/sms/employee/profile/change_password');
+    Route::redirect('teacher/dashboard', '/sms/employee/dashboard');
+    Route::redirect('teacher/account', '/sms/employee/account');
+    Route::redirect('teacher/profile/change_password', '/sms/employee/profile/change_password');
+    Route::redirect('accountant/dashboard', '/sms/employee/dashboard');
+    Route::redirect('accountant/account', '/sms/employee/account');
+    Route::redirect('accountant/profile/change_password', '/sms/employee/profile/change_password');
+    Route::redirect('librarian/dashboard', '/sms/employee/dashboard');
+    Route::redirect('librarian/account', '/sms/employee/account');
+    Route::redirect('librarian/profile/change_password', '/sms/employee/profile/change_password');
 });
 
 require base_path('routes/sms/website.php');

@@ -1,8 +1,13 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Tenant\SMS\Student\StudentDashboardController;
+use App\Http\Controllers\Tenant\SMS\AccountController;
 
 Route::get('dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+Route::get('account', [AccountController::class, 'edit'])->name('account');
+Route::post('account', [AccountController::class, 'update'])->name('account.update');
+Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
+Route::post('profile/change_password', [AccountController::class, 'updatePassword'])->name('password.update');
 
 // //  Student
 // Route::group(['middleware' => 'student'], function () {

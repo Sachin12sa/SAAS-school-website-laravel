@@ -99,7 +99,7 @@
                 @endif
 
                 {{-- ── Slots injected here ──────────────────────── --}}
-                {{ $slot }}
+                {{ $slot ?? '' }}
 
                 {{-- ── Footer: Cancel + Submit ─────────────────── --}}
                 <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">

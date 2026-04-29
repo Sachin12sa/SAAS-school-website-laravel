@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -96,6 +96,13 @@
 
         <div class="app-content">
             <div class="container-fluid">
+                @if ($errors->any())
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        <strong>Please check:</strong>
+                        {{ $errors->first() }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
 
                 {{-- ── SELECT GROUND ──────────────────────────────────────── --}}
                 <div class="ground-card">

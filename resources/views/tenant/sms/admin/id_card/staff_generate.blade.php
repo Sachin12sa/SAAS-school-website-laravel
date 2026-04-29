@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
     <main class="app-main ops-page">
         <x-operations.styles />
@@ -22,6 +22,13 @@
 
         <div class="app-content">
             <div class="container-fluid">
+                @if ($errors->any())
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        <strong>Please check:</strong>
+                        {{ $errors->first() }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
 
                 <div class="card border-0 shadow-sm rounded-3 mb-3">
                     <div class="card-header bg-transparent border-bottom py-2">
@@ -135,6 +142,13 @@
                             </div>
                         </div>
                     </form>
+                @elseif(request('designation_id') && !request('template_id'))
+                    <div class="card border-0 shadow-sm rounded-3">
+                        <div class="card-body text-center py-5 text-muted">
+                            <i class="bi bi-card-heading d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
+                            Select an ID card template, then click Filter.
+                        </div>
+                    </div>
                 @elseif(request('designation_id'))
                     <div class="card border-0 shadow-sm rounded-3">
                         <div class="card-body text-center py-5 text-muted">

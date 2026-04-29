@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\SendEmailUserMail;
@@ -19,12 +19,12 @@ class CommunicateController extends Controller
 
         $data['header_title'] = 'Notice Board';
         $data['getRecord'] = NoticeBoardModel::getRecord();
-        return view('admin.communicate.noticeboard.list', $data);
+        return view('tenant.sms.admin.communicate.noticeboard.list', $data);
     }
     
     public function addNoticeBoard(){
         $data['header_title']= 'Add New Notice Board';
-        return view('admin.communicate.noticeboard.add',$data);
+        return view('tenant.sms.admin.communicate.noticeboard.add',$data);
     }
     
     public function insertNoticeBoard(Request $request){
@@ -57,7 +57,7 @@ class CommunicateController extends Controller
         if(!empty($data['getRecord']))
             {
                 $data['header_title']= 'EditNotice Board';
-        return view('admin.communicate.noticeboard.edit',$data);
+        return view('tenant.sms.admin.communicate.noticeboard.edit',$data);
             }else{
                 abort(404);
             }
@@ -106,7 +106,7 @@ class CommunicateController extends Controller
         $student_id = Auth::user()->user_type;
         $data['header_title'] = 'My Notice Board';
         $data['getRecord'] = NoticeBoardModel::getRecordUser($student_id);
-        return view('student.my_notice_board', $data);
+        return view('tenant.sms.student.my_notice_board', $data);
     }
     // teacher side
     public function myNoticeBoardTeacher()
@@ -114,7 +114,7 @@ class CommunicateController extends Controller
         $teacher_id = Auth::user()->user_type;
         $data['header_title'] = 'My Notice Board';
         $data['getRecord'] = NoticeBoardModel::getRecordUser($teacher_id);
-        return view('teacher.my_notice_board', $data);
+        return view('tenant.sms.teacher.my_notice_board', $data);
     }
 
     // parent side 
@@ -123,7 +123,7 @@ class CommunicateController extends Controller
         $parent_id = Auth::user()->user_type;
         $data['header_title'] = 'My Notice Board';
         $data['getRecord'] = NoticeBoardModel::getRecordUser($parent_id);
-        return view('parent.my_notice_board', $data);
+        return view('tenant.sms.parent.my_notice_board', $data);
     }
     // Send Emails
     public function sendEmail()
@@ -131,7 +131,7 @@ class CommunicateController extends Controller
 
         $data['header_title'] = 'Send Mail';
         $data['getRecord'] = NoticeBoardModel::getRecord();
-        return view('admin.communicate.send_email', $data);
+        return view('tenant.sms.admin.communicate.send_email', $data);
     }
 
     public function searchEmail(Request $request)
@@ -150,7 +150,7 @@ class CommunicateController extends Controller
                         }
                     elseif($value->user_type == 2)
                         {
-                            $type = 'Teacher';
+                            $type = 'Employee';
                         }
                     elseif($value->user_type == 3)
                         {
@@ -158,7 +158,7 @@ class CommunicateController extends Controller
                         } 
                     elseif($value->user_type == 4)
                         {
-                            $type = 'parent';
+                            $type = 'Parent';
                         }        
 
                     $name = $value->name . ' ' . $value->last_name.'-'.$type;

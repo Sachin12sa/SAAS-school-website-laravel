@@ -159,12 +159,21 @@ class IdCardController extends Controller
 
         if ($request->filled('class_id')) {
             $getSection = ClassSectionModel::getSectionsByClass($request->class_id);
+        }
+
+        if ($request->filled('class_id') && $request->filled('template_id')) {
+            $request->validate([
+                'class_id' => 'required|exists:classes,id',
+                'section_id' => 'nullable',
+                'template_id' => 'required|exists:id_card_templates,id',
+            ]);
 
             $query = User::select('users.*', 'classes.name as class_name', 'class_sections.name as section_name')
                 ->join('classes', 'classes.id', '=', 'users.class_id')
                 ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
                 ->where('users.user_type', 3)
                 ->where('users.is_delete', 0)
+                ->where('users.status', 1)
                 ->where('users.class_id', $request->class_id);
 
             if ($request->filled('section_id') && $request->section_id !== 'all') {
@@ -187,16 +196,16 @@ class IdCardController extends Controller
         $designations = Designation::orderBy('name')->get();
         $templates = IdCardTemplate::getForStaff();
 
-        if ($request->filled('designation_id')) {
+        if ($request->filled('designation_id') && $request->filled('template_id')) {
             $request->validate([
                 'designation_id' => 'required|exists:designations,id',
-                'template_id' => 'nullable|exists:id_card_templates,id',
+                'template_id' => 'required|exists:id_card_templates,id',
             ]);
 
             $staff = User::with('designation')
                 ->where('designation_id', $request->designation_id)
                 ->where('is_delete', 0)
-                ->where('status', 0)
+                ->where('status', 1)
                 ->orderBy('name')
                 ->get();
         }

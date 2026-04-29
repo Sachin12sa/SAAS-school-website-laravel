@@ -31,7 +31,7 @@
 
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
 
             <div class="row justify-content-center">
                 <div class="col-md-5">

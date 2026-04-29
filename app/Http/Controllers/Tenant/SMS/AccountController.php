@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\SMS;
+
+use App\Http\Controllers\Controller;
+use App\Models\SiteSetting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class AccountController extends Controller
+{
+    public function edit()
+    {
+        return view('tenant.sms.account.edit', [
+            'getRecord' => auth()->user(),
+            'header_title' => 'My Account',
+            'portal' => $this->portal(),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $user = auth()->user();
+        if (! $this->canEditProfile((int) $user->user_type)) {
+            return back()->with('error', 'Profile editing is disabled by school settings.');
+        }
+
+        $uploadMaxKb = max(1, min(25, (int) SiteSetting::get('upload_max_mb', 5))) * 1024;
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'middle_name' => ['nullable', 'string', 'max:100'],
+            'last_name' => ['nullable', 'string', 'max:100'],
+            'email' => [
+                'nullable',
+                'email',
+                'max:150',
+                Rule::unique('users', 'email')
+                    ->ignore($user->id)
+                    ->where(fn ($query) => $query->where('tenant_id', tenant('id'))),
+            ],
+            'mobile_number' => ['nullable', 'string', 'max:30'],
+            'gender' => ['nullable', 'in:Male,Female,Other'],
+            'date_of_birth' => ['nullable', 'date'],
+            'blood_group' => ['nullable', 'string', 'max:20'],
+            'religion' => ['nullable', 'string', 'max:80'],
+            'occupation' => ['nullable', 'string', 'max:120'],
+            'qualification' => ['nullable', 'string', 'max:150'],
+            'current_address' => ['nullable', 'string', 'max:300'],
+            'permanent_address' => ['nullable', 'string', 'max:300'],
+            'bank_name' => ['nullable', 'string', 'max:150'],
+            'holder_name' => ['nullable', 'string', 'max:150'],
+            'bank_branch' => ['nullable', 'string', 'max:150'],
+            'account_no' => ['nullable', 'string', 'max:80'],
+            'ifsc_code' => ['nullable', 'string', 'max:80'],
+            'profile_pic' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:' . $uploadMaxKb],
+        ]);
+
+        if ($request->hasFile('profile_pic')) {
+            if ($user->profile_pic) {
+                Storage::disk('public')->delete($user->profile_pic);
+            }
+
+            $data['profile_pic'] = $request->file('profile_pic')
+                ->store('tenant/' . tenant('id') . '/profile', 'public');
+        }
+
+        $user->fill($data);
+        $user->save();
+
+        return back()->with('success', 'Account updated successfully.');
+    }
+
+    public function password()
+    {
+        return view('tenant.sms.account.password', [
+            'getRecord' => auth()->user(),
+            'header_title' => 'Change Password',
+            'portal' => $this->portal(),
+        ]);
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $minLength = max(8, min(32, (int) SiteSetting::get('password_min_length', 8)));
+
+        $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:' . $minLength, 'confirmed'],
+        ]);
+
+        $user = auth()->user();
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        return back()->with('success', 'Password changed successfully.');
+    }
+
+    private function portal(): array
+    {
+        $type = auth()->user()?->user_type ?? 1;
+
+        return match ((int) $type) {
+            3 => [
+                'label' => 'Student',
+                'icon' => 'bi-mortarboard-fill',
+                'accent' => '#f59e0b',
+                'dashboard' => route('sms.student.dashboard'),
+                'account' => route('sms.student.account'),
+                'password' => route('sms.student.password'),
+            ],
+            4 => [
+                'label' => 'Parent',
+                'icon' => 'bi-house-heart-fill',
+                'accent' => '#06b6d4',
+                'dashboard' => route('sms.parent.dashboard'),
+                'account' => route('sms.parent.account'),
+                'password' => route('sms.parent.password'),
+            ],
+            2, 5, 6 => $this->staffPortal((int) $type),
+            default => [
+                'label' => 'Administrator',
+                'icon' => 'bi-shield-lock-fill',
+                'accent' => '#ef4444',
+                'dashboard' => route('admin.dashboard'),
+                'account' => route('admin.account'),
+                'password' => route('admin.password'),
+            ],
+        };
+    }
+
+    private function staffPortal(int $type): array
+    {
+        $label = match ($type) {
+            5 => 'Accountant',
+            6 => 'Librarian',
+            default => 'Employee',
+        };
+
+        $icon = match ($type) {
+            5 => 'bi-calculator-fill',
+            6 => 'bi-book-fill',
+            default => 'bi-person-workspace',
+        };
+
+        return [
+            'label' => $label,
+            'icon' => $icon,
+            'accent' => '#22c55e',
+            'dashboard' => route('sms.employee.dashboard'),
+            'account' => route('sms.employee.account'),
+            'password' => route('sms.employee.password'),
+        ];
+    }
+
+    private function canEditProfile(int $userType): bool
+    {
+        return match ($userType) {
+            3 => SiteSetting::get('allow_student_profile_edit', 'true') === 'true',
+            4 => SiteSetting::get('allow_parent_profile_edit', 'true') === 'true',
+            2, 5, 6 => SiteSetting::get('allow_employee_profile_edit', 'true') === 'true',
+            default => true,
+        };
+    }
+}

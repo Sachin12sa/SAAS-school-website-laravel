@@ -7,6 +7,23 @@ use Illuminate\Support\Facades\Request;
 class HomeworkModel extends Model
 {
      protected $table = 'homeworks';
+     protected $fillable = [
+        'tenant_id',
+        'task_type',
+        'title',
+        'class_id',
+        'section_id',
+        'subject_id',
+        'homework_date',
+        'submission_date',
+        'max_marks',
+        'weightage',
+        'grading_mode',
+        'description',
+        'document_file',
+        'created_by',
+        'is_delete',
+     ];
 
      static public function getSingle($id) {
             return self::find($id);
@@ -18,7 +35,8 @@ static public function getRecord()
         ->join('classes', 'classes.id', '=', 'homeworks.class_id')
         ->leftjoin('class_sections', 'class_sections.id', '=', 'homeworks.section_id')
         ->join('subjects', 'subjects.id', '=', 'homeworks.subject_id')
-        ->where('homeworks.is_delete', '=', 0);
+        ->where('homeworks.is_delete', '=', 0)
+        ->where('homeworks.task_type', '=', 'homework');
 
     // Search by Class Name
     if (!empty(Request::get('class_name'))) {
@@ -53,7 +71,8 @@ static public function getRecordTeacher($class_ids, $filters = [])
         ->join('classes', 'classes.id', '=', 'homeworks.class_id')
         ->join('subjects', 'subjects.id', '=', 'homeworks.subject_id')
         ->whereIn('homeworks.class_id', $class_ids)
-        ->where('homeworks.is_delete', 0);
+        ->where('homeworks.is_delete', 0)
+        ->where('homeworks.task_type', 'homework');
 
     if (!empty($filters['class_name'])) {
         $return->where('classes.name', 'like', '%' . $filters['class_name'] . '%');
@@ -81,7 +100,8 @@ static public function getRecordTeacher($class_ids, $filters = [])
          ->whereNotIn('homeworks.id', function ($query) use($student_id) {
         $query->select('homework_submits.homework_id')->from('homework_submits')
             ->where('homework_submits.student_id','=',$student_id);})
-        ->where('homeworks.is_delete', '=', 0);
+        ->where('homeworks.is_delete', '=', 0)
+        ->where('homeworks.task_type', '=', 'homework');
 
     // Search by Subject Name
     if (!empty(Request::get('subject_name'))) {
@@ -111,6 +131,7 @@ public function getHomework()
         {
             return self::select('homeworks.id') 
                 ->where('homeworks.is_delete','=',0)
+                ->where('homeworks.task_type', '=', 'homework')
                 ->where('homeworks.submission_date', '>=', date('Y-m-d')) 
                 ->count();
         }
@@ -122,6 +143,7 @@ public function getHomework()
                 ->join('subjects', 'subjects.id', '=', 'homeworks.subject_id')
                 ->where('homeworks.submission_date', '>=', date('Y-m-d'))
                 ->where('homeworks.is_delete', '=', 0)
+                ->where('homeworks.task_type', '=', 'homework')
                 ->orderBy('homeworks.id', 'desc')
                 ->get();
         }

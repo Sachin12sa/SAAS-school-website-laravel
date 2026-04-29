@@ -16,7 +16,7 @@
                 <div class="row g-4">
                     <div class="col-md-12">
                         <div class="card card-primary card-outline mb-4">
-                            @include('message')
+                            <x-alert />
 
                             <form method="post" action="" enctype="multipart/form-data">
                                 @csrf

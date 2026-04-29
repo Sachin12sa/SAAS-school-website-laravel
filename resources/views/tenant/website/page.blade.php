@@ -31,10 +31,19 @@
             </div>
         </div>
     @else
-        <div class="max-w-4xl mx-auto px-6 py-20 text-center text-gray-400">
-            <p class="text-5xl mb-4">📄</p>
-            <p class="font-display text-xl text-gray-600">{{ $page->title }}</p>
-            <p class="text-sm mt-2">This page is being updated. Check back soon.</p>
+        <div class="max-w-4xl mx-auto px-6 py-20 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-5">
+                <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" class="text-gray-400">
+                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                    <polyline points="10 9 9 9 8 9"/>
+                </svg>
+            </div>
+            <p class="font-display text-xl text-gray-600 font-semibold">{{ $page->title }}</p>
+            <p class="text-sm mt-2 text-gray-400">This page is being updated. Check back soon.</p>
         </div>
     @endif
 

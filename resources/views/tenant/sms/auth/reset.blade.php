@@ -155,7 +155,7 @@
             <p class="form-sub">Choose a strong new password to secure your account.</p>
 
             <div class="divider-line"><span>Secure Reset</span></div>
-            <div class="flash">@include('message')</div>
+            <div class="flash"><x-alert /></div>
 
             <form action="" method="POST">
                 @csrf

@@ -49,13 +49,27 @@ class CertificateTemplateController extends Controller
             'signature_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'logo_image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'background_image'=> 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'template_style'   => 'nullable|in:classic,modern,formal',
+            'accent_color'     => 'nullable|string|max:20',
+            'text_color'       => 'nullable|string|max:20',
+            'font_family'      => 'nullable|in:serif,sans,display',
+            'border_style'     => 'nullable|in:double,simple,ornate,none',
+            'background_opacity' => 'nullable|integer|min:0|max:70',
             'content'         => 'required|string',
         ]);
 
         $data = $request->only([
             'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
             'top_space', 'bottom_space', 'right_space', 'left_space', 'content',
+            'template_style', 'accent_color', 'text_color', 'font_family',
+            'border_style', 'background_opacity',
         ]);
+        $data['template_style'] = $data['template_style'] ?? 'classic';
+        $data['accent_color'] = $data['accent_color'] ?? '#0f9f8f';
+        $data['text_color'] = $data['text_color'] ?? '#172033';
+        $data['font_family'] = $data['font_family'] ?? 'serif';
+        $data['border_style'] = $data['border_style'] ?? 'double';
+        $data['background_opacity'] = $data['background_opacity'] ?? 18;
         $data['created_by'] = Auth::id();
         $data['status']     = 1;
 
@@ -98,6 +112,12 @@ class CertificateTemplateController extends Controller
             'signature_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'logo_image'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'background_image'=> 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'template_style'   => 'nullable|in:classic,modern,formal',
+            'accent_color'     => 'nullable|string|max:20',
+            'text_color'       => 'nullable|string|max:20',
+            'font_family'      => 'nullable|in:serif,sans,display',
+            'border_style'     => 'nullable|in:double,simple,ornate,none',
+            'background_opacity' => 'nullable|integer|min:0|max:70',
             'content'         => 'required|string',
         ]);
 
@@ -106,7 +126,15 @@ class CertificateTemplateController extends Controller
         $data = $request->only([
             'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
             'top_space', 'bottom_space', 'right_space', 'left_space', 'content',
+            'template_style', 'accent_color', 'text_color', 'font_family',
+            'border_style', 'background_opacity',
         ]);
+        $data['template_style'] = $data['template_style'] ?? 'classic';
+        $data['accent_color'] = $data['accent_color'] ?? '#0f9f8f';
+        $data['text_color'] = $data['text_color'] ?? '#172033';
+        $data['font_family'] = $data['font_family'] ?? 'serif';
+        $data['border_style'] = $data['border_style'] ?? 'double';
+        $data['background_opacity'] = $data['background_opacity'] ?? 18;
 
         foreach (['signature_image', 'logo_image', 'background_image'] as $field) {
             if ($request->hasFile($field)) {
@@ -161,7 +189,7 @@ class CertificateTemplateController extends Controller
                 ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
                 ->where('users.user_type', 3)
                 ->where('users.is_delete', 0)
-                ->where('users.status', 0)
+                ->where('users.status', 1)
                 ->where('users.class_id', $request->class_id);
 
             if ($request->section_id) {
@@ -230,7 +258,7 @@ class CertificateTemplateController extends Controller
                 ->leftJoin('designations', 'designations.id', '=', 'users.designation_id')
                 ->where('users.designation_id', $request->designation_id)
                 ->where('users.is_delete', 0)
-                ->where('users.status', 0)
+                ->where('users.status', 1)
                 ->orderBy('users.name')
                 ->get();
 

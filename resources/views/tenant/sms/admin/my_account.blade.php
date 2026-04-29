@@ -25,7 +25,7 @@
     {{-- ── Form Content ──────────────────────────────────────────────── --}}
     <div class="app-content">
         <div class="container-fluid">
-            @include('message')
+            <x-alert />
 
             <form method="post" action="" enctype="multipart/form-data" autocomplete="off">
                 @csrf

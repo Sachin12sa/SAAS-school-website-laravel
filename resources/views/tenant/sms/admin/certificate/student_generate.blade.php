@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <style>
@@ -100,6 +100,14 @@
                 @if (session('error'))
                     <div class="alert alert-danger alert-dismissible fade show">
                         {{ session('error') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                @endif
+
+                @if ($errors->any())
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        <strong>Please check:</strong>
+                        {{ $errors->first() }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 @endif
@@ -263,6 +271,7 @@
 
         classSelect.addEventListener('change', function() {
             const clsId = this.value;
+            const currentSection = sectionSelect.value;
             sectionSelect.innerHTML = '<option value="">All Sections</option>';
             allSections.forEach(s => {
                 if (!s.value) return;
@@ -273,7 +282,7 @@
                 opt.dataset.class = s.cls;
                 sectionSelect.appendChild(opt);
             });
-            sectionSelect.value = '';
+            sectionSelect.value = currentSection;
         });
 
         // Init on load

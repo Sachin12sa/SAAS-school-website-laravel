@@ -8,6 +8,17 @@ use Auth;
 class HomeworkSubmitModel extends Model
 {
     protected $table = 'homework_submits';
+    protected $fillable = [
+        'homework_id',
+        'student_id',
+        'description',
+        'document_file',
+        'marks',
+        'feedback',
+        'status',
+        'evaluated_by',
+        'evaluated_at',
+    ];
 
     static public function getRecord($homework_id)
     {

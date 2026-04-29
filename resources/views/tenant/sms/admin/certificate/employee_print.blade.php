@@ -8,6 +8,21 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Cinzel+Decorative:wght@400;700&display=swap"
         rel="stylesheet">
+    @php
+        $accentColor = $template->accent_color ?? '#b8972a';
+        $accentColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $accentColor) ? $accentColor : '#b8972a';
+        $textColor = $template->text_color ?? '#2d1f0e';
+        $textColor = preg_match('/^#[0-9A-Fa-f]{6}$/', $textColor) ? $textColor : '#2d1f0e';
+        $fontMap = [
+            'serif' => "'EB Garamond', Georgia, serif",
+            'sans' => "'Inter', Arial, sans-serif",
+            'display' => "'Cinzel', 'EB Garamond', serif",
+        ];
+        $printFont = $fontMap[$template->font_family ?? 'serif'] ?? $fontMap['serif'];
+        $bgOpacity = max(0, min(70, (int) ($template->background_opacity ?? 18))) / 100;
+        $borderStyle = $template->border_style ?? 'double';
+        $templateStyle = $template->template_style ?? 'classic';
+    @endphp
     <style>
         * {
             margin: 0;
@@ -33,6 +48,7 @@
             justify-content: center;
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
+            color: {{ $textColor }};
         }
 
         /* ── Background watermark ── */
@@ -154,6 +170,18 @@
             justify-content: center;
             padding: 18mm 24mm 15mm;
             text-align: center;
+            font-family: {!! $printFont !!};
+        }
+
+        .template-bg-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: {{ $bgOpacity }};
+            pointer-events: none;
+            z-index: 0;
         }
 
         /* ── School header ── */
@@ -587,6 +615,64 @@
                 box-shadow: none;
             }
         }
+
+        .certificate-page.cert-style-modern {
+            background: linear-gradient(135deg, #f7ffff 0%, #ecf8f6 55%, #fffaf0 100%);
+        }
+
+        .certificate-page.cert-style-formal {
+            background: #fffdf7;
+        }
+
+        .certificate-page.cert-border-simple .border-mid,
+        .certificate-page.cert-border-simple .border-inner,
+        .certificate-page.cert-border-simple .corner {
+            display: none;
+        }
+
+        .certificate-page.cert-border-none .border-outer,
+        .certificate-page.cert-border-none .border-mid,
+        .certificate-page.cert-border-none .border-inner,
+        .certificate-page.cert-border-none .corner,
+        .certificate-page.cert-border-none .side-line,
+        .certificate-page.cert-border-none .band-top,
+        .certificate-page.cert-border-none .band-bottom {
+            display: none;
+        }
+
+        .border-outer,
+        .border-mid,
+        .border-inner,
+        .logo-wrap,
+        .sig-line,
+        .divider-gold,
+        .side-line {
+            border-color: {{ $accentColor }} !important;
+        }
+
+        .corner svg g,
+        .bg-seal,
+        .bg-seal *,
+        .seal-outer svg * {
+            stroke: {{ $accentColor }} !important;
+        }
+
+        .school-name,
+        .cert-title,
+        .staff-name,
+        .stamp-val,
+        .body-text strong,
+        .present-text,
+        .sig-name,
+        .cert-type-badge {
+            color: {{ $accentColor }} !important;
+        }
+
+        .ornament-shape svg polygon,
+        .service-badge svg polygon,
+        .seal-outer svg polygon {
+            fill: {{ $accentColor }} !important;
+        }
     </style>
 </head>
 
@@ -655,7 +741,11 @@
                 str_pad($emp->id, 4, '0', STR_PAD_LEFT);
         @endphp
 
-        <div class="certificate-page">
+        <div class="certificate-page cert-style-{{ $templateStyle }} cert-border-{{ $borderStyle }}">
+            @if ($template->background_image)
+                <img class="template-bg-image" src="{{ asset('storage/' . $template->background_image) }}"
+                    alt="">
+            @endif
 
             {{-- Background watermark --}}
             <svg class="bg-seal" viewBox="0 0 200 200">

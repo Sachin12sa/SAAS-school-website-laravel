@@ -99,7 +99,7 @@
 
         <div class="app-content">
             <div class="container-fluid">
-                @include('message')
+                <x-alert />
 
                 @if (!empty($getRecord))
                     <form action="{{ url('admin/examination/exam_schedule_insert') }}" method="post">

@@ -59,6 +59,11 @@ class LibraryController extends Controller
         ]);
     }
 
+    public function returnPolicy()
+    {
+        return view('tenant.sms.admin.library.return_policy');
+    }
+
     public function bookInsert(Request $request)
     {
         $request->validate([
@@ -215,7 +220,7 @@ class LibraryController extends Controller
             'getBooks'   => Book::getAvailable(),
             'getMembers' => User::whereIn('user_type', [2, 3])
                                 ->where('is_delete', 0)
-                                ->where('status', 0)
+                                ->where('status', 1)
                                 ->orderBy('user_type')
                                 ->orderBy('name')
                                 ->get(['id', 'name', 'last_name', 'user_type', 'admission_number']),
@@ -232,6 +237,16 @@ class LibraryController extends Controller
             'due_date'     => 'required|date|after_or_equal:issue_date',
             'fine_per_day' => 'nullable|integer|min:0',
         ]);
+
+        $member = User::whereKey($request->member_id)
+            ->whereIn('user_type', [2, 3])
+            ->where('is_delete', 0)
+            ->where('status', 1)
+            ->first();
+
+        if (! $member) {
+            return back()->withInput()->withErrors(['member_id' => 'Select an active student or employee.']);
+        }
 
         $book = Book::findOrFail($request->book_id);
         if ($book->available <= 0)

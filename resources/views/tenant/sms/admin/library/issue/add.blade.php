@@ -94,7 +94,7 @@
                                         @empty
                                             <div class="text-center text-muted py-4 small" id="no-students-msg">
                                                 <i class="bi bi-people d-block mb-1" style="font-size:1.4rem;opacity:.4;"></i>
-                                                No students found. <a href="{{ url('admin/add_student') }}" class="text-success">Add student</a>
+                                                No students found. <a href="{{ route('admin.students.create') }}" class="text-success">Add student</a>
                                             </div>
                                         @endforelse
                                     </div>

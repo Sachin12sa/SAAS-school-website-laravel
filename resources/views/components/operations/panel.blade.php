@@ -13,15 +13,15 @@
                 @endif
                 <span>{{ $title }}</span>
             </div>
-            @isset($headerActions)
+            @if (isset($headerActions))
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     {{ $headerActions }}
                 </div>
-            @endisset
+            @endif
         </div>
     @endif
 
     <div class="ops-panel__body {{ $padding }}">
-        {{ $slot }}
+        {{ $slot ?? '' }}
     </div>
 </div>

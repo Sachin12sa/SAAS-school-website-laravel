@@ -14,7 +14,9 @@ class CertificateTemplate extends Model
         'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
         'top_space', 'bottom_space', 'right_space', 'left_space',
         'signature_image', 'logo_image', 'background_image',
-        'content', 'status', 'is_delete', 'created_by',
+        'content', 'template_style', 'accent_color', 'text_color',
+        'font_family', 'border_style', 'background_opacity',
+        'status', 'is_delete', 'created_by',
     ];
 
     protected $casts = [
@@ -25,6 +27,7 @@ class CertificateTemplate extends Model
         'bottom_space' => 'integer',
         'right_space' => 'integer',
         'left_space' => 'integer',
+        'background_opacity' => 'integer',
     ];
 
     public static function pageLayouts(): array
