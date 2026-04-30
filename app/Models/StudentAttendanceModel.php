@@ -157,10 +157,10 @@ class StudentAttendanceModel extends Model
         }
     static public function getMyClassStudent($student_id)
     {
-        return self::select('student_attendances.*','classes.name as class_name')
+        return self::select('student_attendances.class_id','classes.name as class_name')
         ->join('classes','class_id','=','student_attendances.class_id')
         ->where('student_attendances.student_id','=',$student_id)
-        ->groupBy('student_attendances.class_id')
+        ->distinct()
         ->get();
     }    
     

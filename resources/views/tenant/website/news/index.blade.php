@@ -1,14 +1,12 @@
 @extends('tenant.website.layouts.app')
-@section('title', 'News — ' . ($settings['school_name'] ?? ''))
+@section('title', ($hero?->meta_title ?? 'News') . ' — ' . ($settings['school_name'] ?? ''))
 
 @section('content')
 
-    <div class="bg-navy py-16 px-6">
-        <div class="max-w-7xl mx-auto">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-2">School news</p>
-            <h1 class="font-display text-5xl font-bold text-white">Latest <em class="italic text-gold-light">updates</em></h1>
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => ['heading' => 'Latest updates', 'badge' => 'School News'],
+    ])
 
     <div class="max-w-7xl mx-auto px-6 py-16">
         {{-- Tag filters --}}

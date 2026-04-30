@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\Admission;
 use App\Models\CmsPageSection;
+use App\Models\PageHero;
 use Illuminate\Http\Request;
 
 class AdmissionController extends Controller
@@ -12,7 +13,8 @@ class AdmissionController extends Controller
     public function show()
     {
         $sections = CmsPageSection::forPage(tenant('id'), 'admission');
-        return view('tenant.website.admissions', compact('sections'));
+        $hero     = PageHero::forPage('admissions');
+        return view('tenant.website.admissions', compact('sections', 'hero'));
     }
 
     public function store(Request $request)

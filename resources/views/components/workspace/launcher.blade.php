@@ -1,8 +1,11 @@
 @php
     $tenant = tenant();
-    $workspaces = collect(config('workspaces', []))->map(function ($workspace, $key) use ($tenant) {
+    $user = auth()->user();
+    $workspaces = collect(config('workspaces', []))->map(function ($workspace, $key) use ($tenant, $user) {
         $feature = $workspace['feature'] ?? null;
-        $hasAccess = ! $tenant || ! $feature || $tenant->hasFeature($feature);
+        $permission = $workspace['permission'] ?? null;
+        $hasFeature = ! $tenant || ! $feature || $tenant->hasFeature($feature);
+        $hasPermission = ! $permission || ! $user || $user->canAccess($permission);
         $routeName = $workspace['route'] ?? null;
         $routeExists = $routeName && \Illuminate\Support\Facades\Route::has($routeName);
 
@@ -11,10 +14,12 @@
             'label' => $workspace['label'] ?? $key,
             'short_label' => $workspace['short_label'] ?? ($workspace['label'] ?? $key),
             'feature' => $feature,
+            'permission' => $permission,
             'icon' => $workspace['icon'] ?? 'bi-grid',
             'accent' => $workspace['accent'] ?? '#0d9488',
             'url' => $routeExists ? route($routeName) : '#',
-            'available' => $hasAccess && $routeExists,
+            'available' => $hasFeature && $hasPermission && $routeExists,
+            'locked_reason' => ! $hasFeature ? 'Locked by plan' : (! $hasPermission ? 'No permission' : 'Unavailable'),
             'active' => collect($workspace['match'] ?? [])->contains(fn ($pattern) => request()->is($pattern)),
         ];
     });
@@ -215,7 +220,7 @@
                         <span class="workspace-item-icon"><i class="bi {{ $workspace['icon'] }}"></i></span>
                         <span class="workspace-item-text">
                             <span class="workspace-item-label">{{ $workspace['label'] }}</span>
-                            <span class="workspace-item-state">Locked by plan</span>
+                            <span class="workspace-item-state">{{ $workspace['locked_reason'] }}</span>
                         </span>
                     </span>
                 @endif

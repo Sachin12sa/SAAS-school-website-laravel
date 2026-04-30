@@ -32,6 +32,17 @@ return [
         'match' => ['admin/inventory*'],
     ],
 
+    'reception' => [
+        'label' => 'Reception',
+        'short_label' => 'Reception',
+        'feature' => 'reception',
+        'permission' => 'reception',
+        'route' => 'admin.reception.dashboard',
+        'icon' => 'bi-person-lines-fill',
+        'accent' => '#14b8a6',
+        'match' => ['admin/reception*'],
+    ],
+
     'website' => [
         'label' => 'CMS Website',
         'short_label' => 'Website',

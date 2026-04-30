@@ -3,28 +3,19 @@
     $ct  = $sections['contact'] ?? [];
     $opt = $sections['options'] ?? [];
 @endphp
-@section('title', ($opt['page_title'] ?? 'Contact Us') . ' — ' . ($settings['school_name'] ?? ''))
-@section('meta_description', $opt['meta_description'] ?? '')
+@section('title', ($hero?->meta_title ?? $opt['page_title'] ?? 'Contact Us') . ' — ' . ($settings['school_name'] ?? ''))
+@section('meta_description', $hero?->meta_description ?? $opt['meta_description'] ?? '')
 
 @section('content')
 
-    {{-- Page banner --}}
-    <div class="bg-navy py-20 px-6 relative overflow-hidden">
-        @if (!empty($opt['banner_photo']))
-            <img src="{{ url('storage/' . $opt['banner_photo']) }}" alt=""
-                 class="absolute inset-0 w-full h-full object-cover opacity-20" loading="eager">
-        @endif
-        <div class="absolute inset-0 page-banner-overlay"></div>
-        <div class="max-w-7xl mx-auto relative">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-3">Get in touch</p>
-            <h1 class="font-display text-5xl font-bold text-white">
-                {{ !empty($ct['box_title']) ? $ct['box_title'] : 'Contact Us' }}
-            </h1>
-            @if (!empty($ct['box_description']))
-                <p class="text-white/65 mt-3 max-w-2xl text-lg leading-relaxed">{{ $ct['box_description'] }}</p>
-            @endif
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => [
+            'heading' => $ct['box_title'] ?? 'Contact Us',
+            'subheading' => $ct['box_description'] ?? '',
+            'badge'   => 'Get in touch',
+        ],
+    ])
 
     <div class="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-3 gap-12">
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\User;
+use App\Models\UserLoginLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -62,6 +63,12 @@ class LoginController extends Controller
                 return back()
                     ->withErrors(['email' => 'These credentials belong to the super admin portal. Please login at the main portal.'])
                     ->onlyInput('email');
+            }
+
+            try {
+                UserLoginLog::record(Auth::user(), $request);
+            } catch (\Throwable $e) {
+                report($e);
             }
 
             return redirect($this->dashboardPathFor((int) Auth::user()->user_type));

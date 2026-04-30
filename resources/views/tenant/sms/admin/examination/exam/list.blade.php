@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
     <main class="app-main">
 
@@ -105,7 +105,10 @@
                                         style="font-size:.72rem;letter-spacing:.05em;">
                                         <th class="ps-4" width="60">#</th>
                                         <th>Exam Name</th>
-                                        <th>Note</th>
+                                        <th>Term</th>
+                                        <th>Type</th>
+                                        <th>Distribution</th>
+                                        <th>Publish</th>
                                         <th>Created By</th>
                                         <th>Created Date</th>
                                         <th class="text-center pe-4" width="160">Actions</th>
@@ -126,9 +129,10 @@
                                                 </div>
                                             </td>
 
-                                            <td class="text-muted small" style="max-width:200px;">
-                                                {{ Str::limit($value->note, 60, '…') ?: '—' }}
-                                            </td>
+                                            <td>{{ $value->term_name ?? '—' }}</td>
+                                            <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ strtoupper(str_replace('_', ' ', $value->exam_type ?? 'NEB')) }}</span></td>
+                                            <td class="text-muted small">{{ $value->mark_distribution ?: 'Theory 75 / Internal 25' }}</td>
+                                            <td>{!! ($value->is_publish ?? false) ? '<span class="badge bg-success">Published</span>' : '<span class="badge bg-secondary">Draft</span>' !!}</td>
 
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
@@ -161,7 +165,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="text-center py-5">
+                                            <td colspan="9" class="text-center py-5">
                                                 <i class="bi bi-mortarboard d-block mb-2 text-muted"
                                                     style="font-size:2.5rem;opacity:.3;"></i>
                                                 <div class="fw-semibold small text-muted">No exams found</div>

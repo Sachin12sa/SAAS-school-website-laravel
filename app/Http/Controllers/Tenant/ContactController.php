@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\CmsPageSection;
 use App\Models\Contact;
+use App\Models\PageHero;
 use Illuminate\Http\Request;
 
 class ContactController extends Controller
@@ -12,7 +13,8 @@ class ContactController extends Controller
     public function show()
     {
         $sections = CmsPageSection::forPage(tenant('id'), 'contact');
-        return view('tenant.website.contact', compact('sections'));
+        $hero     = PageHero::forPage('contact');
+        return view('tenant.website.contact', compact('sections', 'hero'));
     }
 
     public function store(Request $request)

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class ExamScheduleModel extends Model
 {
@@ -19,6 +20,10 @@ class ExamScheduleModel extends Model
         'room_number',
         'full_mark',
         'passing_mark',
+        'theory_full_marks',
+        'theory_pass_marks',
+        'practical_full_marks',
+        'practical_pass_marks',
         'created_by',
     ];
       static public function getSingle($id){
@@ -42,11 +47,15 @@ class ExamScheduleModel extends Model
     static public function getExam($class_id)
 
     {
-        return self::select('exam_schedules.*','exams.name as exam_name')
+        if (! Schema::hasTable('exam_schedules') || ! Schema::hasTable('exams')) {
+            return collect();
+        }
+
+        return self::selectRaw('MIN(exam_schedules.id) as id, exam_schedules.exam_id, exam_schedules.class_id, exams.name as exam_name')
         ->join('exams','exams.id','=','exam_schedules.exam_id')
         ->where('exam_schedules.class_id','=',$class_id)
-        ->groupBy('exam_schedules.exam_id')
-        ->orderBy('exam_schedules.id','desc')
+        ->groupBy('exam_schedules.exam_id', 'exam_schedules.class_id', 'exams.name')
+        ->orderByDesc('id')
         ->get();
     }
       // teacher for marks register
@@ -66,7 +75,22 @@ class ExamScheduleModel extends Model
     // student 
     static public function getExamTimetable($exam_id,$class_id)
     {
-        return self::select('exam_schedules.*','subjects.name as subject_name','subjects.type as subject_type')
+        if (! Schema::hasTable('exam_schedules') || ! Schema::hasTable('subjects')) {
+            return collect();
+        }
+
+        return self::select(
+            'exam_schedules.*',
+            'subjects.name as subject_name',
+            'subjects.type as subject_type',
+            'subjects.credit_hour',
+            'subjects.theory_credit_hour',
+            'subjects.practical_credit_hour',
+            'subjects.theory_full_marks as subject_theory_full_marks',
+            'subjects.theory_pass_marks as subject_theory_pass_marks',
+            'subjects.practical_full_marks as subject_practical_full_marks',
+            'subjects.practical_pass_marks as subject_practical_pass_marks'
+        )
         ->join('subjects','subjects.id','=','exam_schedules.subject_id')
         ->where('exam_schedules.exam_id','=',$exam_id)
         ->where('exam_schedules.class_id','=',$class_id)
@@ -75,10 +99,17 @@ class ExamScheduleModel extends Model
     // for dashboard
    static public function getExamTimetableDashboard($class_id)
 {
-    return self::select(
+    if (! Schema::hasTable('exam_schedules') || ! Schema::hasTable('subjects') || ! Schema::hasTable('exams')) {
+        return collect();
+    }
+
+        return self::select(
             'exam_schedules.*', 
             'subjects.name as subject_name', 
             'subjects.type as subject_type',
+            'subjects.credit_hour',
+            'subjects.theory_credit_hour',
+            'subjects.practical_credit_hour',
             'exams.name as exam_name' // Join exam name for clarity
         )
         ->join('subjects', 'subjects.id', '=', 'exam_schedules.subject_id')
@@ -107,7 +138,18 @@ class ExamScheduleModel extends Model
     // marks to get subject getSubject
     static public function getSubject($exam_id,$class_id)
     {
-        return self::select('exam_schedules.*','subjects.name as subject_name','subjects.type as subject_type')
+        return self::select(
+            'exam_schedules.*',
+            'subjects.name as subject_name',
+            'subjects.type as subject_type',
+            'subjects.credit_hour',
+            'subjects.theory_credit_hour',
+            'subjects.practical_credit_hour',
+            'subjects.theory_full_marks as subject_theory_full_marks',
+            'subjects.theory_pass_marks as subject_theory_pass_marks',
+            'subjects.practical_full_marks as subject_practical_full_marks',
+            'subjects.practical_pass_marks as subject_practical_pass_marks'
+        )
         ->join('subjects','subjects.id','=','exam_schedules.subject_id')
         ->where('exam_schedules.exam_id','=',$exam_id)
         ->where('exam_schedules.class_id','=',$class_id)

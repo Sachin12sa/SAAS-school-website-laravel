@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\Page;
+use App\Models\PageHero;
 use Illuminate\Http\Request;
 
 class PageController extends Controller
@@ -20,6 +21,8 @@ class PageController extends Controller
             ->where('slug', $slug)
             ->firstOrFail();
 
-        return view('tenant.website.page', compact('page'));
+        $hero = PageHero::forPage($slug);
+
+        return view('tenant.website.page', compact('page', 'hero'));
     }
 }

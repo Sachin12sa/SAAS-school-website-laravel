@@ -1,14 +1,11 @@
 @extends('tenant.website.layouts.app')
-@section('title', 'Our Teachers — ' . ($settings['school_name'] ?? ''))
+@section('title', ($hero?->meta_title ?? 'Our Teachers') . ' — ' . ($settings['school_name'] ?? ''))
 
 @section('content')
-    <div class="bg-navy py-16 px-6">
-        <div class="max-w-7xl mx-auto">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-2">Our faculty</p>
-            <h1 class="font-display text-5xl font-bold text-white">Meet our <em class="italic text-gold-light">educators</em>
-            </h1>
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => ['heading' => 'Meet our educators', 'badge' => 'Our Faculty'],
+    ])
 
     <div class="max-w-7xl mx-auto px-6 py-16">
         @forelse($teachers as $dept => $group)

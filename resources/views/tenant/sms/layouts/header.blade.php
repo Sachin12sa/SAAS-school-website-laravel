@@ -50,6 +50,7 @@
         4 => 'parent',
         default => 'admin',
     };
+    $__dashboardUrl = $__prefix . '/dashboard';
 
     $__bsToday = \App\Helpers\NepaliCalendar::today();
     $__dayEn = \Carbon\Carbon::now()->format('l');
@@ -1437,7 +1438,7 @@
                                 <div style="font-size:.7rem;color:#9ca3af;">Security settings</div>
                             </div>
                         </a>
-                        <a href="{{ url($__prefix . '/dashboard') }}" class="profile-menu-item">
+                        <a href="{{ url($__dashboardUrl) }}" class="profile-menu-item">
                             <span class="pm-icon" style="background:rgba(6,182,212,.12);color:#06b6d4;">
                                 <i class="bi bi-speedometer2"></i>
                             </span>
@@ -1489,7 +1490,7 @@
 
     {{-- Brand --}}
     <div class="sidebar-brand">
-        <a href="{{ url($__prefix . '/dashboard') }}" class="brand-link">
+        <a href="{{ url($__dashboardUrl) }}" class="brand-link">
             <div class="brand-bg"></div>
             <div class="logo-wrapper">
                 <img src="{{ asset('dist/assets/img/school.png') }}" class="brand-image" alt="VidyaSetu">
@@ -1587,13 +1588,14 @@
                         $secLibrary = request()->is('admin/library*');
                         $secInventory = request()->is('admin/inventory*');
                         $secNotifications = request()->is('admin/notifications*');
+                        $secCalendar = request()->routeIs('admin.calendar.*');
                         $secCommunication = request()->is([
                             'admin/communicate/notice_board*',
                             'admin/communicate/send_email*',
                         ]);
                         $secWebsite = request()->routeIs('admin.frontend.*');
                         $secSupport = request()->routeIs('admin.support-access.*');
-                        $secSettings = request()->routeIs('admin.settings*');
+                        $secSettings = request()->routeIs('admin.settings*') || request()->routeIs('admin.user-login-logs.*');
                         $secAccount = request()->is(['admin/account*', 'admin/profile*', 'admin/change_password*']);
                         $showWorkspaceModulesInSms = false;
                     @endphp
@@ -1612,6 +1614,13 @@
                             class="nav-link {{ $secNotifications ? 'active' : '' }}">
                             <i class="nav-icon bi bi-bell-fill"></i>
                             <p>Notifications</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('admin.calendar.index') }}"
+                            class="nav-link {{ $secCalendar ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-calendar3-week-fill"></i>
+                            <p>Calendar</p>
                         </a>
                     </li>
                     @if ($showWorkspaceModulesInSms)
@@ -1754,24 +1763,44 @@
                         </ul>
                     </li>
 
-                    {{-- ── Assessments ── --}}
-                    @php $exA = request()->is('admin/examination*'); @endphp
+                    {{-- ── Exam Master ── --}}
+                    @php
+                        $exA = request()->is('admin/examination*');
+                        $exMasterA = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*', 'admin/examination/marksheet_template*']);
+                        $exScheduleA = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*']);
+                        $exMarksA = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);
+                    @endphp
                     <li class="nav-item nav-section {{ $exA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $exA ? 'active' : '' }}">
                             <i class="nav-icon bi bi-clipboard2-check-fill"></i>
-                            <p><span class="nav-sec-title">Assessments</span></p>
+                            <p><span class="nav-sec-title">Exam Master</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/examination/exam/list', 'bi-card-list', 'Exam List'], ['admin/examination/exam_schedule', 'bi-calendar-event-fill', 'Schedule'], ['admin/examination/marks_register', 'bi-table', 'Marks Register'], ['admin/examination/marks_grade/list', 'bi-award-fill', 'Marks Grade']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
+                            <li class="nav-item {{ $exMasterA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $exMasterA ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup'], ['admin/examination/marksheet_template', 'Marksheet Template']] as [$u, $l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                            <li class="nav-item {{ $exScheduleA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $exScheduleA ? 'active' : '' }}"><i class="nav-icon bi bi-hourglass-split"></i><p>Exam Schedule <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/examination/schedule_list', 'Schedule'], ['admin/examination/exam_schedule', 'Add Schedule']] as [$u, $l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                            <li class="nav-item {{ $exMarksA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $exMarksA ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/examination/marks_register', 'Mark Entries'], ['admin/examination/generate_position', 'Generate Position'], ['admin/examination/marks_grade/list', 'Grades Range']] as [$u, $l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
                         </ul>
                     </li>
 
@@ -2078,9 +2107,16 @@
 
                     <li class="nav-item">
                         <a href="{{ route('admin.settings') }}"
-                            class="nav-link {{ $secSettings ? 'active' : '' }}">
+                            class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}">
                             <i class="nav-icon bi bi-sliders"></i>
                             <p>School Settings</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('admin.user-login-logs.index') }}"
+                            class="nav-link {{ request()->routeIs('admin.user-login-logs.*') ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-clock-history"></i>
+                            <p>User Login Log</p>
                         </a>
                     </li>
 
@@ -2269,24 +2305,23 @@
                         </li>
                     @endif
 
-                    {{-- Assessments / Exam --}}
+                    {{-- Exam Master --}}
                     @if ($__u->canAccess('result'))
-                        @php $exE = request()->is('admin/examination*'); @endphp
+                        @php
+                            $exE = request()->is('admin/examination*');
+                            $exMasterE = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*', 'admin/examination/marksheet_template*']);
+                            $exScheduleE = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*']);
+                            $exMarksE = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);
+                        @endphp
                         <li class="nav-item {{ $exE ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link {{ $exE ? 'active' : '' }}">
                                 <i class="nav-icon bi bi-clipboard2-check-fill"></i>
-                                <p>Assessments <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                <p>Exam Master <i class="nav-arrow bi bi-chevron-right"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
-                                @foreach ([['admin/examination/exam/list', 'bi-card-list', 'Exam List'], ['admin/examination/marks_register', 'bi-table', 'Marks Register']] as [$u, $i, $l])
-                                    <li class="nav-item">
-                                        <a href="{{ url($u) }}"
-                                            class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                            <i class="nav-icon bi {{ $i }}"></i>
-                                            <p>{{ $l }}</p>
-                                        </a>
-                                    </li>
-                                @endforeach
+                                <li class="nav-item {{ $exMasterE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMasterE ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup'], ['admin/examination/marksheet_template', 'Marksheet Template']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
+                                <li class="nav-item {{ $exScheduleE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exScheduleE ? 'active' : '' }}"><i class="nav-icon bi bi-hourglass-split"></i><p>Exam Schedule <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/schedule_list', 'Schedule'], ['admin/examination/exam_schedule', 'Add Schedule']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
+                                <li class="nav-item {{ $exMarksE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMarksE ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/marks_register', 'Mark Entries'], ['admin/examination/generate_position', 'Generate Position'], ['admin/examination/marks_grade/list', 'Grades Range']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                             </ul>
                         </li>
                     @endif
@@ -2490,19 +2525,19 @@
                 @if ($__type == 3)
                     <li class="nav-header">Main</li>
                     @foreach ([
-        ['student/dashboard', 'bi-speedometer2', 'Dashboard', 'student/dashboard'],
-        ['student/my_subject', 'bi-journal-bookmark-fill', 'My Subjects', 'student/my_subject*'],
-        ['student/my_timetable', 'bi-calendar3-week', 'My Timetable', 'student/my_timetable*'],
-        ['student/my_exam_timetable', 'bi-calendar-event-fill', 'Exam Timetable', 'student/my_exam_timetable*'],
-        ['student/my_exam_result', 'bi-award-fill', 'Exam Results', 'student/my_exam_result*'],
-        ['student/my_attendance', 'bi-calendar-check', 'My Attendance', 'student/my_attendance*'],
-        ['student/my_notice_board', 'bi-pin-angle-fill', 'Notice Board', 'student/my_notice_board*'],
+        ['sms/student/dashboard', 'bi-speedometer2', 'Dashboard', 'sms/student/dashboard'],
+        ['sms/student/my_subject', 'bi-journal-bookmark-fill', 'My Subjects', 'sms/student/my_subject*'],
+        ['sms/student/my_timetable', 'bi-calendar3-week', 'My Timetable', 'sms/student/my_timetable*'],
+        ['sms/student/my_exam_timetable', 'bi-calendar-event-fill', 'Exam Timetable', 'sms/student/my_exam_timetable*'],
+        ['sms/student/my_exam_result', 'bi-award-fill', 'Exam Results', 'sms/student/my_exam_result*'],
+        ['sms/student/my_attendance', 'bi-calendar-check', 'My Attendance', 'sms/student/my_attendance*'],
+        ['sms/student/my_notice_board', 'bi-pin-angle-fill', 'Notice Board', 'sms/student/my_notice_board*'],
         ['student/my_homework', 'bi-pencil-square', 'My Homework', 'student/my_homework*'],
         ['student/my_submitted_homework', 'bi-check2-square', 'Submitted HW', 'student/my_submitted_homework*'],
         ['student/my_assignments', 'bi-clipboard2-data-fill', 'My Assignments', 'student/my_assignments*'],
         ['student/my_submitted_assignments', 'bi-clipboard2-check-fill', 'Submitted Assignments', 'student/my_submitted_assignments*'],
-        ['student/my_fees', 'bi-cash-coin', 'My Fees', 'student/my_fees*'],
-        ['student/my_calender', 'bi-calendar3', 'My Calendar', 'student/my_calender*'],
+        ['sms/student/my_fees', 'bi-cash-coin', 'My Fees', 'sms/student/my_fees*'],
+        ['sms/student/my_calender', 'bi-calendar3', 'My Calendar', 'sms/student/my_calender*'],
     ] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
@@ -2511,7 +2546,7 @@
                             </a></li>
                     @endforeach
                     <li class="nav-header">Library</li>
-                    @foreach ([['student/library/my_books', 'bi-book-fill', 'My Books', 'student/library/my_books*'], ['student/library/my_fines', 'bi-cash-coin', 'Library Fines', 'student/library/my_fines*']] as [$u, $i, $l, $m])
+                    @foreach ([['sms/student/library/my_books', 'bi-book-fill', 'My Books', 'sms/student/library/my_books*'], ['sms/student/library/my_fines', 'bi-cash-coin', 'Library Fines', 'sms/student/library/my_fines*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
@@ -2523,6 +2558,11 @@
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-chat-dots-fill"></i>
                             <p>Messages</p>
+                        </a></li>
+                    <li class="nav-item"><a href="{{ route('admin.notifications.index') }}"
+                            class="nav-link {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}"><i
+                                class="nav-icon bi bi-bell-fill"></i>
+                            <p>Notifications</p>
                         </a></li>
                     <li class="nav-header">Account</li>
                     @foreach ([['sms/student/account', 'bi-person-circle', 'My Account', 'sms/student/account*'], ['sms/student/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/student/profile/change_password*']] as [$u, $i, $l, $m])
@@ -2539,7 +2579,7 @@
                      ══════════════════════════════════════════════════════ --}}
                 @if ($__type == 4)
                     <li class="nav-header">Main</li>
-                    @foreach ([['parent/dashboard', 'bi-speedometer2', 'Dashboard', 'parent/dashboard'], ['parent/my_student', 'bi-people-fill', 'My Children', 'parent/my_student*'], ['parent/my_notice_board', 'bi-pin-angle-fill', 'Notice Board', 'parent/my_notice_board*']] as [$u, $i, $l, $m])
+                    @foreach ([['sms/parent/dashboard', 'bi-speedometer2', 'Dashboard', 'sms/parent/dashboard'], ['sms/parent/my_student', 'bi-people-fill', 'My Children', 'sms/parent/my_student*'], ['sms/parent/my_notice_board', 'bi-pin-angle-fill', 'Notice Board', 'sms/parent/my_notice_board*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
                                 class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i
                                     class="nav-icon bi {{ $i }}"></i>
@@ -2551,6 +2591,11 @@
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-chat-dots-fill"></i>
                             <p>Messages</p>
+                        </a></li>
+                    <li class="nav-item"><a href="{{ route('admin.notifications.index') }}"
+                            class="nav-link {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}"><i
+                                class="nav-icon bi bi-bell-fill"></i>
+                            <p>Notifications</p>
                         </a></li>
                     <li class="nav-header">Account</li>
                     @foreach ([['sms/parent/account', 'bi-person-circle', 'My Account', 'sms/parent/account*'], ['sms/parent/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/parent/profile/change_password*']] as [$u, $i, $l, $m])

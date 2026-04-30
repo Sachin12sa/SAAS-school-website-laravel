@@ -2,7 +2,8 @@
 <style>
     /* ══════════════════════════════════════════════
        FRONTEND CMS — Design System
-       Clean light theme that integrates with AdminLTE
+       Light + Dark mode via html.dark class
+       (SMS layout toggles html.dark — no extra JS needed)
     ══════════════════════════════════════════════ */
     :root {
         --fe-bg:         #f4f6f9;
@@ -617,14 +618,101 @@
         margin-bottom: 10px;
     }
     .ground-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+    /* ══════════════════════════════════════════════
+       DARK MODE OVERRIDES
+       Triggered by html.dark (set by SMS admin layout)
+    ══════════════════════════════════════════════ */
+    html.dark {
+        --fe-bg:          #0d1117;
+        --fe-card:        #161b27;
+        --fe-border:      #252e42;
+        --fe-border-s:    #2d384f;
+        --fe-input-bg:    #111623;
+        --fe-input-bg-f:  #161b27;
+        --fe-text:        #e2e8f0;
+        --fe-text-m:      #94a3b8;
+        --fe-text-d:      #64748b;
+        --fe-primary:     #5b8ff9;
+        --fe-primary-h:   #4a7af5;
+        --fe-primary-s:   rgba(91,143,249,.15);
+        --fe-success:     #22c55e;
+        --fe-success-s:   rgba(34,197,94,.12);
+        --fe-danger:      #f87171;
+        --fe-danger-s:    rgba(248,113,113,.12);
+        --fe-warning:     #fbbf24;
+        --fe-warning-s:   rgba(251,191,36,.12);
+        --fe-orange:      #fb923c;
+        --fe-shadow-s:    0 1px 4px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
+        --fe-shadow-m:    0 4px 16px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35);
+        /* Legacy aliases */
+        --bg-card:        #161b27;
+        --bg-input:       #111623;
+        --border:         #252e42;
+        --border-light:   #2d384f;
+        --text:           #e2e8f0;
+        --text-muted:     #94a3b8;
+        --text-dim:       #64748b;
+        --red:            #5b8ff9;
+        --red-dark:       #4a7af5;
+        --red-light:      #7ca8fc;
+        --toggle-on:      #5b8ff9;
+        --toggle-off:     #2d384f;
+    }
+
+    /* ── Hardcoded light colors that need dark overrides ── */
+    html.dark .fe-card-header,
+    html.dark .card-header {
+        background: rgba(255,255,255,.03) !important;
+    }
+    html.dark .data-table th,
+    html.dark .fe-table th {
+        background: rgba(255,255,255,.04);
+    }
+    html.dark .data-table tbody tr:hover td,
+    html.dark .fe-table tbody tr:hover td {
+        background: rgba(255,255,255,.03);
+    }
+    html.dark .tbl-toolbar,
+    html.dark .table-toolbar {
+        background: rgba(255,255,255,.02);
+    }
+    html.dark .form-row-label {
+        border-bottom-color: rgba(255,255,255,.06);
+    }
+    html.dark .select-ground {
+        background: var(--fe-card);
+    }
+    html.dark .ps-main {
+        background: var(--fe-bg);
+    }
+    html.dark .ps-sidebar {
+        background: var(--fe-card);
+        border-right-color: var(--fe-border);
+    }
+    html.dark .page-wrap,
+    html.dark .fe-wrap {
+        background: transparent;
+    }
+    /* Ensure plain white text inputs render correctly in dark */
+    html.dark .form-control {
+        color: var(--fe-text);
+        background: var(--fe-input-bg);
+        border-color: var(--fe-border);
+    }
+    html.dark .form-control::placeholder {
+        color: var(--fe-text-d);
+    }
+    html.dark .alert-success { color: #4ade80; }
+    html.dark .alert-danger  { color: #fca5a5; }
+    html.dark .fe-alert-success { color: #4ade80; }
+    html.dark .fe-alert-danger  { color: #fca5a5; }
 </style>
 
 {{-- ── Frontend CMS shared JS utilities ── --}}
 <script>
 /**
  * showTab(containerId, tabKey)
- * Switches the active tab inside a tab container.
- * Looks for elements with data-tab="tabKey" and id="tab-tabKey".
  */
 function showTab(containerId, tabKey) {
     const container = document.getElementById(containerId);
@@ -644,4 +732,52 @@ function showTab(containerId, tabKey) {
     const activeBody = document.getElementById('tab-' + tabKey);
     if (activeBody) activeBody.classList.add('active');
 }
+
+/**
+ * previewInBox(input)
+ * Shows a preview inside the .img-upload-box after file selection.
+ * Also wires up drag-and-drop on all .img-upload-box elements.
+ */
+function previewInBox(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const box = input.closest('label');
+        if (!box) return;
+        const nm = input.name;
+        box.innerHTML =
+            '<img src="' + e.target.result + '" style="max-height:80px;max-width:160px;object-fit:cover;border-radius:4px;">' +
+            '<span class="upload-text" style="margin-top:4px;font-size:10px;">Click to change</span>' +
+            '<input type="file" name="' + nm + '" accept="image/*" onchange="previewInBox(this)" style="display:none">';
+    };
+    reader.readAsDataURL(file);
+}
+
+/* Wire drag-and-drop on img-upload-box elements after DOM ready */
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.img-upload-box').forEach(function(box) {
+        box.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            box.style.borderColor = 'var(--fe-primary)';
+            box.style.background  = 'var(--fe-primary-s)';
+        });
+        box.addEventListener('dragleave', function() {
+            box.style.borderColor = '';
+            box.style.background  = '';
+        });
+        box.addEventListener('drop', function(e) {
+            e.preventDefault();
+            box.style.borderColor = '';
+            box.style.background  = '';
+            const input = box.querySelector('input[type=file]');
+            if (input && e.dataTransfer.files.length) {
+                const dt = new DataTransfer();
+                dt.items.add(e.dataTransfer.files[0]);
+                input.files = dt.files;
+                previewInBox(input);
+            }
+        });
+    });
+});
 </script>

@@ -1,19 +1,25 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssignClassTeacherModel;
 use App\Models\ClassModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ExamModel;
+use App\Models\ExamHall;
+use App\Models\ExamMarkDistribution;
+use App\Models\ExamTerm;
+use App\Models\MarksheetTemplate;
 use App\Models\ExamScheduleModel;
 use App\Models\MarksGradeModel;
 use App\Models\MarksRegisterModel;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\GradingService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class ExaminationController extends Controller
 {
@@ -21,16 +27,29 @@ class ExaminationController extends Controller
         $data['getRecord'] = ExamModel::getRecord();
          $data['totalExam'] = ExamModel::count();
         $data['header_title']= 'Exam List';
-        return view('admin.examination.exam.list',$data);
+        return view('tenant.sms.admin.examination.exam.list',$data);
     }
      public function exam_add(){
         $data['header_title']= 'Add New Exam';
-        return view('admin.examination.exam.add',$data);
+        $data['terms'] = Schema::hasTable('exam_terms') ? ExamTerm::where('status', true)->orderBy('sort_order')->get() : collect();
+        $data['distributions'] = Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect();
+        return view('tenant.sms.admin.examination.exam.add',$data);
     }
      public function exam_insert(Request $request){
+        $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'exam_term_id' => ['nullable', 'integer'],
+            'exam_type' => ['nullable', 'string', 'max:40'],
+            'mark_distribution' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string'],
+        ]);
         $exam = new ExamModel;
         $exam->name = trim($request -> name);
+        $exam->exam_term_id = $request->exam_term_id;
+        $exam->exam_type = $request->exam_type ?: 'neb_grade';
+        $exam->mark_distribution = $request->mark_distribution;
         $exam->note = trim($request -> note);
+        $exam->is_publish = $request->boolean('is_publish');
         $exam->created_by = Auth::user()->id;
         $exam->save();
             return redirect('admin/examination/exam/list')->with('success','Exam Successfully Created');
@@ -38,10 +57,12 @@ class ExaminationController extends Controller
 
     public function exam_edit($id){
         $data['getRecord'] = ExamModel::getSingle($id);
+        $data['terms'] = Schema::hasTable('exam_terms') ? ExamTerm::where('status', true)->orderBy('sort_order')->get() : collect();
+        $data['distributions'] = Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect();
         if(!empty($data['getRecord']))
             {
                 $data['header_title']= 'Edit  Exam';
-        return view('admin.examination.exam.edit',$data);
+        return view('tenant.sms.admin.examination.exam.edit',$data);
             }else{
                 abort(404);
             }
@@ -51,8 +72,19 @@ class ExaminationController extends Controller
     public function exam_update($id, Request $request){
        
       $user = ExamModel::getSingle($id);
+        $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'exam_term_id' => ['nullable', 'integer'],
+            'exam_type' => ['nullable', 'string', 'max:40'],
+            'mark_distribution' => ['nullable', 'string', 'max:255'],
+            'note' => ['nullable', 'string'],
+        ]);
         $user->name = trim($request -> name);
+        $user->exam_term_id = $request->exam_term_id;
+        $user->exam_type = $request->exam_type ?: 'neb_grade';
+        $user->mark_distribution = $request->mark_distribution;
         $user->note = trim($request -> note);
+        $user->is_publish = $request->boolean('is_publish');
         
         $user->save();
             return redirect('admin/examination/exam/list')->with('success','Exam Successfully updated');
@@ -65,11 +97,173 @@ class ExaminationController extends Controller
         return redirect('admin/examination/exam/list')->with('success','Exam Successfully deleted');
     }
 
+    public function examTerm(Request $request)
+    {
+        return view('tenant.sms.admin.examination.exam_term', [
+            'header_title' => 'Exam Term',
+            'getRecord' => ExamTerm::orderBy('sort_order')->orderBy('id')->get(),
+            'editRecord' => $request->filled('edit') ? ExamTerm::find($request->integer('edit')) : null,
+        ]);
+    }
+
+    public function examTermStore(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:255'],
+        ]);
+
+        ExamTerm::updateOrCreate(
+            ['id' => $request->integer('id') ?: null],
+            $data + ['status' => true, 'created_by' => Auth::id()]
+        );
+
+        return redirect()->route('admin.examination.exam-term')->with('success', 'Exam term saved successfully.');
+    }
+
+    public function examTermDelete(int $id)
+    {
+        ExamTerm::findOrFail($id)->delete();
+
+        return redirect()->route('admin.examination.exam-term')->with('success', 'Exam term deleted.');
+    }
+
+    public function marksheetTemplate(Request $request)
+    {
+        return view('tenant.sms.admin.examination.marksheet_template', [
+            'header_title' => 'Marksheet Template',
+            'getRecord' => MarksheetTemplate::orderByDesc('id')->get(),
+            'editRecord' => $request->filled('edit') ? MarksheetTemplate::find($request->integer('edit')) : null,
+        ]);
+    }
+
+    public function marksheetTemplateStore(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'page_layout' => ['required', 'in:a4_portrait,a4_landscape'],
+            'photo_style' => ['required', 'in:square,rounded,circle'],
+            'photo_size' => ['required', 'integer', 'min:40', 'max:240'],
+            'top_space' => ['required', 'integer', 'min:0', 'max:200'],
+            'bottom_space' => ['required', 'integer', 'min:0', 'max:200'],
+            'left_space' => ['required', 'integer', 'min:0', 'max:200'],
+            'right_space' => ['required', 'integer', 'min:0', 'max:200'],
+            'header_content' => ['nullable', 'string'],
+            'footer_content' => ['nullable', 'string'],
+            'enabled_sections' => ['nullable', 'array'],
+        ]);
+        $data['enabled_sections'] = array_values($data['enabled_sections'] ?? []);
+
+        MarksheetTemplate::updateOrCreate(
+            ['id' => $request->integer('id') ?: null],
+            $data + ['status' => true, 'created_by' => Auth::id()]
+        );
+
+        return redirect()->route('admin.examination.marksheet-template')->with('success', 'Marksheet template saved successfully.');
+    }
+
+    public function marksheetTemplateDelete(int $id)
+    {
+        MarksheetTemplate::findOrFail($id)->delete();
+
+        return redirect()->route('admin.examination.marksheet-template')->with('success', 'Marksheet template deleted.');
+    }
+
+    public function scheduleList(Request $request)
+    {
+        $data['getClass'] = ClassModel::getClass();
+        $data['getRecord'] = collect();
+
+        if ($request->filled('class_id')) {
+            $data['getRecord'] = ExamScheduleModel::getExam((int) $request->class_id);
+        }
+
+        $data['header_title'] = 'Exam Schedule';
+        return view('tenant.sms.admin.examination.schedule_list', $data);
+    }
+
+    public function generatePosition(Request $request)
+    {
+        return view('tenant.sms.admin.examination.generate_position', [
+            'header_title' => 'Generate Position',
+            'getClass' => ClassModel::getClass(),
+            'getExam' => ExamModel::getExam(),
+        ]);
+    }
+
+    public function examHall(Request $request)
+    {
+        $records = ExamHall::orderBy('hall_no')->get();
+
+        return view('tenant.sms.admin.examination.exam_hall', [
+            'header_title' => 'Exam Hall',
+            'getRecord' => $records,
+            'editRecord' => $request->filled('edit') ? ExamHall::find($request->integer('edit')) : null,
+        ]);
+    }
+
+    public function examHallStore(Request $request)
+    {
+        $data = $request->validate([
+            'hall_no' => ['required', 'string', 'max:50'],
+            'no_of_seats' => ['required', 'integer', 'min:1', 'max:9999'],
+        ]);
+
+        ExamHall::updateOrCreate(
+            ['id' => $request->integer('id') ?: null],
+            $data + ['status' => true, 'created_by' => Auth::id()]
+        );
+
+        return redirect()->route('admin.examination.exam-hall')->with('success', 'Exam hall saved successfully.');
+    }
+
+    public function examHallDelete(int $id)
+    {
+        ExamHall::findOrFail($id)->delete();
+
+        return redirect()->route('admin.examination.exam-hall')->with('success', 'Exam hall deleted.');
+    }
+
+    public function markDistribution(Request $request)
+    {
+        return view('tenant.sms.admin.examination.mark_distribution', [
+            'header_title' => 'Mark Distribution',
+            'getRecord' => ExamMarkDistribution::orderBy('sort_order')->orderBy('id')->get(),
+            'editRecord' => $request->filled('edit') ? ExamMarkDistribution::find($request->integer('edit')) : null,
+        ]);
+    }
+
+    public function markDistributionStore(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'component' => ['required', 'in:theory,practical'],
+            'full_marks' => ['required', 'numeric', 'min:0', 'max:999'],
+            'pass_marks' => ['required', 'numeric', 'min:0', 'lte:full_marks'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:255'],
+        ]);
+
+        ExamMarkDistribution::updateOrCreate(
+            ['id' => $request->integer('id') ?: null],
+            $data + ['status' => true, 'created_by' => Auth::id()]
+        );
+
+        return redirect()->route('admin.examination.mark-distribution')->with('success', 'Mark distribution saved successfully.');
+    }
+
+    public function markDistributionDelete(int $id)
+    {
+        ExamMarkDistribution::findOrFail($id)->delete();
+
+        return redirect()->route('admin.examination.mark-distribution')->with('success', 'Mark distribution deleted.');
+    }
+
     // examination schedule 
     public function exam_schedule(Request $request)
     {
     $data['getClass']   = ClassModel::getClass();
     $data['getExam']    = ExamModel::getExam();
+    $data['getHalls']   = Schema::hasTable('exam_halls') ? ExamHall::orderBy('hall_no')->get() : collect();
     // ✅ Pass sections for the selected class to the view
     $data['getSections'] = collect();
     if (!empty($request->get('class_id'))) {
@@ -83,12 +277,8 @@ class ExaminationController extends Controller
         
         foreach ($getSubject as $value) {
             $dataS = [];
-            if (!empty($ExamSchedule)) {
-                $dataS['id'] = $ExamSchedule->id;  // ✅ Correct ID for delete
-            } else {
-                $dataS['id'] = null;
-            }
-                        $dataS['subject_id'] = $value->subject_id;
+            $subject = Subject::find($value->subject_id);
+            $dataS['subject_id'] = $value->subject_id;
             $dataS['class_id'] = $value->class_id;
             $dataS['subject_name'] = $value->subject_name;
             $dataS['subject_type'] = $value->subject_type;
@@ -102,6 +292,10 @@ class ExaminationController extends Controller
                     $dataS['room_number'] = $ExamSchedule->room_number;
                     $dataS['full_mark'] = $ExamSchedule->full_mark;
                     $dataS['passing_mark'] = $ExamSchedule->passing_mark;
+                    $dataS['theory_full_marks'] = $ExamSchedule->theory_full_marks ?? 75;
+                    $dataS['theory_pass_marks'] = $ExamSchedule->theory_pass_marks ?? round(($dataS['theory_full_marks'] ?? 75) * 0.35, 2);
+                    $dataS['practical_full_marks'] = $ExamSchedule->practical_full_marks ?? 25;
+                    $dataS['practical_pass_marks'] = $ExamSchedule->practical_pass_marks ?? round(($dataS['practical_full_marks'] ?? 25) * 0.40, 2);
                 }
                 else{
                      $dataS['id'] = null;
@@ -109,8 +303,12 @@ class ExaminationController extends Controller
                     $dataS['start_time'] = '';
                     $dataS['end_time'] = '';
                     $dataS['room_number'] = '';
-                    $dataS['full_mark'] = '';
-                    $dataS['passing_mark'] = '';
+                    $dataS['theory_full_marks'] = (int) ($subject->theory_full_marks ?? 75);
+                    $dataS['theory_pass_marks'] = (float) ($subject->theory_pass_marks ?? round($dataS['theory_full_marks'] * 0.35, 2));
+                    $dataS['practical_full_marks'] = (int) ($subject->practical_full_marks ?? 25);
+                    $dataS['practical_pass_marks'] = (float) ($subject->practical_pass_marks ?? round($dataS['practical_full_marks'] * 0.40, 2));
+                    $dataS['full_mark'] = $dataS['theory_full_marks'] + $dataS['practical_full_marks'];
+                    $dataS['passing_mark'] = (int) ceil($dataS['theory_pass_marks'] + $dataS['practical_pass_marks']);
                 }
             $result[] = $dataS;
         }
@@ -120,7 +318,7 @@ class ExaminationController extends Controller
     $data['getRecord'] = $result;
 
         $data['header_title']= 'Exam Schedule List';
-        return view('admin.examination.exam_schedule',$data);
+        return view('tenant.sms.admin.examination.exam_schedule',$data);
     }
     
     public function exam_schedule_insert(Request $request)
@@ -136,8 +334,10 @@ class ExaminationController extends Controller
                 !empty($schedule['start_time']) &&
                 !empty($schedule['end_time']) &&
                 !empty($schedule['room_number']) &&
-                !empty($schedule['full_mark']) &&
-                !empty($schedule['passing_mark'])) {
+                !empty($schedule['theory_full_marks']) &&
+                !empty($schedule['practical_full_marks'])) {
+                $theoryPass = (float) ($schedule['theory_pass_marks'] ?? round(((float) $schedule['theory_full_marks']) * 0.35, 2));
+                $practicalPass = (float) ($schedule['practical_pass_marks'] ?? round(((float) $schedule['practical_full_marks']) * 0.40, 2));
 
                 // Track which subjects were actually submitted
                 $submittedSubjects[] = $schedule['subject_id'];
@@ -153,8 +353,12 @@ class ExaminationController extends Controller
                         'start_time' => $schedule['start_time'],
                         'end_time' => $schedule['end_time'],
                         'room_number' => $schedule['room_number'],
-                        'full_mark' => $schedule['full_mark'],
-                        'passing_mark' => $schedule['passing_mark'],
+                        'theory_full_marks' => $schedule['theory_full_marks'],
+                        'theory_pass_marks' => $theoryPass,
+                        'practical_full_marks' => $schedule['practical_full_marks'],
+                        'practical_pass_marks' => $practicalPass,
+                        'full_mark' => (int) $schedule['theory_full_marks'] + (int) $schedule['practical_full_marks'],
+                        'passing_mark' => (int) ceil($theoryPass + $practicalPass),
                         'created_by' => Auth::user()->id,
                     ]
                 );
@@ -343,7 +547,30 @@ class ExaminationController extends Controller
     }
 
     $data['header_title'] = 'Marks Register';
-    return view('admin.examination.marks_register', $data);
+    return view('tenant.sms.admin.examination.marks_register', $data);
+}
+
+ public function gradeSheet(Request $request)
+{
+    $classId = $request->get('class_id');
+    $examId = $request->get('exam_id');
+
+    abort_unless($classId && $examId, 404);
+
+    $students = User::getStudentClass((int) $classId);
+    $subjects = ExamScheduleModel::getSubject($examId, $classId);
+    $marks = MarksRegisterModel::getRegisterMarks($classId, $examId);
+    $grader = app(GradingService::class);
+
+    return view('tenant.sms.admin.examination.grade_sheet', [
+        'header_title' => 'SEE Style Grade Sheet',
+        'students' => $students,
+        'subjects' => $subjects,
+        'marks' => $marks,
+        'grader' => $grader,
+        'exam' => ExamModel::getSingle($examId),
+        'class' => ClassModel::getSingle($classId),
+    ]);
 }
 
     //    submitMarksRegister
@@ -361,22 +588,21 @@ class ExaminationController extends Controller
             continue;
         }
 
-        // 2. Full / Passing marks
-        $full_mark = (int) ($mark['full_mark'] ?? $getExamSchedule->full_mark);
-        $passing_mark = (int) ($mark['passing_mark'] ?? $getExamSchedule->passing_mark);
-
-        // 3. Calculate marks
-        $class_work = (int) ($mark['class_work'] ?? 0);
-        $home_work  = (int) ($mark['home_work'] ?? 0);
-        $test_work  = (int) ($mark['test_work'] ?? 0);
-        $exam       = (int) ($mark['exam'] ?? 0);
-
-        $total_marks = $class_work + $home_work + $test_work + $exam;
+        $theoryFull = (float) ($mark['theory_full_marks'] ?? $getExamSchedule->theory_full_marks ?? 75);
+        $practicalFull = (float) ($mark['practical_full_marks'] ?? $getExamSchedule->practical_full_marks ?? 25);
+        $theoryPass = (float) ($getExamSchedule->theory_pass_marks ?? round($theoryFull * 0.35, 2));
+        $practicalPass = (float) ($getExamSchedule->practical_pass_marks ?? round($practicalFull * 0.40, 2));
+        $full_mark = (int) ($theoryFull + $practicalFull);
+        $passing_mark = (int) ceil($theoryPass + $practicalPass);
+        $isAbsent = ! empty($mark['is_absent']);
+        $theory = $isAbsent ? 0 : (float) ($mark['theory_obtained'] ?? $mark['exam'] ?? 0);
+        $practical = $isAbsent ? 0 : (float) ($mark['practical_obtained'] ?? 0);
+        $total_marks = $theory + $practical;
 
         // 4. Validation
-        if ($total_marks > $full_mark) {
+        if ($theory > $theoryFull || $practical > $practicalFull || $total_marks > $full_mark) {
             return response()->json([
-                'message' => "Total marks ($total_marks) exceed the limit ($full_mark) for one or more students."
+                'message' => "Marks exceed the NEB theory/practical limit for one or more students."
             ], 422);
         }
 
@@ -392,19 +618,31 @@ class ExaminationController extends Controller
             $save->exam_id = $mark['exam_id'];
         }
 
+        if ($save->is_locked) {
+            continue;
+        }
+
         $save->class_id      = $mark['class_id'];
-        $save->class_work    = $class_work;
-        $save->home_work     = $home_work;
-        $save->test_work     = $test_work;
-        $save->exam          = $exam;
+        $save->class_work    = 0;
+        $save->home_work     = 0;
+        $save->test_work     = $practical;
+        $save->exam          = $theory;
+        $save->theory_obtained = $theory;
+        $save->practical_obtained = $practical;
+        $save->is_absent = $isAbsent;
         $save->full_mark     = $full_mark;
         $save->passing_mark  = $passing_mark;
         $save->created_by    = Auth::user()->id; // admin
+        if ($request->boolean('lock_marks')) {
+            $save->is_locked = true;
+            $save->locked_by = Auth::id();
+            $save->locked_at = now();
+        }
 
         $save->save();
     }
 
-    return response()->json(['message' => 'Marks successfully validated and saved!']);
+    return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
 
    // mark register Teacher
@@ -450,22 +688,21 @@ class ExaminationController extends Controller
             continue;
         }
 
-        // 2. Full / Passing marks
-        $full_mark = (int) ($mark['full_mark'] ?? $getExamSchedule->full_mark);
-        $passing_mark = (int) ($mark['passing_mark'] ?? $getExamSchedule->passing_mark);
-
-        // 3. Calculate marks
-        $class_work = (int) ($mark['class_work'] ?? 0);
-        $home_work  = (int) ($mark['home_work'] ?? 0);
-        $test_work  = (int) ($mark['test_work'] ?? 0);
-        $exam       = (int) ($mark['exam'] ?? 0);
-
-        $total_marks = $class_work + $home_work + $test_work + $exam;
+        $theoryFull = (float) ($mark['theory_full_marks'] ?? $getExamSchedule->theory_full_marks ?? 75);
+        $practicalFull = (float) ($mark['practical_full_marks'] ?? $getExamSchedule->practical_full_marks ?? 25);
+        $theoryPass = (float) ($getExamSchedule->theory_pass_marks ?? round($theoryFull * 0.35, 2));
+        $practicalPass = (float) ($getExamSchedule->practical_pass_marks ?? round($practicalFull * 0.40, 2));
+        $full_mark = (int) ($theoryFull + $practicalFull);
+        $passing_mark = (int) ceil($theoryPass + $practicalPass);
+        $isAbsent = ! empty($mark['is_absent']);
+        $theory = $isAbsent ? 0 : (float) ($mark['theory_obtained'] ?? $mark['exam'] ?? 0);
+        $practical = $isAbsent ? 0 : (float) ($mark['practical_obtained'] ?? 0);
+        $total_marks = $theory + $practical;
 
         // 4. Validation
-        if ($total_marks > $full_mark) {
+        if ($theory > $theoryFull || $practical > $practicalFull || $total_marks > $full_mark) {
             return response()->json([
-                'message' => "Total marks ($total_marks) exceed the limit ($full_mark) for one or more students."
+                'message' => "Marks exceed the NEB theory/practical limit for one or more students."
             ], 422);
         }
 
@@ -481,19 +718,31 @@ class ExaminationController extends Controller
             $save->exam_id = $mark['exam_id'];
         }
 
+        if ($save->is_locked) {
+            continue;
+        }
+
         $save->class_id      = $mark['class_id'];
-        $save->class_work    = $class_work;
-        $save->home_work     = $home_work;
-        $save->test_work     = $test_work;
-        $save->exam          = $exam;
+        $save->class_work    = 0;
+        $save->home_work     = 0;
+        $save->test_work     = $practical;
+        $save->exam          = $theory;
+        $save->theory_obtained = $theory;
+        $save->practical_obtained = $practical;
+        $save->is_absent = $isAbsent;
         $save->full_mark     = $full_mark;
         $save->passing_mark  = $passing_mark;
         $save->created_by    = Auth::user()->id;
+        if ($request->boolean('lock_marks')) {
+            $save->is_locked = true;
+            $save->locked_by = Auth::id();
+            $save->locked_at = now();
+        }
 
         $save->save();
     }
 
-    return response()->json(['message' => 'Marks successfully validated and saved!']);
+    return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
 
 // Student Exam Result
@@ -625,23 +874,26 @@ class ExaminationController extends Controller
         {
             $data['getRecord'] = MarksGradeModel::getRecord();
             $data['header_title'] = 'Marks Grade';
-            return view('admin.examination.marks_grade.list', $data);
+            return view('tenant.sms.admin.examination.marks_grade.list', $data);
         }
         // add marks
         public function marks_grade_add()
         {
             $data['header_title'] = ' Add New Marks Grade';
-            return view('admin.examination.marks_grade.add', $data);
+            return view('tenant.sms.admin.examination.marks_grade.add', $data);
         }
         // insert marks to database
         public function marks_grade_insert(Request $request)
         {
-            $mark = new MarksGradeModel;
-            $mark->name = trim($request->name);
-            $mark->percent_from = trim($request->percent_from);
-            $mark->percent_to = trim($request->percent_to);
-            $mark->created_by = Auth::user()->id;
-            $mark->save();
+            $data = $request->validate([
+                'name' => ['required', 'string', 'max:20'],
+                'grade_point' => ['required', 'numeric', 'min:0', 'max:4'],
+                'percent_from' => ['required', 'numeric', 'min:0', 'max:100'],
+                'percent_to' => ['required', 'numeric', 'min:0', 'max:100', 'gte:percent_from'],
+                'remarks' => ['nullable', 'string', 'max:120'],
+            ]);
+
+            MarksGradeModel::create($data + ['created_by' => Auth::id()]);
             return redirect('admin/examination/marks_grade/list')->with('success','New Grade Successfully Created');
          } 
         //  edit marks 
@@ -650,17 +902,20 @@ class ExaminationController extends Controller
             $data['getRecord'] = MarksGradeModel::getSingle($id);
 
             $data['header_title'] = ' Edit  Marks Grade';
-            return view('admin.examination.marks_grade.edit', $data);
+            return view('tenant.sms.admin.examination.marks_grade.edit', $data);
         }
         // update 
         public function marks_grade_update($id, Request $request){
        
-        $mark = MarksGradeModel::getSingle($id);
-        $mark->name = trim($request -> name);
-        $mark->percent_from = trim($request -> percent_from);
-        $mark->percent_to = trim($request -> percent_to);
-        
-        $mark->save();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:20'],
+            'grade_point' => ['required', 'numeric', 'min:0', 'max:4'],
+            'percent_from' => ['required', 'numeric', 'min:0', 'max:100'],
+            'percent_to' => ['required', 'numeric', 'min:0', 'max:100', 'gte:percent_from'],
+            'remarks' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        MarksGradeModel::getSingle($id)->update($data);
             return redirect('admin/examination/marks_grade/list')->with('success','Marks Grade Successfully updated');
         
     }

@@ -3,12 +3,305 @@
 namespace App\Http\Controllers\Tenant\SMS\Student;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\BookIssue;
+use App\Models\ClassSubjectModel;
+use App\Models\ClassSubjectTimetableModel;
+use App\Models\ExamScheduleModel;
+use App\Models\HomeworkModel;
+use App\Models\MarksRegisterModel;
+use App\Models\NoticeBoardModel;
+use App\Models\StudentAttendanceModel;
+use App\Models\StudentFee;
+use App\Models\WeekModel;
+use App\Services\GradingService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class StudentDashboardController extends Controller
 {
     public function index()
     {
-        return view('tenant.sms.student.dashboard');
+        $student = Auth::user();
+        $attendanceCounts = StudentAttendanceModel::where('student_id', $student->id)
+            ->selectRaw('attendance_type, count(*) as total')
+            ->groupBy('attendance_type')
+            ->pluck('total', 'attendance_type');
+
+        $present = (int) ($attendanceCounts[1] ?? 0);
+        $absent = (int) ($attendanceCounts[2] ?? 0);
+        $late = (int) ($attendanceCounts[3] ?? 0);
+        $halfDay = (int) ($attendanceCounts[4] ?? 0);
+        $totalAttendance = $present + $absent + $late + $halfDay;
+
+        $subjects = $this->subjectsForStudent();
+        $pendingHomework = HomeworkModel::getRecordStudent($student->class_id, $student->id);
+        $upcomingExams = ExamScheduleModel::getExamTimetableDashboard($student->class_id);
+        $recentNotices = NoticeBoardModel::getRecordUser($student->user_type);
+
+        return view('tenant.sms.student.dashboard', [
+            'header_title' => 'Student Dashboard',
+            'TotalSubject' => $subjects->count(),
+            'TotalHomework' => $pendingHomework->total(),
+            'TotalExam' => $upcomingExams->count(),
+            'AttendancePercent' => $totalAttendance > 0 ? round(($present / $totalAttendance) * 100) : 0,
+            'PresentCount' => $present,
+            'AbsentCount' => $absent,
+            'LateCount' => $late,
+            'HalfDayCount' => $halfDay,
+            'getRecentHomework' => $pendingHomework->getCollection()->take(5),
+            'getUpcomingExams' => $upcomingExams,
+            'getRecentNotice' => $recentNotices->getCollection()->take(5),
+        ]);
+    }
+
+    public function subjects()
+    {
+        return view('tenant.sms.student.my_subject', [
+            'header_title' => 'My Subjects',
+            'getRecord' => $this->subjectsForStudent(),
+        ]);
+    }
+
+    public function timetable()
+    {
+        $student = Auth::user();
+        $weeks = WeekModel::getRecord();
+        $subjects = $this->subjectsForStudent();
+        $today = strtolower(now()->format('l'));
+
+        $records = $weeks->map(function ($week) use ($subjects, $student, $today) {
+            $slots = $subjects->map(function ($subject) use ($week, $student) {
+                $record = ClassSubjectTimetableModel::where([
+                    'class_id' => $subject->class_id,
+                    'section_id' => $student->section_id,
+                    'subject_id' => $subject->subject_id,
+                    'week_id' => $week->id,
+                ])->first();
+
+                if (!$record || !$record->start_time) {
+                    return null;
+                }
+
+                return [
+                    'subject_name' => $subject->subject_name,
+                    'start_time' => $record->start_time,
+                    'end_time' => $record->end_time,
+                    'room_number' => $record->room_number,
+                ];
+            })->filter()->sortBy('start_time')->values()->all();
+
+            return [
+                'week_name' => $week->name,
+                'is_today' => strtolower($week->name) === $today,
+                'slots' => $slots,
+            ];
+        })->all();
+
+        return view('tenant.sms.student.my_timetable', [
+            'header_title' => 'My Timetable',
+            'getRecord' => $records,
+        ]);
+    }
+
+    public function examTimetable()
+    {
+        return view('tenant.sms.student.my_exam_timetable', [
+            'header_title' => 'My Exam Timetable',
+            'getRecord' => $this->examTimetableData(),
+        ]);
+    }
+
+    public function examResult()
+    {
+        $result = [];
+        $grader = app(GradingService::class);
+
+        foreach (MarksRegisterModel::getExam(Auth::id()) as $exam) {
+            $subjects = [];
+            $totalFullMarks = 0;
+            $totalObtainedMarks = 0;
+            $isFailed = false;
+
+            foreach (MarksRegisterModel::getExamSubject($exam->exam_id, $exam->student_id) as $mark) {
+                $grade = $grader->gradeSubject(
+                    (float) ($mark->theory_obtained ?? $mark->exam ?? 0),
+                    (float) ($mark->practical_obtained ?? $mark->test_work ?? 0),
+                    (float) ($mark->theory_full_marks ?? 75),
+                    (float) ($mark->practical_full_marks ?? 25),
+                    (float) ((($mark->theory_credit_hour ?? 0) + ($mark->practical_credit_hour ?? 0)) ?: ($mark->credit_hour ?? 4)),
+                    (bool) ($mark->is_absent ?? false),
+                    (float) ($mark->theory_pass_marks ?? (($mark->theory_full_marks ?? 75) * .35)),
+                    (float) ($mark->practical_pass_marks ?? (($mark->practical_full_marks ?? 25) * .40))
+                );
+                $subjectTotal = $grade['total'];
+                $fullMark = (int) ($mark->full_mark ?? 0);
+                $passingMark = (int) ($mark->passing_mark ?? 0);
+
+                $subjects[] = [
+                    'subject_name' => $mark->subject_name,
+                    'class_work' => $mark->class_work,
+                    'home_work' => $mark->home_work,
+                    'test_work' => $mark->test_work,
+                    'exam' => $mark->exam,
+                    'total_score' => $subjectTotal,
+                    'full_mark' => $fullMark,
+                    'passing_mark' => $passingMark,
+                    'letter_grade' => $grade['letter_grade'],
+                    'grade_point' => $grade['grade_point'],
+                ];
+
+                $isFailed = $isFailed || ! $grade['passed'];
+                $totalFullMarks += $fullMark;
+                $totalObtainedMarks += $subjectTotal;
+            }
+
+            $result[] = [
+                'exam_name' => $exam->exam_name,
+                'subject' => $subjects,
+                'total_full_marks' => $totalFullMarks,
+                'total_obtained_marks' => $totalObtainedMarks,
+                'percentage' => $totalFullMarks > 0 ? ($totalObtainedMarks / $totalFullMarks) * 100 : 0,
+                'final_result' => $isFailed ? 'Fail' : 'Pass',
+            ];
+        }
+
+        return view('tenant.sms.student.my_exam_result', [
+            'header_title' => 'My Exam Result',
+            'getRecord' => $result,
+        ]);
+    }
+
+    public function attendance()
+    {
+        return view('tenant.sms.student.my_attendance', [
+            'header_title' => 'My Attendance',
+            'getRecord' => StudentAttendanceModel::getRecordStudent(Auth::id()),
+            'getClass' => StudentAttendanceModel::getMyClassStudent(Auth::id()),
+        ]);
+    }
+
+    public function notices()
+    {
+        return view('tenant.sms.student.my_notice_board', [
+            'header_title' => 'My Notice Board',
+            'getRecord' => NoticeBoardModel::getRecordUser(Auth::user()->user_type),
+        ]);
+    }
+
+    public function books()
+    {
+        return view('tenant.sms.student.my_book', [
+            'header_title' => 'My Books',
+            'getRecord' => BookIssue::getMemberBooks(Auth::id()),
+        ]);
+    }
+
+    public function libraryFines()
+    {
+        $records = BookIssue::getMemberFines(Auth::id());
+
+        $totalUnpaid = $records->where('fine_status', 'unpaid')->sum('fine_amount');
+        $totalAccruing = $records
+            ->where('status', 'overdue')
+            ->where('fine_per_day', '>', 0)
+            ->sum(fn ($issue) => Carbon::parse($issue->due_date)->startOfDay()->diffInDays(now()->startOfDay()) * (int) $issue->fine_per_day);
+
+        return view('tenant.sms.student.my_library_fine', [
+            'header_title' => 'My Library Fines',
+            'getRecord' => $records,
+            'totalUnpaid' => $totalUnpaid,
+            'totalAccruing' => $totalAccruing,
+        ]);
+    }
+
+    public function fees()
+    {
+        $records = StudentFee::getStudentFees(Auth::id());
+
+        return view('tenant.sms.student.student_my_fees', [
+            'header_title' => 'My Fees',
+            'getRecord' => $records,
+            'total_paid' => $records->sum('paid_amount'),
+            'total_due' => $records->sum(fn ($fee) => max(0, (float) $fee->final_amount - (float) $fee->paid_amount)),
+        ]);
+    }
+
+    public function calendar()
+    {
+        $student = Auth::user();
+        $subjects = $this->subjectsForStudent();
+        $weeks = WeekModel::getRecord();
+
+        $timetable = $subjects->map(function ($subject) use ($student, $weeks) {
+            $slots = $weeks->map(function ($week) use ($student, $subject) {
+                $record = ClassSubjectTimetableModel::where([
+                    'class_id' => $subject->class_id,
+                    'section_id' => $student->section_id,
+                    'subject_id' => $subject->subject_id,
+                    'week_id' => $week->id,
+                ])->first();
+
+                if (!$record || !$record->start_time) {
+                    return null;
+                }
+
+                return [
+                    'start_time' => $record->start_time,
+                    'end_time' => $record->end_time,
+                    'fullcalender_day' => $week->fullcalender_day,
+                ];
+            })->filter()->values()->all();
+
+            return [
+                'subject_name' => $subject->subject_name,
+                'week' => $slots,
+            ];
+        })->filter(fn ($item) => count($item['week']) > 0)->values()->all();
+
+        return view('tenant.sms.student.my_calender', [
+            'header_title' => 'My Calendar',
+            'getTimetable' => $timetable,
+            'getExamTimetable' => $this->examTimetableData(),
+        ]);
+    }
+
+    private function subjectsForStudent()
+    {
+        $student = Auth::user();
+
+        if (!$student?->class_id) {
+            return collect();
+        }
+
+        return ClassSubjectModel::mySubject($student->class_id, $student->section_id);
+    }
+
+    private function examTimetableData(): array
+    {
+        $classId = Auth::user()->class_id;
+        $result = [];
+
+        foreach (ExamScheduleModel::getExam($classId) as $exam) {
+            $subjects = [];
+
+            foreach (ExamScheduleModel::getExamTimetable($exam->exam_id, $classId) as $schedule) {
+                $subjects[] = [
+                    'subject_name' => $schedule->subject_name,
+                    'exam_date' => $schedule->exam_date,
+                    'start_time' => $schedule->start_time,
+                    'end_time' => $schedule->end_time,
+                    'room_number' => $schedule->room_number,
+                    'full_mark' => $schedule->full_mark,
+                    'passing_mark' => $schedule->passing_mark,
+                ];
+            }
+
+            $result[] = [
+                'name' => $exam->exam_name,
+                'exam' => $subjects,
+            ];
+        }
+
+        return $result;
     }
 }

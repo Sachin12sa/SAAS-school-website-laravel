@@ -8,14 +8,26 @@ class ExamModel extends Model
 {
     protected $table = 'exams';
 
+    protected $fillable = [
+        'name',
+        'exam_term_id',
+        'exam_type',
+        'mark_distribution',
+        'note',
+        'is_publish',
+        'created_by',
+        'is_delete',
+    ];
+
     static public function getSingle($id){
         return self::find($id);
     }
 
         static public function getRecord()
         {
-            $query = self::select('exams.*', 'users.name as created_name', 'users.last_name as created_last_name')
-                ->join('users', 'users.id', '=', 'exams.created_by')
+            $query = self::select('exams.*', 'users.name as created_name', 'users.last_name as created_last_name', 'exam_terms.name as term_name')
+                ->leftJoin('users', 'users.id', '=', 'exams.created_by')
+                ->leftJoin('exam_terms', 'exam_terms.id', '=', 'exams.exam_term_id')
                 ->where('exams.is_delete', 0);
 
             // Filters

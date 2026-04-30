@@ -16,6 +16,7 @@ use App\Http\Controllers\Tenant\Admin\Frontend\FrontendPageSectionController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendServiceController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSettingController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSliderController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendHeroController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendTestimonialController;
 use App\Http\Controllers\Tenant\Auth\LoginController;
 use App\Http\Controllers\Tenant\SMS\AcademicSessionController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Tenant\SMS\Admin\AdminController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminDashboardController;
 use App\Http\Controllers\Tenant\SMS\Admin\AttendanceController;
 use App\Http\Controllers\Tenant\SMS\Admin\AssignSubjectController;
+use App\Http\Controllers\Tenant\SMS\Admin\CalendarController;
 use App\Http\Controllers\Tenant\SMS\Admin\ClassController;
 use App\Http\Controllers\Tenant\SMS\Admin\ClassSectionController;
 use App\Http\Controllers\Tenant\SMS\Admin\ClassTimeTableController;
@@ -35,6 +37,7 @@ use App\Http\Controllers\Tenant\SMS\Admin\AdmissionImportController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionMultiClassController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController;
+use App\Http\Controllers\Tenant\SMS\Admin\ExaminationController;
 use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\ImpersonationEntryController;
 use App\Http\Controllers\Tenant\SMS\Admin\LibrarianController;
@@ -48,6 +51,7 @@ use App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController;
 use App\Http\Controllers\Tenant\SMS\Admin\NotificationCenterController;
 use App\Http\Controllers\Tenant\SMS\Admin\OfficeAccountingController;
 use App\Http\Controllers\Tenant\SMS\Admin\ParentController;
+use App\Http\Controllers\Tenant\SMS\Admin\ReceptionController;
 use App\Http\Controllers\Tenant\SMS\Admin\StaffPayslipController;
 use App\Http\Controllers\Tenant\SMS\Admin\StaffPayrollController;
 use App\Http\Controllers\Tenant\SMS\Admin\StudentPromotionController;
@@ -75,6 +79,14 @@ Route::get('admin/impersonate-entry',
 Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
+Route::get('calendar/events', [CalendarController::class, 'feed'])->name('calendar.events');
+Route::get('calendar/bs-dates', [CalendarController::class, 'bsDates'])->name('calendar.bs-dates');
+Route::post('calendar/events/conflicts', [CalendarController::class, 'conflicts'])->name('calendar.conflicts');
+Route::post('calendar/events', [CalendarController::class, 'store'])->name('calendar.store');
+Route::get('calendar/events/{calendarEvent}/attachment', [CalendarController::class, 'attachment'])->name('calendar.attachment');
+Route::put('calendar/events/{calendarEvent}', [CalendarController::class, 'update'])->name('calendar.update');
+Route::delete('calendar/events/{calendarEvent}', [CalendarController::class, 'destroy'])->name('calendar.destroy');
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
@@ -190,6 +202,42 @@ Route::get ('notifications/{id}/read', [NotificationCenterController::class, 're
 Route::patch('notifications/preferences', [NotificationCenterController::class, 'updatePreferences'])
     ->name('notifications.preferences.update');
 
+// ── Reception ────────────────────────────────────────────────────────────────
+Route::prefix('reception')->name('reception.')->middleware(['check_feature:reception', 'can_access:reception'])->group(function () {
+    Route::get('/', [ReceptionController::class, 'dashboard'])->name('dashboard');
+
+    Route::get('enquiries', [ReceptionController::class, 'enquiries'])->name('enquiries');
+    Route::post('enquiries', [ReceptionController::class, 'storeEnquiry'])->name('enquiries.store');
+    Route::put('enquiries/{enquiry}', [ReceptionController::class, 'updateEnquiry'])->name('enquiries.update');
+    Route::delete('enquiries/{enquiry}', [ReceptionController::class, 'destroyEnquiry'])->name('enquiries.destroy');
+
+    Route::get('postal', [ReceptionController::class, 'postal'])->name('postal');
+    Route::post('postal', [ReceptionController::class, 'storePostal'])->name('postal.store');
+    Route::put('postal/{postal}', [ReceptionController::class, 'updatePostal'])->name('postal.update');
+    Route::delete('postal/{postal}', [ReceptionController::class, 'destroyPostal'])->name('postal.destroy');
+
+    Route::get('calls', [ReceptionController::class, 'calls'])->name('calls');
+    Route::post('calls', [ReceptionController::class, 'storeCall'])->name('calls.store');
+    Route::put('calls/{call}', [ReceptionController::class, 'updateCall'])->name('calls.update');
+    Route::delete('calls/{call}', [ReceptionController::class, 'destroyCall'])->name('calls.destroy');
+
+    Route::get('visitors', [ReceptionController::class, 'visitors'])->name('visitors');
+    Route::post('visitors', [ReceptionController::class, 'storeVisitor'])->name('visitors.store');
+    Route::put('visitors/{visitor}', [ReceptionController::class, 'updateVisitor'])->name('visitors.update');
+    Route::delete('visitors/{visitor}', [ReceptionController::class, 'destroyVisitor'])->name('visitors.destroy');
+
+    Route::get('complaints', [ReceptionController::class, 'complaints'])->name('complaints');
+    Route::post('complaints', [ReceptionController::class, 'storeComplaint'])->name('complaints.store');
+    Route::put('complaints/{complaint}', [ReceptionController::class, 'updateComplaint'])->name('complaints.update');
+    Route::delete('complaints/{complaint}', [ReceptionController::class, 'destroyComplaint'])->name('complaints.destroy');
+
+    Route::get('config', [ReceptionController::class, 'config'])->name('config');
+    Route::post('config', [ReceptionController::class, 'storeConfig'])->name('config.store');
+    Route::put('config/{reference}', [ReceptionController::class, 'updateConfig'])->name('config.update');
+    Route::delete('config/{reference}', [ReceptionController::class, 'destroyConfig'])->name('config.destroy');
+
+});
+
 // ── Operations — Certificates & ID Cards ─────────────────────────────────────
 Route::get ('certificate/list',              [CertificateTemplateController::class, 'list'])             ->name('certificate.list');
 Route::get ('certificate/add',               [CertificateTemplateController::class, 'add'])              ->name('certificate.add');
@@ -229,6 +277,49 @@ Route::get ('attendance/teacher_attendance',          [AttendanceController::cla
 Route::post('attendance/teacher_attendance/save',     [AttendanceController::class, 'saveEmployeeAttendance'])->name('attendance.employee.save');
 Route::get ('attendance/teacher_attendance_report',   [AttendanceController::class, 'employeeReport'])->name('attendance.employee.report');
 Route::get ('attendance/teacher_attendance_report/export', [AttendanceController::class, 'exportEmployeeReport'])->name('attendance.employee.export');
+
+// ── Examination ─────────────────────────────────────────────────────────────
+Route::prefix('examination')->name('examination.')->middleware('check_feature:examination')->group(function () {
+    Route::get('exam/list', [ExaminationController::class, 'exam_list'])->name('exam.list');
+    Route::get('exam/add', [ExaminationController::class, 'exam_add'])->name('exam.add');
+    Route::post('exam/add', [ExaminationController::class, 'exam_insert'])->name('exam.insert');
+    Route::get('exam/edit/{id}', [ExaminationController::class, 'exam_edit'])->name('exam.edit');
+    Route::post('exam/edit/{id}', [ExaminationController::class, 'exam_update'])->name('exam.update');
+    Route::get('exam/delete/{id}', [ExaminationController::class, 'exam_delete'])->name('exam.delete');
+
+    Route::get('exam_term', [ExaminationController::class, 'examTerm'])->name('exam-term');
+    Route::post('exam_term', [ExaminationController::class, 'examTermStore'])->name('exam-term.store');
+    Route::get('exam_term/delete/{id}', [ExaminationController::class, 'examTermDelete'])->name('exam-term.delete');
+
+    Route::get('exam_hall', [ExaminationController::class, 'examHall'])->name('exam-hall');
+    Route::post('exam_hall', [ExaminationController::class, 'examHallStore'])->name('exam-hall.store');
+    Route::get('exam_hall/delete/{id}', [ExaminationController::class, 'examHallDelete'])->name('exam-hall.delete');
+
+    Route::get('mark_distribution', [ExaminationController::class, 'markDistribution'])->name('mark-distribution');
+    Route::post('mark_distribution', [ExaminationController::class, 'markDistributionStore'])->name('mark-distribution.store');
+    Route::get('mark_distribution/delete/{id}', [ExaminationController::class, 'markDistributionDelete'])->name('mark-distribution.delete');
+
+    Route::get('marksheet_template', [ExaminationController::class, 'marksheetTemplate'])->name('marksheet-template');
+    Route::post('marksheet_template', [ExaminationController::class, 'marksheetTemplateStore'])->name('marksheet-template.store');
+    Route::get('marksheet_template/delete/{id}', [ExaminationController::class, 'marksheetTemplateDelete'])->name('marksheet-template.delete');
+
+    Route::get('schedule_list', [ExaminationController::class, 'scheduleList'])->name('schedule.list');
+    Route::get('exam_schedule', [ExaminationController::class, 'exam_schedule'])->name('schedule');
+    Route::post('exam_schedule_insert', [ExaminationController::class, 'exam_schedule_insert'])->name('schedule.insert');
+    Route::get('exam_schedule/delete/{id}', [ExaminationController::class, 'examDateDelete'])->name('schedule.delete');
+
+    Route::get('marks_register', [ExaminationController::class, 'marksRegister'])->name('marks-register');
+    Route::post('submit_marks_register', [ExaminationController::class, 'submitMarksRegister'])->name('marks-register.submit');
+    Route::get('generate_position', [ExaminationController::class, 'generatePosition'])->name('generate-position');
+    Route::get('grade_sheet', [ExaminationController::class, 'gradeSheet'])->name('grade-sheet');
+
+    Route::get('marks_grade/list', [ExaminationController::class, 'marks_grade_list'])->name('marks-grade.list');
+    Route::get('marks_grade/add', [ExaminationController::class, 'marks_grade_add'])->name('marks-grade.add');
+    Route::post('marks_grade/add', [ExaminationController::class, 'marks_grade_insert'])->name('marks-grade.insert');
+    Route::get('marks_grade/edit/{id}', [ExaminationController::class, 'marks_grade_edit'])->name('marks-grade.edit');
+    Route::post('marks_grade/edit/{id}', [ExaminationController::class, 'marks_grade_update'])->name('marks-grade.update');
+    Route::get('marks_grade/delete/{id}', [ExaminationController::class, 'marks_grade_delete'])->name('marks-grade.delete');
+});
 
 // ── Staff Payslip Management ─────────────────────────────────────────────────
 Route::get('payroll/templates', [StaffPayrollController::class, 'templates'])->name('payroll.templates');
@@ -532,8 +623,16 @@ Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website'
     Route::post  ('galleries',                  [FrontendGalleryController::class, 'store'])        ->name('galleries.store');
     Route::get   ('galleries/{gallery}/edit',   [FrontendGalleryController::class, 'edit'])         ->name('galleries.edit');
     Route::put   ('galleries/{gallery}',        [FrontendGalleryController::class, 'update'])       ->name('galleries.update');
-    Route::patch ('galleries/{gallery}/toggle', [FrontendGalleryController::class, 'toggleWebsite'])->name('galleries.toggle-website');
-    Route::delete('galleries/{gallery}',        [FrontendGalleryController::class, 'destroy'])      ->name('galleries.destroy');
+    Route::patch ('galleries/{gallery}/toggle',        [FrontendGalleryController::class, 'toggleWebsite'])->name('galleries.toggle-website');
+    Route::post  ('galleries/{gallery}/upload-images', [FrontendGalleryController::class, 'uploadImages']) ->name('galleries.upload-images');
+    Route::delete('galleries/{gallery}/images/{image}',[FrontendGalleryController::class, 'deleteImage'])  ->name('galleries.images.destroy');
+    Route::delete('galleries/{gallery}',               [FrontendGalleryController::class, 'destroy'])      ->name('galleries.destroy');
+
+    // Page Heroes
+    Route::get   ('heroes',                    [FrontendHeroController::class, 'index'])       ->name('heroes.index');
+    Route::get   ('heroes/{hero}/edit',        [FrontendHeroController::class, 'edit'])        ->name('heroes.edit');
+    Route::put   ('heroes/{hero}',             [FrontendHeroController::class, 'update'])      ->name('heroes.update');
+    Route::delete('heroes/{hero}/image',       [FrontendHeroController::class, 'removeImage']) ->name('heroes.remove-image');
 
     // News
     Route::get   ('news',                       [FrontendNewsController::class, 'index'])        ->name('news.index');
@@ -615,6 +714,16 @@ Route::middleware(['auth', 'check_feature:sms', 'check_feature:homework'])->grou
 
 Route::middleware(['auth', 'check_feature:sms'])->group(function () {
     Route::redirect('student/dashboard', '/sms/student/dashboard');
+    Route::redirect('student/my_subject', '/sms/student/my_subject');
+    Route::redirect('student/my_timetable', '/sms/student/my_timetable');
+    Route::redirect('student/my_exam_timetable', '/sms/student/my_exam_timetable');
+    Route::redirect('student/my_exam_result', '/sms/student/my_exam_result');
+    Route::redirect('student/my_attendance', '/sms/student/my_attendance');
+    Route::redirect('student/my_notice_board', '/sms/student/my_notice_board');
+    Route::redirect('student/my_fees', '/sms/student/my_fees');
+    Route::redirect('student/my_calender', '/sms/student/my_calender');
+    Route::redirect('student/library/my_books', '/sms/student/library/my_books');
+    Route::redirect('student/library/my_fines', '/sms/student/library/my_fines');
     Route::redirect('student/account', '/sms/student/account');
     Route::redirect('student/profile/change_password', '/sms/student/profile/change_password');
     Route::redirect('parent/dashboard', '/sms/parent/dashboard');

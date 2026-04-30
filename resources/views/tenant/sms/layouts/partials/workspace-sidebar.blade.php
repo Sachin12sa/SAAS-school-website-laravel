@@ -13,6 +13,17 @@
             </a>
         </li>
     @endforeach
+@elseif ($workspaceKey === 'reception')
+    <li class="nav-header">Reception</li>
+    @foreach ([['admin.reception.dashboard', 'bi-speedometer2', 'Dashboard'], ['admin.reception.enquiries', 'bi-person-lines-fill', 'Admission Enquiry'], ['admin.reception.postal', 'bi-envelope-paper', 'Postal Record'], ['admin.reception.calls', 'bi-telephone-inbound', 'Call Log'], ['admin.reception.visitors', 'bi-person-walking', 'Visitor Log'], ['admin.reception.complaints', 'bi-chat-left-text', 'Complaint'], ['admin.reception.config', 'bi-sliders', 'Config Reception']] as [$routeName, $icon, $label])
+        <li class="nav-item">
+            <a href="{{ route($routeName) }}"
+                class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
+                <i class="nav-icon bi {{ $icon }}"></i>
+                <p>{{ $label }}</p>
+            </a>
+        </li>
+    @endforeach
 @elseif ($workspaceKey === 'finance')
     <li class="nav-header">Finance</li>
     @php $feeActive = request()->is(['admin/fee*', 'admin/fee_type*', 'admin/fee_group*']); @endphp
@@ -80,8 +91,37 @@
         </a>
     </li>
 @elseif ($workspaceKey === 'website')
-    <li class="nav-header">CMS Website</li>
-    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menus'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Sections', 'home'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Pages'], ['admin.frontend.sliders.index', 'bi-images', 'Sliders'], ['admin.frontend.features.index', 'bi-stars', 'Features'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.services.index', 'bi-briefcase-fill', 'Services'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News']] as $item)
+    {{-- View Website button — gated by website plan feature --}}
+    @php
+        $canViewSite = false;
+        try { $canViewSite = tenant()?->hasFeature('website'); } catch (\Throwable $e) {}
+    @endphp
+    <li style="padding:10px 12px 4px;">
+        @if($canViewSite)
+            <a href="{{ route('tenant.home') }}" target="_blank"
+               style="display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:8px;
+                      background:linear-gradient(135deg,rgba(56,189,248,.18),rgba(99,102,241,.18));
+                      border:1px solid rgba(56,189,248,.35);color:#38bdf8;font-size:12px;
+                      font-weight:600;text-decoration:none;transition:background .15s,border-color .15s;"
+               onmouseover="this.style.background='linear-gradient(135deg,rgba(56,189,248,.28),rgba(99,102,241,.28))';this.style.borderColor='rgba(56,189,248,.6)'"
+               onmouseout="this.style.background='linear-gradient(135deg,rgba(56,189,248,.18),rgba(99,102,241,.18))';this.style.borderColor='rgba(56,189,248,.35)'">
+                <i class="bi bi-globe2" style="font-size:13px;"></i>
+                View Website
+                <i class="bi bi-box-arrow-up-right" style="font-size:10px;margin-left:auto;opacity:.7;"></i>
+            </a>
+        @else
+            <span title="Upgrade your plan to access the public website"
+               style="display:flex;align-items:center;gap:7px;padding:8px 12px;border-radius:8px;
+                      background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+                      color:rgba(255,255,255,.3);font-size:12px;font-weight:600;cursor:not-allowed;">
+                <i class="bi bi-globe2" style="font-size:13px;"></i>
+                View Website
+                <i class="bi bi-lock-fill" style="font-size:10px;margin-left:auto;"></i>
+            </span>
+        @endif
+    </li>
+    <li class="nav-header" style="margin-top:6px;">CMS Website</li>
+    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.heroes.index', 'bi-badge-hd-fill', 'Page Heroes'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menus'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Sections', 'home'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Pages'], ['admin.frontend.sliders.index', 'bi-images', 'Sliders'], ['admin.frontend.features.index', 'bi-stars', 'Features'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.services.index', 'bi-briefcase-fill', 'Services'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News']] as $item)
         @php [$routeName, $icon, $label, $param] = [$item[0], $item[1], $item[2], $item[3] ?? null]; @endphp
         <li class="nav-item">
             <a href="{{ $param ? route($routeName, $param) : route($routeName) }}"

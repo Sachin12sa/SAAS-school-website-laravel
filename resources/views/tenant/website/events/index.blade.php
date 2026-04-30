@@ -1,15 +1,12 @@
 @extends('tenant.website.layouts.app')
-@section('title', 'Events — ' . ($settings['school_name'] ?? ''))
+@section('title', ($hero?->meta_title ?? 'Events') . ' — ' . ($settings['school_name'] ?? ''))
 
 @section('content')
 
-    <div class="bg-navy py-20 px-6 relative overflow-hidden">
-        <div class="absolute inset-0 page-banner-overlay opacity-50"></div>
-        <div class="max-w-7xl mx-auto relative">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-3">Events</p>
-            <h1 class="font-display text-5xl font-bold text-white">School <em class="italic text-gold-light">calendar</em></h1>
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => ['heading' => 'School calendar', 'badge' => 'Events'],
+    ])
 
     <div class="max-w-7xl mx-auto px-6 py-16">
 

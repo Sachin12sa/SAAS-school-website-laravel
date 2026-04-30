@@ -12,7 +12,7 @@ class FrontendGalleryController extends Controller
 {
     public function index()
     {
-        $galleries   = CmsGallery::with('category')->withCount('images')->orderByDesc('id')->get();
+        $galleries   = CmsGallery::with(['category','images'])->withCount('images')->orderByDesc('id')->get();
         $categories  = CmsGalleryCategory::orderBy('name')->get();
         return view('tenant.admin.frontend.gallery.index', compact('galleries', 'categories'));
     }
@@ -80,6 +80,46 @@ class FrontendGalleryController extends Controller
 
         return redirect()->route('admin.frontend.galleries.index')
                          ->with('success', 'Gallery updated.');
+    }
+
+    public function uploadImages(Request $request, CmsGallery $gallery)
+    {
+        $request->validate([
+            'images'   => 'required|array|min:1',
+            'images.*' => 'required|image|max:5120',
+        ]);
+
+        $uploaded = 0;
+        foreach ($request->file('images') as $i => $file) {
+            CmsGalleryImage::create([
+                'tenant_id'  => tenant('id'),
+                'gallery_id' => $gallery->id,
+                'image_path' => $file->store('cms/gallery/images', 'public'),
+                'sort_order' => $gallery->images()->count() + $i,
+            ]);
+            $uploaded++;
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'uploaded' => $uploaded]);
+        }
+
+        return redirect()->route('admin.frontend.galleries.index')
+                         ->with('success', "{$uploaded} image(s) uploaded to \"{$gallery->title}\".");
+    }
+
+    public function deleteImage(CmsGallery $gallery, CmsGalleryImage $image)
+    {
+        if ($image->gallery_id !== $gallery->id) {
+            abort(404);
+        }
+        \Storage::disk('public')->delete($image->image_path);
+        $image->delete();
+
+        if (request()->expectsJson()) {
+            return response()->json(['success' => true]);
+        }
+        return back()->with('success', 'Image deleted.');
     }
 
     public function toggleWebsite(CmsGallery $gallery)

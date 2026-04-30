@@ -4,6 +4,15 @@ use App\Http\Controllers\Tenant\SMS\Parent\ParentDashboardController;
 use App\Http\Controllers\Tenant\SMS\AccountController;
 
 Route::get('dashboard', [ParentDashboardController::class, 'index'])->name('dashboard');
+Route::get('my_student', [ParentDashboardController::class, 'childrenList'])->name('children');
+Route::get('my_notice_board', [ParentDashboardController::class, 'notices'])->name('notices');
+Route::get('my_student/subject/{student}', [ParentDashboardController::class, 'subjects'])->name('children.subjects');
+Route::get('my_student/subject/class_timetable/{student}/{class}/{subject}', [ParentDashboardController::class, 'subjectTimetable'])->name('children.subject-timetable');
+Route::get('my_student/exam_timetable/{student}', [ParentDashboardController::class, 'examTimetable'])->name('children.exam-timetable');
+Route::get('my_student/my_exam_result/{student}', [ParentDashboardController::class, 'examResult'])->name('children.exam-result');
+Route::get('my_student/my_attendance/{student}', [ParentDashboardController::class, 'attendance'])->name('children.attendance');
+Route::get('my_student/calendar/{student}', [ParentDashboardController::class, 'calendar'])->name('children.calendar');
+Route::get('my_student/fees/{student}', [ParentDashboardController::class, 'fees'])->name('children.fees');
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');

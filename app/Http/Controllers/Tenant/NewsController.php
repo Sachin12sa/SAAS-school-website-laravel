@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\PageHero;
 use App\Models\NewsPost;
 use App\Models\Tag;
 
@@ -17,7 +18,8 @@ class NewsController extends Controller
 
         $tags = Tag::withCount('newsPosts')->orderBy('news_posts_count', 'desc')->get();
 
-        return view('tenant.website.news.index', compact('posts', 'tags'));
+        $hero = PageHero::forPage('news');
+        return view('tenant.website.news.index', compact('posts', 'tags', 'hero'));
     }
 
     public function show(string $slug)

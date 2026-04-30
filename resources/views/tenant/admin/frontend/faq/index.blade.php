@@ -1,6 +1,20 @@
 @extends('tenant.sms.layouts.app')
 @section('style')
 @include('tenant.admin.frontend.layouts._styles')
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.css" rel="stylesheet">
+<style>
+/* Summernote dark mode overrides */
+html.dark .note-editor.note-frame          { background:var(--fe-input-bg);  border-color:var(--fe-border); }
+html.dark .note-editor .note-toolbar       { background:var(--fe-card);      border-color:var(--fe-border); }
+html.dark .note-editor .note-editable      { background:var(--fe-input-bg);  color:var(--fe-text); }
+html.dark .note-editor .note-statusbar     { background:var(--fe-card);      border-color:var(--fe-border); }
+html.dark .note-btn                        { background:var(--fe-card);      border-color:var(--fe-border); color:var(--fe-text); }
+html.dark .note-btn:hover                  { background:var(--fe-border);    color:var(--fe-text); }
+html.dark .note-dropdown-menu             { background:var(--fe-card);      border-color:var(--fe-border); }
+html.dark .note-dropdown-item:hover       { background:var(--fe-border); }
+html.dark .note-color-all .note-dropdown-menu { background:var(--fe-card); }
+html.dark .modal .note-modal-content      { background:var(--fe-card);      border-color:var(--fe-border); }
+</style>
 @endsection
 @section('title', 'FAQ')
 
@@ -60,21 +74,21 @@
         </div>
 
         {{-- ADD --}}
-        <div id="tab-fq_add" class="tab-content" style="display:none;">
+        <div id="tab-fq_add" class="tab-content">
             <div class="card" style="margin-top:14px;">
                 <div class="card-body">
                     <form method="POST" action="{{ route('admin.frontend.faqs.store') }}">
                         @csrf
                         <div class="form-row-label">
                             <label>Title / Question <span class="req">*</span></label>
-                            <input type="text" name="question" class="form-control" required>
+                            <input type="text" name="question" class="form-control" required placeholder="Enter the question…">
                         </div>
                         <div class="form-row-label">
                             <label>Description / Answer <span class="req">*</span></label>
-                            <textarea name="answer" class="form-control rich-editor" rows="7" required></textarea>
+                            <textarea name="answer" id="fq_add_answer" class="form-control" rows="7"></textarea>
                         </div>
                         <div class="save-row">
-                            <button type="submit" class="btn btn-save"><i class="fas fa-circle-plus btn-icon"></i> Save</button>
+                            <button type="submit" class="btn btn-save"><i class="fas fa-circle-plus btn-icon"></i> Save FAQ</button>
                         </div>
                     </form>
                 </div>
@@ -84,31 +98,72 @@
 </div>
 
 {{-- Edit Modal --}}
-<div id="fqModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;">
-    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:24px;position:relative;">
-        <button onclick="document.getElementById('fqModal').style.display='none'" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;">×</button>
-        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:16px;">Edit FAQ</div>
+<div id="fqModal" style="display:none;position:fixed;inset:0;z-index:1050;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;">
+    <div style="background:var(--fe-card);border:1px solid var(--fe-border);border-radius:10px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto;padding:24px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.35);">
+        <button onclick="closeFqModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--fe-text-d);font-size:20px;cursor:pointer;line-height:1;">×</button>
+        <div style="font-size:13px;font-weight:700;color:var(--fe-text);margin-bottom:4px;">Edit FAQ</div>
+        <div style="font-size:11px;color:var(--fe-text-d);margin-bottom:18px;">Update the question and its answer below.</div>
         <form id="fqEditForm" method="POST">
             @csrf @method('PUT')
-            <div class="form-row-label"><label>Title / Question <span class="req">*</span></label><input type="text" name="question" id="fe_fq_q" class="form-control" required></div>
-            <div class="form-row-label"><label>Description / Answer <span class="req">*</span></label><textarea name="answer" id="fe_fq_a" class="form-control" rows="6" required></textarea></div>
-            <div class="save-row">
+            <div class="form-row-label">
+                <label>Title / Question <span class="req">*</span></label>
+                <input type="text" name="question" id="fe_fq_q" class="form-control" required>
+            </div>
+            <div class="form-row-label">
+                <label>Description / Answer <span class="req">*</span></label>
+                <textarea name="answer" id="fe_fq_a" class="form-control" rows="6"></textarea>
+            </div>
+            <div class="save-row" style="margin-top:20px;">
+                <button type="button" onclick="closeFqModal()" class="btn btn-outline" style="margin-right:8px;">Cancel</button>
                 <button type="submit" class="btn btn-save"><i class="fas fa-floppy-disk btn-icon"></i> Update</button>
             </div>
         </form>
     </div>
 </div>
+@endsection
 
+@section('script')
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.js"></script>
 <script>
-const fqData = @json($faqs->keyBy('id'));
+$(function() {
+    var snOptions = {
+        height: 220,
+        toolbar: [
+            ['style',  ['bold','italic','underline','clear']],
+            ['para',   ['ul','ol','paragraph']],
+            ['insert', ['link']],
+            ['view',   ['fullscreen','codeview']],
+        ],
+        placeholder: 'Write the answer here…',
+    };
+
+    $('#fq_add_answer').summernote(snOptions);
+    $('#fe_fq_a').summernote($.extend({}, snOptions, { placeholder: '' }));
+});
+
+/* ── Modal helpers ─────────────────────────────────────────────── */
+var fqData = @json($faqs->keyBy('id'));
+
 function openFqEdit(id) {
-    const f = fqData[id];
+    var f = fqData[id];
     if (!f) return;
     document.getElementById('fqEditForm').action = '/admin/frontend/faqs/' + id;
     document.getElementById('fe_fq_q').value = f.question || '';
-    document.getElementById('fe_fq_a').value = f.answer || '';
+    // Set Summernote content
+    $('#fe_fq_a').summernote('code', f.answer || '');
     document.getElementById('fqModal').style.display = 'flex';
 }
+
+function closeFqModal() {
+    document.getElementById('fqModal').style.display = 'none';
+}
+
+// Close on backdrop click
+document.getElementById('fqModal').addEventListener('click', function(e) {
+    if (e.target === this) closeFqModal();
+});
+
 document.addEventListener('DOMContentLoaded', () => showTab('fq-tabs', 'fq_list'));
 </script>
 @endsection
+

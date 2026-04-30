@@ -1,7 +1,7 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Subject List" :rows="$getRecord" :columns="['#', 'Subject', 'Code', 'Credit Hours', 'Type', 'Calculate', 'Status', 'Actions']"
+    <x-data-table title="Subject List" :rows="$getRecord" :columns="['#', 'Subject', 'Code', 'Credit Hours', 'Marks Setup', 'Type', 'Calculate', 'Status', 'Actions']"
         :search-url="route('admin.sms.subjects.index')" :export-url="route('admin.sms.subjects.export')"
         :create-url="route('admin.sms.subjects.create')" create-text="Add New Subject" create-icon="bi-journal-plus"
         create-color="primary" empty-msg="No subjects found" :search-fields="[
@@ -46,6 +46,23 @@
                     </div>
                     <div class="small text-muted">
                         <span class="fw-semibold">P:</span> {{ rtrim(rtrim(number_format((float) $value->practical_credit_hour, 2), '0'), '.') }}
+                    </div>
+                    <div class="small text-primary">
+                        <span class="fw-semibold">Total:</span> {{ rtrim(rtrim(number_format((float) $value->credit_hour, 2), '0'), '.') }}
+                    </div>
+                </td>
+                <td>
+                    <div class="small text-dark">
+                        <span class="fw-semibold">Theory:</span>
+                        {{ rtrim(rtrim(number_format((float) ($value->theory_full_marks ?? 75), 2), '0'), '.') }}
+                        /
+                        {{ rtrim(rtrim(number_format((float) ($value->theory_pass_marks ?? (($value->theory_full_marks ?? 75) * .35)), 2), '0'), '.') }}
+                    </div>
+                    <div class="small text-muted">
+                        <span class="fw-semibold">Practical:</span>
+                        {{ rtrim(rtrim(number_format((float) ($value->practical_full_marks ?? 25), 2), '0'), '.') }}
+                        /
+                        {{ rtrim(rtrim(number_format((float) ($value->practical_pass_marks ?? (($value->practical_full_marks ?? 25) * .40)), 2), '0'), '.') }}
                     </div>
                 </td>
                 <td>

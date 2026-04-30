@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             $centralDomain = config('tenancy.central_domains')[0];
 
+            // ── Web / Blade routes for tenant subdomains ───────────────
             Route::domain('{subdomain}.' . $centralDomain)
                 ->middleware([
                     'web',
@@ -21,6 +22,20 @@ return Application::configure(basePath: dirname(__DIR__))
                     \App\Http\Middleware\SetTenantRouteDefaults::class,
                 ])
                 ->group(base_path('routes/tenant.php'));
+
+            // ── Mobile API routes for tenant subdomains ────────────────
+            // Stateless — uses 'api' middleware group (throttle, no sessions).
+            // Sanctum token auth is applied per-route inside routes/api.php.
+            // Tenant context is initialized by InitializeTenancyByDomain so
+            // all Eloquent queries are automatically scoped to the school.
+            Route::domain('{subdomain}.' . $centralDomain)
+                ->prefix('api')
+                ->middleware([
+                    'api',
+                    \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
+                    \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,
+                ])
+                ->group(base_path('routes/api.php'));
         }
     )
     ->withMiddleware(function (Middleware $middleware) {

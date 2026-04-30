@@ -1,9 +1,11 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
 <style>
 .action-tile { transition:all .15s ease;background:#f8f9fa; }
 .action-tile:hover { background:rgba(220,53,69,.06) !important;border-color:rgba(220,53,69,.3) !important;transform:translateY(-2px); }
+html.dark .action-tile { background:rgba(15,23,42,.42);border-color:rgba(255,255,255,.14)!important; }
+html.dark .action-tile span { color:#e2e8f0!important; }
 .info-row { display:flex;justify-content:space-between;padding:.5rem 0;
     border-bottom:1px solid rgba(0,0,0,.05);font-size:.82rem; }
 .info-row:last-child { border-bottom:none; }
@@ -53,11 +55,11 @@
             <div class="row g-3 mb-4">
                 <div class="col-xl-4 col-md-6">
                     <x-sms.stat-card icon="bi-people-fill" :value="$TotalStudent ?? '0'"
-                        label="My Children" color="danger" :href="url('parent/my_student')" />
+                        label="My Children" color="danger" :href="route('sms.parent.children')" />
                 </div>
                 <div class="col-xl-4 col-md-6">
                     <x-sms.stat-card icon="bi-megaphone-fill" :value="$TotalNotice ?? '0'"
-                        label="Notices" color="warning" :href="url('parent/my_notice_board')" />
+                        label="Notices" color="warning" :href="route('sms.parent.notices')" />
                 </div>
                 <div class="col-xl-4 col-md-6">
                     <div class="card border-0 shadow-sm h-100" style="border-radius:.85rem;">
@@ -91,15 +93,15 @@
                             <div class="row g-3">
                                 @php
                                 $actions = [
-                                    ['url'=>'parent/my_student',              'icon'=>'bi-people-fill',    'color'=>'danger',    'label'=>'My Children'],
-                                    ['url'=>'parent/my_notice_board',         'icon'=>'bi-megaphone-fill', 'color'=>'warning',   'label'=>'Notice Board'],
-                                    ['url'=>'parent/account',                 'icon'=>'bi-person-circle',  'color'=>'primary',   'label'=>'My Account'],
-                                    ['url'=>'parent/profile/change_password', 'icon'=>'bi-lock-fill',      'color'=>'secondary', 'label'=>'Change Password'],
+                                    ['url'=>route('sms.parent.children'), 'icon'=>'bi-people-fill',    'color'=>'danger',    'label'=>'My Children'],
+                                    ['url'=>route('sms.parent.notices'),  'icon'=>'bi-megaphone-fill', 'color'=>'warning',   'label'=>'Notice Board'],
+                                    ['url'=>route('sms.parent.account'),  'icon'=>'bi-person-circle',  'color'=>'primary',   'label'=>'My Account'],
+                                    ['url'=>route('sms.parent.password'), 'icon'=>'bi-lock-fill',      'color'=>'secondary', 'label'=>'Change Password'],
                                 ];
                                 @endphp
                                 @foreach($actions as $a)
                                     <div class="col-md-3 col-6">
-                                        <a href="{{ url($a['url']) }}"
+                                        <a href="{{ $a['url'] }}"
                                            class="text-decoration-none d-flex flex-column align-items-center gap-2 p-3 rounded-3 border h-100 text-center action-tile">
                                             <div class="rounded-circle bg-{{ $a['color'] }} bg-opacity-10 text-{{ $a['color'] }} d-flex align-items-center justify-content-center"
                                                  style="width:44px;height:44px;font-size:1.1rem;">
@@ -120,7 +122,7 @@
                                 <i class="bi bi-people-fill text-danger"></i>
                                 <h6 class="mb-0 fw-semibold">My Children</h6>
                             </div>
-                            <a href="{{ url('parent/my_student') }}" class="btn btn-sm btn-outline-danger px-3">
+                            <a href="{{ route('sms.parent.children') }}" class="btn btn-sm btn-outline-danger px-3">
                                 <i class="bi bi-eye me-1"></i>View All
                             </a>
                         </div>
@@ -199,7 +201,7 @@
 
                 {{-- Profile --}}
                 <div class="col-lg-4">
-                    <x-sms.profile-card accent-color="danger" :edit-url="url('parent/account')"
+                    <x-sms.profile-card accent-color="danger" :edit-url="route('sms.parent.account')"
                         role-label="Parent" role-icon="bi-house-heart-fill">
                         <div class="info-row">
                             <span class="text-muted"><i class="bi bi-phone me-1"></i>Mobile</span>

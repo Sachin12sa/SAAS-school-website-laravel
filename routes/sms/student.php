@@ -4,6 +4,16 @@ use App\Http\Controllers\Tenant\SMS\Student\StudentDashboardController;
 use App\Http\Controllers\Tenant\SMS\AccountController;
 
 Route::get('dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+Route::get('my_subject', [StudentDashboardController::class, 'subjects'])->name('subjects');
+Route::get('my_timetable', [StudentDashboardController::class, 'timetable'])->name('timetable');
+Route::get('my_exam_timetable', [StudentDashboardController::class, 'examTimetable'])->name('exam-timetable');
+Route::get('my_exam_result', [StudentDashboardController::class, 'examResult'])->name('exam-result');
+Route::get('my_attendance', [StudentDashboardController::class, 'attendance'])->name('attendance');
+Route::get('my_notice_board', [StudentDashboardController::class, 'notices'])->name('notices');
+Route::get('my_calender', [StudentDashboardController::class, 'calendar'])->name('calendar');
+Route::get('library/my_books', [StudentDashboardController::class, 'books'])->name('library.books');
+Route::get('library/my_fines', [StudentDashboardController::class, 'libraryFines'])->name('library.fines');
+Route::get('my_fees', [StudentDashboardController::class, 'fees'])->name('fees');
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');

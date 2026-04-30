@@ -4,10 +4,9 @@
     $desc  = $faq['description'] ?? (isset($block) ? $block->content ?? '' : '');
     $bgClr = $faq['bg_color']    ?? '#ffffff';
 
-    use App\Models\CmsFaq;
-    $faqItems = class_exists(CmsFaq::class)
-        ? CmsFaq::where('tenant_id', tenant('id'))->where('status', 1)->orderBy('sort_order')->get()
-        : collect([]);
+    // Use pre-loaded $faqs passed from controller, or query directly
+    use App\Models\Faq;
+    $faqItems = (isset($faqs) && $faqs->count()) ? $faqs : Faq::visible()->take(12)->get();
 
     // Fallback static items if no DB records
     if ($faqItems->isEmpty()) {

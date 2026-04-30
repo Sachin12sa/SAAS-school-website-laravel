@@ -68,7 +68,13 @@ class ClassSubjectModel extends Model
             DB::raw('MIN(class_subjects.id) as id'),
             'subjects.name as subject_name',
             'subjects.type as subject_type',
-            DB::raw('MAX(class_sections.name) as section_name')
+            DB::raw('MAX(class_sections.name) as section_name'),
+            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_full_marks") as theory_full_marks'),
+            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_full_marks") as practical_full_marks'),
+            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_pass_marks") as theory_pass_marks'),
+            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_pass_marks") as practical_pass_marks'),
+            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_credit_hour") as theory_credit_hour'),
+            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_credit_hour") as practical_credit_hour')
         )
         ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
         ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
@@ -84,6 +90,7 @@ class ClassSubjectModel extends Model
         ->where('class_subjects.status', 0)
         ->groupBy('class_subjects.subject_id', 'class_subjects.class_id', 'subjects.name', 'subjects.type')
         ->orderBy('subjects.name')
+
         ->get();
 }
     

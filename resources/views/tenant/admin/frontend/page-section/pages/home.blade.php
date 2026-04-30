@@ -21,6 +21,12 @@ $opt = $sections['options'] ?? [];
             @csrf
             <div class="card" style="margin-top:14px;">
                 <div class="card-body">
+                    <div style="background:rgba(99,102,241,.07);border:1px solid rgba(99,102,241,.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--fe-text-d);margin-bottom:12px;">
+                        <i class="fas fa-circle-info" style="color:#6366f1;margin-right:5px;"></i>
+                        For full hero control (background image, buttons, overlay, stats), use
+                        <a href="{{ route('admin.frontend.heroes.index') }}" style="color:var(--fe-accent);font-weight:600;">Page Heroes ↗</a>.
+                        This section is a fallback used only when no sliders are active.
+                    </div>
                     <div class="form-row-label">
                         <label>Title <span class="req">*</span></label>
                         <input type="text" name="title" class="form-control" value="{{ old('title',$wm['title']??'Welcome To Education') }}" required>

@@ -1,15 +1,12 @@
 @extends('tenant.website.layouts.app')
-@section('title', 'Gallery — ' . ($settings['school_name'] ?? ''))
+@section('title', ($hero?->meta_title ?? 'Gallery') . ' — ' . ($settings['school_name'] ?? ''))
 
 @section('content')
 
-    <div class="bg-navy py-20 px-6 relative overflow-hidden">
-        <div class="absolute inset-0 page-banner-overlay opacity-50"></div>
-        <div class="max-w-7xl mx-auto relative">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-3">Our Gallery</p>
-            <h1 class="font-display text-5xl font-bold text-white">Photo <em class="italic text-gold-light">collections</em></h1>
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => ['heading' => 'Photo collections', 'badge' => 'Our Gallery'],
+    ])
 
     <div class="max-w-7xl mx-auto px-6 py-16">
         @if ($galleries->count())

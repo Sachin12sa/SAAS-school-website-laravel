@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\PageHero;
 use App\Models\Gallery;
 
 class GalleryController extends Controller
@@ -10,7 +11,8 @@ class GalleryController extends Controller
     public function index()
     {
         $galleries = Gallery::withCount('images')->orderBy('sort_order')->get();
-        return view('tenant.website.gallery.index', compact('galleries'));
+        $hero = PageHero::forPage('gallery');
+        return view('tenant.website.gallery.index', compact('galleries', 'hero'));
     }
 
     public function show(int $id)

@@ -1,22 +1,16 @@
 @extends('tenant.website.layouts.app')
-@section('title', ($page->meta_title ?: $page->title) . ' — ' . ($settings['school_name'] ?? ''))
-@section('meta_description', $page->meta_description ?? '')
+@section('title', ($hero?->meta_title ?: $page->meta_title ?: $page->title) . ' — ' . ($settings['school_name'] ?? ''))
+@section('meta_description', $hero?->meta_description ?: $page->meta_description ?? '')
 
 @section('content')
 
-    {{-- Page banner --}}
-    <div class="bg-navy py-14 px-6 relative overflow-hidden">
-        @if(!empty($page->banner_image))
-            <img src="{{ asset('storage/'.$page->banner_image) }}" alt=""
-                 class="absolute inset-0 w-full h-full object-cover opacity-20">
-        @endif
-        <div class="max-w-7xl mx-auto relative">
-            <h1 class="font-display text-5xl font-bold text-white">{{ $page->title }}</h1>
-            @if(!empty($page->subtitle))
-                <p class="text-white/70 mt-3 max-w-2xl text-lg">{{ $page->subtitle }}</p>
-            @endif
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => [
+            'heading'    => $page->title,
+            'subheading' => $page->subtitle ?? '',
+        ],
+    ])
 
     {{-- Page blocks --}}
     @if($page->visibleBlocks->count())

@@ -14,6 +14,7 @@ use App\Http\Controllers\Tenant\Admin\PageAdminController;
 use App\Http\Controllers\Tenant\Admin\SettingsController;
 use App\Http\Controllers\Tenant\Admin\TeacherAdminController;
 use App\Http\Controllers\Tenant\Admin\TestimonialAdminController;
+use App\Http\Controllers\Tenant\Admin\UserLoginLogController;
 
 // ── Public Website Controllers ─────────────────────────────────────────────────
 use App\Http\Controllers\Tenant\AdmissionController;
@@ -36,7 +37,7 @@ Route::get('/',              [HomeController::class,      'index'])->name('tenan
 Route::get('/portal',        [LoginController::class,     'showLogin'])->name('tenant.portal');
 Route::get('/admin/login',   [LoginController::class,     'showLogin'])->name('tenant.admin.login');
 Route::get('/sms/login',     [LoginController::class,     'showLogin'])->name('tenant.sms.auth.login');
-Route::post('/admin/login',  [LoginController::class,     'login'])->name('tenant.admin.login.post');
+Route::post('/admin/login',  [LoginController::class,     'login'])->middleware('throttle:login')->name('tenant.admin.login.post');
 Route::post('/logout',       [LoginController::class,     'logout'])->middleware('auth')->name('tenant.logout');
 
 // ── Password Reset Flow ────────────────────────────────────────────────────────
@@ -79,6 +80,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     // Site settings
     Route::get ('/settings', [SettingsController::class, 'index']) ->name('settings');
     Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/settings/user-login-log', [UserLoginLogController::class, 'index'])->name('user-login-logs.index');
+    Route::delete('/settings/user-login-log', [UserLoginLogController::class, 'clear'])->name('user-login-logs.clear');
 
     // ── Pages + Blocks ─────────────────────────────────────────────
     Route::resource('pages', PageAdminController::class);

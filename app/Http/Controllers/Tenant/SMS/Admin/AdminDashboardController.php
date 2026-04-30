@@ -7,10 +7,12 @@ use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\User;
+use App\Services\Calendar\EventService;
+use Illuminate\Http\Request;
 
 class AdminDashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request, EventService $eventService)
     {
         $currentSession = AcademicSessionModel::getCurrent();
 
@@ -40,11 +42,23 @@ class AdminDashboardController extends Controller
             ->take(5)
             ->get();
 
+        $calendarStart = now()->startOfDay()->toDateString();
+        $calendarEnd = now()->addMonthsNoOverflow(3)->endOfDay()->toDateString();
+        $dashboardEvents = collect($eventService->calendarPayload(
+            $eventService->rangeForUser($request->user(), $calendarStart, $calendarEnd, 'sms'),
+            $calendarStart,
+            $calendarEnd,
+        ))
+            ->sortBy('start')
+            ->take(6)
+            ->values();
+
         return view('tenant.sms.admin.dashboard', compact(
             'stats',
             'currentSession',
             'recentStudents',
-            'recentTeachers'
+            'recentTeachers',
+            'dashboardEvents'
         ));
     }
 }

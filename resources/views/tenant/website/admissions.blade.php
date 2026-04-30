@@ -46,27 +46,19 @@
     // Show active fields (if none configured, show all)
     $showFields = !empty($activeFields) ? $activeFields : array_keys($allFields);
 @endphp
-@section('title', ($opt['page_title'] ?? 'Admissions') . ' — ' . ($settings['school_name'] ?? ''))
-@section('meta_description', $opt['meta_description'] ?? '')
+@section('title', ($hero?->meta_title ?? $opt['page_title'] ?? 'Admissions') . ' — ' . ($settings['school_name'] ?? ''))
+@section('meta_description', $hero?->meta_description ?? $opt['meta_description'] ?? '')
 
 @section('content')
 
-    {{-- Banner --}}
-    <div class="bg-navy py-16 px-6 relative overflow-hidden">
-        @if(!empty($opt['banner_photo']))
-            <img src="{{ asset('storage/'.$opt['banner_photo']) }}" alt=""
-                 class="absolute inset-0 w-full h-full object-cover opacity-20">
-        @endif
-        <div class="max-w-7xl mx-auto relative">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-2">Online Admission</p>
-            <h1 class="font-display text-5xl font-bold text-white">
-                {{ $adm['title'] ?? 'Make An Online Admission' }}
-            </h1>
-            @if(!empty($adm['description']))
-                <p class="text-white/70 mt-4 max-w-2xl text-lg">{{ $adm['description'] }}</p>
-            @endif
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => [
+            'heading'    => $adm['title'] ?? 'Make An Online Admission',
+            'subheading' => $adm['description'] ?? '',
+            'badge'      => 'Online Admission',
+        ],
+    ])
 
     <div class="max-w-5xl mx-auto px-6 py-14">
 

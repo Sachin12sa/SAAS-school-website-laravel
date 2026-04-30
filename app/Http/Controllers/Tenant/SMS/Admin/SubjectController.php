@@ -48,19 +48,30 @@ class SubjectController extends Controller
             ],
             'author' => ['nullable', 'string', 'max:120'],
             'type' => ['required', 'in:0,1'],
-            'theory_credit_hour' => ['required', 'numeric', 'min:0', 'max:99.99'],
-            'practical_credit_hour' => ['required', 'numeric', 'min:0', 'max:99.99'],
+            'theory_credit_hour' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'practical_credit_hour' => ['nullable', 'numeric', 'min:0', 'max:99.99'],
+            'theory_full_marks' => ['required', 'integer', 'min:0', 'max:999'],
+            'practical_full_marks' => ['required', 'integer', 'min:0', 'max:999'],
+            'theory_pass_marks' => ['required', 'numeric', 'min:0', 'lte:theory_full_marks'],
+            'practical_pass_marks' => ['required', 'numeric', 'min:0', 'lte:practical_full_marks'],
             'calculate_marks' => ['required', 'boolean'],
             'status' => ['required', 'in:0,1'],
         ]);
+
+        $totalCreditHour = (float) $data['theory_credit_hour'] + (float) $data['practical_credit_hour'];
 
         Subject::create([
             'name' => trim($data['name']),
             'code' => strtoupper(trim($data['code'])),
             'author' => blank($data['author'] ?? null) ? null : trim($data['author']),
             'type' => $data['type'],
+            'credit_hour' => $totalCreditHour,
             'theory_credit_hour' => $data['theory_credit_hour'],
             'practical_credit_hour' => $data['practical_credit_hour'],
+            'theory_full_marks' => $data['theory_full_marks'],
+            'theory_pass_marks' => $data['theory_pass_marks'],
+            'practical_full_marks' => $data['practical_full_marks'],
+            'practical_pass_marks' => $data['practical_pass_marks'],
             'calculate_marks' => $data['calculate_marks'],
             'status' => $data['status'],
             'is_delete' => 0,
@@ -104,19 +115,30 @@ class SubjectController extends Controller
             ],
             'author' => ['nullable', 'string', 'max:120'],
             'type' => ['required', 'in:0,1'],
-            'theory_credit_hour' => ['required', 'numeric', 'min:0', 'max:99.99'],
-            'practical_credit_hour' => ['required', 'numeric', 'min:0', 'max:99.99'],
+            'theory_credit_hour' => [ 'nullable', 'numeric', 'min:0', 'max:99.99'],
+            'practical_credit_hour' => [ 'nullable', 'numeric', 'min:0', 'max:99.99'],
+            'theory_full_marks' => ['required', 'integer', 'min:0', 'max:999'],
+            'practical_full_marks' => ['required', 'integer', 'min:0', 'max:999'],
+            'theory_pass_marks' => ['required', 'numeric', 'min:0', 'lte:theory_full_marks'],
+            'practical_pass_marks' => ['required', 'numeric', 'min:0', 'lte:practical_full_marks'],
             'calculate_marks' => ['required', 'boolean'],
             'status' => ['required', 'in:0,1'],
         ]);
+
+        $totalCreditHour = (float) $data['theory_credit_hour'] + (float) $data['practical_credit_hour'];
 
         $subject->update([
             'name' => trim($data['name']),
             'code' => strtoupper(trim($data['code'])),
             'author' => blank($data['author'] ?? null) ? null : trim($data['author']),
             'type' => $data['type'],
+            'credit_hour' => $totalCreditHour,
             'theory_credit_hour' => $data['theory_credit_hour'],
             'practical_credit_hour' => $data['practical_credit_hour'],
+            'theory_full_marks' => $data['theory_full_marks'],
+            'theory_pass_marks' => $data['theory_pass_marks'],
+            'practical_full_marks' => $data['practical_full_marks'],
+            'practical_pass_marks' => $data['practical_pass_marks'],
             'calculate_marks' => $data['calculate_marks'],
             'status' => $data['status'],
         ]);
@@ -146,6 +168,11 @@ class SubjectController extends Controller
                 'type' => $subject->type == 0 ? 'Theory' : 'Practical',
                 'theory_credit_hour' => $subject->theory_credit_hour,
                 'practical_credit_hour' => $subject->practical_credit_hour,
+                'total_credit_hour' => $subject->credit_hour,
+                'theory_full_marks' => $subject->theory_full_marks,
+                'theory_pass_marks' => $subject->theory_pass_marks,
+                'practical_full_marks' => $subject->practical_full_marks,
+                'practical_pass_marks' => $subject->practical_pass_marks,
                 'calculate_marks' => $subject->calculate_marks ? 'Yes' : 'No',
                 'status' => $subject->status == 0 ? 'Active' : 'Inactive',
                 'created_at' => optional($subject->created_at)->format('Y-m-d'),
@@ -154,7 +181,7 @@ class SubjectController extends Controller
 
     protected function exportColumns(): array
     {
-        return ['Name', 'Code', 'Author', 'Type', 'Theory Credit', 'Practical Credit', 'Calculate Marks', 'Status', 'Created Date'];
+        return ['Name', 'Code', 'Author', 'Type', 'Theory Credit', 'Practical Credit', 'Total Credit', 'Theory Full', 'Theory Pass', 'Practical Full', 'Practical Pass', 'Calculate Marks', 'Status', 'Created Date'];
     }
 
     protected function exportFilename(): string

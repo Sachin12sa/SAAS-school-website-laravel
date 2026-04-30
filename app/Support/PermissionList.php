@@ -43,6 +43,9 @@ class PermissionList
                 'monitor_supervisor'       => 'Monitor Supervisor',
                 'student_pre_registration' => 'Student Pre-Registration',
             ],
+            'Reception' => [
+                'reception' => 'Reception Workspace',
+            ],
             'Setup' => [
                 'setup_color'         => 'Color',
                 'setup_configuration' => 'Configuration',

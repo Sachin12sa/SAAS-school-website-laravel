@@ -3,9 +3,14 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsFeature;
+use App\Models\CmsGallery;
 use App\Models\CmsPageSection;
+use App\Models\CmsSlider;
 use App\Models\Event;
+use App\Models\Faq;
 use App\Models\NewsPost;
+use App\Models\PageHero;
 use App\Models\Page;
 use App\Models\SiteSetting;
 use App\Models\TeacherWebsite;
@@ -15,7 +20,7 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $news         = NewsPost::published()->latest()->with(['author', 'tags'])->take(3)->get();
+        $news         = NewsPost::published()->where('show_on_website', true)->latest()->with(['author', 'tags'])->take(3)->get();
         $events       = Event::upcoming()->take(3)->get();
         $teachers     = TeacherWebsite::featured()->ordered()->take(4)->get();
         $testimonials = Testimonial::featured()->take(3)->get();
@@ -25,8 +30,20 @@ class HomeController extends Controller
         // CMS page section configs from the admin frontend panel
         $sections = CmsPageSection::forPage(tenant('id'), 'home');
 
+        // CMS content blocks from the admin
+        $homeHero  = PageHero::forPage('home');
+        $sliders   = CmsSlider::where('is_active', true)->orderBy('sort_order')->get();
+        $features  = CmsFeature::orderBy('sort_order')->take(6)->get();
+        $faqs      = Faq::visible()->take(12)->get();
+        $galleries = CmsGallery::with('images')
+                        ->where('show_on_website', true)
+                        ->orderBy('sort_order')
+                        ->take(8)
+                        ->get();
+
         return view('tenant.website.home', compact(
-            'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections'
+            'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections',
+            'sliders', 'features', 'faqs', 'galleries', 'homeHero'
         ));
     }
 }

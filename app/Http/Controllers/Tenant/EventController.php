@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\PageHero;
 use App\Models\Event;
 
 class EventController extends Controller
@@ -12,7 +13,8 @@ class EventController extends Controller
         $upcoming  = Event::upcoming()->get();
         $completed = Event::where('status', 'completed')->orderBy('start_date', 'desc')->take(6)->get();
 
-        return view('tenant.website.events.index', compact('upcoming', 'completed'));
+        $hero = PageHero::forPage('events');
+        return view('tenant.website.events.index', compact('upcoming', 'completed', 'hero'));
     }
 
     public function show(string $slug)

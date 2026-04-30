@@ -19,13 +19,13 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 // ── Unified login (used by EVERYONE) ─────────────────────────────
 Route::get( '/login',  [UnifiedLoginController::class, 'show'])  ->name('login');
-Route::post('/login',  [UnifiedLoginController::class, 'login']) ->name('login.post');
+Route::post('/login',  [UnifiedLoginController::class, 'login']) ->middleware('throttle:login')->name('login.post');
 Route::post('/logout', [UnifiedLoginController::class, 'logout'])->name('logout');
 
 // ── Super Admin Auth (kept for direct bookmark access) ────────────
 Route::prefix('superadmin')->name('superadmin.')->group(function () {
     Route::get( '/login',  [AdminLoginController::class, 'showLogin'])->name('login');
-    Route::post('/login',  [AdminLoginController::class, 'login'])   ->name('login.post');
+    Route::post('/login',  [AdminLoginController::class, 'login'])   ->middleware('throttle:login')->name('login.post');
     Route::post('/logout', [AdminLoginController::class, 'logout'])  ->name('logout');
 });
 

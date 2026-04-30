@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
     <main class="app-main">
 
@@ -52,7 +52,7 @@
                                     <button type="submit" class="btn btn-warning text-dark flex-fill fw-semibold">
                                         <i class="bi bi-search me-1"></i>Search
                                     </button>
-                                    <a href="{{ url('student/my_notice_board') }}"
+                                    <a href="{{ route('sms.student.notices') }}"
                                         class="btn btn-outline-secondary flex-fill">
                                         <i class="bi bi-arrow-counterclockwise"></i>
                                     </a>

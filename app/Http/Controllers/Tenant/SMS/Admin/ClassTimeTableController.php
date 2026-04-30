@@ -18,7 +18,7 @@ class ClassTimeTableController extends Controller
 {
     $data['getClass']   = ClassModel::getClass();
     $data['getWeeks']   = WeekModel::getRecord();
-    $data['getTeacher'] = User::where('user_type', 2)->where('is_delete', 0)->where('status', 0)->orderBy('name')->get();
+    $data['getTeacher'] = $this->activeTeachers();
     $data['getSection'] = [];
     $data['slotData']   = [];
     $data['subjectOptions'] = collect();
@@ -211,7 +211,7 @@ public function insert_update(Request $request)
     {
         $teacherId = $request->teacher_id;
         $weeks = WeekModel::getRecord();
-        $teachers = User::where('user_type', 2)->where('is_delete', 0)->where('status', 0)->orderBy('name')->get();
+        $teachers = $this->activeTeachers();
         $records = collect();
 
         if ($teacherId) {
@@ -240,6 +240,15 @@ public function insert_update(Request $request)
             'getRecord' => $records,
             'selectedTeacher' => $teacherId ? $teachers->firstWhere('id', (int) $teacherId) : null,
         ]);
+    }
+
+    private function activeTeachers()
+    {
+        return User::where('user_type', 2)
+            ->where('is_delete', 0)
+            ->where('status', 1)
+            ->orderBy('name')
+            ->get();
     }
 
     // ================= STUDENT TIMETABLE =================

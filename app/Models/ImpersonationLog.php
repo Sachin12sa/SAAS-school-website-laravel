@@ -22,11 +22,15 @@ class ImpersonationLog extends Model
         'started_at',
         'ended_at',
         'duration_seconds',
+        // One-time-use nonce — prevents token replay attacks
+        'entry_nonce',
+        'nonce_used',
     ];
 
     protected $casts = [
-        'started_at' => 'datetime',
-        'ended_at'   => 'datetime',
+        'started_at'  => 'datetime',
+        'ended_at'    => 'datetime',
+        'nonce_used'  => 'boolean',
     ];
 
     // ── Relationships ────────────────────────────────────────────────────────

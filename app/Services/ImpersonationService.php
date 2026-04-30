@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 
 class ImpersonationService
 {
@@ -51,6 +52,12 @@ class ImpersonationService
             throw new \RuntimeException("No admin user found for \"{$tenant->name}\". Create one first.");
         }
 
+        // Generate a cryptographically random one-time nonce.
+        // This is stored on the log row AND embedded in the Crypt payload.
+        // The entry controller verifies they match AND that nonce_used is false,
+        // then immediately flips nonce_used = true — making the link single-use.
+        $nonce = Str::random(40);
+
         // Write the permanent audit log row
         $log = ImpersonationLog::create([
             'super_admin_id'         => $superAdmin->id,
@@ -63,6 +70,8 @@ class ImpersonationService
             'ip_address'             => $request->ip(),
             'user_agent'             => $request->userAgent(),
             'started_at'             => now(),
+            'entry_nonce'            => $nonce,
+            'nonce_used'             => false,
         ]);
 
         // If this came from a support request, mark it approved and link the log
@@ -85,6 +94,7 @@ class ImpersonationService
         $payload = Crypt::encrypt([
             'user_id'    => $adminUser->id,
             'log_id'     => $log->id,
+            'nonce'      => $nonce,   // one-time-use — verified and burned on entry
             'session'    => [
                 'log_id'      => $log->id,
                 'request_id'  => $impRequest?->id,

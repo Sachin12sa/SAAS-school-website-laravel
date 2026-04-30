@@ -1,6 +1,21 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
+
+@section('style')
+    <style>
+        .neb-mark-cell .is-ng {
+            border-color: #dc3545 !important;
+            box-shadow: 0 0 0 .15rem rgba(220, 53, 69, .18) !important;
+        }
+
+        html.dark .neb-mark-cell label,
+        html.dark .neb-mark-cell .form-check {
+            color: rgba(255, 255, 255, .72) !important;
+        }
+    </style>
+@endsection
 
 @section('content')
+    @php $nebGrader = app(\App\Services\GradingService::class); @endphp
     <main class="app-main">
 
         <div class="app-content-header">
@@ -38,7 +53,7 @@
                                     <select name="exam_id" required class="form-select">
                                         <option value="">— Select Exam —</option>
                                         @foreach ($getExam as $exam)
-                                            <option {{ Request::get('exam_id') == $exam->id ? 'selected' : '' }}
+                                            <option {{ request()->get('exam_id') == $exam->id ? 'selected' : '' }}
                                                 value="{{ $exam->id }}">{{ $exam->name }}</option>
                                         @endforeach
                                     </select>
@@ -51,7 +66,7 @@
                                     <select name="class_id" id="mr_class_id" required class="form-select">
                                         <option value="">— Select Class —</option>
                                         @foreach ($getClass as $class)
-                                            <option {{ Request::get('class_id') == $class->id ? 'selected' : '' }}
+                                            <option {{ request()->get('class_id') == $class->id ? 'selected' : '' }}
                                                 value="{{ $class->id }}">{{ $class->name }}</option>
                                         @endforeach
                                     </select>
@@ -64,12 +79,12 @@
                                         <span class="text-muted" style="font-size:.7rem;">(optional)</span>
                                     </label>
                                     <select name="section_id" id="mr_section_id" class="form-select"
-                                        {{ !Request::get('class_id') ? 'disabled' : '' }}>
+                                        {{ !request()->get('class_id') ? 'disabled' : '' }}>
                                         <option value="">— All Sections —</option>
-                                        @if (Request::get('class_id'))
-                                            @foreach (\App\Models\ClassSectionModel::getSectionsByClass(Request::get('class_id')) as $sec)
+                                        @if (request()->get('class_id'))
+                                            @foreach (\App\Models\ClassSectionModel::getSectionsByClass(request()->get('class_id')) as $sec)
                                                 <option value="{{ $sec->id }}"
-                                                    {{ Request::get('section_id') == $sec->id ? 'selected' : '' }}>
+                                                    {{ request()->get('section_id') == $sec->id ? 'selected' : '' }}>
                                                     Section {{ $sec->name }}
                                                 </option>
                                             @endforeach
@@ -118,23 +133,29 @@
                                     <i class="bi bi-pencil-square me-2 text-danger"></i>Marks Entry
                                 </h6>
                                 <div class="d-flex align-items-center gap-2">
-                                    @if (Request::get('exam_id'))
+                                    @if (request()->get('exam_id'))
                                         <span class="badge bg-danger bg-opacity-10 text-danger px-3">
                                             <i class="bi bi-mortarboard me-1"></i>
-                                            {{ $getExam->firstWhere('id', Request::get('exam_id'))->name ?? '' }}
+                                            {{ $getExam->firstWhere('id', request()->get('exam_id'))->name ?? '' }}
                                         </span>
                                     @endif
-                                    @if (Request::get('class_id'))
+                                    @if (request()->get('class_id'))
                                         <span class="badge bg-info bg-opacity-10 text-info px-3">
                                             <i class="bi bi-building me-1"></i>
-                                            {{ $getClass->firstWhere('id', Request::get('class_id'))->name ?? '' }}
+                                            {{ $getClass->firstWhere('id', request()->get('class_id'))->name ?? '' }}
                                         </span>
                                     @endif
-                                    @if (Request::get('section_id'))
-                                        @php $secName = \App\Models\ClassSectionModel::getSingle(Request::get('section_id')); @endphp
+                                    @if (request()->get('section_id'))
+                                        @php $secName = \App\Models\ClassSectionModel::getSingle(request()->get('section_id')); @endphp
                                         <span class="badge px-3" style="background:#ede9fe;color:#7c3aed;">
                                             <i class="bi bi-diagram-3 me-1"></i>Section {{ $secName->name ?? '' }}
                                         </span>
+                                    @endif
+                                    @if (request()->get('exam_id') && request()->get('class_id'))
+                                        <a href="{{ route('admin.examination.grade-sheet', ['exam_id' => request()->get('exam_id'), 'class_id' => request()->get('class_id')]) }}"
+                                            class="btn btn-sm btn-outline-dark">
+                                            <i class="bi bi-file-earmark-spreadsheet me-1"></i>SEE Grade Sheet
+                                        </a>
                                     @endif
                                 </div>
                             </div>
@@ -157,11 +178,11 @@
                                                             </span>
                                                             <span class="badge bg-primary bg-opacity-10 text-primary"
                                                                 style="font-size:.62rem;">
-                                                                Full: {{ $subject->full_mark }}
+                                                                T: {{ $subject->theory_full_marks ?? 75 }}
                                                             </span>
                                                             <span class="badge bg-warning bg-opacity-10 text-warning"
                                                                 style="font-size:.62rem;">
-                                                                Pass: {{ $subject->passing_mark }}
+                                                                I/P: {{ $subject->practical_full_marks ?? 25 }}
                                                             </span>
                                                         </div>
                                                         {{-- Save Column button in header --}}
@@ -185,6 +206,7 @@
                                                         $totalStudentMark = 0;
                                                         $totalFullMark = 0;
                                                         $totalPassingMark = 0;
+                                                        $studentNebResults = collect();
                                                     @endphp
                                                     <tr>
                                                         <td class="ps-3">
@@ -212,21 +234,30 @@
                                                                 $idKey = $student->id . '_' . $subject->id;
                                                                 $existing = $getMarks[$idKey] ?? null;
 
+                                                                $theoryFull = $subject->theory_full_marks ?? 75;
+                                                                $practicalFull = $subject->practical_full_marks ?? 25;
+                                                                $theoryPass = $subject->theory_pass_marks ?? round($theoryFull * .35, 2);
+                                                                $practicalPass = $subject->practical_pass_marks ?? round($practicalFull * .40, 2);
+                                                                $creditHour = (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0)) ?: ($subject->credit_hour ?? 4);
                                                                 $totalMark = 0;
-                                                                $totalFullMark += $subject->full_mark;
-                                                                $totalPassingMark += $subject->passing_mark;
-
-                                                                if (!empty($existing)) {
-                                                                    $totalMark =
-                                                                        ($existing->class_work ?? 0) +
-                                                                        ($existing->home_work ?? 0) +
-                                                                        ($existing->test_work ?? 0) +
-                                                                        ($existing->exam ?? 0);
-                                                                }
-                                                                $totalStudentMark += $totalMark;
-                                                                $getGrade = App\Models\MarksGradeModel::getGrade(
-                                                                    $totalMark,
+                                                                $totalFullMark += $theoryFull + $practicalFull;
+                                                                $totalPassingMark += ceil($theoryPass + $practicalPass);
+                                                                $theoryExisting = $existing->theory_obtained ?? ($existing->exam ?? 0);
+                                                                $practicalExisting = $existing->practical_obtained ?? ($existing->test_work ?? 0);
+                                                                $isAbsent = (bool) ($existing->is_absent ?? false);
+                                                                $nebResult = $nebGrader->gradeSubject(
+                                                                    (float) $theoryExisting,
+                                                                    (float) $practicalExisting,
+                                                                    (float) $theoryFull,
+                                                                    (float) $practicalFull,
+                                                                    (float) $creditHour,
+                                                                    $isAbsent,
+                                                                    (float) $theoryPass,
+                                                                    (float) $practicalPass
                                                                 );
+                                                                $totalMark = $nebResult['total'];
+                                                                $totalStudentMark += $totalMark;
+                                                                $studentNebResults->push($nebResult);
                                                             @endphp
 
                                                             <td class="align-top p-2">
@@ -239,57 +270,56 @@
                                                                     value="{{ $subject->id }}">
                                                                 <input type="hidden"
                                                                     name="mark[{{ $idKey }}][exam_id]"
-                                                                    value="{{ Request::get('exam_id') }}">
+                                                                    value="{{ request()->get('exam_id') }}">
                                                                 <input type="hidden"
                                                                     name="mark[{{ $idKey }}][class_id]"
-                                                                    value="{{ Request::get('class_id') }}">
+                                                                    value="{{ request()->get('class_id') }}">
                                                                 <input type="hidden"
-                                                                    name="mark[{{ $idKey }}][full_mark]"
-                                                                    value="{{ $subject->full_mark }}">
+                                                                    name="mark[{{ $idKey }}][theory_full_marks]"
+                                                                    value="{{ $theoryFull }}">
                                                                 <input type="hidden"
-                                                                    name="mark[{{ $idKey }}][passing_mark]"
-                                                                    value="{{ $subject->passing_mark }}">
+                                                                    name="mark[{{ $idKey }}][practical_full_marks]"
+                                                                    value="{{ $practicalFull }}">
+                                                                <input type="hidden"
+                                                                    name="mark[{{ $idKey }}][theory_pass_marks]"
+                                                                    value="{{ $theoryPass }}">
+                                                                <input type="hidden"
+                                                                    name="mark[{{ $idKey }}][practical_pass_marks]"
+                                                                    value="{{ $practicalPass }}">
 
                                                                 {{-- Mark inputs --}}
-                                                                <div class="row g-1">
+                                                                <div class="row g-1 neb-mark-cell"
+                                                                    data-theory-full="{{ $theoryFull }}"
+                                                                    data-practical-full="{{ $practicalFull }}"
+                                                                    data-theory-pass="{{ $theoryPass }}"
+                                                                    data-practical-pass="{{ $practicalPass }}">
                                                                     <div class="col-6">
                                                                         <label class="form-label mb-0"
-                                                                            style="font-size:.68rem;color:#666;">Class
-                                                                            Work</label>
-                                                                        <input type="number" min="0"
-                                                                            class="form-control form-control-sm mark-input"
-                                                                            name="mark[{{ $idKey }}][class_work]"
-                                                                            value="{{ old("mark.$idKey.class_work", $existing->class_work ?? 0) }}"
+                                                                            style="font-size:.68rem;color:#666;">Theory</label>
+                                                                        <input type="number" min="0" step="0.01"
+                                                                            max="{{ $theoryFull }}"
+                                                                            class="form-control form-control-sm mark-input neb-theory-mark"
+                                                                            name="mark[{{ $idKey }}][theory_obtained]"
+                                                                            value="{{ old("mark.$idKey.theory_obtained", $theoryExisting) }}"
                                                                             placeholder="0">
                                                                     </div>
                                                                     <div class="col-6">
                                                                         <label class="form-label mb-0"
-                                                                            style="font-size:.68rem;color:#666;">Home
-                                                                            Work</label>
-                                                                        <input type="number" min="0"
-                                                                            class="form-control form-control-sm mark-input"
-                                                                            name="mark[{{ $idKey }}][home_work]"
-                                                                            value="{{ old("mark.$idKey.home_work", $existing->home_work ?? 0) }}"
+                                                                            style="font-size:.68rem;color:#666;">Internal</label>
+                                                                        <input type="number" min="0" step="0.01"
+                                                                            max="{{ $practicalFull }}"
+                                                                            class="form-control form-control-sm mark-input neb-practical-mark"
+                                                                            name="mark[{{ $idKey }}][practical_obtained]"
+                                                                            value="{{ old("mark.$idKey.practical_obtained", $practicalExisting) }}"
                                                                             placeholder="0">
                                                                     </div>
-                                                                    <div class="col-6">
-                                                                        <label class="form-label mb-0"
-                                                                            style="font-size:.68rem;color:#666;">Test
-                                                                            Work</label>
-                                                                        <input type="number" min="0"
-                                                                            class="form-control form-control-sm mark-input"
-                                                                            name="mark[{{ $idKey }}][test_work]"
-                                                                            value="{{ old("mark.$idKey.test_work", $existing->test_work ?? 0) }}"
-                                                                            placeholder="0">
-                                                                    </div>
-                                                                    <div class="col-6">
-                                                                        <label class="form-label mb-0"
-                                                                            style="font-size:.68rem;color:#666;">Exam</label>
-                                                                        <input type="number" min="0"
-                                                                            class="form-control form-control-sm mark-input"
-                                                                            name="mark[{{ $idKey }}][exam]"
-                                                                            value="{{ old("mark.$idKey.exam", $existing->exam ?? 0) }}"
-                                                                            placeholder="0">
+                                                                    <div class="col-12">
+                                                                        <label class="form-check small mt-1">
+                                                                            <input type="checkbox" class="form-check-input neb-absent"
+                                                                                name="mark[{{ $idKey }}][is_absent]"
+                                                                                value="1" {{ $isAbsent ? 'checked' : '' }}>
+                                                                            Absent
+                                                                        </label>
                                                                     </div>
                                                                 </div>
 
@@ -299,18 +329,18 @@
                                                                         style="font-size:.72rem;">
                                                                         <div><span class="text-muted">Total:</span>
                                                                             <strong>{{ $totalMark }}</strong> /
-                                                                            {{ $subject->full_mark }}</div>
-                                                                        @if (!empty($getGrade))
-                                                                            <div><span class="text-muted">Grade:</span>
-                                                                                <strong>{{ $getGrade }}</strong></div>
-                                                                        @endif
+                                                                            {{ $theoryFull + $practicalFull }}</div>
+                                                                        <div><span class="text-muted">Grade:</span>
+                                                                            <strong class="{{ $nebResult['passed'] ? 'text-success' : 'text-danger' }}">{{ $nebResult['letter_grade'] }}</strong>
+                                                                            <span class="text-muted">({{ number_format($nebResult['grade_point'], 1) }})</span>
+                                                                        </div>
                                                                         <div>
-                                                                            @if ($totalMark >= $subject->passing_mark)
+                                                                            @if ($nebResult['passed'])
                                                                                 <span
                                                                                     class="badge bg-success bg-opacity-10 text-success">Pass</span>
                                                                             @else
                                                                                 <span
-                                                                                    class="badge bg-danger bg-opacity-10 text-danger">Fail</span>
+                                                                                    class="badge bg-danger bg-opacity-10 text-danger">{{ $nebResult['letter_grade'] }}</span>
                                                                             @endif
                                                                         </div>
                                                                     </div>
@@ -331,9 +361,7 @@
                                                                             ($totalStudentMark * 100) / $totalFullMark,
                                                                         )
                                                                         : 0;
-                                                                $summaryGrade = App\Models\MarksGradeModel::getGrade(
-                                                                    $percentage,
-                                                                );
+                                                                $gpaResult = $nebGrader->calculateGpa($studentNebResults);
                                                             @endphp
                                                             <div class="text-start" style="font-size:.78rem;">
                                                                 <div
@@ -356,23 +384,21 @@
                                                                     <span class="text-muted">%</span>
                                                                     <strong>{{ $percentage }}%</strong>
                                                                 </div>
-                                                                @if (!empty($summaryGrade))
-                                                                    <div
-                                                                        class="d-flex justify-content-between border-bottom py-1">
-                                                                        <span class="text-muted">Grade</span>
-                                                                        <strong>{{ $summaryGrade }}</strong>
-                                                                    </div>
-                                                                @endif
+                                                                <div
+                                                                    class="d-flex justify-content-between border-bottom py-1">
+                                                                    <span class="text-muted">GPA</span>
+                                                                    <strong>{{ $gpaResult['status'] === 'NG' ? 'NG' : number_format($gpaResult['gpa'], 2) }}</strong>
+                                                                </div>
                                                                 <div class="text-center mt-2">
-                                                                    @if ($totalStudentMark >= $totalFullMark * 0.4)
+                                                                    @if ($gpaResult['status'] !== 'NG')
                                                                         <span
                                                                             class="badge bg-success bg-opacity-10 text-success px-3 py-1">
-                                                                            <i class="bi bi-check-circle me-1"></i>Pass
+                                                                            <i class="bi bi-check-circle me-1"></i>Graded
                                                                         </span>
                                                                     @else
                                                                         <span
                                                                             class="badge bg-danger bg-opacity-10 text-danger px-3 py-1">
-                                                                            <i class="bi bi-x-circle me-1"></i>Fail
+                                                                            <i class="bi bi-x-circle me-1"></i>NG
                                                                         </span>
                                                                     @endif
                                                                 </div>
@@ -386,7 +412,11 @@
                                 </div>
                             </div>
 
-                            <div class="card-footer border-top d-flex justify-content-end py-3">
+                            <div class="card-footer border-top d-flex justify-content-between align-items-center py-3">
+                                <label class="form-check small fw-semibold mb-0">
+                                    <input type="checkbox" name="lock_marks" value="1" class="form-check-input">
+                                    Lock marks after saving
+                                </label>
                                 <button type="submit" class="btn btn-danger px-5 fw-semibold">
                                     <i class="bi bi-floppy-fill me-2"></i>Submit All Marks
                                 </button>
@@ -443,6 +473,27 @@
             });
 
 
+
+            // ── Submit All ─────────────────────────────────────────────────
+            function checkNebCell(cell) {
+                const $cell = $(cell);
+                const theoryFull = parseFloat($cell.data('theory-full') || 75);
+                const practicalFull = parseFloat($cell.data('practical-full') || 25);
+                const theoryPass = parseFloat($cell.data('theory-pass') || (theoryFull * .35));
+                const practicalPass = parseFloat($cell.data('practical-pass') || (practicalFull * .40));
+                const theory = parseFloat($cell.find('.neb-theory-mark').val() || 0);
+                const practical = parseFloat($cell.find('.neb-practical-mark').val() || 0);
+                const absent = $cell.find('.neb-absent').is(':checked');
+                const isNg = absent || theory < theoryPass || practical < practicalPass;
+                $cell.find('.neb-theory-mark').toggleClass('is-ng', isNg && !absent && theory < theoryPass);
+                $cell.find('.neb-practical-mark').toggleClass('is-ng', isNg && !absent && practical < practicalPass);
+                $cell.toggleClass('opacity-50', absent);
+            }
+
+            $('.neb-mark-cell').each(function() { checkNebCell(this); });
+            $(document).on('input change', '.neb-theory-mark,.neb-practical-mark,.neb-absent', function() {
+                checkNebCell($(this).closest('.neb-mark-cell'));
+            });
 
             // ── Submit All ─────────────────────────────────────────────────
             $('#SubmitMarksForm').on('submit', function(e) {

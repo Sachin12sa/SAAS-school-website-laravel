@@ -293,6 +293,60 @@
             border-radius: 14px;
         }
 
+        .dashboard-calendar {
+            margin-top: 18px;
+        }
+
+        .dashboard-calendar-list {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .dashboard-calendar-event {
+            display: grid;
+            grid-template-columns: 42px minmax(0, 1fr);
+            gap: 11px;
+            padding: 13px;
+            border-radius: 14px;
+            background: var(--dash-panel-strong);
+            border: 1px solid rgba(148, 163, 184, .18);
+            text-decoration: none;
+            color: var(--dash-ink);
+            transition: transform .15s ease, border-color .15s ease;
+        }
+
+        .dashboard-calendar-event:hover {
+            transform: translateY(-2px);
+            border-color: rgba(13, 148, 136, .38);
+            color: var(--dash-ink);
+        }
+
+        .dashboard-calendar-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex: 0 0 auto;
+        }
+
+        .dashboard-calendar-title {
+            font-weight: 800;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .dashboard-calendar-meta {
+            margin-top: 3px;
+            color: var(--dash-muted);
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
         @media (max-width: 1200px) {
             .dash-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -314,7 +368,8 @@
             }
 
             .dash-grid,
-            .quick-grid {
+            .quick-grid,
+            .dashboard-calendar-list {
                 grid-template-columns: 1fr;
             }
         }
@@ -346,6 +401,7 @@
             ['label' => 'Create Homework', 'icon' => 'bi-pencil-square', 'url' => route('admin.homework.create')],
             ['label' => 'Create Assignment', 'icon' => 'bi-clipboard2-check', 'url' => route('admin.assignments.create')],
             ['label' => 'Attendance', 'icon' => 'bi-calendar-check', 'url' => route('admin.attendance.student')],
+            ['label' => 'Calendar', 'icon' => 'bi-calendar3-week-fill', 'url' => route('admin.calendar.index')],
             ['label' => 'Fee Collection', 'icon' => 'bi-receipt-cutoff', 'url' => url('admin/fee/list')],
             ['label' => 'Office Accounts', 'icon' => 'bi-bank', 'url' => route('admin.office-accounting.accounts')],
             ['label' => 'Inventory', 'icon' => 'bi-box-seam', 'url' => route('admin.inventory.dashboard')],
@@ -438,6 +494,46 @@
                             </div>
                         @endforeach
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dash-card dashboard-calendar">
+            <div class="dash-card-head">
+                <h2 class="dash-card-title">
+                    <i class="bi bi-calendar3-week-fill text-success"></i>
+                    Calendar
+                </h2>
+                <a href="{{ route('admin.calendar.index') }}" class="btn btn-sm btn-success fw-bold">
+                    Open Calendar
+                </a>
+            </div>
+            <div class="dash-card-body">
+                <div class="dashboard-calendar-list">
+                    @forelse (($dashboardEvents ?? collect())->take(6) as $event)
+                        <a href="{{ route('admin.calendar.index') }}" class="dashboard-calendar-event">
+                            <span class="dashboard-calendar-icon" style="background: {{ $event['extendedProps']['color'] ?? '#0d9488' }}">
+                                <i class="bi {{ $event['extendedProps']['category_icon'] ?? 'bi-calendar-event' }}"></i>
+                            </span>
+                            <span class="min-width-0">
+                                <span class="dashboard-calendar-title">{{ $event['title'] ?? 'Calendar event' }}</span>
+                                <span class="dashboard-calendar-meta d-block">
+                                    {{ !empty($event['start']) ? \Carbon\Carbon::parse($event['start'])->format('d M Y, h:i A') : '' }}
+                                    @if (!empty($event['extendedProps']['start_bs_date']))
+                                        · {{ $event['extendedProps']['start_bs_date'] }} B.S.
+                                    @endif
+                                    @if (!empty($event['extendedProps']['recurrence_rule']))
+                                        · {{ ucfirst($event['extendedProps']['recurrence_rule']) }}
+                                    @endif
+                                </span>
+                            </span>
+                        </a>
+                    @empty
+                        <div class="empty-state" style="grid-column:1/-1;">
+                            <i class="bi bi-calendar-plus d-block mb-2" style="font-size:1.6rem;"></i>
+                            No upcoming calendar events yet.
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </div>

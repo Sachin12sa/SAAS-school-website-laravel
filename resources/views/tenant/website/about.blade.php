@@ -4,31 +4,19 @@
     $opt = $sections['options'] ?? [];
     $schoolName = $settings['school_name'] ?? tenant('name') ?? 'Our School';
 @endphp
-@section('title', ($opt['page_title'] ?? 'About Us') . ' — ' . $schoolName)
-@section('meta_description', $opt['meta_description'] ?? 'Learn more about ' . $schoolName)
+@section('title', ($hero?->meta_title ?? $opt['page_title'] ?? 'About Us') . ' — ' . $schoolName)
+@section('meta_description', $hero?->meta_description ?? $opt['meta_description'] ?? 'Learn more about ' . $schoolName)
 
 @section('content')
 
-    {{-- Page Banner --}}
-    <div class="bg-navy py-20 px-6 relative overflow-hidden">
-        @if (!empty($opt['banner_photo']))
-            <img src="{{ url('storage/' . $opt['banner_photo']) }}" alt=""
-                 class="absolute inset-0 w-full h-full object-cover opacity-20" loading="eager">
-        @endif
-        <div class="absolute inset-0 page-banner-overlay"></div>
-        {{-- Decorative --}}
-        <div class="absolute right-0 top-0 w-64 h-64 rounded-full border-[60px] border-gold/[0.05] translate-x-1/3 -translate-y-1/3 pointer-events-none"></div>
-
-        <div class="max-w-7xl mx-auto relative">
-            <p class="section-tag text-gold text-xs font-semibold uppercase tracking-widest mb-3">About Us</p>
-            <h1 class="font-display text-5xl lg:text-6xl font-bold text-white">
-                {{ $ab['title'] ?? 'Our Story & Mission' }}
-            </h1>
-            @if (!empty($ab['description']))
-                <p class="text-white/65 mt-4 max-w-2xl text-lg leading-relaxed">{{ $ab['description'] }}</p>
-            @endif
-        </div>
-    </div>
+    @include('tenant.website.partials.page-hero', [
+        'hero'     => $hero ?? null,
+        'fallback' => [
+            'heading'    => $ab['title'] ?? 'Our Story & Mission',
+            'subheading' => $ab['description'] ?? '',
+            'badge'      => 'About Us',
+        ],
+    ])
 
     {{-- Main about section --}}
     <section class="py-20 px-6">

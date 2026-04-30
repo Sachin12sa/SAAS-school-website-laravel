@@ -6,14 +6,15 @@ use App\Traits\HasTenantScope;
 use App\Traits\HasProfilePic;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use Notifiable, HasTenantScope, HasProfilePic;
+    use HasApiTokens, Notifiable, HasTenantScope, HasProfilePic;
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'avatar',
-        'user_type',        // 0=cms, 1=admin, 2=employee, 3=student, 4=parent
+        'user_type',        // 0=cms, 1=admin, 2=employee, 3=student, 4=parent, 5=accountant, 6=librarian
         'middle_name',      'last_name',
         'admission_number', 'roll_number',
         'class_id',         'section_id',       'session_id',
@@ -40,6 +41,8 @@ class User extends Authenticatable
         'perm_province',    'perm_district',    'perm_municipality', 'perm_address',
         'temp_province',    'temp_district',    'temp_municipality', 'temp_address',
         'access_role_id',
+        // Mobile app fields
+        'fcm_token',        'last_api_login_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];

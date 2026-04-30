@@ -8,24 +8,38 @@
     $cta = $sections['cta']             ?? [];
     $opt = $sections['options']         ?? [];
 @endphp
-@section('title', ($opt['page_title'] ?? ($settings['school_name'] ?? tenant('name'))))
-@section('meta_description', $opt['meta_description'] ?? ($settings['meta_description'] ?? ''))
+@section('title', ($homeHero?->meta_title ?? $opt['page_title'] ?? ($settings['school_name'] ?? tenant('name'))))
+@section('meta_description', $homeHero?->meta_description ?? $opt['meta_description'] ?? ($settings['meta_description'] ?? ''))
 
 @section('content')
 
-    {{-- ── HERO (Welcome Message section) ─────────────────── --}}
-    @include('tenant.website.blocks.hero', [
-        'settings' => $settings,
-        'wm'       => $wm,
-    ])
+    {{-- ── HERO: Sliders → PageHero → welcome_message fallback ──────────── --}}
+    @if ($sliders->count())
+        @include('tenant.website.blocks.slider', ['sliders' => $sliders])
+    @elseif ($homeHero)
+        @include('tenant.website.partials.page-hero', [
+            'hero'     => $homeHero,
+            'fallback' => ['heading' => $wm['title'] ?? '', 'subheading' => $wm['subtitle'] ?? ''],
+        ])
+    @else
+        @include('tenant.website.blocks.hero', [
+            'settings' => $settings,
+            'wm'       => $wm,
+        ])
+    @endif
 
-    {{-- ── STATS BAR ────────────────────────────────────────── --}}
+    {{-- ── STATS BAR ───────────────────────────────────────────────────── --}}
     @include('tenant.website.blocks.stats', [
         'settings' => $settings,
         'sta'      => $sta,
     ])
 
-    {{-- ── DYNAMIC PAGE BLOCKS or DEFAULT SECTIONS ──────────── --}}
+    {{-- ── KEY FEATURES (from CMS admin) ──────────────────────────────── --}}
+    @if ($features->count())
+        @include('tenant.website.blocks.features', ['features' => $features])
+    @endif
+
+    {{-- ── DYNAMIC PAGE BLOCKS or DEFAULT SECTIONS ────────────────────── --}}
     @if ($page && $page->visibleBlocks->count())
         @foreach ($page->visibleBlocks as $block)
             @includeIf("tenant.website.blocks.{$block->type}", ['block' => $block])
@@ -61,6 +75,16 @@
                 'items' => $testimonials,
                 'tes'   => $tes,
             ])
+        @endif
+
+        {{-- Gallery (from CMS admin) --}}
+        @if ($galleries->count())
+            @include('tenant.website.blocks.gallery', ['galleries' => $galleries])
+        @endif
+
+        {{-- FAQ (from CMS admin) --}}
+        @if ($faqs->count())
+            @include('tenant.website.blocks.faq', ['faqs' => $faqs])
         @endif
 
         {{-- CTA Banner --}}

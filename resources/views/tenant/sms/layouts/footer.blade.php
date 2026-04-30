@@ -17,6 +17,7 @@
             4 => 'Parent',
             default => 'User',
         };
+        $__dashboardUrl = $__prefix . '/dashboard';
     @endphp
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100" style="font-size:.8rem;">
@@ -40,7 +41,7 @@
 
         {{-- Right: quick links + version --}}
         <div class="d-flex align-items-center gap-3 text-muted">
-            <a href="{{ url($__prefix . '/dashboard') }}"
+            <a href="{{ url($__dashboardUrl) }}"
                 class="text-decoration-none text-muted d-flex align-items-center gap-1">
                 <i class="bi bi-speedometer2 text-primary"></i>
                 <span class="d-none d-sm-inline">Dashboard</span>

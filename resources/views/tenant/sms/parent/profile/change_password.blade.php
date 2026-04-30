@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
     <main class="app-main">
 
@@ -110,8 +110,7 @@
                                     </div>
                                 </div>
 
-                                <div
-                                    class="card-footer border-top d-flex justify-content-between align-items-center py-3">
+                                <div class="card-footer border-top d-flex justify-content-between align-items-center py-3">
                                     <span class="text-muted small"><i class="bi bi-info-circle me-1"></i>Fields marked <span
                                             class="text-danger">*</span> are required.</span>
                                     <button type="submit" class="btn btn-danger px-5 fw-semibold">

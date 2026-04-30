@@ -1,6 +1,17 @@
 @extends('tenant.sms.layouts.app')
 @section('style')
 @include('tenant.admin.frontend.layouts._styles')
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.css" rel="stylesheet">
+<style>
+html.dark .note-editor.note-frame          { background:var(--fe-input-bg);  border-color:var(--fe-border); }
+html.dark .note-editor .note-toolbar       { background:var(--fe-card);      border-color:var(--fe-border); }
+html.dark .note-editor .note-editable      { background:var(--fe-input-bg);  color:var(--fe-text); }
+html.dark .note-editor .note-statusbar     { background:var(--fe-card);      border-color:var(--fe-border); }
+html.dark .note-btn                        { background:var(--fe-card);      border-color:var(--fe-border); color:var(--fe-text); }
+html.dark .note-btn:hover                  { background:var(--fe-border);    color:var(--fe-text); }
+html.dark .note-dropdown-menu             { background:var(--fe-card);      border-color:var(--fe-border); }
+html.dark .note-dropdown-item:hover       { background:var(--fe-border); }
+</style>
 @endsection
 @section('title', 'News')
 
@@ -46,11 +57,11 @@
                                     @if($n->featured_image)
                                         <img src="{{ asset('storage/'.$n->featured_image) }}" style="width:54px;height:36px;object-fit:cover;border-radius:3px;">
                                     @else
-                                        <div style="width:54px;height:36px;background:var(--bg-input);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;"><i class="fas fa-newspaper"></i></div>
+                                        <div style="width:54px;height:36px;background:var(--fe-input-bg);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--fe-text-d);font-size:12px;"><i class="fas fa-newspaper"></i></div>
                                     @endif
                                 </td>
                                 <td>{{ $n->title }}</td>
-                                <td style="font-size:11px;color:var(--text-muted);">{{ $n->news_date ? \Carbon\Carbon::parse($n->news_date)->format('M d, Y') : ($n->published_at ? $n->published_at->format('M d, Y') : '—') }}</td>
+                                <td style="font-size:11px;color:var(--fe-text-d);">{{ $n->news_date ? \Carbon\Carbon::parse($n->news_date)->format('M d, Y') : ($n->published_at ? $n->published_at->format('M d, Y') : '—') }}</td>
                                 <td>
                                     <label class="toggle-switch">
                                         <input type="checkbox" {{ $n->show_on_website ? 'checked' : '' }}
@@ -69,7 +80,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px;">No news posts yet.</td></tr>
+                            <tr><td colspan="6" style="text-align:center;color:var(--fe-text-d);padding:28px;">No news posts yet.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
@@ -78,14 +89,14 @@
         </div>
 
         {{-- ADD --}}
-        <div id="tab-nw_add" class="tab-content" style="display:none;">
+        <div id="tab-nw_add" class="tab-content">
             <div class="card" style="margin-top:14px;">
                 <div class="card-body">
                     <form method="POST" action="{{ route('admin.frontend.news.store') }}" enctype="multipart/form-data">
                         @csrf
                         <div class="form-row-label">
                             <label>Title <span class="req">*</span></label>
-                            <input type="text" name="title" class="form-control" required>
+                            <input type="text" name="title" class="form-control" required placeholder="News headline…">
                         </div>
                         <div class="form-row-label">
                             <label>Date</label>
@@ -93,10 +104,10 @@
                         </div>
                         <div class="form-row-label">
                             <label>Description <span class="req">*</span></label>
-                            <textarea name="body" class="form-control rich-editor" rows="8" required></textarea>
+                            <textarea name="body" id="nw_add_body" class="form-control" rows="8"></textarea>
                         </div>
                         <div class="form-row-label">
-                            <label>Image</label>
+                            <label>Featured Image</label>
                             <div>
                                 <label class="img-upload-box" style="cursor:pointer;max-width:380px;height:90px;" onclick="this.querySelector('input').click()">
                                     <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
@@ -113,7 +124,7 @@
                             </label>
                         </div>
                         <div class="save-row">
-                            <button type="submit" class="btn btn-save"><i class="fas fa-circle-plus btn-icon"></i> Save</button>
+                            <button type="submit" class="btn btn-save"><i class="fas fa-circle-plus btn-icon"></i> Save News</button>
                         </div>
                     </form>
                 </div>
@@ -123,19 +134,29 @@
 </div>
 
 {{-- Edit Modal --}}
-<div id="nwModal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;">
-    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:8px;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;padding:24px;position:relative;">
-        <button onclick="document.getElementById('nwModal').style.display='none'" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;">×</button>
-        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:16px;">Edit News</div>
+<div id="nwModal" style="display:none;position:fixed;inset:0;z-index:1050;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;">
+    <div style="background:var(--fe-card);border:1px solid var(--fe-border);border-radius:10px;width:100%;max-width:640px;max-height:90vh;overflow-y:auto;padding:24px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.35);">
+        <button onclick="closeNwModal()" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--fe-text-d);font-size:20px;cursor:pointer;line-height:1;">×</button>
+        <div style="font-size:13px;font-weight:700;color:var(--fe-text);margin-bottom:4px;">Edit News</div>
+        <div style="font-size:11px;color:var(--fe-text-d);margin-bottom:18px;">Update the news article details below.</div>
         <form id="nwEditForm" method="POST" enctype="multipart/form-data">
             @csrf @method('PUT')
-            <div class="form-row-label"><label>Title <span class="req">*</span></label><input type="text" name="title" id="ne_title" class="form-control" required></div>
-            <div class="form-row-label"><label>Date</label><input type="date" name="news_date" id="ne_date" class="form-control" style="max-width:200px;"></div>
-            <div class="form-row-label"><label>Description <span class="req">*</span></label><textarea name="body" id="ne_body" class="form-control" rows="7" required></textarea></div>
             <div class="form-row-label">
-                <label>Image</label>
+                <label>Title <span class="req">*</span></label>
+                <input type="text" name="title" id="ne_title" class="form-control" required>
+            </div>
+            <div class="form-row-label">
+                <label>Date</label>
+                <input type="date" name="news_date" id="ne_date" class="form-control" style="max-width:200px;">
+            </div>
+            <div class="form-row-label">
+                <label>Description <span class="req">*</span></label>
+                <textarea name="body" id="ne_body" class="form-control" rows="7"></textarea>
+            </div>
+            <div class="form-row-label">
+                <label>Featured Image</label>
                 <div>
-                    <img id="ne_img_prev" src="" style="max-height:70px;margin-bottom:8px;border-radius:3px;display:none;">
+                    <img id="ne_img_prev" src="" style="max-height:70px;margin-bottom:8px;border-radius:4px;display:none;">
                     <label class="img-upload-box" style="cursor:pointer;max-width:340px;height:80px;" onclick="this.querySelector('input').click()">
                         <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                         <span class="upload-text">Change image</span>
@@ -150,35 +171,73 @@
                     <span class="toggle-slider"></span>
                 </label>
             </div>
-            <div class="save-row">
+            <div class="save-row" style="margin-top:20px;">
+                <button type="button" onclick="closeNwModal()" class="btn btn-outline" style="margin-right:8px;">Cancel</button>
                 <button type="submit" class="btn btn-save"><i class="fas fa-floppy-disk btn-icon"></i> Update</button>
             </div>
         </form>
     </div>
 </div>
+@endsection
 
+@section('script')
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.js"></script>
 <script>
-const nwData = @json($newsPosts->keyBy('id'));
+$(function() {
+    var snOptions = {
+        height: 240,
+        toolbar: [
+            ['style',  ['bold','italic','underline','clear']],
+            ['font',   ['strikethrough']],
+            ['para',   ['ul','ol','paragraph']],
+            ['insert', ['link','picture']],
+            ['view',   ['fullscreen','codeview']],
+        ],
+        placeholder: 'Write the news content here…',
+    };
+
+    $('#nw_add_body').summernote(snOptions);
+    $('#ne_body').summernote($.extend({}, snOptions, { placeholder: '' }));
+});
+
+var nwData = @json($newsPosts->keyBy('id'));
+
 function openNwEdit(id) {
-    const n = nwData[id];
+    var n = nwData[id];
     if (!n) return;
     document.getElementById('nwEditForm').action = '/admin/frontend/news/' + id;
-    document.getElementById('ne_title').value = n.title || '';
-    document.getElementById('ne_date').value  = (n.news_date || '').substring(0, 10);
-    document.getElementById('ne_body').value  = n.body || '';
+    document.getElementById('ne_title').value  = n.title || '';
+    document.getElementById('ne_date').value   = (n.news_date || '').substring(0, 10);
     document.getElementById('ne_show').checked = !!n.show_on_website;
-    const prev = document.getElementById('ne_img_prev');
-    if (n.featured_image) { prev.src = '/storage/' + n.featured_image; prev.style.display = 'block'; }
-    else { prev.style.display = 'none'; }
+    $('#ne_body').summernote('code', n.body || '');
+    var prev = document.getElementById('ne_img_prev');
+    if (n.featured_image) {
+        prev.src = '/storage/' + n.featured_image;
+        prev.style.display = 'block';
+    } else {
+        prev.style.display = 'none';
+    }
     document.getElementById('nwModal').style.display = 'flex';
 }
+
+function closeNwModal() {
+    document.getElementById('nwModal').style.display = 'none';
+}
+
 function toggleNewsWebsite(id, el) {
     fetch('/admin/frontend/news/' + id + '/toggle', {
         method: 'PATCH',
-        headers: {'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}', 'Content-Type': 'application/json'},
+        headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '{{ csrf_token() }}',
+            'Content-Type': 'application/json'
+        },
     }).catch(() => { el.checked = !el.checked; });
 }
+
+document.getElementById('nwModal').addEventListener('click', function(e) {
+    if (e.target === this) closeNwModal();
+});
+
 document.addEventListener('DOMContentLoaded', () => showTab('nw-tabs', 'nw_list'));
 </script>
-@include('tenant.admin.frontend.page-section.pages._preview_script')
 @endsection

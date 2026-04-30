@@ -66,7 +66,7 @@
         </div>
 
         {{-- ADD TAB --}}
-        <div id="tab-mp_add" class="tab-content" style="display:none;">
+        <div id="tab-mp_add" class="tab-content">
             <div class="card" style="margin-top:14px;">
                 <div class="card-body">
                     <form method="POST" action="{{ route('admin.frontend.manage-page.store') }}" enctype="multipart/form-data">
