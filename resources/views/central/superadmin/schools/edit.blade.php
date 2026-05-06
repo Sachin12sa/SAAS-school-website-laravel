@@ -72,7 +72,7 @@
                     @enderror
                 </div>
 
-                {{-- Plan & Status side by side --}}
+                {{-- Plan, Status & Website Template --}}
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
@@ -111,6 +111,27 @@
                             <option value="suspended" {{ old('status', $tenant->status) === 'suspended' ? 'selected' : '' }}>Suspended</option>
                         </select>
                         @error('status')
+                            <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+                            Website Template <span style="color:#ff4d4d">*</span>
+                        </label>
+                        <select name="website_template" required
+                            class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
+                            style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
+                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                            onblur="this.style.borderColor='rgba(255,255,255,.1)'">
+                            <option value="template_1" {{ old('website_template', $tenant->website_template ?? 'template_1') === 'template_1' ? 'selected' : '' }}>
+                                Template 1 — Premium School Website
+                            </option>
+                            <option value="template_2" disabled>
+                                Template 2 — Premium Plus, coming after design approval
+                            </option>
+                        </select>
+                        @error('website_template')
                             <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
                         @enderror
                     </div>

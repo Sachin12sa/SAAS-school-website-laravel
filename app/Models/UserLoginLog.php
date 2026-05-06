@@ -38,9 +38,11 @@ class UserLoginLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    public static function record(User $user, Request $request): void
+    public static function record(User $user, Request $request, array $context = []): void
     {
         $agent = (string) $request->userAgent();
+        $source = (string) ($context['source'] ?? 'website');
+        $deviceName = trim((string) ($context['device_name'] ?? ''));
 
         static::create([
             'tenant_id' => function_exists('tenant') ? tenant('id') : $user->tenant_id,
@@ -51,9 +53,11 @@ class UserLoginLog extends Model
             'email' => $user->email,
             'username' => $user->username,
             'ip_address' => $request->ip(),
-            'browser' => static::browserName($agent),
-            'platform' => static::platformName($agent),
-            'user_agent' => $agent,
+            'browser' => $source === 'mobile_app'
+                ? trim('Mobile App' . ($deviceName ? ' - ' . $deviceName : ''))
+                : static::browserName($agent),
+            'platform' => $context['platform'] ?? static::platformName($agent),
+            'user_agent' => $agent ?: ($source === 'mobile_app' ? 'Mobile App' : ''),
             'login_at' => now(),
         ]);
     }
@@ -69,6 +73,66 @@ class UserLoginLog extends Model
             6 => 'Librarian',
             default => 'User',
         };
+    }
+
+    public function getAccessChannelAttribute(): string
+    {
+        $agent = strtolower((string) $this->user_agent);
+        $browser = strtolower((string) $this->browser);
+
+        if (str_contains($browser, 'mobile app') || str_contains($agent, 'vidyasetu-app') || str_contains($agent, 'school-app')) {
+            return 'Mobile App';
+        }
+
+        if (str_contains($agent, 'wv') || str_contains($agent, 'webview')) {
+            return 'App WebView';
+        }
+
+        if ($this->isMobileAgent()) {
+            return 'Mobile Web';
+        }
+
+        return 'Website';
+    }
+
+    public function getDeviceTypeAttribute(): string
+    {
+        $agent = strtolower((string) $this->user_agent);
+        $browser = strtolower((string) $this->browser);
+
+        if (str_contains($browser, 'mobile app')) {
+            return 'App Device';
+        }
+
+        if (str_contains($agent, 'ipad') || str_contains($agent, 'tablet')) {
+            return 'Tablet';
+        }
+
+        if ($this->isMobileAgent()) {
+            return 'Mobile';
+        }
+
+        return 'Desktop';
+    }
+
+    public function getAccessIconAttribute(): string
+    {
+        return match ($this->access_channel) {
+            'Mobile App' => 'bi-phone-fill',
+            'App WebView' => 'bi-window-stack',
+            'Mobile Web' => 'bi-phone',
+            default => 'bi-globe2',
+        };
+    }
+
+    private function isMobileAgent(): bool
+    {
+        $agent = strtolower((string) $this->user_agent);
+
+        return str_contains($agent, 'mobile')
+            || str_contains($agent, 'android')
+            || str_contains($agent, 'iphone')
+            || str_contains($agent, 'ipad');
     }
 
     private static function browserName(string $agent): string

@@ -28,23 +28,34 @@
         ])
     @endif
 
-    {{-- ── STATS BAR ───────────────────────────────────────────────────── --}}
-    @include('tenant.website.blocks.stats', [
-        'settings' => $settings,
-        'sta'      => $sta,
-    ])
-
-    {{-- ── KEY FEATURES (from CMS admin) ──────────────────────────────── --}}
-    @if ($features->count())
-        @include('tenant.website.blocks.features', ['features' => $features])
-    @endif
-
-    {{-- ── DYNAMIC PAGE BLOCKS or DEFAULT SECTIONS ────────────────────── --}}
-    @if ($page && $page->visibleBlocks->count())
+    {{-- ── TEMPLATE 1 HOMEPAGE BLOCKS ──────────────────────────────────── --}}
+    @if(isset($blocks) && $blocks->count())
+        @foreach ($blocks as $block)
+            @include('tenant.website.blocks.template-one-block', [
+                'block' => $block,
+                'settings' => $settings,
+                'news' => $news,
+                'events' => $events,
+                'teachers' => $teachers,
+                'testimonials' => $testimonials,
+                'galleries' => $galleries,
+            ])
+        @endforeach
+    @elseif ($page && $page->visibleBlocks->count())
         @foreach ($page->visibleBlocks as $block)
             @includeIf("tenant.website.blocks.{$block->type}", ['block' => $block])
         @endforeach
     @else
+        {{-- ── STATS BAR ───────────────────────────────────────────────── --}}
+        @include('tenant.website.blocks.stats', [
+            'settings' => $settings,
+            'sta'      => $sta,
+        ])
+
+        {{-- ── KEY FEATURES (from CMS admin) ──────────────────────────── --}}
+        @if ($features->count())
+            @include('tenant.website.blocks.features', ['features' => $features])
+        @endif
 
         {{-- News --}}
         @if ($news->count())

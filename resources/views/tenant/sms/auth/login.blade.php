@@ -9,6 +9,12 @@
         substr($__parts[0] ?? 'S', 0, 1) .
         substr($__parts[count($__parts) - 1] ?? 'P', 0, 1)
     );
+    $__loginBackgrounds = collect(json_decode(\App\Models\SiteSetting::get('login_background_images', '[]'), true) ?: [])
+        ->filter(fn ($path) => is_string($path) && $path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path))
+        ->values();
+    $__loginBackgroundUrl = $__loginBackgrounds->isNotEmpty()
+        ? asset('storage/' . $__loginBackgrounds->random())
+        : null;
 @endphp
 <!doctype html>
 <html lang="en">
@@ -58,6 +64,33 @@
             inset: 0;
             z-index: 0;
             overflow: hidden;
+        }
+
+        .bg-img {
+            position: absolute;
+            inset: 0;
+            background-image: var(--login-bg-image);
+            background-size: cover;
+            background-position: center;
+            filter: saturate(.92) brightness(.56);
+            transform: scale(1.025);
+        }
+
+        .bg.has-img::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background:
+                linear-gradient(90deg, rgba(6,12,26,.94), rgba(6,12,26,.74) 48%, rgba(6,12,26,.88)),
+                radial-gradient(circle at 50% 45%, rgba(14,165,233,.2), transparent 46%),
+                radial-gradient(circle at 14% 12%, rgba(29,78,216,.34), transparent 34%);
+        }
+
+        .bg.has-img .orb {
+            z-index: 2;
+            opacity: .36;
+            mix-blend-mode: screen;
         }
 
         .orb {
@@ -557,7 +590,12 @@
 <body>
 
 {{-- Animated background --}}
-<div class="bg" aria-hidden="true">
+<div class="bg {{ $__loginBackgroundUrl ? 'has-img' : '' }}"
+     @if($__loginBackgroundUrl) style="--login-bg-image: url('{{ $__loginBackgroundUrl }}');" @endif
+     aria-hidden="true">
+    @if($__loginBackgroundUrl)
+        <div class="bg-img"></div>
+    @endif
     <div class="orb o1"></div>
     <div class="orb o2"></div>
     <div class="orb o3"></div>

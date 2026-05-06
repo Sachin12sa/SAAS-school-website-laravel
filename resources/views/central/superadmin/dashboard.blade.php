@@ -1,499 +1,733 @@
 @extends('central.superadmin.layouts.app')
 
 @php
-    $thisMonth = now()->format('F Y');
-    $currency  = 'NPR'; // TODO: pull from settings once global currency is wired
+    $currency = $plans->first()?->currency ?? 'NPR';
+    $totalUsers = max(1, $stats['total_schools']);
+    $maxRevenue = max(1, $monthlyRevenue->max('amount'));
+    $maxSignups = max(1, $monthlySignups->max('count'));
 @endphp
 
 @section('title', 'Dashboard')
-@section('heading', 'Platform Overview')
-@section('subheading', now()->format('l, F j, Y') . ' · ' . $stats['total_schools'] . ' schools on VidyaSetu')
+@section('heading', 'Superadmin Dashboard')
+@section('subheading', now()->format('l, F j, Y') . ' - Platform subscription and school operations')
 
 @section('actions')
-    <a href="{{ route('superadmin.schools.create') }}"
-       style="display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:8px;
-              background:var(--teal);color:#060c1a;font-size:.75rem;font-weight:700;
-              font-family:'Outfit',sans-serif;text-decoration:none;transition:opacity .15s;"
-       onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
-        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        New School
+    <a href="{{ route('superadmin.schools.create') }}" class="sa-action sa-action-primary">
+        <span>+</span> New School
+    </a>
+    <a href="{{ route('superadmin.subscriptions.transactions') }}" class="sa-action">
+        Review Payments
     </a>
 @endsection
 
 @section('content')
-
-{{-- ══ KPI STRIP ══════════════════════════════════════════════════════════════ --}}
-<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;">
-
-    {{-- Total Schools --}}
-    <div class="kpi-card" style="--strip:#00d4a0">
-        <p class="kpi-label">Total Schools</p>
-        <p class="kpi-num">{{ $stats['total_schools'] }}</p>
-        <p class="kpi-sub">
-            <span style="color:var(--teal)">+{{ $stats['new_this_month'] }}</span> this month
-        </p>
-    </div>
-
-    {{-- Active Schools --}}
-    <div class="kpi-card" style="--strip:#22c55e">
-        <p class="kpi-label">Active</p>
-        <p class="kpi-num">{{ $stats['active_schools'] }}</p>
-        <p class="kpi-sub">
-            @if($stats['total_schools'] > 0)
-                {{ round(($stats['active_schools'] / $stats['total_schools']) * 100) }}% of total
-            @else
-                —
-            @endif
-        </p>
-    </div>
-
-    {{-- Monthly Revenue --}}
-    <div class="kpi-card" style="--strip:#38bdf8">
-        <p class="kpi-label">Revenue — {{ now()->format('M') }}</p>
-        <p class="kpi-num" style="font-size:1.6rem">
-            {{ $currency }} {{ number_format($stats['mrr']) }}
-        </p>
-        <p class="kpi-sub">approved &amp; paid</p>
-    </div>
-
-    {{-- Pending Payments --}}
-    <div class="kpi-card" style="--strip:{{ $stats['pending_transactions'] > 0 ? '#f5a623' : '#00d4a0' }}">
-        <p class="kpi-label">Pending Payments</p>
-        <p class="kpi-num" style="color:{{ $stats['pending_transactions'] > 0 ? 'var(--amber)' : 'var(--text)' }}">
-            {{ $stats['pending_transactions'] }}
-        </p>
-        <p class="kpi-sub">
-            @if($stats['pending_transactions'] > 0)
-                <a href="{{ route('superadmin.subscriptions.transactions') }}" style="color:var(--amber)">Review now →</a>
-            @else
-                all cleared
-            @endif
-        </p>
-    </div>
-
-    {{-- Expiring Soon --}}
-    <div class="kpi-card" style="--strip:{{ $stats['expiring_soon'] > 0 ? '#f87171' : '#00d4a0' }}">
-        <p class="kpi-label">Expiring in 14d</p>
-        <p class="kpi-num" style="color:{{ $stats['expiring_soon'] > 0 ? '#f87171' : 'var(--text)' }}">
-            {{ $stats['expiring_soon'] }}
-        </p>
-        <p class="kpi-sub">
-            {{ $stats['suspended'] }} suspended
-        </p>
-    </div>
-
-</div>
-
-{{-- ══ MAIN ROW ════════════════════════════════════════════════════════════════ --}}
-<div style="display:grid;grid-template-columns:1fr 300px;gap:14px;margin-bottom:14px;">
-
-    {{-- Recent Schools Table --}}
-    <div class="glass-card" style="overflow:hidden;">
-        <div class="card-header">
-            <span class="card-title">Recent Schools</span>
-            <a href="{{ route('superadmin.schools.index') }}" class="card-link">View all →</a>
+    <section class="sa-hero">
+        <div>
+            <div class="sa-eyebrow">Platform Command Center</div>
+            <h2>Good {{ now()->hour < 12 ? 'Morning' : (now()->hour < 17 ? 'Afternoon' : 'Evening') }}, Super Admin.</h2>
+            <p>Track subscription health, revenue, support access, school growth, and pending platform work from one place.</p>
         </div>
-        <table style="width:100%;border-collapse:collapse;">
-            <thead>
-                <tr style="background:rgba(255,255,255,.025);">
-                    @foreach(['School', 'Plan', 'Status', 'Subscription', ''] as $h)
-                        <th style="padding:10px 16px;text-align:left;font-family:'JetBrains Mono',monospace;
-                                   font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
-                                   border-bottom:1px solid var(--border);font-weight:500;">{{ $h }}</th>
-                    @endforeach
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($recentTenants as $t)
-                    <tr style="border-bottom:1px solid rgba(255,255,255,.03);transition:background .12s;"
-                        onmouseover="this.style.background='rgba(255,255,255,.03)'"
-                        onmouseout="this.style.background=''">
-                        <td style="padding:12px 16px;">
-                            <div style="display:flex;align-items:center;gap:10px;">
-                                <div style="width:30px;height:30px;border-radius:8px;flex-shrink:0;
-                                            background:linear-gradient(135deg,rgba(0,212,160,.2),rgba(56,189,248,.2));
-                                            border:1px solid rgba(0,212,160,.2);display:flex;align-items:center;
-                                            justify-content:center;font-size:11px;font-weight:700;color:var(--teal);">
-                                    {{ strtoupper(substr($t->name, 0, 1)) }}
-                                </div>
-                                <div>
-                                    <p style="font-size:12px;font-weight:600;color:var(--text);margin:0;">{{ $t->name }}</p>
-                                    <p style="font-size:10px;color:var(--muted);margin:2px 0 0;font-family:'JetBrains Mono',monospace;">
-                                        {{ $t->subdomain }}.yoursaas.com
-                                    </p>
-                                </div>
-                            </div>
-                        </td>
-                        <td style="padding:12px 16px;">
-                            @php
-                                $planColor = match(strtolower($t->plan ?? '')) {
-                                    'trial'    => '#64748b',
-                                    'starter'  => '#f5a623',
-                                    'basic'    => '#f5a623',
-                                    'pro'      => '#00d4a0',
-                                    'premium'  => '#38bdf8',
-                                    'lifetime' => '#a78bfa',
-                                    default    => '#64748b',
-                                };
-                            @endphp
-                            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;
-                                         font-weight:600;color:{{ $planColor }};">
-                                {{ strtoupper($t->plan ?? 'NONE') }}
-                            </span>
-                        </td>
-                        <td style="padding:12px 16px;">
-                            @php
-                                $isActive = $t->status === 'active';
-                                $isSusp   = $t->status === 'suspended';
-                            @endphp
-                            <span style="display:inline-flex;align-items:center;gap:5px;
-                                         padding:3px 8px;border-radius:20px;
-                                         font-family:'JetBrains Mono',monospace;font-size:9px;
-                                         font-weight:700;text-transform:uppercase;letter-spacing:.06em;
-                                         background:{{ $isActive ? 'rgba(0,212,160,.12)' : ($isSusp ? 'rgba(248,113,113,.12)' : 'rgba(100,116,139,.12)') }};
-                                         color:{{ $isActive ? '#00d4a0' : ($isSusp ? '#f87171' : '#94a3b8') }};">
-                                <span style="width:5px;height:5px;border-radius:50%;background:currentColor;
-                                             {{ $isActive ? 'animation:pulse 1.8s ease-in-out infinite;' : '' }}"></span>
-                                {{ $t->status }}
-                            </span>
-                        </td>
-                        <td style="padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);">
-                            @if($t->subscription_expiry)
-                                @php
-                                    $expDiff = now()->diffInDays($t->subscription_expiry, false);
-                                @endphp
-                                <span style="color:{{ $expDiff < 14 && $expDiff >= 0 ? '#f5a623' : ($expDiff < 0 ? '#f87171' : 'var(--muted)') }}">
-                                    {{ $expDiff < 0 ? 'Expired' : ($expDiff === 0 ? 'Today' : 'in ' . $expDiff . 'd') }}
-                                </span>
-                                <div style="font-size:9px;color:var(--muted);margin-top:2px;">
-                                    {{ \Carbon\Carbon::parse($t->subscription_expiry)->format('d M Y') }}
-                                </div>
-                            @else
-                                <span style="color:var(--muted);">—</span>
-                            @endif
-                        </td>
-                        <td style="padding:12px 16px;text-align:right;">
-                            <a href="{{ route('superadmin.schools.show', $t) }}"
-                               style="padding:5px 12px;border-radius:7px;font-family:'JetBrains Mono',monospace;
-                                      font-size:10px;color:var(--muted);border:1px solid var(--border);
-                                      text-decoration:none;transition:all .15s;display:inline-block;"
-                               onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='var(--teal)'"
-                               onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">
-                                Manage →
-                            </a>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" style="padding:48px 16px;text-align:center;
-                                                font-family:'JetBrains Mono',monospace;
-                                                font-size:11px;color:var(--muted);">
-                            No schools registered yet.
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-
-    {{-- Right sidebar --}}
-    <div style="display:flex;flex-direction:column;gap:14px;">
-
-        {{-- Monthly Signups Chart --}}
-        <div class="glass-card" style="padding:18px;">
-            <div class="card-header" style="margin-bottom:16px;">
-                <span class="card-title">Signups — 6mo</span>
-                <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);">
-                    {{ now()->subMonths(5)->format('M') }} – {{ now()->format('M') }}
-                </span>
-            </div>
-            @php $maxCount = $monthlySignups->max('count') ?: 1; @endphp
-            <div style="display:flex;align-items:flex-end;gap:6px;height:72px;margin-bottom:8px;">
-                @foreach($monthlySignups as $i => $mo)
-                    @php $barH = max(4, round(($mo['count'] / $maxCount) * 64)); @endphp
-                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;">
-                        <span style="font-family:'JetBrains Mono',monospace;font-size:8px;
-                                     color:{{ $i === 5 ? 'var(--teal)' : 'var(--muted)' }};
-                                     opacity:{{ $mo['count'] > 0 ? 1 : 0 }};">
-                            {{ $mo['count'] ?: '' }}
-                        </span>
-                        <div style="width:100%;border-radius:4px 4px 0 0;
-                                    height:{{ $barH }}px;
-                                    background:{{ $i === 5 ? 'rgba(0,212,160,.45)' : 'rgba(255,255,255,.08)' }};
-                                    border:1px solid {{ $i === 5 ? 'rgba(0,212,160,.3)' : 'rgba(255,255,255,.06)' }};
-                                    border-bottom:none;transition:all .2s;">
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-            <div style="display:flex;gap:6px;">
-                @foreach($monthlySignups as $mo)
-                    <div style="flex:1;text-align:center;font-family:'JetBrains Mono',monospace;
-                                font-size:8px;color:var(--muted);">{{ $mo['label'] }}</div>
-                @endforeach
-            </div>
+        <div class="sa-hero-actions">
+            <a href="{{ route('superadmin.schools.index') }}">All Schools</a>
+            <a href="{{ route('superadmin.plans.index') }}">Plans</a>
+            <a href="{{ route('superadmin.health') }}">System Health</a>
         </div>
+    </section>
 
-        {{-- Plans Breakdown --}}
-        <div class="glass-card" style="padding:18px;flex:1;">
-            <div class="card-header" style="margin-bottom:14px;">
-                <span class="card-title">Plans</span>
-                <a href="{{ route('superadmin.plans.index') }}" class="card-link">Manage →</a>
+    <section class="sa-kpi-grid">
+        @foreach ([
+            ['Schools', $stats['total_schools'], '+' . $stats['new_this_month'] . ' this month', '#38bdf8', 'M3 7h18M5 7v12h14V7'],
+            ['Active', $stats['active_schools'], round(($stats['active_schools'] / $totalUsers) * 100) . '% active', '#00d4a0', 'M5 13l4 4L19 7'],
+            ['Monthly Revenue', $currency . ' ' . number_format($stats['mrr']), now()->format('F'), '#a78bfa', 'M12 8c-2 0-4 1-4 3s2 3 4 3 4 1 4 3-2 3-4 3'],
+            ['Expiring Soon', $stats['expiring_soon'], 'next 14 days', '#f5a623', 'M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+            ['Expired', $stats['expired'], $stats['suspended'] . ' suspended', '#f87171', 'M12 9v2m0 4h.01M5 19h14L12 4 5 19z'],
+            ['Pending Work', $stats['pending_transactions'] + $stats['pending_domains'] + $stats['support_requests'], 'payments, domains, support', '#f59e0b', 'M9 5h6M9 12h6M9 19h6'],
+        ] as [$label, $value, $sub, $color, $icon])
+            <article class="sa-kpi" style="--accent:{{ $color }}">
+                <div class="sa-kpi-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="sa-kpi-value">{{ $value }}</div>
+                    <div class="sa-kpi-label">{{ $label }}</div>
+                    <div class="sa-kpi-sub">{{ $sub }}</div>
+                </div>
+            </article>
+        @endforeach
+    </section>
+
+    <section class="sa-grid-main">
+        <article class="sa-card sa-span-7">
+            <div class="sa-card-head">
+                <h3>Subscription Watch</h3>
+                <a href="{{ route('superadmin.subscriptions.index') }}">Manage subscriptions</a>
             </div>
-            @php $totalOnPlan = $plans->sum('tenants_count') ?: 1; @endphp
-            <div style="display:flex;flex-direction:column;gap:12px;">
-                @forelse($plans as $plan)
+            <div class="sa-watch-list">
+                @forelse ($subscriptionWatch as $tenant)
                     @php
-                        $pct = round(($plan->tenants_count / $totalOnPlan) * 100);
-                        $pColor = match(true) {
-                            str_contains(strtolower($plan->name), 'life') => '#a78bfa',
-                            str_contains(strtolower($plan->name), 'pro')  => '#00d4a0',
-                            str_contains(strtolower($plan->name), 'star') => '#38bdf8',
-                            default => '#f5a623',
-                        };
+                        $days = now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($tenant->subscription_expiry)->startOfDay(), false);
+                        $plan = $planMap->get($tenant->plan);
+                        $isExpired = $days < 0;
+                        $isSoon = $days >= 0 && $days <= 14;
+                        $progress = $tenant->subscription_start
+                            ? max(0, min(100, round(\Carbon\Carbon::parse($tenant->subscription_start)->diffInDays(now()) / max(1, \Carbon\Carbon::parse($tenant->subscription_start)->diffInDays($tenant->subscription_expiry)) * 100)))
+                            : ($isExpired ? 100 : 0);
                     @endphp
-                    <div>
-                        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
-                            <div>
-                                <span style="font-size:11px;font-weight:600;color:var(--text);">{{ $plan->name }}</span>
-                                <span style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                             color:var(--muted);margin-left:6px;">
-                                    {{ $plan->currency }} {{ number_format($plan->price) }}
-                                </span>
+                    <div class="sa-watch-row">
+                        <div class="sa-school-mark">{{ strtoupper(substr($tenant->name, 0, 1)) }}</div>
+                        <div class="sa-watch-main">
+                            <div class="sa-watch-title">
+                                <span>{{ $tenant->name }}</span>
+                                <strong style="color:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#00d4a0') }}">
+                                    {{ $isExpired ? abs($days) . 'd overdue' : ($days === 0 ? 'expires today' : $days . 'd left') }}
+                                </strong>
                             </div>
-                            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;
-                                         font-weight:700;color:{{ $pColor }};">
-                                {{ $plan->tenants_count }}
-                            </span>
+                            <div class="sa-watch-meta">
+                                {{ $tenant->subdomain }}.yoursaas.com - {{ $plan?->name ?? strtoupper($tenant->plan) }} - expires {{ \Carbon\Carbon::parse($tenant->subscription_expiry)->format('d M Y') }}
+                            </div>
+                            <div class="sa-progress">
+                                <span style="width:{{ $progress }}%;background:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#00d4a0') }}"></span>
+                            </div>
                         </div>
-                        <div style="height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;">
-                            <div style="height:100%;border-radius:2px;width:{{ $pct }}%;
-                                        background:{{ $pColor }};opacity:.7;transition:width .4s;"></div>
-                        </div>
+                        <a class="sa-mini-btn" href="{{ route('superadmin.schools.show', $tenant) }}">Open</a>
                     </div>
                 @empty
-                    <p style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);">
-                        No plans configured.
-                    </p>
+                    <div class="sa-empty">No active school subscriptions with expiry dates.</div>
                 @endforelse
             </div>
-        </div>
+        </article>
 
-    </div>
-</div>
+        <article class="sa-card sa-span-5">
+            <div class="sa-card-head">
+                <h3>Revenue Trend</h3>
+                <a href="{{ route('superadmin.subscriptions.transactions') }}">Transactions</a>
+            </div>
+            <div class="sa-chart">
+                @foreach ($monthlyRevenue as $month)
+                    @php $height = max(8, round(($month['amount'] / $maxRevenue) * 130)); @endphp
+                    <div class="sa-bar">
+                        <span>{{ $month['amount'] > 0 ? number_format($month['amount'] / 1000, 1) . 'k' : '' }}</span>
+                        <div style="height:{{ $height }}px"></div>
+                        <small>{{ $month['label'] }}</small>
+                    </div>
+                @endforeach
+            </div>
+            <div class="sa-revenue-total">
+                <span>Total approved revenue</span>
+                <strong>{{ $currency }} {{ number_format($stats['total_revenue']) }}</strong>
+            </div>
+        </article>
+    </section>
 
-{{-- ══ BOTTOM ROW ══════════════════════════════════════════════════════════════ --}}
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-
-    {{-- Pending Transactions --}}
-    <div class="glass-card">
-        <div class="card-header">
-            <span class="card-title">
-                Pending Approvals
-                @if($stats['pending_transactions'] > 0)
-                    <span style="display:inline-flex;align-items:center;justify-content:center;
-                                 width:18px;height:18px;border-radius:50%;background:rgba(245,166,35,.18);
-                                 color:var(--amber);font-family:'JetBrains Mono',monospace;
-                                 font-size:9px;font-weight:700;margin-left:6px;">
-                        {{ $stats['pending_transactions'] }}
-                    </span>
-                @endif
-            </span>
-            <a href="{{ route('superadmin.subscriptions.transactions') }}" class="card-link">All transactions →</a>
-        </div>
-        <div>
-            @forelse($pendingTransactions as $tx)
-                <div style="display:flex;align-items:center;justify-content:space-between;
-                             padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.04);">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                        <div style="width:7px;height:7px;border-radius:50%;
-                                    background:var(--amber);animation:pulse 1.8s ease-in-out infinite;
-                                    flex-shrink:0;"></div>
+    <section class="sa-grid-main">
+        <article class="sa-card sa-span-5">
+            <div class="sa-card-head">
+                <h3>Plan Mix</h3>
+                <a href="{{ route('superadmin.plans.index') }}">Edit plans</a>
+            </div>
+            <div class="sa-plan-list">
+                @forelse ($allPlans as $plan)
+                    @php
+                        $pct = $stats['total_schools'] > 0 ? round(($plan->tenants_count / $stats['total_schools']) * 100) : 0;
+                        $color = $plan->is_active ? '#00d4a0' : '#64748b';
+                    @endphp
+                    <div class="sa-plan-row">
                         <div>
-                            <p style="font-size:12px;font-weight:500;color:var(--text);margin:0;">
-                                {{ $tx->tenant->name ?? 'Unknown School' }}
-                            </p>
-                            <p style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                       color:var(--muted);margin:2px 0 0;">
-                                {{ $tx->plan->name ?? '—' }} · {{ $tx->payment_method ?? 'offline' }}
-                                · #{{ $tx->reference_no }}
-                            </p>
+                            <strong>{{ $plan->name }}</strong>
+                            <span>{{ $plan->currency }} {{ number_format($plan->price) }} - {{ $plan->periodLabel() }}</span>
                         </div>
+                        <em>{{ $plan->tenants_count }}</em>
+                        <div class="sa-plan-track"><span style="width:{{ $pct }}%;background:{{ $color }}"></span></div>
                     </div>
-                    <div style="text-align:right;">
-                        <p style="font-family:'JetBrains Mono',monospace;font-size:11px;
-                                   font-weight:700;color:var(--amber);margin:0;">
-                            {{ $tx->tenant->currency ?? $currency }} {{ number_format($tx->amount) }}
-                        </p>
-                        <p style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                   color:var(--muted);margin:2px 0 0;">
-                            {{ $tx->created_at->diffForHumans() }}
-                        </p>
-                    </div>
-                </div>
-            @empty
-                <div style="padding:36px 18px;text-align:center;">
-                    <div style="width:36px;height:36px;border-radius:50%;
-                                background:rgba(0,212,160,.1);border:1px solid rgba(0,212,160,.2);
-                                display:flex;align-items:center;justify-content:center;
-                                margin:0 auto 10px;">
-                        <svg width="16" height="16" fill="none" stroke="#00d4a0" stroke-width="2" viewBox="0 0 24 24">
-                            <path d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </div>
-                    <p style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);">
-                        No pending approvals
-                    </p>
-                </div>
-            @endforelse
-        </div>
-    </div>
+                @empty
+                    <div class="sa-empty">No plans configured.</div>
+                @endforelse
+            </div>
+        </article>
 
-    {{-- Recent Impersonation Activity --}}
-    <div class="glass-card">
-        <div class="card-header">
-            <span class="card-title">Support Activity</span>
-            <a href="{{ route('superadmin.impersonation-logs') }}" class="card-link">Full log →</a>
-        </div>
-        <div>
-            @forelse($recentImpersonations as $log)
-                <div style="display:flex;align-items:flex-start;gap:11px;
-                             padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.04);">
-                    <div style="width:28px;height:28px;border-radius:7px;flex-shrink:0;
-                                background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.15);
-                                display:flex;align-items:center;justify-content:center;">
-                        <svg width="12" height="12" fill="none" stroke="#38bdf8" stroke-width="2" viewBox="0 0 24 24">
-                            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
-                        </svg>
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <p style="font-size:11px;font-weight:500;color:var(--text);margin:0;
-                                   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                            {{ $log->super_admin_name }} → {{ $log->tenant_name }}
-                        </p>
-                        <p style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                   color:var(--muted);margin:3px 0 0;
-                                   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"
-                           title="{{ $log->reason }}">
-                            {{ Str::limit($log->reason, 48) }}
-                        </p>
-                    </div>
-                    <div style="text-align:right;flex-shrink:0;">
-                        <p style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                   color:var(--muted);margin:0;">
-                            {{ $log->started_at->diffForHumans() }}
-                        </p>
-                        @if($log->ended_at)
-                            <p style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                       color:var(--teal);margin:2px 0 0;">
-                                {{ $log->formattedDuration() }}
-                            </p>
-                        @else
-                            <p style="font-family:'JetBrains Mono',monospace;font-size:9px;
-                                       color:var(--amber);margin:2px 0 0;animation:pulse 1.8s infinite;">
-                                active
-                            </p>
-                        @endif
-                    </div>
-                </div>
-            @empty
-                <div style="padding:36px 18px;text-align:center;">
-                    <p style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);">
-                        No impersonation sessions yet.
-                    </p>
-                </div>
-            @endforelse
-        </div>
-    </div>
+        <article class="sa-card sa-span-7">
+            <div class="sa-card-head">
+                <h3>Quick Actions</h3>
+                <span>Superadmin tools</span>
+            </div>
+            <div class="sa-quick-grid">
+                @foreach ([
+                    ['New School', 'superadmin.schools.create', '+', '#38bdf8'],
+                    ['All Schools', 'superadmin.schools.index', 'S', '#00d4a0'],
+                    ['Subscriptions', 'superadmin.subscriptions.index', 'Pay', '#a78bfa'],
+                    ['Pending Payments', 'superadmin.subscriptions.transactions', 'P', '#f5a623'],
+                    ['Plans', 'superadmin.plans.index', 'L', '#22c55e'],
+                    ['Custom Domains', 'superadmin.custom-domains.index', 'D', '#06b6d4'],
+                    ['Support Requests', 'superadmin.support-requests', 'R', '#f87171'],
+                    ['Broadcasts', 'superadmin.broadcasts.index', 'B', '#f59e0b'],
+                    ['System Health', 'superadmin.health', 'H', '#94a3b8'],
+                    ['Settings', 'superadmin.settings.index', 'Set', '#a78bfa'],
+                ] as [$label, $route, $icon, $color])
+                    <a href="{{ route($route) }}" class="sa-quick" style="--accent:{{ $color }}">
+                        <span>{{ $icon }}</span>
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+        </article>
+    </section>
 
-</div>
+    <section class="sa-grid-main">
+        <article class="sa-card sa-span-4">
+            <div class="sa-card-head">
+                <h3>Pending Payments</h3>
+                <a href="{{ route('superadmin.subscriptions.transactions') }}">Review</a>
+            </div>
+            <div class="sa-compact-list">
+                @forelse ($pendingTransactions as $tx)
+                    <div class="sa-compact-row">
+                        <div>
+                            <strong>{{ $tx->tenant->name ?? 'Unknown School' }}</strong>
+                            <span>{{ $tx->plan->name ?? 'No plan' }} - #{{ $tx->reference_no }}</span>
+                        </div>
+                        <em>{{ $currency }} {{ number_format($tx->amount) }}</em>
+                    </div>
+                @empty
+                    <div class="sa-empty">No pending payments.</div>
+                @endforelse
+            </div>
+        </article>
 
+        <article class="sa-card sa-span-4">
+            <div class="sa-card-head">
+                <h3>Domain Requests</h3>
+                <a href="{{ route('superadmin.custom-domains.index') }}">Open</a>
+            </div>
+            <div class="sa-compact-list">
+                @forelse ($pendingDomainRequests as $domain)
+                    <div class="sa-compact-row">
+                        <div>
+                            <strong>{{ $domain->custom_domain }}</strong>
+                            <span>{{ $domain->tenant->name ?? $domain->tenant_id }} - {{ ucfirst($domain->domain_type) }}</span>
+                        </div>
+                        <em>Pending</em>
+                    </div>
+                @empty
+                    <div class="sa-empty">No pending domain requests.</div>
+                @endforelse
+            </div>
+        </article>
+
+        <article class="sa-card sa-span-4">
+            <div class="sa-card-head">
+                <h3>Support Requests</h3>
+                <a href="{{ route('superadmin.support-requests') }}">Queue</a>
+            </div>
+            <div class="sa-compact-list">
+                @forelse ($supportRequests as $request)
+                    <div class="sa-compact-row">
+                        <div>
+                            <strong>{{ $request->tenant_name }}</strong>
+                            <span>{{ \Illuminate\Support\Str::limit($request->issue_title, 42) }}</span>
+                        </div>
+                        <em>{{ $request->expiresIn() }}</em>
+                    </div>
+                @empty
+                    <div class="sa-empty">No open support requests.</div>
+                @endforelse
+            </div>
+        </article>
+    </section>
+
+    <section class="sa-grid-main">
+        <article class="sa-card sa-span-8">
+            <div class="sa-card-head">
+                <h3>Recent Schools</h3>
+                <a href="{{ route('superadmin.schools.index') }}">View all</a>
+            </div>
+            <div class="sa-table-wrap">
+                <table class="sa-table">
+                    <thead>
+                        <tr>
+                            <th>School</th>
+                            <th>Plan</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Subscription</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($recentTenants as $tenant)
+                            @php
+                                $badge = $tenant->subscriptionStatusBadge();
+                                $plan = $planMap->get($tenant->plan);
+                                $days = $tenant->subscription_expiry ? now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($tenant->subscription_expiry)->startOfDay(), false) : null;
+                            @endphp
+                            <tr>
+                                <td>
+                                    <strong>{{ $tenant->name }}</strong>
+                                    <span>{{ $tenant->subdomain }}.yoursaas.com</span>
+                                </td>
+                                <td>{{ $plan?->name ?? strtoupper($tenant->plan) }}</td>
+                                <td><mark style="background:{{ $badge['bg'] }};color:{{ $badge['color'] }}">{{ $badge['label'] }}</mark></td>
+                                <td>{{ ucfirst($tenant->payment_status ?? 'unpaid') }}</td>
+                                <td>{{ $days === null ? 'Lifetime / not set' : ($days < 0 ? abs($days) . 'd overdue' : $days . 'd left') }}</td>
+                                <td><a href="{{ route('superadmin.schools.show', $tenant) }}">Manage</a></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6"><div class="sa-empty">No schools registered yet.</div></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="sa-card sa-span-4">
+            <div class="sa-card-head">
+                <h3>Growth Snapshot</h3>
+                <span>6 months</span>
+            </div>
+            <div class="sa-chart sa-chart-small">
+                @foreach ($monthlySignups as $month)
+                    @php $height = max(8, round(($month['count'] / $maxSignups) * 120)); @endphp
+                    <div class="sa-bar sa-bar-signup">
+                        <span>{{ $month['count'] ?: '' }}</span>
+                        <div style="height:{{ $height }}px"></div>
+                        <small>{{ $month['label'] }}</small>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="sa-top-schools">
+                <h4>Top Paying Schools</h4>
+                @forelse ($topRevenueSchools as $row)
+                    <div>
+                        <span>{{ $row->tenant->name ?? $row->tenant_id }}</span>
+                        <strong>{{ $currency }} {{ number_format($row->total_amount) }}</strong>
+                    </div>
+                @empty
+                    <p>No approved payments yet.</p>
+                @endforelse
+            </div>
+        </article>
+    </section>
 @endsection
 
 @push('styles')
 <style>
-/* ─── KPI cards ─────────────────────────────────────────────── */
-.kpi-card {
-    position: relative;
-    padding: 18px 20px 16px;
-    border-radius: 12px;
-    background: var(--glass);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid var(--border);
-    overflow: hidden;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-    transition: border-color .2s;
-}
-.kpi-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: var(--strip, var(--teal));
-    opacity: .9;
-}
-.kpi-card:hover { border-color: var(--border-2); }
-
-.kpi-label {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 8px;
-}
-.kpi-num {
-    font-family: 'Outfit', sans-serif;
-    font-size: 2.2rem;
-    font-weight: 700;
-    color: var(--text);
-    line-height: 1;
-    margin-bottom: 6px;
-    letter-spacing: -.02em;
-}
-.kpi-sub {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 9px;
-    color: var(--muted);
-}
-.kpi-sub a { text-decoration: none; }
-
-/* ─── Glass cards ────────────────────────────────────────────── */
-.glass-card {
-    border-radius: 12px;
-    background: var(--glass);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid var(--border);
-    overflow: hidden;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
-    transition: border-color .2s;
-}
-.glass-card:hover { border-color: var(--border-2); }
-
-.card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--border);
-}
-.card-title {
-    display: flex;
-    align-items: center;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text);
-}
-.card-link {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 9px;
-    color: var(--teal);
-    text-decoration: none;
-    transition: opacity .15s;
-}
-.card-link:hover { opacity: .7; }
+    .sa-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .sa-action-primary {
+        background: var(--teal);
+        color: #06121a;
+        border-color: transparent;
+    }
+    .sa-hero {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 26px 30px;
+        margin-bottom: 20px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, rgba(37, 99, 235, .95), rgba(6, 182, 212, .72));
+        border: 1px solid rgba(255,255,255,.18);
+        box-shadow: 0 18px 50px rgba(15,23,42,.22);
+    }
+    .sa-eyebrow {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,.76);
+        margin-bottom: 8px;
+    }
+    .sa-hero h2 {
+        margin: 0;
+        color: #fff;
+        font-size: 30px;
+        letter-spacing: 0;
+    }
+    .sa-hero p {
+        margin: 8px 0 0;
+        color: rgba(255,255,255,.78);
+        max-width: 680px;
+        font-size: 14px;
+    }
+    .sa-hero-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    .sa-hero-actions a {
+        padding: 10px 13px;
+        border-radius: 10px;
+        background: rgba(255,255,255,.14);
+        border: 1px solid rgba(255,255,255,.18);
+        color: #fff;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 800;
+    }
+    .sa-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+    .sa-kpi,
+    .sa-card {
+        background: var(--glass);
+        border: 1px solid var(--border);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+    }
+    .sa-kpi {
+        display: flex;
+        gap: 13px;
+        align-items: center;
+        min-height: 126px;
+        border-radius: 16px;
+        padding: 18px;
+    }
+    .sa-kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        color: var(--accent);
+        flex: 0 0 auto;
+    }
+    .sa-kpi-icon svg { width: 22px; height: 22px; }
+    .sa-kpi-value {
+        font-size: 28px;
+        font-weight: 900;
+        color: var(--text);
+        line-height: 1;
+    }
+    .sa-kpi-label {
+        margin-top: 6px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 800;
+    }
+    .sa-kpi-sub {
+        margin-top: 3px;
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+    }
+    .sa-grid-main {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+    .sa-span-4 { grid-column: span 4; }
+    .sa-span-5 { grid-column: span 5; }
+    .sa-span-7 { grid-column: span 7; }
+    .sa-span-8 { grid-column: span 8; }
+    .sa-card {
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    .sa-card-head {
+        min-height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 15px 18px;
+        border-bottom: 1px solid var(--border);
+    }
+    .sa-card-head h3 {
+        margin: 0;
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 900;
+    }
+    .sa-card-head a,
+    .sa-card-head span {
+        color: var(--teal);
+        text-decoration: none;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 800;
+    }
+    .sa-watch-list,
+    .sa-compact-list,
+    .sa-plan-list {
+        display: grid;
+    }
+    .sa-watch-row,
+    .sa-compact-row,
+    .sa-plan-row {
+        border-bottom: 1px solid rgba(255,255,255,.05);
+    }
+    .sa-watch-row {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        gap: 13px;
+        align-items: center;
+        padding: 14px 18px;
+    }
+    .sa-school-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        background: rgba(0,212,160,.10);
+        border: 1px solid rgba(0,212,160,.18);
+        color: var(--teal);
+        font-weight: 900;
+    }
+    .sa-watch-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 900;
+    }
+    .sa-watch-title strong {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+    .sa-watch-meta {
+        margin-top: 4px;
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+    }
+    .sa-progress,
+    .sa-plan-track {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.07);
+        overflow: hidden;
+        margin-top: 9px;
+    }
+    .sa-progress span,
+    .sa-plan-track span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+    }
+    .sa-mini-btn,
+    .sa-table a {
+        padding: 7px 11px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        color: var(--teal);
+        text-decoration: none;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-weight: 800;
+    }
+    .sa-chart {
+        height: 210px;
+        padding: 20px 18px 12px;
+        display: flex;
+        align-items: end;
+        gap: 10px;
+    }
+    .sa-chart-small { height: 190px; }
+    .sa-bar {
+        flex: 1;
+        display: grid;
+        align-items: end;
+        justify-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+    .sa-bar span,
+    .sa-bar small {
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+    }
+    .sa-bar div {
+        width: 100%;
+        max-width: 40px;
+        border-radius: 9px 9px 3px 3px;
+        background: linear-gradient(180deg, #38bdf8, rgba(56,189,248,.25));
+        border: 1px solid rgba(56,189,248,.22);
+    }
+    .sa-bar-signup div {
+        background: linear-gradient(180deg, #00d4a0, rgba(0,212,160,.18));
+        border-color: rgba(0,212,160,.2);
+    }
+    .sa-revenue-total {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 18px 18px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+    }
+    .sa-revenue-total strong { color: var(--text); font-size: 18px; }
+    .sa-plan-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 12px;
+        padding: 14px 18px;
+    }
+    .sa-plan-row strong,
+    .sa-compact-row strong,
+    .sa-table strong {
+        display: block;
+        color: var(--text);
+        font-size: 12px;
+    }
+    .sa-plan-row span,
+    .sa-compact-row span,
+    .sa-table span,
+    .sa-top-schools p {
+        display: block;
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        margin-top: 3px;
+    }
+    .sa-plan-row em,
+    .sa-compact-row em {
+        color: var(--teal);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        font-style: normal;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+    .sa-plan-track {
+        grid-column: 1 / -1;
+        margin-top: 2px;
+    }
+    .sa-quick-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        padding: 18px;
+    }
+    .sa-quick {
+        min-height: 82px;
+        display: grid;
+        place-items: center;
+        gap: 8px;
+        text-align: center;
+        padding: 14px 8px;
+        border-radius: 14px;
+        border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+        color: var(--text);
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 800;
+    }
+    .sa-quick span {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        background: color-mix(in srgb, var(--accent) 20%, transparent);
+        color: var(--accent);
+        font-weight: 900;
+    }
+    .sa-compact-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+    }
+    .sa-table-wrap { overflow-x: auto; }
+    .sa-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .sa-table th {
+        padding: 12px 16px;
+        text-align: left;
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        letter-spacing: .09em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border);
+    }
+    .sa-table td {
+        padding: 14px 16px;
+        border-bottom: 1px solid rgba(255,255,255,.05);
+        color: var(--text);
+        font-size: 12px;
+    }
+    .sa-table mark {
+        border-radius: 999px;
+        padding: 4px 9px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        font-weight: 900;
+    }
+    .sa-top-schools {
+        border-top: 1px solid var(--border);
+        padding: 16px 18px 18px;
+    }
+    .sa-top-schools h4 {
+        margin: 0 0 12px;
+        color: var(--text);
+        font-size: 13px;
+    }
+    .sa-top-schools div {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .sa-top-schools span {
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .sa-top-schools strong {
+        color: var(--teal);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+    }
+    .sa-empty {
+        padding: 26px 18px;
+        text-align: center;
+        color: var(--muted);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+    }
+    @media (max-width: 1300px) {
+        .sa-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .sa-span-4, .sa-span-5, .sa-span-7, .sa-span-8 { grid-column: span 12; }
+        .sa-quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+        .sa-hero { flex-direction: column; padding: 22px; }
+        .sa-hero h2 { font-size: 24px; }
+        .sa-kpi-grid { grid-template-columns: 1fr; }
+        .sa-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sa-watch-row { grid-template-columns: 38px minmax(0, 1fr); }
+        .sa-mini-btn { grid-column: 2; width: fit-content; }
+    }
 </style>
 @endpush

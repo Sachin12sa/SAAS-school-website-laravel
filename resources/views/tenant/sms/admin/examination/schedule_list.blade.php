@@ -10,7 +10,7 @@
                     <form method="GET" class="row g-3 align-items-end">
                         <div class="col-md-5">
                             <label class="form-label small fw-semibold text-secondary">Class <span class="text-danger">*</span></label>
-                            <select name="class_id" class="form-select" required>
+                            <select name="class_id" id="schedule_class_id" class="form-select" required>
                                 <option value="">Select Class</option>
                                 @foreach ($getClass as $class)
                                     <option value="{{ $class->id }}" @selected(request('class_id') == $class->id)>{{ $class->name }}</option>
@@ -19,7 +19,7 @@
                         </div>
                         <div class="col-md-5">
                             <label class="form-label small fw-semibold text-secondary">Section</label>
-                            <select name="section_id" class="form-select"><option value="">All Sections</option></select>
+                            <select name="section_id" id="schedule_section_id" class="form-select"><option value="">All Sections</option></select>
                         </div>
                         <div class="col-md-2"><button class="btn btn-danger w-100"><i class="bi bi-funnel-fill me-1"></i>Filter</button></div>
                     </form>
@@ -40,4 +40,22 @@
             </div>
         </div></div>
     </main>
+@endsection
+
+@section('script')
+    <script>
+        $('#schedule_class_id').on('change', function() {
+            const classId = $(this).val();
+            const $section = $('#schedule_section_id').html('<option value="">Loading…</option>');
+            if (!classId) {
+                $section.html('<option value="">All Sections</option>');
+                return;
+            }
+            $.get('{{ route('admin.examination.ajax.sections') }}', { class_id: classId }, function(rows) {
+                let html = '<option value="">All Sections</option>';
+                rows.forEach(row => html += `<option value="${row.id}">Section ${row.name}</option>`);
+                $section.html(html);
+            });
+        });
+    </script>
 @endsection

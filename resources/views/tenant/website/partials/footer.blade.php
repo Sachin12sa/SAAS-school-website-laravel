@@ -1,4 +1,4 @@
-<footer class="bg-[#07172e] text-white/60">
+<footer style="background:var(--c-footer-bg);color:var(--c-footer-text)">
     <div class="max-w-7xl mx-auto px-6 pt-16 pb-8">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
 
@@ -20,8 +20,10 @@
                     </div>
                 </div>
 
-                @if (!empty($settings['footer_about']))
-                    <p class="text-sm leading-relaxed text-white/40 mb-5">{{ $settings['footer_about'] }}</p>
+                @if (!empty($settings['footer_about_text'] ?? $settings['footer_about'] ?? null))
+                    <p class="text-sm leading-relaxed mb-5" style="color:color-mix(in srgb,var(--c-footer-text),transparent 25%)">
+                        {{ $settings['footer_about_text'] ?? $settings['footer_about'] }}
+                    </p>
                 @endif
 
                 {{-- Social links with proper SVG icons --}}

@@ -23,14 +23,14 @@ class Page extends Model
 
     public function blocks()
     {
-        return $this->hasMany(PageBlock::class)->orderBy('sort_order');
+        return $this->hasMany(PageBlock::class)->ordered();
     }
 
     public function visibleBlocks()
     {
         return $this->hasMany(PageBlock::class)
                     ->where('is_visible', true)
-                    ->orderBy('sort_order');
+                    ->ordered();
     }
 
     // Scopes

@@ -42,6 +42,23 @@
                             @endforeach
                         </select>
                     </div>
+
+                    <div>
+                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5"
+                            style="color:#6b6b80">Website Template *</label>
+                        <select name="website_template" class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                            style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0">
+                            <option value="template_1" {{ old('website_template', 'template_1') === 'template_1' ? 'selected' : '' }}>
+                                Template 1 — Premium School Website
+                            </option>
+                            <option value="template_2" disabled>
+                                Template 2 — Premium Plus, coming after design approval
+                            </option>
+                        </select>
+                        @error('website_template')
+                            <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <p class="font-mono mt-3 text-[10px]" style="color:#6b6b80">

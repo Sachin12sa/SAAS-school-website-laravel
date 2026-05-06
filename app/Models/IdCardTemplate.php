@@ -3,15 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class IdCardTemplate extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'id_card_templates';
 
     protected $fillable = [
-        'name', 'applicable_user', 'layout_width', 'layout_height',
+        'tenant_id', 'name', 'applicable_user', 'layout_width', 'layout_height',
         'photo_style', 'photo_size', 'top_space', 'bottom_space',
         'left_space', 'right_space', 'signature_image', 'logo_image',
         'background_image', 'accent_color', 'text_color', 'extra_content',

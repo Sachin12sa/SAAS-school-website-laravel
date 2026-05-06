@@ -7,6 +7,7 @@ use App\Models\WeekModel;
 use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ClassSubjectModel extends Model
 {
@@ -58,24 +59,39 @@ class ClassSubjectModel extends Model
             return $return;
     }
     // getting subject for the student
-    public static function mySubject($class_id,$section_id)
+    public static function mySubject($class_id, $section_id = null, bool $onlyCalculateMarks = false)
 {
     $sectionId = (!empty($section_id) && $section_id != '0') ? (int) $section_id : null;
+    $hasSubjectMarksType = Schema::hasColumn('class_subjects', 'subject_marks_type');
 
-    return self::select(
+    $marksColumns = $hasSubjectMarksType
+        ? [
+            DB::raw('MAX(JSON_UNQUOTE(JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_full_marks"))) as theory_full_marks'),
+            DB::raw('MAX(JSON_UNQUOTE(JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_full_marks"))) as practical_full_marks'),
+            DB::raw('MAX(JSON_UNQUOTE(JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_pass_marks"))) as theory_pass_marks'),
+            DB::raw('MAX(JSON_UNQUOTE(JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_pass_marks"))) as practical_pass_marks'),
+            DB::raw('MAX(JSON_UNQUOTE(JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_credit_hour"))) as theory_credit_hour'),
+            DB::raw('MAX(JSON_UNQUOTE(JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_credit_hour"))) as practical_credit_hour'),
+        ]
+        : [
+            'subjects.theory_full_marks',
+            'subjects.practical_full_marks',
+            'subjects.theory_pass_marks',
+            'subjects.practical_pass_marks',
+            'subjects.theory_credit_hour',
+            'subjects.practical_credit_hour',
+        ];
+
+    return self::select(array_merge([
             'class_subjects.subject_id',
             'class_subjects.class_id',
             DB::raw('MIN(class_subjects.id) as id'),
             'subjects.name as subject_name',
             'subjects.type as subject_type',
+            'subjects.credit_hour',
+            'subjects.calculate_marks',
             DB::raw('MAX(class_sections.name) as section_name'),
-            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_full_marks") as theory_full_marks'),
-            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_full_marks") as practical_full_marks'),
-            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_pass_marks") as theory_pass_marks'),
-            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_pass_marks") as practical_pass_marks'),
-            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.theory_credit_hour") as theory_credit_hour'),
-            DB::raw('JSON_EXTRACT(class_subjects.subject_marks_type, "$.practical_credit_hour") as practical_credit_hour')
-        )
+        ], $marksColumns))
         ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
         ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
         ->where('class_subjects.class_id', $class_id)
@@ -88,7 +104,23 @@ class ClassSubjectModel extends Model
         )
         ->where('class_subjects.is_delete', 0)
         ->where('class_subjects.status', 0)
-        ->groupBy('class_subjects.subject_id', 'class_subjects.class_id', 'subjects.name', 'subjects.type')
+        ->where('subjects.is_delete', 0)
+        ->where('subjects.status', 0)
+        ->when($onlyCalculateMarks, fn ($q) => $q->where('subjects.calculate_marks', 1))
+        ->groupBy(
+            'class_subjects.subject_id',
+            'class_subjects.class_id',
+            'subjects.name',
+            'subjects.type',
+            'subjects.credit_hour',
+            'subjects.calculate_marks',
+            'subjects.theory_full_marks',
+            'subjects.practical_full_marks',
+            'subjects.theory_pass_marks',
+            'subjects.practical_pass_marks',
+            'subjects.theory_credit_hour',
+            'subjects.practical_credit_hour'
+        )
         ->orderBy('subjects.name')
 
         ->get();

@@ -68,9 +68,10 @@
             @endforeach
 
             {{-- Map embed --}}
-            @if (!empty($ct['map_iframe']))
+            @php $mapFrame = $ct['map_iframe'] ?? ($settings['map_embed'] ?? null); @endphp
+            @if (!empty($mapFrame))
                 <div class="rounded-2xl overflow-hidden h-52 border border-gray-100 shadow-sm">
-                    {!! $ct['map_iframe'] !!}
+                    {!! $mapFrame !!}
                 </div>
             @endif
         </div>

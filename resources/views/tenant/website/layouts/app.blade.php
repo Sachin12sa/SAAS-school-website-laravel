@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Inter:wght@400;500;600;700&family=Lora:wght@400;600;700&family=Merriweather:wght@400;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
 
     {{-- Tailwind CDN --}}
@@ -46,14 +46,24 @@
                         },
                         cream: '#faf8f4',
                     },
-                    fontFamily: {
-                        display: ['"Playfair Display"', 'serif'],
-                        sans: ['"DM Sans"', 'sans-serif'],
-                    },
+                    fontFamily: { display: ['var(--font-display)', 'serif'], sans: ['var(--font-body)', 'sans-serif'] },
                 }
             }
         }
     </script>
+
+    @php
+        $fontMap = [
+            'display' => ['cormorant' => "'Cormorant Garamond'", 'playfair' => "'Playfair Display'", 'lora' => "'Lora'", 'merriweather' => "'Merriweather'"],
+            'body' => ['jakarta' => "'Plus Jakarta Sans'", 'dm-sans' => "'DM Sans'", 'inter' => "'Inter'", 'outfit' => "'Outfit'"],
+        ];
+        $displayFont = $fontMap['display'][$settings['display_font'] ?? 'cormorant'] ?? $fontMap['display']['cormorant'];
+        $bodyFont = $fontMap['body'][$settings['body_font'] ?? 'jakarta'] ?? $fontMap['body']['jakarta'];
+        $templateClass = 'tpl-' . (tenant('website_template') ?? ($settings['website_template'] ?? 'template_1'));
+        $animationClass = 'anim-' . ($settings['animation_style'] ?? 'elegant');
+        $cardClass = 'cards-' . ($settings['card_style'] ?? 'lift');
+        $shapeClass = 'shape-' . ($settings['section_shape'] ?? 'clean');
+    @endphp
 
     <style>
         /* ── Design tokens ───────────────────────────────── */
@@ -61,14 +71,45 @@
             --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
             --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
             --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-            --c-navy: #0d2545;
-            --c-gold: #c8922a;
+            --font-display: {!! $displayFont !!}, serif;
+            --font-body: {!! $bodyFont !!}, sans-serif;
+            --c-navy: {{ $settings['primary_color'] ?? '#0D1B2E' }};
+            --c-gold: {{ $settings['secondary_color'] ?? '#C9A227' }};
+            --c-accent: {{ $settings['accent_color'] ?? '#E2B93B' }};
+            --c-surface: {{ $settings['surface_color'] ?? '#FAF7F2' }};
+            --c-text: {{ $settings['text_color'] ?? '#0D1B2E' }};
+            --c-muted: {{ $settings['text_secondary_color'] ?? '#6B7A8D' }};
+            --c-nav-bg: {{ $settings['nav_bg_color'] ?? '#ffffff' }};
+            --c-nav-text: {{ $settings['nav_text_color'] ?? '#0D1B2E' }};
+            --c-hero-bg: {{ $settings['hero_bg_color'] ?? '#060e1c' }};
+            --c-hero-text: {{ $settings['hero_text_color'] ?? '#ffffff' }};
+            --c-footer-bg: {{ $settings['footer_bg_color'] ?? '#07172e' }};
+            --c-footer-text: {{ $settings['footer_text_color'] ?? '#d8d8d8' }};
+            --button-radius: {{ (int)($settings['button_radius'] ?? 10) }}px;
+            --card-radius: {{ (int)($settings['card_radius'] ?? 14) }}px;
+            --section-spacing: {{ (int)($settings['section_spacing'] ?? 96) }}px;
         }
 
         /* ── Base ────────────────────────────────────────── */
         html { scroll-behavior: smooth; }
-        body { font-family: 'DM Sans', sans-serif; }
-        h1, h2, h3, h4 { font-family: 'Playfair Display', serif; }
+        body { font-family: var(--font-body); color: var(--c-text); }
+        h1, h2, h3, h4, .font-display { font-family: var(--font-display); }
+        .text-navy { color: var(--c-navy) !important; }
+        .bg-navy { background-color: var(--c-navy) !important; }
+        .bg-navy-mid { background-color: color-mix(in srgb, var(--c-navy), white 10%) !important; }
+        .bg-gold { background-color: var(--c-gold) !important; }
+        .hover\:bg-gold-light:hover { background-color: var(--c-accent) !important; }
+        .text-gold { color: var(--c-gold) !important; }
+        .border-gold { border-color: var(--c-gold) !important; }
+        .bg-gold-pale { background-color: color-mix(in srgb, var(--c-gold), white 86%) !important; }
+        .rounded-lg, .rounded-xl, .rounded-2xl { border-radius: var(--card-radius) !important; }
+        .btn-primary, button[type="submit"], .website-action { border-radius: var(--button-radius) !important; }
+        .tpl-template_1 section.py-20,
+        .tpl-template_1 section.py-24,
+        .tpl-template_1 section.py-28 { padding-top: var(--section-spacing) !important; padding-bottom: var(--section-spacing) !important; }
+        .cards-flat .shadow, .cards-flat .shadow-lg, .cards-flat .shadow-xl { box-shadow: none !important; }
+        .cards-glass .bg-white { background: rgba(255,255,255,.72) !important; backdrop-filter: blur(16px); }
+        .cards-bordered .bg-white { border: 1px solid rgba(13,27,46,.12); box-shadow: none !important; }
 
         /* ── Section tag decoration ──────────────────────── */
         .section-tag::before {
@@ -179,7 +220,7 @@
     @endif
 </head>
 
-<body class="bg-white text-gray-900 antialiased">
+<body class="bg-white text-gray-900 antialiased {{ $templateClass }} {{ $animationClass }} {{ $cardClass }} {{ $shapeClass }}">
 
     {{-- ANNOUNCEMENT BAR --}}
     @include('tenant.website.partials.announcement-bar')

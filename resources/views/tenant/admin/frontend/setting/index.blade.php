@@ -67,6 +67,41 @@
                     </div>
                 </div>
 
+                {{-- Built-in Student Tools --}}
+                <div class="form-row-label" style="align-items:start;">
+                    <label>Built-in Student Tools</label>
+                    <div class="theme-box">
+                        <div class="theme-title">More menu pages</div>
+                        <p style="margin:0 0 12px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                            These pages are built into the website and read live tenant SMS data. Turn them off when the school does not want students to access them publicly.
+                        </p>
+                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;">
+                            @foreach([
+                                ['show_admit_card', 'Admit Card', 'Students search by roll, class, and exam.'],
+                                ['show_exam_results', 'Exam Results', 'Students view marks already entered in SMS.'],
+                                ['show_certificates', 'Certificates', 'Students search available certificate templates.'],
+                            ] as [$field, $label, $help])
+                                <div style="border:1px solid var(--fe-border);border-radius:12px;padding:12px;background:var(--fe-card);">
+                                    <div style="font-weight:800;color:var(--fe-text);margin-bottom:6px;">{{ $label }}</div>
+                                    <p style="font-size:11px;color:var(--fe-text-m);line-height:1.5;margin:0 0 10px;">{{ $help }}</p>
+                                    <div class="radio-group">
+                                        <label class="radio-item">
+                                            <input type="radio" name="{{ $field }}" value="enabled"
+                                                {{ old($field, $settings[$field] ?? 'enabled') === 'enabled' ? 'checked' : '' }}>
+                                            <span class="radio-dot"></span><label>Show</label>
+                                        </label>
+                                        <label class="radio-item">
+                                            <input type="radio" name="{{ $field }}" value="disabled"
+                                                {{ old($field, $settings[$field] ?? 'enabled') === 'disabled' ? 'checked' : '' }}>
+                                            <label>Hide</label>
+                                        </label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Receive Email To --}}
                 <div class="form-row-label">
                     <label>Receive Email To <span class="req">*</span></label>
@@ -131,6 +166,48 @@
                     <textarea name="address" class="form-control" rows="3">{{ old('address', $settings['address'] ?? '') }}</textarea>
                 </div>
 
+                {{-- Google Map --}}
+                <div class="form-row-label" style="align-items:start;">
+                    <label>Google Map / Location</label>
+                    <div class="theme-box">
+                        <div class="theme-title">Live location preview</div>
+                        <p style="margin:0 0 12px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                            Paste the Google Maps embed iframe here. The public contact page and any Map Embed section will use this location.
+                        </p>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;">
+                            <div style="display:grid;gap:10px;">
+                                <label class="form-label">Map Address</label>
+                                <input type="text" name="map_address" id="map-address-input" class="form-control"
+                                       value="{{ old('map_address', $settings['map_address'] ?? $settings['address'] ?? '') }}"
+                                       placeholder="123 School Lane, Education City">
+
+                                <label class="form-label">Google Maps Share Link</label>
+                                <input type="text" name="map_link" class="form-control"
+                                       value="{{ old('map_link', $settings['map_link'] ?? '') }}"
+                                       placeholder="https://maps.google.com/...">
+
+                                <label class="form-label">Google Maps Embed Iframe</label>
+                                <textarea name="map_embed" id="map-embed-input" class="form-control" rows="6"
+                                          placeholder='<iframe src="https://www.google.com/maps/embed?..." width="600" height="450"></iframe>'>{{ old('map_embed', $settings['map_embed'] ?? '') }}</textarea>
+                                <small class="text-muted">In Google Maps: Share → Embed a map → Copy HTML.</small>
+                            </div>
+                            <div>
+                                <div id="map-preview" style="height:260px;border-radius:16px;overflow:hidden;border:1px solid var(--fe-border);background:var(--fe-input-bg);display:flex;align-items:center;justify-content:center;color:var(--fe-text-m);text-align:center;padding:20px;">
+                                    @if(!empty($settings['map_embed']))
+                                        {!! $settings['map_embed'] !!}
+                                    @else
+                                        <div>
+                                            <i class="fas fa-location-dot" style="font-size:28px;color:var(--fe-accent);display:block;margin-bottom:10px;"></i>
+                                            <strong style="color:var(--fe-text);">{{ $settings['school_name'] ?? $settings['cms_title'] ?? tenant('name') }}</strong>
+                                            <p style="margin:6px 0 0;">{{ $settings['map_address'] ?? $settings['address'] ?? 'Add Google Maps embed to preview location.' }}</p>
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Google Analytics --}}
                 <div class="form-row-label">
                     <label>Google Analytics</label>
@@ -139,26 +216,48 @@
 
                 {{-- Theme --}}
                 <div class="form-row-label" style="align-items:start;">
-                    <label>Theme <span class="req">*</span></label>
+                    <label>Template & Theme <span class="req">*</span></label>
                     <div class="theme-box">
-                        <div class="theme-title">Theme Options</div>
+                        <div class="theme-title">Template 1 Design Controls</div>
+                        <p style="margin:0 0 14px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                            Use these controls to make every school website feel different while staying inside the same Template 1 design system.
+                            Template 2 is reserved for the Premium Plus design you will provide later.
+                        </p>
+
+                        <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;margin-bottom:10px;">
+                            <label class="form-label" style="margin:0;">Website Template</label>
+                            <div>
+                                <input type="text" class="form-control"
+                                       value="{{ (tenant('website_template') ?? 'template_1') === 'template_1' ? 'Template 1 — Premium School Website' : 'Template 2 — Premium Plus' }}"
+                                       disabled>
+                                <p style="font-size:11px;color:var(--fe-text-m);margin:6px 0 0;">
+                                    Template selection is controlled by the super admin. This page controls the design settings inside the selected template.
+                                </p>
+                            </div>
+                        </div>
+
                         <div style="display:grid;gap:10px;">
                             @php
                             $themeFields = [
-                                ['primary_color',        'Primary Color'],
-                                ['menu_bg_color',        'Menu BG Color'],
-                                ['button_hover_color',   'Button Hover Color'],
-                                ['text_color',           'Text Color'],
-                                ['text_secondary_color', 'Text Secondary Color'],
-                                ['footer_bg_color',      'Footer BG Color'],
-                                ['footer_text_color',    'Footer Text Color'],
-                                ['copyright_bg_color',   'Copyright BG Color'],
-                                ['copyright_text_color', 'Copyright Text Color'],
+                                ['primary_color',        'Primary / Navy'],
+                                ['secondary_color',      'Secondary / Gold'],
+                                ['accent_color',         'Accent Highlight'],
+                                ['surface_color',        'Soft Section Background'],
+                                ['nav_bg_color',         'Navigation Background'],
+                                ['nav_text_color',       'Navigation Text'],
+                                ['hero_bg_color',        'Hero Background'],
+                                ['hero_text_color',      'Hero Text'],
+                                ['text_color',           'Main Text'],
+                                ['text_secondary_color', 'Muted Text'],
+                                ['footer_bg_color',      'Footer Background'],
+                                ['footer_text_color',    'Footer Text'],
                             ];
                             $defaults = [
-                                'primary_color'=>'#ff685c','menu_bg_color'=>'#fff','button_hover_color'=>'#f04133',
-                                'text_color'=>'#252525','text_secondary_color'=>'#383838','footer_bg_color'=>'#383838',
-                                'footer_text_color'=>'#8d8d8d','copyright_bg_color'=>'#262626','copyright_text_color'=>'#8d8d8d',
+                                'primary_color'=>'#0D1B2E','secondary_color'=>'#C9A227','accent_color'=>'#E2B93B',
+                                'surface_color'=>'#FAF7F2','nav_bg_color'=>'#ffffff','nav_text_color'=>'#0D1B2E',
+                                'hero_bg_color'=>'#060e1c','hero_text_color'=>'#ffffff',
+                                'text_color'=>'#0D1B2E','text_secondary_color'=>'#6B7A8D',
+                                'footer_bg_color'=>'#07172e','footer_text_color'=>'#d8d8d8',
                             ];
                             @endphp
                             @foreach($themeFields as [$field, $label])
@@ -172,13 +271,70 @@
                             </div>
                             @endforeach
 
-                            {{-- Border Radius --}}
-                            <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;">
-                                <label class="form-label" style="margin:0;">Border Radius <span class="req">*</span></label>
-                                <input type="number" name="border_radius" class="form-control" style="max-width:180px;"
-                                       value="{{ old('border_radius', $settings['border_radius'] ?? 0) }}" min="0" max="50">
+                            @php
+                                $selects = [
+                                    ['display_font', 'Heading Font', ['cormorant' => 'Cormorant Garamond', 'playfair' => 'Playfair Display', 'lora' => 'Lora', 'merriweather' => 'Merriweather']],
+                                    ['body_font', 'Body Font', ['jakarta' => 'Plus Jakarta Sans', 'dm-sans' => 'DM Sans', 'inter' => 'Inter', 'outfit' => 'Outfit']],
+                                    ['nav_style', 'Navigation Style', ['two-tier' => 'Two-tier school style', 'solid' => 'Solid compact', 'glass' => 'Glass overlay']],
+                                    ['hero_style', 'Hero Layout', ['centered' => 'Centered editorial', 'left' => 'Left aligned', 'split' => 'Split text/media']],
+                                    ['animation_style', 'Animation Style', ['elegant' => 'Elegant reveal', 'float' => 'Floating motion', 'reveal' => 'Clean reveal', 'none' => 'No animation']],
+                                    ['particle_style', 'Particle Style', ['stars' => 'Subtle stars', 'geometric' => 'Geometric dots', 'bubbles' => 'Soft bubbles', 'none' => 'None']],
+                                    ['section_shape', 'Section Shape', ['clean' => 'Clean bands', 'soft' => 'Soft rounded', 'wave' => 'Wave separators']],
+                                    ['card_style', 'Card Style', ['lift' => 'Lift on hover', 'glass' => 'Glass cards', 'bordered' => 'Bordered', 'flat' => 'Flat']],
+                                ];
+                            @endphp
+                            @foreach($selects as [$field, $label, $options])
+                                <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;">
+                                    <label class="form-label" style="margin:0;">{{ $label }}</label>
+                                    <div class="form-select-wrap">
+                                        <select name="{{ $field }}" class="form-control">
+                                            @foreach($options as $value => $optionLabel)
+                                                <option value="{{ $value }}" {{ old($field, $settings[$field] ?? array_key_first($options)) === $value ? 'selected' : '' }}>{{ $optionLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            @endforeach
+
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+                                @foreach([
+                                    ['button_radius', 'Button Radius', 10, 0, 40],
+                                    ['card_radius', 'Card Radius', 14, 0, 40],
+                                    ['section_spacing', 'Section Spacing', 96, 40, 180],
+                                ] as [$field, $label, $default, $min, $max])
+                                    <div>
+                                        <label class="form-label">{{ $label }}</label>
+                                        <input type="number" name="{{ $field }}" class="form-control"
+                                               value="{{ old($field, $settings[$field] ?? $default) }}" min="{{ $min }}" max="{{ $max }}">
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                {{-- Announcement Bar --}}
+                <div class="form-row-label" style="align-items:start;">
+                    <label>Announcement Bar</label>
+                    <div style="display:grid;gap:10px;">
+                        <div class="radio-group">
+                            <label class="radio-item">
+                                <input type="radio" name="show_announcement_bar" value="enabled"
+                                    {{ ($settings['show_announcement_bar'] ?? 'disabled') === 'enabled' ? 'checked' : '' }}>
+                                <span class="radio-dot"></span><label>Show</label>
+                            </label>
+                            <label class="radio-item">
+                                <input type="radio" name="show_announcement_bar" value="disabled"
+                                    {{ ($settings['show_announcement_bar'] ?? 'disabled') === 'disabled' ? 'checked' : '' }}>
+                                <label>Hide</label>
+                            </label>
+                        </div>
+                        <input type="text" name="announcement_text" class="form-control"
+                               placeholder="Admissions open for 2026-27"
+                               value="{{ old('announcement_text', $settings['announcement_text'] ?? '') }}">
+                        <input type="text" name="announcement_url" class="form-control"
+                               placeholder="/admissions or https://..."
+                               value="{{ old('announcement_url', $settings['announcement_url'] ?? '') }}">
                     </div>
                 </div>
 
@@ -267,5 +423,36 @@ function previewImg(input, previewId) {
     };
     reader.readAsDataURL(file);
 }
+
+document.addEventListener('DOMContentLoaded', function () {
+    const embed = document.getElementById('map-embed-input');
+    const address = document.getElementById('map-address-input');
+    const preview = document.getElementById('map-preview');
+    if (!embed || !preview) return;
+
+    function renderMapPreview() {
+        const html = embed.value.trim();
+        if (html && html.toLowerCase().includes('<iframe')) {
+            preview.innerHTML = html;
+            const iframe = preview.querySelector('iframe');
+            if (iframe) {
+                iframe.style.width = '100%';
+                iframe.style.height = '100%';
+                iframe.style.border = '0';
+                iframe.loading = 'lazy';
+            }
+            return;
+        }
+
+        preview.innerHTML =
+            '<div><i class="fas fa-location-dot" style="font-size:28px;color:var(--fe-accent);display:block;margin-bottom:10px;"></i>' +
+            '<strong style="color:var(--fe-text);">{{ addslashes($settings['school_name'] ?? $settings['cms_title'] ?? tenant('name')) }}</strong>' +
+            '<p style="margin:6px 0 0;">' + (address?.value || 'Add Google Maps embed to preview location.') + '</p></div>';
+    }
+
+    embed.addEventListener('input', renderMapPreview);
+    address?.addEventListener('input', renderMapPreview);
+    renderMapPreview();
+});
 </script>
 @endpush

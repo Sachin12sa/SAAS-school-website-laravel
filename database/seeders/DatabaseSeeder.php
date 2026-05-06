@@ -2,24 +2,29 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Models\Admin;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // ── 1. Super Admin (central domain) ───────────────────────────────────
+        // Logged in at: http://yoursaas.test/superadmin/login
+        Admin::firstOrCreate(
+            ['email' => 'superadmin@vidyasetu.test'],
+            [
+                'name'     => 'Super Admin',
+                'password' => Hash::make('password'),
+                'role'     => 'super_admin',
+            ]
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // ── 2. Demo School Tenant + all website content ───────────────────────
+        $this->call(TenantWebsiteSeeder::class);
     }
 }

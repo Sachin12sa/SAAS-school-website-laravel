@@ -11,11 +11,15 @@ class MenuItem extends Model
 
     protected $fillable = [
         'menu_id', 'tenant_id', 'title', 'url', 'target', 'parent_id', 'sort_order',
+        'is_visible', 'template_key',
     ];
 
     protected function casts(): array
     {
-        return ['sort_order' => 'integer'];
+        return [
+            'sort_order' => 'integer',
+            'is_visible' => 'boolean',
+        ];
     }
 
     public function menu() { return $this->belongsTo(Menu::class); }

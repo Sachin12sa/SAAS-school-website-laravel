@@ -13,10 +13,17 @@ class SubjectController extends Controller
 {
     use Exportable;
 
-    public function index()
+    public function index(Request $request)
     {
         return view('tenant.sms.admin.subject.list', [
-            'getRecord' => Subject::getRecord(),
+            'getRecord' => Subject::getRecord(
+                $request->get('name'),
+                $request->get('code'),
+                $request->get('type'),
+                $request->get('date'),
+                status: $request->get('status'),
+                calculateMarks: $request->get('calculate_marks')
+            ),
         ]);
     }
 

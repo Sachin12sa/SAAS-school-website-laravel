@@ -3,19 +3,19 @@
     $title = $nb['title'] ?? 'Notice Board';
     $bgClr = $nb['bg_color'] ?? '#f9fafb';
 
-    // Pull notices from CmsNotice or NewsPost with 'notice' category/tag — flexible approach
-    use App\Models\NewsPost;
-    $notices = NewsPost::where('tenant_id', tenant('id'))
-        ->where('status', 'published')
+    // Pull NewsPost records tagged as notices; fall back to latest news posts.
+    // Note: do NOT use `use ClassName;` inside @php — use FQCN instead.
+    $notices = \App\Models\NewsPost::published()
         ->whereHas('tags', fn($q) => $q->where('name', 'like', '%notice%'))
+        ->with('tags')
         ->orderByDesc('published_at')
         ->take(6)
         ->get();
 
-    // Fallback: just latest posts if no tagged notices
+    // Fallback: latest published posts if no notice-tagged posts exist
     if ($notices->isEmpty()) {
-        $notices = NewsPost::where('tenant_id', tenant('id'))
-            ->where('status', 'published')
+        $notices = \App\Models\NewsPost::published()
+            ->with('tags')
             ->orderByDesc('published_at')
             ->take(5)
             ->get();

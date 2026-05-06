@@ -13,6 +13,61 @@ use Illuminate\Validation\Rule;
 
 class OfficeAccountingController extends Controller
 {
+    public function dashboard()
+    {
+        $start = now()->subMonthsNoOverflow(5)->startOfMonth();
+        $months = collect(range(0, 5))->map(fn ($i) => $start->copy()->addMonthsNoOverflow($i));
+        $transactionsForChart = OfficeTransaction::whereDate('transaction_date', '>=', $start)
+            ->get(['type', 'amount', 'transaction_date']);
+
+        $monthly = [
+            'labels' => $months->map(fn ($date) => $date->format('M Y'))->values(),
+            'deposit' => $months->map(fn ($date) => (float) $transactionsForChart
+                ->where('type', 'deposit')
+                ->filter(fn ($row) => $row->transaction_date?->format('Y-m') === $date->format('Y-m'))
+                ->sum('amount'))->values(),
+            'expense' => $months->map(fn ($date) => (float) $transactionsForChart
+                ->where('type', 'expense')
+                ->filter(fn ($row) => $row->transaction_date?->format('Y-m') === $date->format('Y-m'))
+                ->sum('amount'))->values(),
+        ];
+
+        $totals = [
+            'accounts' => OfficeAccount::count(),
+            'balance' => (float) OfficeAccount::sum('current_balance'),
+            'deposit' => (float) OfficeTransaction::where('type', 'deposit')->sum('amount'),
+            'expense' => (float) OfficeTransaction::where('type', 'expense')->sum('amount'),
+            'transactions' => OfficeTransaction::count(),
+            'heads' => OfficeVoucherHead::count(),
+        ];
+
+        $accountBalances = OfficeAccount::orderByDesc('current_balance')
+            ->limit(8)
+            ->get(['account_name', 'current_balance']);
+
+        $expenseHeads = OfficeTransaction::select('office_voucher_head_id', DB::raw('SUM(amount) as total'))
+            ->with('voucherHead:id,name')
+            ->where('type', 'expense')
+            ->groupBy('office_voucher_head_id')
+            ->orderByDesc('total')
+            ->limit(6)
+            ->get();
+
+        $recentTransactions = OfficeTransaction::with(['account', 'voucherHead'])
+            ->latest('transaction_date')
+            ->latest('id')
+            ->limit(8)
+            ->get();
+
+        return view('tenant.sms.admin.office_accounting.dashboard', compact(
+            'totals',
+            'monthly',
+            'accountBalances',
+            'expenseHeads',
+            'recentTransactions'
+        ));
+    }
+
     public function accounts()
     {
         $accounts = OfficeAccount::orderBy('account_name')->paginate(20);

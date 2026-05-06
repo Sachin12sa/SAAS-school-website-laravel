@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\Admin;
 use App\Models\User;
+use App\Models\UserLoginLog;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,11 @@ class AuthApiController extends Controller
             $updateData['fcm_token'] = $request->input('fcm_token');
         }
         $user->update($updateData);
+
+        UserLoginLog::record($user, $request, [
+            'source' => 'mobile_app',
+            'device_name' => $request->input('device_name'),
+        ]);
 
         return $this->success([
             'token'      => $token,

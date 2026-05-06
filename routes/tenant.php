@@ -17,11 +17,12 @@ use App\Http\Controllers\Tenant\Admin\Frontend\FrontendServiceController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSettingController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendSliderController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendHeroController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendHomepageBlockController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendTestimonialController;
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendDashboardController;
 use App\Http\Controllers\Tenant\Auth\LoginController;
 use App\Http\Controllers\Tenant\SMS\AcademicSessionController;
 use App\Http\Controllers\Tenant\SMS\AccountController;
-use App\Http\Controllers\Tenant\SMS\Admin\AccountantController;
 use App\Http\Controllers\Tenant\SMS\Admin\AcademicTaskController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminDashboardController;
@@ -40,7 +41,6 @@ use App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\ExaminationController;
 use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\ImpersonationEntryController;
-use App\Http\Controllers\Tenant\SMS\Admin\LibrarianController;
 use App\Http\Controllers\Tenant\SMS\Admin\ChatController;
 use App\Http\Controllers\Tenant\SMS\Admin\CommunicateController;
 use App\Http\Controllers\Tenant\SMS\Admin\CertificateTemplateController;
@@ -146,7 +146,7 @@ Route::get ('assign_class_teacher/delete/{id}',           [\App\Http\Controllers
 Route::post('assign_class_teacher/get_sections',          [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'getSections']) ->name('assign_class_teacher.get_sections');
 
 // ── Library — Books & Issues (admin + librarian) ───────────────────────────────
-Route::middleware('user_type:6')->group(function () {
+Route::middleware('user_type:6,librarian')->group(function () {
     Route::get ('library/book/list',          [LibraryController::class, 'bookList'])   ->name('library.book.list');
     Route::get ('library/book/add',           [LibraryController::class, 'bookAdd'])    ->name('library.book.add');
     Route::get ('library/return_policy',      [LibraryController::class, 'returnPolicy'])->name('library.return_policy');
@@ -166,7 +166,7 @@ Route::middleware('user_type:6')->group(function () {
 });
 
 // ── Library — Fines (admin + librarian + accountant) ──────────────────────────
-Route::middleware('user_type:5,6')->group(function () {
+Route::middleware('user_type:5,6,accountant,librarian')->group(function () {
     Route::get ('library/fine/list',              [LibraryController::class, 'fineList'])           ->name('library.fine.list');
     Route::get ('library/fine/collect/{id}',      [LibraryController::class, 'fineCollect'])        ->name('library.fine.collect');
     Route::post('library/fine/collect/{id}',      [LibraryController::class, 'fineCollectSubmit'])  ->name('library.fine.collect.submit');
@@ -303,6 +303,9 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::post('marksheet_template', [ExaminationController::class, 'marksheetTemplateStore'])->name('marksheet-template.store');
     Route::get('marksheet_template/delete/{id}', [ExaminationController::class, 'marksheetTemplateDelete'])->name('marksheet-template.delete');
 
+    Route::get('ajax/sections', [ExaminationController::class, 'ajaxSections'])->name('ajax.sections');
+    Route::get('ajax/subjects', [ExaminationController::class, 'ajaxSubjects'])->name('ajax.subjects');
+
     Route::get('schedule_list', [ExaminationController::class, 'scheduleList'])->name('schedule.list');
     Route::get('exam_schedule', [ExaminationController::class, 'exam_schedule'])->name('schedule');
     Route::post('exam_schedule_insert', [ExaminationController::class, 'exam_schedule_insert'])->name('schedule.insert');
@@ -373,7 +376,7 @@ Route::middleware('check_feature:homework')->group(function () {
 
 // ── Office Accounting ────────────────────────────────────────────────────────
 Route::middleware('check_feature:office_accounting')->group(function () {
-    Route::redirect('finance', '/admin/office-accounting/accounts')->name('finance.dashboard');
+    Route::get('finance', [OfficeAccountingController::class, 'dashboard'])->name('finance.dashboard');
     Route::get('office-accounting/advanced-report', [FinanceReportController::class, 'index'])->name('office-accounting.advanced-report');
     Route::get('office-accounting/accounts', [OfficeAccountingController::class, 'accounts'])->name('office-accounting.accounts');
     Route::post('office-accounting/accounts', [OfficeAccountingController::class, 'storeAccount'])->name('office-accounting.accounts.store');
@@ -557,7 +560,13 @@ Route::post('academic/rollback',    [StudentPromotionController::class, 'rollbac
 // ── Frontend CMS ──────────────────────────────────────────────────────────────
 Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website')->group(function () {
 
-    Route::redirect('/', '/admin/frontend/setting')->name('dashboard');
+    Route::get('/', [FrontendDashboardController::class, 'index'])->name('dashboard');
+
+    // Template 1 Homepage Blocks
+    Route::get ('homepage-blocks',         [FrontendHomepageBlockController::class, 'index'])       ->name('homepage-blocks.index');
+    Route::put ('homepage-blocks/{block}', [FrontendHomepageBlockController::class, 'update'])      ->name('homepage-blocks.update');
+    Route::post('homepage-blocks/reorder', [FrontendHomepageBlockController::class, 'reorder'])     ->name('homepage-blocks.reorder');
+    Route::post('homepage-blocks/seed',    [FrontendHomepageBlockController::class, 'seedDefaults'])->name('homepage-blocks.seed');
 
     // Setting
     Route::get ('setting',        [FrontendSettingController::class, 'index']) ->name('setting.index');
@@ -570,9 +579,12 @@ Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website'
     Route::delete('menus/{menu}',          [FrontendMenuController::class, 'destroy'])      ->name('menus.destroy');
     Route::patch ('menus/{menu}/toggle',   [FrontendMenuController::class, 'togglePublish'])->name('menus.toggle-publish');
 
-    // Page Section
-    Route::get ('page-section/{page?}',            [FrontendPageSectionController::class, 'index'])->name('page-section.index')->where('page', '[a-z\-]+');
-    Route::post('page-section/{page}/{section}',   [FrontendPageSectionController::class, 'save']) ->name('page-section.save');
+    // Page Builder
+    Route::get   ('page-section/{page?}',                    [FrontendPageSectionController::class, 'index'])  ->name('page-section.index')->where('page', '[a-z0-9\-]+');
+    Route::post  ('page-section/{page}/sections',             [FrontendPageSectionController::class, 'store'])  ->name('page-section.sections.store')->where('page', '[a-z0-9\-]+');
+    Route::get   ('page-section/{page}/sections/{block}/edit',[FrontendPageSectionController::class, 'edit'])   ->name('page-section.sections.edit')->where('page', '[a-z0-9\-]+');
+    Route::put   ('page-section/{page}/sections/{block}',     [FrontendPageSectionController::class, 'update']) ->name('page-section.sections.update')->where('page', '[a-z0-9\-]+');
+    Route::delete('page-section/{page}/sections/{block}',     [FrontendPageSectionController::class, 'destroy'])->name('page-section.sections.destroy')->where('page', '[a-z0-9\-]+');
 
     // Manage Page
     Route::get   ('manage-page',          [FrontendPageController::class, 'index'])  ->name('manage-page.index');
@@ -671,7 +683,7 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'check_feature:sms'])->g
     );
 
     // Unified Employee portal
-    Route::prefix('employee')->name('employee.')->middleware('user_type:2')->group(function () {
+    Route::prefix('employee')->name('employee.')->middleware('user_type:2,5,6')->group(function () {
         Route::get('dashboard', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeDashboardController::class, 'index'])
             ->name('dashboard');
         Route::get('leaves', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeLeaveController::class, 'index'])

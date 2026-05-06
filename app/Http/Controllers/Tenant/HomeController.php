@@ -12,6 +12,7 @@ use App\Models\Faq;
 use App\Models\NewsPost;
 use App\Models\PageHero;
 use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\SiteSetting;
 use App\Models\TeacherWebsite;
 use App\Models\Testimonial;
@@ -25,6 +26,7 @@ class HomeController extends Controller
         $teachers     = TeacherWebsite::featured()->ordered()->take(4)->get();
         $testimonials = Testimonial::featured()->take(3)->get();
         $page         = Page::with('visibleBlocks')->bySlug('home')->first();
+        $blocks       = PageBlock::homepageBlocks();
         $settings     = SiteSetting::pluck('value', 'key')->toArray();
 
         // CMS page section configs from the admin frontend panel
@@ -43,7 +45,7 @@ class HomeController extends Controller
 
         return view('tenant.website.home', compact(
             'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections',
-            'sliders', 'features', 'faqs', 'galleries', 'homeHero'
+            'sliders', 'features', 'faqs', 'galleries', 'homeHero', 'blocks'
         ));
     }
 }

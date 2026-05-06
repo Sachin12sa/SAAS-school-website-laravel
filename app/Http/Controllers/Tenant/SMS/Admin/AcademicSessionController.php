@@ -16,7 +16,7 @@ class AcademicSessionController extends Controller
         $data['getRecord']    = AcademicSessionModel::getRecord();
         $data['getCurrent']   = AcademicSessionModel::getCurrent();
         $data['header_title'] = 'Academic Sessions';
-        return view('admin.academic.session.list', $data);
+        return view('tenant.sms.admin.academic.session.list', $data);
     }
 
     /*──────────────────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@ class AcademicSessionController extends Controller
     public function add()
     {
         $data['header_title'] = 'Add New Academic Session';
-        return view('admin.academic.session.add', $data);
+        return view('tenant.sms.admin.academic.session.add', $data);
     }
 
     /*──────────────────────────────────────────────────────────────────────────
@@ -63,7 +63,7 @@ class AcademicSessionController extends Controller
 
         $data['getRecord']    = $getRecord;
         $data['header_title'] = 'Edit Academic Session';
-        return view('admin.academic.session.edit', $data);
+        return view('tenant.sms.admin.academic.session.edit', $data);
     }
 
     /*──────────────────────────────────────────────────────────────────────────

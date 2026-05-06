@@ -32,6 +32,14 @@ class UserResource extends JsonResource
             // Employee-specific
             'department_id'    => $this->when($this->user_type == 2, $this->department_id),
             'designation_id'   => $this->when($this->user_type == 2, $this->designation_id),
+            // designation string — drives Flutter mobile app dashboard routing
+            // Values: principal | vice_principal | teacher | librarian |
+            //         accountant | receptionist | cooking_staff | other_staff
+            'designation'      => $this->when(
+                $this->user_type == 2,
+                $this->designation ?? 'other_staff'
+            ),
+            'designation_label' => $this->when($this->user_type == 2, $this->designationLabel()),
             'joining_date'     => $this->when($this->user_type == 2, $this->joining_date?->toDateString()),
             // Contact & social
             'current_address'  => $this->current_address,
@@ -48,12 +56,31 @@ class UserResource extends JsonResource
         return match ((int) $this->user_type) {
             0 => 'CMS User',
             1 => 'School Admin',
-            2 => 'Employee',
+            2 => $this->designationLabel(), // use designation label for employees
             3 => 'Student',
             4 => 'Parent',
             5 => 'Accountant',
             6 => 'Librarian',
             default => 'User',
+        };
+    }
+
+    private function designationLabel(): string
+    {
+        if ($this->user_type != 2) {
+            return '';
+        }
+
+        return match ($this->designation) {
+            'principal'      => 'Principal',
+            'vice_principal' => 'Vice Principal',
+            'teacher'        => 'Teacher',
+            'librarian'      => 'Librarian',
+            'accountant'     => 'Accountant',
+            'receptionist'   => 'Receptionist',
+            'cooking_staff'  => 'Cooking Staff',
+            'other_staff'    => 'Staff',
+            default          => 'Staff',
         };
     }
 }

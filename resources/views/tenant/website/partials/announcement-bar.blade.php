@@ -1,7 +1,7 @@
 @php
     $notice = $settings['announcement_text'] ?? null;
-    $noticeLink = $settings['announcement_link'] ?? null;
-    $showBar = !empty($notice);
+    $noticeLink = $settings['announcement_url'] ?? $settings['announcement_link'] ?? null;
+    $showBar = (($settings['show_announcement_bar'] ?? 'disabled') === 'enabled') && !empty($notice);
 @endphp
 
 @if ($showBar)

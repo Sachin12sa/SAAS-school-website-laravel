@@ -3,15 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 class CertificateTemplate extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'certificate_templates';
 
     protected $fillable = [
-        'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
+        'tenant_id', 'name', 'applicable_user', 'page_layout', 'photo_style', 'photo_size',
         'top_space', 'bottom_space', 'right_space', 'left_space',
         'signature_image', 'logo_image', 'background_image',
         'content', 'template_style', 'accent_color', 'text_color',

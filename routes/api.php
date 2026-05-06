@@ -39,10 +39,15 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
 
         // Auth
-        Route::post('auth/logout',        [AuthApiController::class, 'logout']);
-        Route::get('auth/me',             [AuthApiController::class, 'me']);
-        Route::post('auth/update-fcm',    [AuthApiController::class, 'updateFcmToken']);
+        Route::post('auth/logout',          [AuthApiController::class, 'logout']);
+        Route::get('auth/me',               [AuthApiController::class, 'me']);
+        Route::get('me',                    [AuthApiController::class, 'me']);  // alias — Flutter shorthand
+        Route::post('auth/update-fcm',      [AuthApiController::class, 'updateFcmToken']);
         Route::post('auth/change-password', [AuthApiController::class, 'changePassword']);
+
+        // Login alias — Flutter calls POST auth/login (already public above)
+        // Logout alias — Flutter calls POST auth/logout
+        Route::post('logout',               [AuthApiController::class, 'logout']);
 
         // Dashboard — role-aware, returns different data per user_type
         Route::get('dashboard',           [DashboardApiController::class, 'index']);

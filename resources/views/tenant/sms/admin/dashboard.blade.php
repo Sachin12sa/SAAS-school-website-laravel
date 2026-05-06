@@ -1,454 +1,512 @@
 @extends('tenant.sms.layouts.app')
 
-@section('page-title', 'Dashboard')
+@section('page-title', 'Admin Dashboard')
+
+@php
+    $stats = $stats ?? [];
+    $feeStats = $feeStats ?? [];
+    $totalUsers = max((int) ($stats['total_users'] ?? 0), 1);
+    $hour = now()->hour;
+    $greeting = $hour < 12 ? 'Good Morning' : ($hour < 17 ? 'Good Afternoon' : 'Good Evening');
+
+    $statCards = [
+        ['label' => 'Admins', 'value' => $stats['admins'] ?? 0, 'icon' => 'bi-person-badge-fill', 'color' => '#1d75f0', 'soft' => '#e8f0ff', 'url' => route('admin.admins.index')],
+        ['label' => 'Teachers', 'value' => $stats['teachers'] ?? 0, 'icon' => 'bi-person-workspace', 'color' => '#168a4d', 'soft' => '#e8f6ee', 'url' => route('admin.employees.index')],
+        ['label' => 'Students', 'value' => $stats['students'] ?? 0, 'icon' => 'bi-people-fill', 'color' => '#f5b300', 'soft' => '#fff7df', 'url' => route('admin.students.index')],
+        ['label' => 'Parents', 'value' => $stats['parents'] ?? 0, 'icon' => 'bi-house-heart-fill', 'color' => '#dc3545', 'soft' => '#fde8ec', 'url' => route('admin.parents.index')],
+        ['label' => 'Classes', 'value' => $stats['classes'] ?? 0, 'icon' => 'bi-building-fill', 'color' => '#18bdd6', 'soft' => '#e3f9fd', 'url' => route('admin.sms.classes.index')],
+        ['label' => 'Homework', 'value' => $stats['homework'] ?? 0, 'icon' => 'bi-journal-text', 'color' => '#6c757d', 'soft' => '#f1f3f5', 'url' => route('admin.homework.index')],
+    ];
+
+    $overview = [
+        ['label' => 'Admins', 'value' => $stats['admins'] ?? 0, 'color' => '#1d75f0', 'icon' => 'bi-person-badge-fill'],
+        ['label' => 'Teachers', 'value' => $stats['teachers'] ?? 0, 'color' => '#168a4d', 'icon' => 'bi-person-workspace'],
+        ['label' => 'Students', 'value' => $stats['students'] ?? 0, 'color' => '#f5b300', 'icon' => 'bi-people-fill'],
+        ['label' => 'Parents', 'value' => $stats['parents'] ?? 0, 'color' => '#dc3545', 'icon' => 'bi-house-heart-fill'],
+    ];
+
+    $quickActions = [
+        ['label' => 'Add Admin', 'icon' => 'bi-person-plus-fill', 'url' => route('admin.admins.create'), 'color' => '#1d75f0'],
+        ['label' => 'Add Teacher', 'icon' => 'bi-person-workspace', 'url' => route('admin.employees.create'), 'color' => '#168a4d'],
+        ['label' => 'Add Student', 'icon' => 'bi-people-fill', 'url' => route('admin.students.create'), 'color' => '#f5b300'],
+        ['label' => 'Add Parent', 'icon' => 'bi-house-add-fill', 'url' => route('admin.parents.create'), 'color' => '#dc3545'],
+        ['label' => 'Add Class', 'icon' => 'bi-building-add', 'url' => route('admin.sms.classes.create'), 'color' => '#18bdd6'],
+        ['label' => 'Add Subject', 'icon' => 'bi-journal-plus', 'url' => route('admin.sms.subjects.create'), 'color' => '#6c757d'],
+        ['label' => 'Add Homework', 'icon' => 'bi-pencil-square', 'url' => route('admin.homework.create'), 'color' => '#6c757d'],
+        ['label' => 'Add Exam', 'icon' => 'bi-mortarboard-fill', 'url' => route('admin.examination.exam.add'), 'color' => '#7c3aed'],
+        ['label' => 'Attendance', 'icon' => 'bi-person-check-fill', 'url' => route('admin.attendance.student'), 'color' => '#168a4d'],
+        ['label' => 'Att. Report', 'icon' => 'bi-bar-chart-fill', 'url' => route('admin.attendance.student.report'), 'color' => '#18bdd6'],
+        ['label' => 'Post Notice', 'icon' => 'bi-megaphone-fill', 'url' => route('admin.communicate.notice_board.add'), 'color' => '#f5b300'],
+        ['label' => 'Send Email', 'icon' => 'bi-envelope-fill', 'url' => route('admin.communicate.send_email'), 'color' => '#1d75f0'],
+    ];
+@endphp
 
 @section('style')
     <style>
-        .admin-dashboard {
-            --dash-ink: #132033;
-            --dash-muted: #64748b;
-            --dash-panel: rgba(255, 255, 255, .76);
-            --dash-panel-strong: rgba(255, 255, 255, .92);
-            --dash-border: rgba(255, 255, 255, .68);
-            --dash-soft: rgba(226, 244, 245, .72);
+        .school-dash {
             min-height: calc(100vh - var(--navbar-height, 60px));
-            padding: 28px;
-            color: var(--dash-ink);
+            background: #f8fafc;
+            padding: 24px;
+            color: #212529;
         }
 
-        html.dark .admin-dashboard {
-            --dash-ink: #eef5ff;
-            --dash-muted: #9fb0c8;
-            --dash-panel: rgba(15, 23, 42, .78);
-            --dash-panel-strong: rgba(15, 23, 42, .92);
-            --dash-border: rgba(148, 163, 184, .18);
-            --dash-soft: rgba(15, 23, 42, .62);
-        }
-
-        .dash-hero {
+        .dash-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 18px;
-            margin-bottom: 22px;
-        }
-
-        .dash-title-wrap {
-            display: flex;
-            align-items: center;
             gap: 16px;
-            min-width: 0;
-        }
-
-        .dash-icon {
-            width: 58px;
-            height: 58px;
-            border-radius: 16px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(255, 255, 255, .56);
-            border: 1px solid var(--dash-border);
-            box-shadow: 0 14px 34px rgba(15, 23, 42, .12);
-            color: #0f766e;
-            font-size: 1.45rem;
-            flex: 0 0 auto;
-        }
-
-        html.dark .dash-icon {
-            background: rgba(15, 23, 42, .62);
-            color: #5eead4;
+            margin-bottom: 20px;
         }
 
         .dash-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dash-title i {
+            color: #1d75f0;
+            font-size: 1.35rem;
+        }
+
+        .dash-title h1 {
             margin: 0;
-            font-size: clamp(1.7rem, 2.3vw, 2.45rem);
-            line-height: 1.05;
+            font-size: 1.55rem;
             font-weight: 800;
             letter-spacing: 0;
+        }
+
+        .dash-date {
+            color: #667085;
+            font-weight: 700;
+        }
+
+        .admin-hero {
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #1d75f0, #0848ad);
             color: #fff;
-            text-shadow: 0 2px 18px rgba(15, 23, 42, .18);
+            padding: 28px;
+            margin-bottom: 22px;
+            box-shadow: 0 12px 28px rgba(29, 117, 240, .22);
         }
 
-        html.dark .dash-title {
-            color: var(--dash-ink);
-            text-shadow: none;
+        .admin-hero::after {
+            content: "";
+            position: absolute;
+            right: -70px;
+            top: -80px;
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.1);
         }
 
-        .dash-subtitle {
-            margin: 6px 0 0;
-            color: rgba(255, 255, 255, .9);
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 720px;
+        }
+
+        .admin-hero h2 {
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 800;
+        }
+
+        .admin-hero p {
+            margin: 8px 0 18px;
+            color: rgba(255,255,255,.82);
             font-weight: 600;
         }
 
-        html.dark .dash-subtitle {
-            color: var(--dash-muted);
-        }
-
-        .dash-session-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 14px;
-            border-radius: 999px;
-            background: var(--dash-panel);
-            border: 1px solid var(--dash-border);
-            color: var(--dash-ink);
-            font-weight: 700;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, .12);
-            white-space: nowrap;
-        }
-
-        .dash-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 22px;
-        }
-
-        .dash-stat,
-        .dash-card {
-            background: var(--dash-panel);
-            border: 1px solid var(--dash-border);
-            box-shadow: 0 18px 46px rgba(15, 23, 42, .14);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-        }
-
-        .dash-stat {
-            min-height: 118px;
-            border-radius: 20px;
-            padding: 18px;
+        .hero-actions {
             display: flex;
-            align-items: center;
-            gap: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
-        .dash-stat-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
+        .hero-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: rgba(13, 148, 136, .12);
-            color: #0d9488;
-            font-size: 1.2rem;
-            flex: 0 0 auto;
-        }
-
-        .dash-stat-label {
-            color: var(--dash-muted);
-            font-size: .86rem;
-            font-weight: 700;
-        }
-
-        .dash-stat-value {
-            margin-top: 3px;
-            font-size: 1.75rem;
-            line-height: 1;
+            gap: 8px;
+            min-height: 38px;
+            padding: 0 14px;
+            border-radius: 5px;
+            border: 1px solid rgba(255,255,255,.38);
+            color: #fff;
+            background: rgba(255,255,255,.12);
+            text-decoration: none;
             font-weight: 800;
-            color: var(--dash-ink);
         }
 
-        .dash-layout {
+        .hero-btn.light {
+            background: #fff;
+            color: #1d75f0;
+        }
+
+        .admin-hero-mark {
+            position: absolute;
+            right: 54px;
+            top: 36px;
+            z-index: 1;
+            color: rgba(255,255,255,.26);
+            font-size: 4.8rem;
+        }
+
+        .stat-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.6fr) minmax(360px, .8fr);
-            gap: 18px;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
         }
 
         .dash-card {
-            border-radius: 20px;
-            overflow: hidden;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
         }
 
-        .dash-card-head {
+        .stat-card {
+            padding: 18px;
+        }
+
+        .stat-main {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .stat-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex: 0 0 auto;
+        }
+
+        .stat-value {
+            font-size: 1.65rem;
+            line-height: 1;
+            font-weight: 800;
+        }
+
+        .stat-label {
+            margin-top: 6px;
+            color: #667085;
+            font-weight: 700;
+        }
+
+        .stat-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 34px;
+            border-radius: 5px;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 800;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr);
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .card-head {
             min-height: 58px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             padding: 16px 18px;
-            background: rgba(226, 244, 245, .7);
-            border-bottom: 1px solid rgba(15, 23, 42, .08);
+            border-bottom: 1px solid #e5e7eb;
         }
 
-        html.dark .dash-card-head {
-            background: rgba(30, 41, 59, .7);
-            border-bottom-color: rgba(148, 163, 184, .14);
-        }
-
-        .dash-card-title {
+        .card-title {
             display: inline-flex;
             align-items: center;
             gap: 9px;
             margin: 0;
             font-size: 1rem;
             font-weight: 800;
-            color: var(--dash-ink);
         }
 
-        .dash-card-body {
+        .card-body-pad {
             padding: 18px;
+        }
+
+        .overview-list {
+            display: grid;
+            gap: 16px;
+        }
+
+        .overview-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-weight: 800;
+            color: #344054;
+        }
+
+        .overview-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bar-track {
+            margin-top: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: inherit;
         }
 
         .quick-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(130px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
         }
 
         .quick-action {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            min-height: 58px;
+            display: grid;
+            place-items: center;
+            gap: 9px;
+            min-height: 94px;
             padding: 12px;
-            border-radius: 14px;
+            border: 1px solid color-mix(in srgb, var(--qa-color) 26%, #d0d5dd);
+            border-radius: 8px;
+            background: #fff;
+            color: #1f2937;
             text-decoration: none;
-            color: var(--dash-ink);
-            background: var(--dash-panel-strong);
-            border: 1px solid rgba(13, 148, 136, .16);
-            transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+            text-align: center;
+            font-weight: 800;
+            transition: transform .15s ease, box-shadow .15s ease;
         }
 
         .quick-action:hover {
+            color: #1f2937;
             transform: translateY(-2px);
-            box-shadow: 0 12px 26px rgba(15, 23, 42, .12);
-            border-color: rgba(13, 148, 136, .38);
-            color: var(--dash-ink);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, .09);
         }
 
         .quick-action i {
             width: 34px;
             height: 34px;
-            border-radius: 10px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: rgba(13, 148, 136, .12);
-            color: #0d9488;
-            flex: 0 0 auto;
+            border-radius: 8px;
+            color: var(--qa-color);
+            background: color-mix(in srgb, var(--qa-color) 12%, #fff);
+            font-size: 1.25rem;
         }
 
-        .quick-action span {
-            font-weight: 800;
-            line-height: 1.18;
-            overflow-wrap: normal;
-            word-break: normal;
-        }
-
-        .people-list {
+        .lower-grid {
             display: grid;
-            gap: 10px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(280px, .55fr);
+            gap: 18px;
         }
 
-        .person-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+        .list-row {
+            display: grid;
+            grid-template-columns: 42px minmax(0, 1fr) auto;
             gap: 12px;
-            padding: 12px;
-            border-radius: 14px;
-            background: var(--dash-panel-strong);
-            border: 1px solid rgba(148, 163, 184, .18);
-        }
-
-        .person-main {
-            display: flex;
             align-items: center;
-            gap: 11px;
-            min-width: 0;
+            padding: 12px;
+            border-bottom: 1px solid #eef2f7;
         }
 
-        .person-avatar {
-            width: 38px;
-            height: 38px;
-            border-radius: 12px;
-            object-fit: cover;
-            background: rgba(148, 163, 184, .16);
-            flex: 0 0 auto;
+        .list-row:last-child {
+            border-bottom: 0;
         }
 
-        .person-name {
+        .list-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--row-color);
+            background: color-mix(in srgb, var(--row-color) 12%, #fff);
+        }
+
+        .list-title {
             font-weight: 800;
-            color: var(--dash-ink);
-            white-space: nowrap;
+            color: #1f2937;
             overflow: hidden;
             text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
-        .person-meta {
-            color: var(--dash-muted);
-            font-size: .78rem;
+        .list-meta {
+            color: #667085;
+            font-size: .82rem;
             font-weight: 600;
         }
 
-        .empty-state {
-            padding: 26px;
-            text-align: center;
-            color: var(--dash-muted);
-            font-weight: 700;
-            background: var(--dash-panel-strong);
-            border-radius: 14px;
-        }
-
-        .dashboard-calendar {
-            margin-top: 18px;
-        }
-
-        .dashboard-calendar-list {
+        .mini-module {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
         }
 
-        .dashboard-calendar-event {
-            display: grid;
-            grid-template-columns: 42px minmax(0, 1fr);
-            gap: 11px;
-            padding: 13px;
-            border-radius: 14px;
-            background: var(--dash-panel-strong);
-            border: 1px solid rgba(148, 163, 184, .18);
+        .module-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            color: #1f2937;
             text-decoration: none;
-            color: var(--dash-ink);
-            transition: transform .15s ease, border-color .15s ease;
         }
 
-        .dashboard-calendar-event:hover {
-            transform: translateY(-2px);
-            border-color: rgba(13, 148, 136, .38);
-            color: var(--dash-ink);
-        }
-
-        .dashboard-calendar-icon {
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
+        .module-link i {
+            width: 44px;
+            height: 44px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: #fff;
-            flex: 0 0 auto;
+            border-radius: 8px;
+            color: var(--module-color);
+            background: color-mix(in srgb, var(--module-color) 12%, #fff);
+            font-size: 1.35rem;
         }
 
-        .dashboard-calendar-title {
+        .empty-state {
+            padding: 40px 16px;
+            text-align: center;
+            color: #98a2b3;
             font-weight: 800;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
 
-        .dashboard-calendar-meta {
-            margin-top: 3px;
-            color: var(--dash-muted);
-            font-size: .78rem;
-            font-weight: 700;
+        @media (max-width: 1400px) {
+            .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .lower-grid { grid-template-columns: 1fr 1fr; }
         }
 
-        @media (max-width: 1200px) {
-            .dash-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .dash-layout {
-                grid-template-columns: 1fr;
-            }
+        @media (max-width: 992px) {
+            .main-grid,
+            .lower-grid { grid-template-columns: 1fr; }
+            .admin-hero-mark { display: none; }
         }
 
         @media (max-width: 768px) {
-            .admin-dashboard {
-                padding: 18px;
-            }
+            .school-dash { padding: 16px; }
+            .dash-top { align-items: flex-start; flex-direction: column; }
+            .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
 
-            .dash-hero {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .dash-grid,
-            .quick-grid,
-            .dashboard-calendar-list {
-                grid-template-columns: 1fr;
-            }
+        @media (max-width: 480px) {
+            .stat-grid,
+            .quick-grid { grid-template-columns: 1fr; }
         }
     </style>
 @endsection
 
 @section('content')
-    @php
-        $stats = $stats ?? [];
-        $currentSessionName = $currentSession->name ?? 'No active session';
-        $statCards = [
-            ['label' => 'Students', 'value' => $stats['students'] ?? 0, 'icon' => 'bi-mortarboard-fill'],
-            ['label' => 'Employees', 'value' => $stats['teachers'] ?? 0, 'icon' => 'bi-people-fill'],
-            ['label' => 'Parents', 'value' => $stats['parents'] ?? 0, 'icon' => 'bi-house-heart-fill'],
-            ['label' => 'Classes', 'value' => $stats['classes'] ?? 0, 'icon' => 'bi-building-fill'],
-            ['label' => 'Sections', 'value' => $stats['sections'] ?? 0, 'icon' => 'bi-grid-3x3-gap-fill'],
-            ['label' => 'Admins', 'value' => $stats['admins'] ?? 0, 'icon' => 'bi-person-badge-fill'],
-            ['label' => 'Accountants', 'value' => $stats['accountants'] ?? 0, 'icon' => 'bi-cash-coin'],
-            ['label' => 'Librarians', 'value' => $stats['librarians'] ?? 0, 'icon' => 'bi-book-fill'],
-        ];
-
-        $quickActions = [
-            ['label' => 'Add Admin', 'icon' => 'bi-person-plus-fill', 'url' => route('admin.admins.create')],
-            ['label' => 'Add Employee', 'icon' => 'bi-person-workspace', 'url' => route('admin.employees.create')],
-            ['label' => 'Add Student', 'icon' => 'bi-mortarboard-fill', 'url' => route('admin.students.create')],
-            ['label' => 'Add Parent', 'icon' => 'bi-house-add-fill', 'url' => route('admin.parents.create')],
-            ['label' => 'Add Class', 'icon' => 'bi-building-add', 'url' => route('admin.sms.classes.create')],
-            ['label' => 'Add Subject', 'icon' => 'bi-journal-plus', 'url' => route('admin.sms.subjects.create')],
-            ['label' => 'Create Homework', 'icon' => 'bi-pencil-square', 'url' => route('admin.homework.create')],
-            ['label' => 'Create Assignment', 'icon' => 'bi-clipboard2-check', 'url' => route('admin.assignments.create')],
-            ['label' => 'Attendance', 'icon' => 'bi-calendar-check', 'url' => route('admin.attendance.student')],
-            ['label' => 'Calendar', 'icon' => 'bi-calendar3-week-fill', 'url' => route('admin.calendar.index')],
-            ['label' => 'Fee Collection', 'icon' => 'bi-receipt-cutoff', 'url' => url('admin/fee/list')],
-            ['label' => 'Office Accounts', 'icon' => 'bi-bank', 'url' => route('admin.office-accounting.accounts')],
-            ['label' => 'Inventory', 'icon' => 'bi-box-seam', 'url' => route('admin.inventory.dashboard')],
-        ];
-    @endphp
-
-    <section class="admin-dashboard">
-        <div class="dash-hero">
-            <div class="dash-title-wrap">
-                <div class="dash-icon">
-                    <i class="bi bi-speedometer2"></i>
-                </div>
-                <div>
-                    <h1 class="dash-title">Admin Dashboard</h1>
-                    <p class="dash-subtitle">Manage students, academics, finance, operations, and communication from one clean place.</p>
-                </div>
+    <section class="school-dash">
+        <div class="dash-top">
+            <div class="dash-title">
+                <i class="bi bi-speedometer2"></i>
+                <h1>Admin Dashboard</h1>
             </div>
-            <div class="dash-session-pill">
-                <i class="bi bi-mortarboard-fill text-success"></i>
-                Session: {{ $currentSessionName }}
+            <div class="dash-date">
+                <i class="bi bi-calendar3 me-1"></i>{{ now()->format('l d F Y') }}
             </div>
         </div>
 
-        <div class="dash-grid">
+        <div class="admin-hero">
+            <div class="hero-content">
+                <h2>{{ $greeting }}, Admin!</h2>
+                <p>Here is a live snapshot of your school today.</p>
+                <div class="hero-actions">
+                    <a href="{{ route('admin.attendance.student') }}" class="hero-btn">
+                        <i class="bi bi-person-check-fill"></i>Mark Attendance
+                    </a>
+                    <a href="{{ route('admin.communicate.notice_board.add') }}" class="hero-btn light">
+                        <i class="bi bi-megaphone-fill"></i>Post Notice
+                    </a>
+                </div>
+            </div>
+            <div class="admin-hero-mark"><i class="bi bi-mortarboard-fill"></i></div>
+        </div>
+
+        <div class="stat-grid">
             @foreach ($statCards as $card)
-                <article class="dash-stat">
-                    <span class="dash-stat-icon"><i class="bi {{ $card['icon'] }}"></i></span>
-                    <div>
-                        <div class="dash-stat-label">{{ $card['label'] }}</div>
-                        <div class="dash-stat-value">{{ number_format((int) $card['value']) }}</div>
+                <article class="dash-card stat-card">
+                    <div class="stat-main">
+                        <span class="stat-icon" style="background: {{ $card['soft'] }}; color: {{ $card['color'] }};">
+                            <i class="bi {{ $card['icon'] }}"></i>
+                        </span>
+                        <div>
+                            <div class="stat-value">{{ number_format((int) $card['value']) }}</div>
+                            <div class="stat-label">{{ $card['label'] }}</div>
+                        </div>
                     </div>
+                    <a href="{{ $card['url'] }}" class="stat-link" style="background: {{ $card['color'] }};">
+                        <i class="bi bi-arrow-right-circle"></i>View
+                    </a>
                 </article>
             @endforeach
         </div>
 
-        <div class="dash-layout">
+        <div class="main-grid">
             <div class="dash-card">
-                <div class="dash-card-head">
-                    <h2 class="dash-card-title">
-                        <i class="bi bi-lightning-charge-fill text-warning"></i>
-                        Quick Actions
-                    </h2>
+                <div class="card-head">
+                    <h2 class="card-title"><i class="bi bi-bar-chart-fill text-primary"></i>Enrollment Overview</h2>
+                    <span class="badge bg-primary-subtle text-primary">Live Data</span>
                 </div>
-                <div class="dash-card-body">
+                <div class="card-body-pad">
+                    <div class="overview-list">
+                        @foreach ($overview as $row)
+                            @php
+                                $pct = round(((int) $row['value'] / $totalUsers) * 100, 1);
+                            @endphp
+                            <div>
+                                <div class="overview-meta">
+                                    <span class="overview-label"><i class="bi {{ $row['icon'] }}" style="color: {{ $row['color'] }}"></i>{{ $row['label'] }}</span>
+                                    <span>{{ number_format((int) $row['value']) }} · {{ $pct }}%</span>
+                                </div>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="width: {{ $pct }}%; background: {{ $row['color'] }};"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-4">
+                        <span class="text-secondary fw-semibold">Total registered users</span>
+                        <span class="fs-4 fw-bold text-primary">{{ number_format((int) ($stats['total_users'] ?? 0)) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dash-card">
+                <div class="card-head">
+                    <h2 class="card-title"><i class="bi bi-lightning-charge-fill text-warning"></i>Quick Actions</h2>
+                </div>
+                <div class="card-body-pad">
                     <div class="quick-grid">
                         @foreach ($quickActions as $action)
-                            <a class="quick-action" href="{{ $action['url'] }}">
+                            <a href="{{ $action['url'] }}" class="quick-action" style="--qa-color: {{ $action['color'] }};">
                                 <i class="bi {{ $action['icon'] }}"></i>
                                 <span>{{ $action['label'] }}</span>
                             </a>
@@ -456,85 +514,78 @@
                     </div>
                 </div>
             </div>
-
-            <div class="dash-card">
-                <div class="dash-card-head">
-                    <h2 class="dash-card-title">
-                        <i class="bi bi-person-lines-fill text-success"></i>
-                        Recent People
-                    </h2>
-                </div>
-                <div class="dash-card-body">
-                    <div class="people-list">
-                        @forelse (($recentStudents ?? collect())->take(3) as $student)
-                            <div class="person-row">
-                                <div class="person-main">
-                                    <img class="person-avatar" src="{{ $student->profileUrl() }}" alt="{{ $student->name }}">
-                                    <div class="min-width-0">
-                                        <div class="person-name">{{ $student->name }} {{ $student->last_name }}</div>
-                                        <div class="person-meta">Student</div>
-                                    </div>
-                                </div>
-                                <i class="bi bi-mortarboard text-success"></i>
-                            </div>
-                        @empty
-                            <div class="empty-state">No recent students yet.</div>
-                        @endforelse
-
-                        @foreach (($recentTeachers ?? collect())->take(2) as $teacher)
-                            <div class="person-row">
-                                <div class="person-main">
-                                    <img class="person-avatar" src="{{ $teacher->profileUrl() }}" alt="{{ $teacher->name }}">
-                                    <div class="min-width-0">
-                                        <div class="person-name">{{ $teacher->name }} {{ $teacher->last_name }}</div>
-                                        <div class="person-meta">Employee</div>
-                                    </div>
-                                </div>
-                                <i class="bi bi-person-workspace text-success"></i>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
         </div>
 
-        <div class="dash-card dashboard-calendar">
-            <div class="dash-card-head">
-                <h2 class="dash-card-title">
-                    <i class="bi bi-calendar3-week-fill text-success"></i>
-                    Calendar
-                </h2>
-                <a href="{{ route('admin.calendar.index') }}" class="btn btn-sm btn-success fw-bold">
-                    Open Calendar
-                </a>
-            </div>
-            <div class="dash-card-body">
-                <div class="dashboard-calendar-list">
-                    @forelse (($dashboardEvents ?? collect())->take(6) as $event)
-                        <a href="{{ route('admin.calendar.index') }}" class="dashboard-calendar-event">
-                            <span class="dashboard-calendar-icon" style="background: {{ $event['extendedProps']['color'] ?? '#0d9488' }}">
-                                <i class="bi {{ $event['extendedProps']['category_icon'] ?? 'bi-calendar-event' }}"></i>
-                            </span>
-                            <span class="min-width-0">
-                                <span class="dashboard-calendar-title">{{ $event['title'] ?? 'Calendar event' }}</span>
-                                <span class="dashboard-calendar-meta d-block">
-                                    {{ !empty($event['start']) ? \Carbon\Carbon::parse($event['start'])->format('d M Y, h:i A') : '' }}
-                                    @if (!empty($event['extendedProps']['start_bs_date']))
-                                        · {{ $event['extendedProps']['start_bs_date'] }} B.S.
-                                    @endif
-                                    @if (!empty($event['extendedProps']['recurrence_rule']))
-                                        · {{ ucfirst($event['extendedProps']['recurrence_rule']) }}
-                                    @endif
-                                </span>
-                            </span>
-                        </a>
-                    @empty
-                        <div class="empty-state" style="grid-column:1/-1;">
-                            <i class="bi bi-calendar-plus d-block mb-2" style="font-size:1.6rem;"></i>
-                            No upcoming calendar events yet.
-                        </div>
-                    @endforelse
+        <div class="lower-grid">
+            <div class="dash-card">
+                <div class="card-head">
+                    <h2 class="card-title"><i class="bi bi-journal-text text-secondary"></i>Recent Homework</h2>
+                    <a href="{{ route('admin.homework.index') }}" class="btn btn-sm btn-outline-secondary fw-bold">View All <i class="bi bi-arrow-right"></i></a>
                 </div>
+                @forelse (($recentHomework ?? collect())->take(5) as $homework)
+                    <div class="list-row" style="--row-color: #6c757d;">
+                        <span class="list-icon"><i class="bi bi-journal-text"></i></span>
+                        <span class="min-width-0">
+                            <span class="list-title d-block">{{ $homework->title }}</span>
+                            <span class="list-meta">{{ $homework->classRoom->name ?? 'Class' }} · {{ $homework->subject->name ?? 'Subject' }}</span>
+                        </span>
+                        <span class="list-meta">{{ optional($homework->submission_date)->format('d M') }}</span>
+                    </div>
+                @empty
+                    <div class="empty-state">
+                        <i class="bi bi-journal-text d-block mb-2 fs-2"></i>No homework assigned yet
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="dash-card">
+                <div class="card-head">
+                    <h2 class="card-title"><i class="bi bi-megaphone-fill text-warning"></i>Recent Notices</h2>
+                    <a href="{{ route('admin.communicate.notice_board') }}" class="btn btn-sm btn-outline-warning fw-bold">View All <i class="bi bi-arrow-right"></i></a>
+                </div>
+                @forelse (($recentNotices ?? collect())->take(5) as $notice)
+                    <div class="list-row" style="--row-color: #f5b300;">
+                        <span class="list-icon"><i class="bi bi-megaphone-fill"></i></span>
+                        <span class="min-width-0">
+                            <span class="list-title d-block">{{ \Illuminate\Support\Str::limit($notice->title, 34) }}</span>
+                            <span class="list-meta">{{ $notice->publish_date ? \Carbon\Carbon::parse($notice->publish_date)->format('d M Y') : '' }}</span>
+                        </span>
+                        <span class="list-meta">{{ $notice->getMessage?->count() ?? 0 }} roles</span>
+                    </div>
+                @empty
+                    <div class="empty-state">No notices posted yet</div>
+                @endforelse
+            </div>
+
+            <div class="mini-module">
+                <a class="dash-card module-link" href="{{ route('admin.examination.exam.list') }}" style="--module-color: #7c3aed;">
+                    <i class="bi bi-mortarboard-fill"></i>
+                    <span>
+                        <span class="fw-bold d-block">Examination</span>
+                        <span class="list-meta">Manage exams & marks</span>
+                    </span>
+                </a>
+                <a class="dash-card module-link" href="{{ route('admin.attendance.student.report') }}" style="--module-color: #168a4d;">
+                    <i class="bi bi-person-check-fill"></i>
+                    <span>
+                        <span class="fw-bold d-block">Attendance</span>
+                        <span class="list-meta">Mark & view reports</span>
+                    </span>
+                </a>
+                <a class="dash-card module-link" href="{{ route('admin.fee.list') }}" style="--module-color: #0ea5e9;">
+                    <i class="bi bi-cash-coin"></i>
+                    <span>
+                        <span class="fw-bold d-block">Finance</span>
+                        <span class="list-meta">Rs. {{ number_format((float) ($feeStats['collected'] ?? 0), 0) }} collected</span>
+                    </span>
+                </a>
+                <a class="dash-card module-link" href="{{ route('admin.inventory.dashboard') }}" style="--module-color: #f59e0b;">
+                    <i class="bi bi-box-seam"></i>
+                    <span>
+                        <span class="fw-bold d-block">Inventory</span>
+                        <span class="list-meta">Stock and issue control</span>
+                    </span>
+                </a>
             </div>
         </div>
     </section>

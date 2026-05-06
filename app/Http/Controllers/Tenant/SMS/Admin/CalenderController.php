@@ -22,7 +22,7 @@ class CalenderController extends Controller
         $data['getExamTimetable'] = $this ->getExamTimetable(Auth::user()->class_id);
         // dd($data['getExamTimetable']);
         $data['header_title']= 'My Calender';
-        return view('student.my_calender',$data);
+        return view('tenant.sms.student.my_calender',$data);
     }
     
     public function getExamTimetable($class_id)
@@ -79,6 +79,7 @@ class CalenderController extends Controller
 
                 $classSubject = ClassSubjectTimetableModel::getRecordClassSubject(
                     $subject->class_id,
+                    null,            // section_id — student calendar queries without section
                     $subject->subject_id,
                     $week->id
                 );
@@ -108,7 +109,7 @@ class CalenderController extends Controller
         $data['getExamTimetable'] = $this ->getExamTimetable($getStudent->class_id);
         $data['getStudent'] = $getStudent;
         $data['header_title']= 'Student Calender';
-        return view('parent.my_calender',$data);
+        return view('tenant.sms.parent.my_calender',$data);
     }
     // teacher side 
     public function MyTeacherCalendar()
@@ -119,6 +120,6 @@ class CalenderController extends Controller
         $data['getExamTimetableTeacher'] = ExamScheduleModel::getExamTimetableTeacher($teacher_id);
         // dd($data['getExamTimetableTeacher']);
         $data['header_title']= 'My Calender';
-        return view('teacher.my_calender',$data);
+        return view('tenant.sms.admin.calendar.teacher',$data);
     }
 }

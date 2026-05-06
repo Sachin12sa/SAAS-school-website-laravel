@@ -15,7 +15,16 @@
     {{-- Page blocks --}}
     @if($page->visibleBlocks->count())
         @foreach($page->visibleBlocks as $block)
-            @includeIf('tenant.website.blocks.'.$block->type, ['block' => $block])
+            @include('tenant.website.blocks.page-section-block', [
+                'block' => $block,
+                'settings' => $settings,
+                'faqs' => $faqs ?? collect(),
+                'testimonials' => $testimonials ?? collect(),
+                'galleries' => $galleries ?? collect(),
+                'news' => $news ?? collect(),
+                'events' => $events ?? collect(),
+                'teachers' => $teachers ?? collect(),
+            ])
         @endforeach
     @elseif(!empty($page->body))
         {{-- Fallback: render page body as HTML --}}

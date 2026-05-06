@@ -26,6 +26,7 @@ use App\Http\Controllers\Tenant\HomeController;
 use App\Http\Controllers\Tenant\NewsController;
 use App\Http\Controllers\Tenant\PageController;
 use App\Http\Controllers\Tenant\StudentPortalController;
+use App\Http\Controllers\Tenant\TestimonialController;
 use App\Http\Controllers\Tenant\TeacherController;  // public-facing teacher list
 
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,7 @@ Route::get('/news/{slug}',   [NewsController::class,      'show']) ->name('news.
 Route::get('/events',        [EventController::class,     'index'])->name('events.index');
 Route::get('/events/{slug}', [EventController::class,     'show']) ->name('events.show');
 Route::get('/teachers',      [TeacherController::class,   'index'])->name('teachers.index');
+Route::get('/testimonials',  [TestimonialController::class, 'index'])->name('testimonials.index');
 Route::get('/gallery',       [GalleryController::class,   'index'])->name('gallery.index');
 Route::get('/gallery/{id}',  [GalleryController::class,   'show']) ->name('gallery.show');
 Route::get('/contact',       [ContactController::class,   'show']) ->name('contact');

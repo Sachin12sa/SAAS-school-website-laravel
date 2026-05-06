@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AssignClassTeacherModel;
 use App\Models\ClassModel;
+use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ExamModel;
 use App\Models\ExamHall;
@@ -20,6 +21,7 @@ use App\Services\GradingService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class ExaminationController extends Controller
 {
@@ -113,10 +115,11 @@ class ExaminationController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:255'],
         ]);
 
-        ExamTerm::updateOrCreate(
-            ['id' => $request->integer('id') ?: null],
-            $data + ['status' => true, 'created_by' => Auth::id()]
-        );
+        if ($request->filled('id')) {
+            ExamTerm::findOrFail($request->integer('id'))->update($data);
+        } else {
+            ExamTerm::create($data + ['status' => true, 'created_by' => Auth::id()]);
+        }
 
         return redirect()->route('admin.examination.exam-term')->with('success', 'Exam term saved successfully.');
     }
@@ -134,6 +137,10 @@ class ExaminationController extends Controller
             'header_title' => 'Marksheet Template',
             'getRecord' => MarksheetTemplate::orderByDesc('id')->get(),
             'editRecord' => $request->filled('edit') ? MarksheetTemplate::find($request->integer('edit')) : null,
+            'templateSections' => $this->marksheetTemplateSections(),
+            'templateVariables' => $this->marksheetVariables(),
+            'defaultHeaderContent' => $this->defaultMarksheetHeader(),
+            'defaultFooterContent' => $this->defaultMarksheetFooter(),
         ]);
     }
 
@@ -151,13 +158,33 @@ class ExaminationController extends Controller
             'header_content' => ['nullable', 'string'],
             'footer_content' => ['nullable', 'string'],
             'enabled_sections' => ['nullable', 'array'],
+            'left_signature' => ['nullable', 'image', 'max:2048'],
+            'middle_signature' => ['nullable', 'image', 'max:2048'],
+            'right_signature' => ['nullable', 'image', 'max:2048'],
+            'logo_image' => ['nullable', 'image', 'max:2048'],
+            'background_image' => ['nullable', 'image', 'max:4096'],
         ]);
         $data['enabled_sections'] = array_values($data['enabled_sections'] ?? []);
+        $data['header_content'] = $data['header_content'] ?: $this->defaultMarksheetHeader();
+        $data['footer_content'] = $data['footer_content'] ?: $this->defaultMarksheetFooter();
 
-        MarksheetTemplate::updateOrCreate(
-            ['id' => $request->integer('id') ?: null],
-            $data + ['status' => true, 'created_by' => Auth::id()]
-        );
+        $template = $request->filled('id')
+            ? MarksheetTemplate::findOrFail($request->integer('id'))
+            : new MarksheetTemplate(['status' => true, 'created_by' => Auth::id()]);
+
+        foreach (['left_signature', 'middle_signature', 'right_signature', 'logo_image', 'background_image'] as $field) {
+            if ($request->hasFile($field)) {
+                if ($template->{$field}) {
+                    Storage::disk('public')->delete($template->{$field});
+                }
+                $data[$field] = $request->file($field)->store('marksheet-templates', 'public');
+            } else {
+                unset($data[$field]);
+            }
+        }
+
+        $template->fill($data);
+        $template->save();
 
         return redirect()->route('admin.examination.marksheet-template')->with('success', 'Marksheet template saved successfully.');
     }
@@ -167,6 +194,101 @@ class ExaminationController extends Controller
         MarksheetTemplate::findOrFail($id)->delete();
 
         return redirect()->route('admin.examination.marksheet-template')->with('success', 'Marksheet template deleted.');
+    }
+
+    private function marksheetTemplateSections(): array
+    {
+        return [
+            'attendance_percentage' => 'Attendance Percentage',
+            'grading_scale' => 'Grading Scale',
+            'position' => 'Position',
+            'cumulative_average' => 'Cumulative GPA',
+            'class_average' => 'Class Average',
+            'subject_position' => 'Subject Position',
+            'remark' => 'Remark',
+            'result' => 'Result',
+        ];
+    }
+
+    private function marksheetVariables(): array
+    {
+        return [
+            'name', 'gender', 'father_name', 'mother_name', 'student_photo', 'register_no',
+            'academic_session', 'roll', 'admission_date', 'class', 'section', 'category',
+            'caste', 'religion', 'blood_group', 'birthday', 'email', 'mobileno',
+            'present_address', 'permanent_address', 'exam_name', 'left_signature',
+            'middle_signature', 'right_signature', 'print_date', 'principal_comments',
+            'teacher_comments', 'logo', 'institute_name', 'institute_email',
+            'institute_address', 'institute_mobile_no',
+        ];
+    }
+
+    private function defaultMarksheetHeader(): string
+    {
+        return <<<'HTML'
+<div class="nep-header">
+    <div class="school-line">
+        <img src="{logo}" alt="Logo" class="school-logo">
+        <div>
+            <h1>{institute_name}</h1>
+            <p>{institute_address} | {institute_mobile_no} | {institute_email}</p>
+        </div>
+    </div>
+    <h2>Student Assessment Report</h2>
+    <p class="exam-title">{exam_name} - {academic_session}</p>
+</div>
+
+<table class="student-profile">
+    <tr>
+        <th>Name</th><td>{name}</td>
+        <th>Register No.</th><td>{register_no}</td>
+        <td rowspan="4" class="photo-cell">{student_photo}</td>
+    </tr>
+    <tr>
+        <th>Father Name</th><td>{father_name}</td>
+        <th>Roll No.</th><td>{roll}</td>
+    </tr>
+    <tr>
+        <th>Mother Name</th><td>{mother_name}</td>
+        <th>Date of Birth</th><td>{birthday}</td>
+    </tr>
+    <tr>
+        <th>Class</th><td>{class} ({section})</td>
+        <th>Gender</th><td>{gender}</td>
+    </tr>
+</table>
+HTML;
+    }
+
+    private function defaultMarksheetFooter(): string
+    {
+        return <<<'HTML'
+<table class="nep-summary">
+    <tr><th>GPA</th><td>{cumulative_average}</td><th>Result</th><td>{result}</td></tr>
+    <tr><th>Attendance</th><td>{attendance_percentage}</td><th>Position</th><td>{position}</td></tr>
+    <tr><th>Principal Comments</th><td colspan="3">{principal_comments}</td></tr>
+    <tr><th>Teacher Comments</th><td colspan="3">{teacher_comments}</td></tr>
+</table>
+
+<table class="grading-scale">
+    <tr><th>Grade</th><th>Range</th><th>Grade Point</th><th>Remark</th></tr>
+    <tr><td>A+</td><td>90-100</td><td>4.0</td><td>Outstanding</td></tr>
+    <tr><td>A</td><td>80-89</td><td>3.6</td><td>Excellent</td></tr>
+    <tr><td>B+</td><td>70-79</td><td>3.2</td><td>Very Good</td></tr>
+    <tr><td>B</td><td>60-69</td><td>2.8</td><td>Good</td></tr>
+    <tr><td>C+</td><td>50-59</td><td>2.4</td><td>Satisfactory</td></tr>
+    <tr><td>C</td><td>40-49</td><td>2.0</td><td>Acceptable</td></tr>
+    <tr><td>D</td><td>35-39</td><td>1.6</td><td>Basic</td></tr>
+    <tr><td>NG</td><td>Below 35 or below component pass mark</td><td>0.0</td><td>Not Graded</td></tr>
+</table>
+
+<div class="signature-row">
+    <div>{left_signature}<span>Class Teacher Signature</span></div>
+    <div>{middle_signature}<span>Principal Signature</span></div>
+    <div>{right_signature}<span>School Stamp</span></div>
+</div>
+<p class="print-date">Print Date: {print_date}</p>
+HTML;
     }
 
     public function scheduleList(Request $request)
@@ -191,6 +313,24 @@ class ExaminationController extends Controller
         ]);
     }
 
+    public function ajaxSections(Request $request)
+    {
+        return response()->json(
+            ClassSectionModel::getSectionsByClass((int) $request->get('class_id'))
+                ->map(fn ($section) => ['id' => $section->id, 'name' => $section->name])
+                ->values()
+        );
+    }
+
+    public function ajaxSubjects(Request $request)
+    {
+        return response()->json(
+            ClassSubjectModel::mySubject((int) $request->get('class_id'), $request->get('section_id'), true)
+                ->map(fn ($subject) => ['id' => $subject->subject_id, 'name' => $subject->subject_name])
+                ->values()
+        );
+    }
+
     public function examHall(Request $request)
     {
         $records = ExamHall::orderBy('hall_no')->get();
@@ -209,10 +349,11 @@ class ExaminationController extends Controller
             'no_of_seats' => ['required', 'integer', 'min:1', 'max:9999'],
         ]);
 
-        ExamHall::updateOrCreate(
-            ['id' => $request->integer('id') ?: null],
-            $data + ['status' => true, 'created_by' => Auth::id()]
-        );
+        if ($request->filled('id')) {
+            ExamHall::findOrFail($request->integer('id'))->update($data);
+        } else {
+            ExamHall::create($data + ['status' => true, 'created_by' => Auth::id()]);
+        }
 
         return redirect()->route('admin.examination.exam-hall')->with('success', 'Exam hall saved successfully.');
     }
@@ -243,10 +384,11 @@ class ExaminationController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:255'],
         ]);
 
-        ExamMarkDistribution::updateOrCreate(
-            ['id' => $request->integer('id') ?: null],
-            $data + ['status' => true, 'created_by' => Auth::id()]
-        );
+        if ($request->filled('id')) {
+            ExamMarkDistribution::findOrFail($request->integer('id'))->update($data);
+        } else {
+            ExamMarkDistribution::create($data + ['status' => true, 'created_by' => Auth::id()]);
+        }
 
         return redirect()->route('admin.examination.mark-distribution')->with('success', 'Mark distribution saved successfully.');
     }
@@ -273,7 +415,7 @@ class ExaminationController extends Controller
     $result = [];
 
     if (!empty($request->get('exam_id')) && !empty($request->get('class_id'))) {
-        $getSubject = ClassSubjectModel::mySubject($request->get('class_id'),$request->get('section_id'));
+        $getSubject = ClassSubjectModel::mySubject($request->get('class_id'), $request->get('section_id'), true);
         
         foreach ($getSubject as $value) {
             $dataS = [];
@@ -282,7 +424,7 @@ class ExaminationController extends Controller
             $dataS['class_id'] = $value->class_id;
             $dataS['subject_name'] = $value->subject_name;
             $dataS['subject_type'] = $value->subject_type;
-            $ExamSchedule = ExamScheduleModel::getRecordingSingle($request->get('exam_id'),$request->get('class_id'),$value->subject_id);
+            $ExamSchedule = ExamScheduleModel::getRecordingSingle($request->get('exam_id'),$request->get('class_id'),$value->subject_id, $request->get('section_id'));
             if(!empty($ExamSchedule))
                 {
                     $dataS['id'] = $ExamSchedule->id; 
@@ -325,6 +467,7 @@ class ExaminationController extends Controller
 {
     $exam_id = $request->exam_id;
     $class_id = $request->class_id;
+    $section_id = $request->section_id;
     $submittedSubjects = []; 
 
     if (!empty($request->schedule)) {
@@ -346,6 +489,7 @@ class ExaminationController extends Controller
                     [
                         'exam_id' => $exam_id,
                         'class_id' => $class_id,
+                        'section_id' => $section_id ?: null,
                         'subject_id' => $schedule['subject_id'],
                     ],
                     [
@@ -371,12 +515,14 @@ class ExaminationController extends Controller
     if (!empty($submittedSubjects)) {
         ExamScheduleModel::where('exam_id', $exam_id)
             ->where('class_id', $class_id)
+            ->when($section_id, fn ($q) => $q->where('section_id', $section_id), fn ($q) => $q->whereNull('section_id'))
             ->whereNotIn('subject_id', $submittedSubjects)
             ->delete();
     } else {
         // If the entire schedule was cleared, delete all subjects for this exam/class
         ExamScheduleModel::where('exam_id', $exam_id)
             ->where('class_id', $class_id)
+            ->when($section_id, fn ($q) => $q->where('section_id', $section_id), fn ($q) => $q->whereNull('section_id'))
             ->delete();
     }
 
@@ -414,7 +560,7 @@ class ExaminationController extends Controller
             }
             $data['getRecord'] = $result;
         $data['header_title']= 'My Exam Timetable';
-        return view('student.my_exam_timetable',$data);
+        return view('tenant.sms.student.my_exam_timetable',$data);
     }
 
     // teacher side work 
@@ -469,7 +615,7 @@ class ExaminationController extends Controller
     $data['getRecord'] = $result;
     $data['header_title'] = 'My Exam Timetable';
 
-    return view('teacher.my_exam_timetable', $data);
+    return view('tenant.sms.admin.examination.teacher_exam_timetable', $data);
 }
 // parent side 
 
@@ -506,7 +652,7 @@ class ExaminationController extends Controller
         $data['getRecord'] = $result;
         $data['getStudent']= $getStudent;
         $data['header_title']= 'My Student Exam Timetable';
-        return view('parent.my_exam_timetable',$data);
+        return view('tenant.sms.parent.my_exam_timetable',$data);
     }
 
     // delete the subject examDateDelete
@@ -533,14 +679,10 @@ class ExaminationController extends Controller
         $exam_id    = $request->get('exam_id');
         $section_id = $request->get('section_id'); // ✅ section filter
 
-        $data['getSubject'] = ExamScheduleModel::getSubject($exam_id, $class_id);
+        $data['getSubject'] = ExamScheduleModel::getSubject($exam_id, $class_id, $section_id);
 
-        // ✅ Filter students by section if provided, otherwise load whole class
-        if (!empty($section_id)) {
-            $data['getStudent'] = User::getStudentBySection($section_id);
-        } else {
-            $data['getStudent'] = User::getStudentClass($class_id);
-        }
+        // Filter students by section if provided, otherwise load whole class.
+        $data['getStudent'] = User::getStudentClass((int) $class_id, $section_id ? (int) $section_id : null);
 
         // fetch old marks
         $data['getMarks'] = MarksRegisterModel::getRegisterMarks($class_id, $exam_id);
@@ -554,11 +696,12 @@ class ExaminationController extends Controller
 {
     $classId = $request->get('class_id');
     $examId = $request->get('exam_id');
+    $sectionId = $request->get('section_id');
 
     abort_unless($classId && $examId, 404);
 
-    $students = User::getStudentClass((int) $classId);
-    $subjects = ExamScheduleModel::getSubject($examId, $classId);
+    $students = User::getStudentClass((int) $classId, $sectionId ? (int) $sectionId : null);
+    $subjects = ExamScheduleModel::getSubject($examId, $classId, $sectionId ? (int) $sectionId : null);
     $marks = MarksRegisterModel::getRegisterMarks($classId, $examId);
     $grader = app(GradingService::class);
 
@@ -670,7 +813,7 @@ class ExaminationController extends Controller
     }
 
     $data['header_title'] = 'Marks Register';
-    return view('teacher.marks_register', $data);
+    return view('tenant.sms.admin.examination.marks_register', $data);
 }
 
     //    submitMarksRegister
@@ -803,7 +946,7 @@ class ExaminationController extends Controller
 
             $data['getRecord'] = $result;
             $data['header_title'] = 'My Exam Result';
-            return view('student.my_exam_result', $data);
+            return view('tenant.sms.student.my_exam_result', $data);
         }
 
         // Parent Side to show result 
@@ -865,7 +1008,7 @@ class ExaminationController extends Controller
 
             $data['getRecord'] = $result;
             $data['header_title'] = 'My Exam Result';
-            return view('parent.my_exam_result', $data);
+            return view('tenant.sms.parent.my_exam_result', $data);
         }
 
         // Marks Grade

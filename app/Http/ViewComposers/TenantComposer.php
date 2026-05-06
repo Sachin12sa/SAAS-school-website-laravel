@@ -26,17 +26,31 @@ class TenantComposer
         URL::defaults(['subdomain' => tenant('subdomain')]);
 
         $settings = SiteSetting::pluck('value', 'key')->toArray();
+        $template = tenant('website_template') ?: ($settings['website_template'] ?? 'template_1');
 
         $mainMenu = Menu::with([
-            'items'          => fn ($q) => $q->whereNull('parent_id')->orderBy('sort_order'),
-            'items.children' => fn ($q) => $q->orderBy('sort_order'),
+            'items'          => fn ($q) => $q->whereNull('parent_id')
+                ->where('is_visible', true)
+                ->where(function ($q) use ($template) {
+                    $q->whereNull('template_key')->orWhere('template_key', $template)->orWhere('template_key', 'all');
+                })
+                ->orderBy('sort_order'),
+            'items.children' => fn ($q) => $q->where('is_visible', true)
+                ->where(function ($q) use ($template) {
+                    $q->whereNull('template_key')->orWhere('template_key', $template)->orWhere('template_key', 'all');
+                })
+                ->orderBy('sort_order'),
         ])
         ->where('location', 'header')
         ->where('is_active', true)
         ->first();
 
         $footerMenu = Menu::with([
-            'items' => fn ($q) => $q->orderBy('sort_order'),
+            'items' => fn ($q) => $q->where('is_visible', true)
+                ->where(function ($q) use ($template) {
+                    $q->whereNull('template_key')->orWhere('template_key', $template)->orWhere('template_key', 'all');
+                })
+                ->orderBy('sort_order'),
         ])
         ->where('location', 'footer')
         ->where('is_active', true)

@@ -15,6 +15,22 @@
                 'options' => ['0' => 'Theory', '1' => 'Practical'],
                 'placeholder' => '-- All Types --',
             ],
+            [
+                'name' => 'calculate_marks',
+                'label' => 'Calculate',
+                'type' => 'select',
+                'icon' => 'bi-calculator',
+                'options' => ['1' => 'Yes', '0' => 'No'],
+                'placeholder' => '-- All --',
+            ],
+            [
+                'name' => 'status',
+                'label' => 'Status',
+                'type' => 'select',
+                'icon' => 'bi-toggle-on',
+                'options' => ['0' => 'Active', '1' => 'Inactive'],
+                'placeholder' => '-- All Status --',
+            ],
             ['name' => 'date', 'label' => 'Created Date', 'type' => 'date', 'icon' => 'bi-calendar-event'],
         ]">
 

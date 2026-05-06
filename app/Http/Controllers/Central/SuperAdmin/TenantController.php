@@ -55,6 +55,7 @@ class TenantController extends Controller
             'admin_name'     => ['required', 'string', 'max:150'],
             'admin_email'    => ['required', 'email'],
             'admin_password' => ['required', 'string', 'min:8'],
+            'website_template' => ['nullable', 'in:template_1,template_2'],
         ]);
 
         // Create the tenant record
@@ -65,6 +66,7 @@ class TenantController extends Controller
             'subdomain'=> $data['subdomain'],
             'plan'     => $data['plan'],
             'status'   => 'active',
+            'website_template' => $data['website_template'] ?? 'template_1',
         ]);
 
         // Register domain
@@ -79,10 +81,35 @@ class TenantController extends Controller
         // Default site settings
         foreach ([
             'school_name'    => $data['name'],
+            'cms_title'      => $data['name'],
             'school_email'   => $data['email'],
+            'email'          => $data['email'],
             'admission_open' => 'true',
-            'primary_color'  => '#0d2545',
-            'secondary_color'=> '#c8922a',
+            'cms_frontend'   => 'enabled',
+            'online_admission' => 'enabled',
+            'website_template' => $data['website_template'] ?? 'template_1',
+            'primary_color'  => '#0D1B2E',
+            'secondary_color'=> '#C9A227',
+            'accent_color'   => '#E2B93B',
+            'surface_color'  => '#FAF7F2',
+            'nav_bg_color'   => '#ffffff',
+            'nav_text_color' => '#0D1B2E',
+            'hero_bg_color'  => '#060e1c',
+            'hero_text_color'=> '#ffffff',
+            'footer_bg_color'=> '#07172e',
+            'footer_text_color' => '#d8d8d8',
+            'display_font'   => 'cormorant',
+            'body_font'      => 'jakarta',
+            'button_radius'  => '10',
+            'card_radius'    => '14',
+            'animation_style'=> 'elegant',
+            'particle_style' => 'stars',
+            'footer_about_text' => 'A complete school community built around excellence, care, and character.',
+            'show_admit_card' => 'enabled',
+            'show_exam_results' => 'enabled',
+            'show_certificates' => 'enabled',
+            'map_address' => '123 School Lane, Education City, Country',
+            'map_embed' => '',
         ] as $key => $value) {
             \App\Models\SiteSetting::set($key, $value);
         }
@@ -97,11 +124,35 @@ class TenantController extends Controller
             'user_type' => 1,
         ]);
 
-        // Homepage + nav menu
-        \App\Models\Page::create(['tenant_id'=>$tenant->id,'slug'=>'home','title'=>'Home','is_visible'=>true]);
+        // Default website pages + nav menu
+        foreach ([
+            ['home', 'Home', ''],
+            ['about', 'About Us', '<p>Share the school history, mission, vision, and values here.</p>'],
+            ['programs', 'Programs', '<p>Describe academic levels, curriculum, activities, and student support.</p>'],
+            ['life-at-ssss', 'Life at School', '<p>Show campus life, clubs, celebrations, routines, and student culture.</p>'],
+            ['boarding', 'Boarding', '<p>Explain hostel facilities, daily routine, safety, care, and admission details.</p>'],
+            ['transportation', 'Transportation', '<p>List routes, bus safety, timings, and transport registration details.</p>'],
+            ['admit-card', 'Admit Card', '<p>Students can search and print admit cards using their SMS roll number, class, and exam.</p>'],
+            ['exam-results', 'Exam Results', '<p>Students can view published exam results from the SMS examination records.</p>'],
+            ['certificates', 'Certificates', '<p>Students can search and download available certificate records.</p>'],
+        ] as [$slug, $title, $content]) {
+            \App\Models\Page::firstOrCreate(
+                ['tenant_id' => $tenant->id, 'slug' => $slug],
+                ['tenant_id' => $tenant->id, 'title' => $title, 'content' => $content, 'is_visible' => true]
+            );
+        }
+        \App\Models\PageHero::ensureDefaults();
+        \App\Models\CmsMenu::seedDefaults($tenant->id);
         $menu = \App\Models\Menu::create(['tenant_id'=>$tenant->id,'name'=>'Main Menu','location'=>'header','is_active'=>true]);
-        foreach ([['About','/about'],['News','/news'],['Events','/events'],['Teachers','/teachers'],['Contact','/contact']] as $i=>[$t,$u]) {
-            \App\Models\MenuItem::create(['menu_id'=>$menu->id,'tenant_id'=>$tenant->id,'title'=>$t,'url'=>$u,'sort_order'=>$i]);
+        $more = null;
+        foreach ([['About','/about'],['Programs','/programs'],['Life at School','/life-at-ssss'],['Boarding','/boarding'],['Transportation','/transportation'],['Admissions','/admissions'],['Gallery','/gallery'],['More','#'],['Contact','/contact']] as $i=>[$t,$u]) {
+            $item = \App\Models\MenuItem::create(['menu_id'=>$menu->id,'tenant_id'=>$tenant->id,'title'=>$t,'url'=>$u,'sort_order'=>$i]);
+            if ($t === 'More') {
+                $more = $item;
+            }
+        }
+        foreach ([['News','/news'],['Events','/events'],['Testimonials','/testimonials'],['Admit Card','/admit-card'],['Exam Results','/exam-results'],['Certificates','/certificates']] as $i=>[$t,$u]) {
+            \App\Models\MenuItem::create(['menu_id'=>$menu->id,'tenant_id'=>$tenant->id,'title'=>$t,'url'=>$u,'parent_id'=>$more?->id,'sort_order'=>$i]);
         }
 
         tenancy()->end();
@@ -145,9 +196,14 @@ class TenantController extends Controller
             'email'  => ['required', 'email'],
             'plan'   => ['required', 'string'],
             'status' => ['required', 'in:active,suspended'],
+            'website_template' => ['required', 'in:template_1,template_2'],
         ]);
 
         $tenant->update($data);
+
+        tenancy()->initialize($tenant);
+        \App\Models\SiteSetting::set('website_template', $data['website_template']);
+        tenancy()->end();
 
         return redirect()->route('superadmin.schools.show', $tenant)
                          ->with('success', 'School updated.');

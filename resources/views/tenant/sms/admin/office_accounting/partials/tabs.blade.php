@@ -1,4 +1,5 @@
 <div class="office-tabs">
+    <a href="{{ route('admin.finance.dashboard') }}" class="{{ $active === 'dashboard' ? 'active' : '' }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
     <a href="{{ route('admin.office-accounting.accounts') }}" class="{{ $active === 'accounts' ? 'active' : '' }}"><i class="bi bi-wallet2"></i>Accounts</a>
     <a href="{{ route('admin.office-accounting.deposits') }}" class="{{ $active === 'deposits' ? 'active' : '' }}"><i class="bi bi-arrow-down-circle"></i>New Deposit</a>
     <a href="{{ route('admin.office-accounting.expenses') }}" class="{{ $active === 'expenses' ? 'active' : '' }}"><i class="bi bi-arrow-up-circle"></i>New Expense</a>

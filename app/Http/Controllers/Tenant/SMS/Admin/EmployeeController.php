@@ -14,14 +14,46 @@ use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
 {
+    /**
+     * All user_types that belong to the "staff" pool managed here.
+     *
+     * 1 = School Admin / Principal
+     * 2 = Teacher / General Staff
+     * 5 = Accountant
+     * 6 = Librarian
+     *
+     * Librarians and accountants are created here by choosing their role
+     * from the dropdown. Their designation/department further identifies
+     * their position (e.g. "Head Librarian", "Senior Accountant").
+     */
+    private const STAFF_TYPES = [1, 2, 5, 6];
+
+    /** Human-readable labels shown in the role dropdown on the form. */
+    public const ROLE_LABELS = [
+        2 => 'Teacher / Staff',
+        5 => 'Accountant',
+        6 => 'Librarian',
+        1 => 'School Admin',
+    ];
+
     public function index(Request $request)
     {
-        $employees = User::whereIn('user_type', [1, 2])
+        $employees = User::whereIn('user_type', self::STAFF_TYPES)
             ->where('is_delete', 0)
+            ->when($request->filled('user_type'), fn ($q) => $q->where('user_type', $request->user_type))
+            ->when($request->filled('name'), function ($q) use ($request) {
+                $q->where(fn ($inner) => $inner
+                    ->where('name', 'like', '%' . $request->name . '%')
+                    ->orWhere('last_name', 'like', '%' . $request->name . '%'));
+            })
             ->orderBy('name')
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
-        return view('tenant.sms.admin.employees.index', compact('employees'));
+        return view('tenant.sms.admin.employees.index', [
+            'employees'  => $employees,
+            'roleLabels' => self::ROLE_LABELS,
+        ]);
     }
 
     public function create()
@@ -30,7 +62,7 @@ class EmployeeController extends Controller
         $designations = Designation::orderBy('name')->get();
 
         $suggestedUsername = User::generateUsername(tenant('subdomain'), 'e');
-        $recentUsernames   = User::whereIn('user_type', [1, 2])
+        $recentUsernames   = User::whereIn('user_type', self::STAFF_TYPES)
             ->where('is_delete', 0)
             ->whereNotNull('username')
             ->orderByDesc('id')
@@ -38,7 +70,8 @@ class EmployeeController extends Controller
             ->pluck('username');
 
         return view('tenant.sms.admin.employees.create',
-            compact('departments', 'designations', 'suggestedUsername', 'recentUsernames'));
+            compact('departments', 'designations', 'suggestedUsername', 'recentUsernames')
+            + ['roleLabels' => self::ROLE_LABELS]);
     }
 
     public function store(Request $request)
@@ -46,6 +79,7 @@ class EmployeeController extends Controller
         $tenantId = tenant('id');
 
         $request->validate([
+            'user_type'        => ['required', 'integer', Rule::in(array_keys(self::ROLE_LABELS))],
             'joining_date'     => 'required|date',
             'status'           => 'required|in:0,1',
             'designation_id'   => 'nullable|integer',
@@ -87,7 +121,7 @@ class EmployeeController extends Controller
         ]);
 
         $employee = new User;
-        $employee->user_type        = 2;
+        $employee->user_type        = (int) $request->user_type;
         $employee->tenant_id        = $tenantId;
         $employee->status           = $request->status;
         $employee->joining_date     = $request->joining_date;
@@ -141,19 +175,21 @@ class EmployeeController extends Controller
 
     public function edit($id)
     {
-        $employee     = User::whereIn('user_type', [1, 2])->findOrFail($id);
+        $employee     = User::whereIn('user_type', self::STAFF_TYPES)->where('is_delete', 0)->findOrFail($id);
         $departments  = Department::orderBy('name')->get();
         $designations = Designation::orderBy('name')->get();
 
-        return view('tenant.sms.admin.employees.edit', compact('employee', 'departments', 'designations'));
+        return view('tenant.sms.admin.employees.edit', compact('employee', 'departments', 'designations')
+            + ['roleLabels' => self::ROLE_LABELS]);
     }
 
     public function update(Request $request, $id)
     {
         $tenantId = tenant('id');
-        $employee = User::whereIn('user_type', [1, 2])->findOrFail($id);
+        $employee = User::whereIn('user_type', self::STAFF_TYPES)->where('is_delete', 0)->findOrFail($id);
 
         $request->validate([
+            'user_type'        => ['required', 'integer', Rule::in(array_keys(self::ROLE_LABELS))],
             'joining_date'     => 'required|date',
             'status'           => 'required|in:0,1',
             'designation_id'   => 'nullable|integer',
@@ -194,6 +230,7 @@ class EmployeeController extends Controller
             'account_no'       => 'nullable|string|max:50',
         ]);
 
+        $employee->user_type        = (int) $request->user_type;
         $employee->status           = $request->status;
         $employee->joining_date     = $request->joining_date;
         $employee->designation_id   = $request->designation_id ?: null;
@@ -248,7 +285,7 @@ class EmployeeController extends Controller
 
     public function destroy($id)
     {
-        User::whereIn('user_type', [1, 2])->findOrFail($id)->update(['is_delete' => 1]);
+        User::whereIn('user_type', self::STAFF_TYPES)->where('is_delete', 0)->findOrFail($id)->update(['is_delete' => 1]);
 
         return back()->with('success', 'Employee deleted.');
     }

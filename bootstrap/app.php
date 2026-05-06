@@ -28,9 +28,12 @@ return Application::configure(basePath: dirname(__DIR__))
             // Sanctum token auth is applied per-route inside routes/api.php.
             // Tenant context is initialized by InitializeTenancyByDomain so
             // all Eloquent queries are automatically scoped to the school.
+            // HandleCors is prepended so CORS headers appear on every response
+            // including 401/403/422 errors (Flutter web needs them on all responses).
             Route::domain('{subdomain}.' . $centralDomain)
                 ->prefix('api')
                 ->middleware([
+                    \Illuminate\Http\Middleware\HandleCors::class,
                     'api',
                     \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
                     \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,

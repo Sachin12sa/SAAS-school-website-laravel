@@ -25,16 +25,68 @@ class InventoryController extends Controller
 {
     public function dashboard()
     {
+        $start = now()->subMonthsNoOverflow(5)->startOfMonth();
+        $months = collect(range(0, 5))->map(fn ($i) => $start->copy()->addMonthsNoOverflow($i));
+        $salesForChart = InventorySale::whereDate('sale_date', '>=', $start)->get(['net_payable', 'sale_date']);
+        $purchasesForChart = InventoryPurchase::whereDate('purchase_date', '>=', $start)->get(['net_payable', 'purchase_date']);
+
         $summary = [
             'products' => InventoryProduct::count(),
+            'categories' => InventoryCategory::count(),
+            'suppliers' => InventorySupplier::count(),
+            'stores' => InventoryStore::count(),
             'stockValue' => InventoryProduct::selectRaw('COALESCE(SUM(stock_qty * purchase_price),0) as total')->value('total'),
             'sales' => InventorySale::sum('net_payable'),
             'purchases' => InventoryPurchase::sum('net_payable'),
+            'saleDue' => InventorySale::sum('due_amount'),
+            'purchaseDue' => InventoryPurchase::sum('due_amount'),
+            'issued' => InventoryIssue::count(),
         ];
         $lowStock = InventoryProduct::with('category')->where('stock_qty', '<=', 5)->orderBy('stock_qty')->limit(8)->get();
         $recentSales = InventorySale::with(['saleTo', 'designation'])->latest('sale_date')->latest('id')->limit(8)->get();
+        $recentPurchases = InventoryPurchase::with(['supplier', 'store'])->latest('purchase_date')->latest('id')->limit(6)->get();
+        $topProducts = InventoryProduct::with('category')->orderByDesc('stock_qty')->limit(8)->get();
+        $stockByCategory = InventoryProduct::select('inventory_category_id', DB::raw('SUM(stock_qty * purchase_price) as value'))
+            ->with('category:id,name')
+            ->groupBy('inventory_category_id')
+            ->orderByDesc('value')
+            ->limit(8)
+            ->get();
 
-        return view('tenant.sms.admin.inventory.dashboard', compact('summary', 'lowStock', 'recentSales'));
+        $monthly = [
+            'labels' => $months->map(fn ($date) => $date->format('M Y'))->values(),
+            'sales' => $months->map(fn ($date) => (float) $salesForChart
+                ->filter(fn ($row) => $row->sale_date?->format('Y-m') === $date->format('Y-m'))
+                ->sum('net_payable'))->values(),
+            'purchases' => $months->map(fn ($date) => (float) $purchasesForChart
+                ->filter(fn ($row) => $row->purchase_date?->format('Y-m') === $date->format('Y-m'))
+                ->sum('net_payable'))->values(),
+        ];
+
+        $paymentStatus = [
+            'labels' => ['Paid', 'Partial', 'Due'],
+            'sales' => [
+                InventorySale::where('payment_status', 'paid')->count(),
+                InventorySale::where('payment_status', 'partial')->count(),
+                InventorySale::where('payment_status', 'due')->count(),
+            ],
+            'purchases' => [
+                InventoryPurchase::where('payment_status', 'paid')->count(),
+                InventoryPurchase::where('payment_status', 'partial')->count(),
+                InventoryPurchase::where('payment_status', 'due')->count(),
+            ],
+        ];
+
+        return view('tenant.sms.admin.inventory.dashboard', compact(
+            'summary',
+            'lowStock',
+            'recentSales',
+            'recentPurchases',
+            'topProducts',
+            'stockByCategory',
+            'monthly',
+            'paymentStatus'
+        ));
     }
 
     public function categories()

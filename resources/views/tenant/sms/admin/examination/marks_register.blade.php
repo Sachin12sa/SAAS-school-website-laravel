@@ -1,5 +1,14 @@
 @extends('tenant.sms.layouts.app')
 
+@php
+    $marksRegisterUrl = Auth::user()->user_type == 2
+        ? url('sms/teacher/marks_register')
+        : url('admin/examination/marks_register');
+    $submitMarksRegisterUrl = Auth::user()->user_type == 2
+        ? url('sms/teacher/submit_marks_register')
+        : url('admin/examination/submit_marks_register');
+@endphp
+
 @section('style')
     <style>
         .neb-mark-cell .is-ng {
@@ -43,7 +52,7 @@
                         <h6 class="mb-0 fw-semibold">Search Marks Register</h6>
                     </div>
                     <div class="card-body bg-light bg-opacity-50">
-                        <form method="GET" action="{{ url('admin/examination/marks_register') }}">
+                        <form method="GET" action="{{ $marksRegisterUrl }}">
                             <div class="row g-3 align-items-end">
 
                                 <div class="col-md-4">
@@ -99,7 +108,7 @@
                                     <button type="submit" class="btn btn-danger flex-fill fw-semibold">
                                         <i class="bi bi-search me-1"></i>Search
                                     </button>
-                                    <a href="{{ url('admin/examination/marks_register') }}"
+                                    <a href="{{ $marksRegisterUrl }}"
                                         class="btn btn-outline-secondary flex-fill">
                                         <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
                                     </a>
@@ -122,7 +131,7 @@
 
                 @if (!empty($getSubject) && $getSubject->count() > 0)
 
-                    <form action="{{ url('admin/examination/submit_marks_register') }}" method="post"
+                    <form action="{{ $submitMarksRegisterUrl }}" method="post"
                         id="SubmitMarksForm">
                         @csrf
 
@@ -152,7 +161,7 @@
                                         </span>
                                     @endif
                                     @if (request()->get('exam_id') && request()->get('class_id'))
-                                        <a href="{{ route('admin.examination.grade-sheet', ['exam_id' => request()->get('exam_id'), 'class_id' => request()->get('class_id')]) }}"
+                                        <a href="{{ route('admin.examination.grade-sheet', ['exam_id' => request()->get('exam_id'), 'class_id' => request()->get('class_id'), 'section_id' => request()->get('section_id')]) }}"
                                             class="btn btn-sm btn-outline-dark">
                                             <i class="bi bi-file-earmark-spreadsheet me-1"></i>SEE Grade Sheet
                                         </a>
@@ -453,7 +462,7 @@
                     return;
                 }
                 $sec.html('<option value="">Loading…</option>').prop('disabled', true);
-                $.get('{{ url('admin/class_section/get_sections') }}', {
+                $.get('{{ route('admin.examination.ajax.sections') }}', {
                     class_id
                 }, function(sections) {
                     let html = '<option value="">— All Sections —</option>';
@@ -531,7 +540,7 @@
 
                 $.ajax({
                     type: 'POST',
-                    url: '{{ url('admin/examination/submit_marks_register') }}',
+                    url: '{{ $submitMarksRegisterUrl }}',
                     data: data,
                     dataType: 'json',
                     success: function(res) {
@@ -566,7 +575,7 @@
 
                 $.ajax({
                     type: 'POST',
-                    url: '{{ url('admin/examination/submit_marks_register') }}',
+                    url: '{{ $submitMarksRegisterUrl }}',
                     data: data,
                     dataType: 'json',
                     success: function(res) {

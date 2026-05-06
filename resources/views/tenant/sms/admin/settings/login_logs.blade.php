@@ -62,9 +62,38 @@
 
             .login-log-filter {
                 display: grid;
-                grid-template-columns: minmax(220px, 1fr) repeat(2, minmax(160px, .55fr)) auto;
+                grid-template-columns: minmax(220px, 1fr) minmax(150px, .45fr) repeat(2, minmax(150px, .45fr)) auto;
                 gap: 10px;
                 width: 100%;
+            }
+
+            .login-log-channel-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 16px;
+            }
+
+            .login-log-channel {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 8px 11px;
+                border-radius: 999px;
+                border: 1px solid rgba(15, 23, 42, .10);
+                background: rgba(255, 255, 255, .62);
+                color: #475569;
+                text-decoration: none;
+                font-size: .76rem;
+                font-weight: 800;
+            }
+
+            .login-log-channel.active,
+            .login-log-channel:hover {
+                background: #0f172a;
+                color: #fff;
             }
 
             .login-log-table {
@@ -107,6 +136,26 @@
                 font-weight: 800;
             }
 
+            .login-log-access {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 6px 10px;
+                border-radius: 999px;
+                background: rgba(14, 165, 233, .10);
+                color: #0369a1;
+                font-size: .74rem;
+                font-weight: 900;
+                white-space: nowrap;
+            }
+
+            .login-log-device {
+                color: #475569;
+                font-size: .76rem;
+                font-weight: 700;
+                margin-top: 4px;
+            }
+
             html.dark .login-log-tab {
                 color: rgba(255, 255, 255, .78);
                 background: rgba(255, 255, 255, .06);
@@ -137,6 +186,26 @@
                 color: #5eead4;
             }
 
+            html.dark .login-log-channel {
+                color: rgba(255, 255, 255, .76);
+                background: rgba(255, 255, 255, .06);
+                border-color: rgba(255, 255, 255, .10);
+            }
+
+            html.dark .login-log-channel.active,
+            html.dark .login-log-channel:hover {
+                background: rgba(255, 255, 255, .16);
+            }
+
+            html.dark .login-log-access {
+                background: rgba(14, 165, 233, .16);
+                color: #7dd3fc;
+            }
+
+            html.dark .login-log-device {
+                color: rgba(255, 255, 255, .62);
+            }
+
             @media (max-width: 991px) {
                 .login-log-filter {
                     grid-template-columns: 1fr;
@@ -155,11 +224,30 @@
                 @endforeach
             </div>
 
+            <div class="login-log-channel-row">
+                <div class="d-flex gap-2 flex-wrap">
+                    @foreach ($channels as $key => $label)
+                        <a href="{{ route('admin.user-login-logs.index', array_merge(request()->except('page'), ['channel' => $key])) }}"
+                            class="login-log-channel {{ $activeChannel === $key ? 'active' : '' }}">
+                            <i class="bi {{ $key === 'mobile_app' ? 'bi-phone-fill' : ($key === 'mobile_web' ? 'bi-phone' : ($key === 'website' ? 'bi-globe2' : 'bi-grid')) }}"></i>
+                            {{ $label }}
+                            <span class="login-log-count">{{ $channelCounts[$key] ?? 0 }}</span>
+                        </a>
+                    @endforeach
+                </div>
+                <div class="login-log-muted">Mobile app logins are captured from the API login endpoint.</div>
+            </div>
+
             <div class="login-log-toolbar mb-3">
                 <form method="GET" action="{{ route('admin.user-login-logs.index') }}" class="login-log-filter">
                     <input type="hidden" name="role" value="{{ $activeRole }}">
                     <input type="search" name="search" class="form-control"
-                        value="{{ request('search') }}" placeholder="Search user, email, IP, browser...">
+                        value="{{ request('search') }}" placeholder="Search user, email, IP, browser, platform...">
+                    <select name="channel" class="form-select">
+                        @foreach ($channels as $key => $label)
+                            <option value="{{ $key }}" @selected($activeChannel === $key)>{{ $label }}</option>
+                        @endforeach
+                    </select>
                     <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
                     <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
                     <button type="submit" class="btn btn-dark fw-bold px-4">
@@ -187,6 +275,7 @@
                             <th>Role</th>
                             <th>IP Address</th>
                             <th>Browser</th>
+                            <th>Access</th>
                             <th>Login Date Time</th>
                             <th>Platform</th>
                         </tr>
@@ -202,12 +291,18 @@
                                 <td><span class="login-log-role">{{ $log->role_label ?: \App\Models\UserLoginLog::roleLabel((int) $log->user_type) }}</span></td>
                                 <td>{{ $log->ip_address ?: '-' }}</td>
                                 <td>{{ $log->browser ?: 'Unknown' }}</td>
+                                <td>
+                                    <span class="login-log-access">
+                                        <i class="bi {{ $log->access_icon }}"></i>{{ $log->access_channel }}
+                                    </span>
+                                    <div class="login-log-device">{{ $log->device_type }}</div>
+                                </td>
                                 <td>{{ $log->login_at?->format('Y-m-d h:i:s A') }}</td>
                                 <td>{{ $log->platform ?: 'Unknown' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center py-5">
+                                <td colspan="8" class="text-center py-5">
                                     <i class="bi bi-clock-history d-block mb-2" style="font-size:2rem;color:#94a3b8;"></i>
                                     <div class="fw-bold">No login activity found</div>
                                     <div class="login-log-muted">New records appear here after users sign in.</div>

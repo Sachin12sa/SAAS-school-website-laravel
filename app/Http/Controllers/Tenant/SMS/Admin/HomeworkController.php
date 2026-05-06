@@ -18,23 +18,34 @@ use Illuminate\Support\Str;
 
 class HomeworkController extends Controller
 {
-    public function homeworkReport()
+    public function homeworkReport(Request $request)
     {
-        $data['getRecord'] = HomeworkSubmitModel::getHomeworkReport(); 
-        $data['getClass'] = ClassModel::get();
-        $data['header_title']= 'Home Work Report';
-        return view('admin.homework.report',$data);
+        $data['getRecord'] = HomeworkSubmitModel::getHomeworkReport([
+            'student_name'        => $request->student_name,
+            'class_id'            => $request->class_id,
+            'subject_name'        => $request->subject_name,
+            'from_homework_date'  => $request->from_homework_date,
+            'from_submission_date'=> $request->from_submission_date,
+        ]);
+        $data['getClass']     = ClassModel::get();
+        $data['header_title'] = 'Home Work Report';
+        return view('tenant.sms.admin.homework.report', $data);
     }
-    public function homework()
+    public function homework(Request $request)
     {
-        $data['getRecord'] = HomeworkModel::getRecord(); 
-        $data['header_title']= 'Home Work';
-        return view('admin.homework.list',$data);
+        $data['getRecord'] = HomeworkModel::getRecord([
+            'class_name'      => $request->class_name,
+            'subject_name'    => $request->subject_name,
+            'homework_date'   => $request->homework_date,
+            'submission_date' => $request->submission_date,
+        ]);
+        $data['header_title'] = 'Home Work';
+        return view('tenant.sms.admin.homework.list', $data);
     }
     public function add() {
         $data['getClass'] = ClassModel::getClass();
         $data['header_title'] = 'Add New Home Work';
-        return view('admin.homework.add', $data);
+        return view('tenant.sms.admin.homework.add', $data);
     }
 
  public function ajax_get_subject(Request $request)
@@ -141,7 +152,7 @@ private function saveHomework(Request $request, $sectionId, $filename)
     $data['getSubject'] = ClassSubjectModel::mySubject($getRecord->class_id);
     $data['header_title'] = 'Edit Homework';
 
-    return view('admin.homework.edit', $data);
+    return view('tenant.sms.admin.homework.edit', $data);
 }
 
 public function update(Request $request, $id) 
@@ -189,15 +200,18 @@ public function update(Request $request, $id)
                 abort(404);
             }
         }
-        public function submitted($homework_id)
+        public function submitted(Request $request, $homework_id)
         {
             $homework = HomeworkModel::getSingle($homework_id);
             if(!empty($homework))
                 {
                     $data['homework_id'] = $homework_id;
-                    $data['getRecord'] = HomeworkSubmitModel::getRecord($homework_id); 
+                    $data['getRecord'] = HomeworkSubmitModel::getRecord($homework_id, [
+                        'student_name'    => $request->student_name,
+                        'submission_date' => $request->submission_date,
+                    ]);
                     $data['header_title']= 'Submitted Work';
-                    return view('admin.homework.submitted',$data);
+                    return view('tenant.sms.admin.homework.submitted',$data);
                 }
                 else{
 
@@ -223,7 +237,7 @@ public function update(Request $request, $id)
         $data['getClass'] = AssignClassTeacherModel::getMyClassSubjectGroup(Auth::user()->id);
         
         $data['header_title'] = 'Homework';
-        return view('teacher.homework.list', $data);
+        return view('tenant.sms.admin.homework.list', $data);
     }
       public function getSections(Request $request)
 {
@@ -240,7 +254,7 @@ public function update(Request $request, $id)
     public function addTeacher() {
         $data['getClass'] = AssignClassTeacherModel::getMyClassSubjectGroup(Auth::user()->id);
         $data['header_title'] = 'Add New Home Work';
-        return view('teacher.homework.add', $data);
+        return view('tenant.sms.admin.homework.add', $data);
     }
      public function insertTeacher(Request $request) 
         {
@@ -286,7 +300,7 @@ public function update(Request $request, $id)
             $data['getSubject'] = ClassSubjectModel::mySubject($getRecord->class_id);
             
             $data['header_title'] = 'Edit Home Work';
-            return view('teacher.homework.edit', $data);
+            return view('tenant.sms.admin.homework.edit', $data);
         } else {
             abort(404);
         }
@@ -337,30 +351,37 @@ public function update(Request $request, $id)
                 abort(404);
             }
         }
-public function homeworkReportTeacher()
+    public function homeworkReportTeacher(Request $request)
     {
-        $class_ids = array();
-        $getClass = AssignClassTeacherModel::getMyClassSubjectGroup(Auth::user()->id); 
-        foreach($getClass as $class) {
+        $class_ids = [];
+        $getClass  = AssignClassTeacherModel::getMyClassSubjectGroup(Auth::user()->id);
+        foreach ($getClass as $class) {
             $class_ids[] = $class->class_id;
         }
-        $data['getClass'] = AssignClassTeacherModel::getMyClassSubjectGroup(Auth::user()->id);
-        $data['getRecord'] = HomeworkSubmitModel::getHomeworkReportTeacher($class_ids); 
-        $data['header_title']= 'Home Work Report';
-        return view('teacher.homework.submitted',$data);
+        $data['getClass']     = $getClass;
+        $data['getRecord']    = HomeworkSubmitModel::getHomeworkReportTeacher($class_ids, [
+            'created_by_name' => $request->created_by_name,
+            'submission_date' => $request->submission_date,
+        ]);
+        $data['header_title'] = 'Home Work Report';
+        return view('tenant.sms.admin.homework.submitted', $data);
     }
- // Student side 
-         public function homeworkStudent()
+    // Student side
+    public function homeworkStudent(Request $request)
     {
-       $data['getRecord'] = HomeworkModel::getRecordStudent(Auth::user()->class_id,Auth::user()->id);
-        $data['header_title']= 'My Home Work';
-        return view('student.homework.list',$data);
+        $data['getRecord'] = HomeworkModel::getRecordStudent(Auth::user()->class_id, Auth::user()->id, [
+            'subject_name'    => $request->subject_name,
+            'homework_date'   => $request->homework_date,
+            'submission_date' => $request->submission_date,
+        ]);
+        $data['header_title'] = 'My Home Work';
+        return view('tenant.sms.student.homework.list', $data);
     }
         public function submitHomework($homework_id)
     {
        $data['getRecord'] = HomeworkModel::getSingle($homework_id);
         $data['header_title']= 'Submit Home Work';
-        return view('student.homework.submit',$data);
+        return view('tenant.sms.student.homework.submit',$data);
     }
  public function submitHomeworkInsert(Request $request, $homework_id) 
         {
@@ -397,11 +418,15 @@ public function homeworkReportTeacher()
             return redirect('student/my_homework')->with('success', "Homework successfully Submitted");
         }
 
-        public function submittedHomeworkStudent()
+        public function submittedHomeworkStudent(Request $request)
         {
-            $data['getRecord'] = HomeworkSubmitModel::getRecordStudent(Auth::user()->id);
-            $data['header_title']= 'My Submitted Home Work';
-            return view('student.homework.submitted_list',$data);
+            $data['getRecord'] = HomeworkSubmitModel::getRecordStudent(Auth::user()->id, [
+                'subject_name'        => $request->subject_name,
+                'from_homework_date'  => $request->from_homework_date,
+                'from_submission_date'=> $request->from_submission_date,
+            ]);
+            $data['header_title'] = 'My Submitted Home Work';
+            return view('tenant.sms.student.homework.submitted_list', $data);
         }
 
       
@@ -414,7 +439,7 @@ public function homeworkReportTeacher()
                                                     ->first();
         
         $data['header_title'] = 'Edit Submitted Home Work';
-        return view('student.homework.edit_submit', $data);
+        return view('tenant.sms.student.homework.edit_submit', $data);
     }
 public function submit_homework_insert(Request $request, $homework_id)
     {
@@ -464,24 +489,32 @@ public function submit_homework_insert(Request $request, $homework_id)
     }
 
     // Parent Side
-    public function homeworkParent($student_id)
+    public function homeworkParent(Request $request, $student_id)
     {
         $getStudent = User::getSingle($student_id);
-        
-        $data['getRecord'] = HomeworkModel::getRecordStudent($getStudent->class_id, $getStudent->id);
-        
-        $data['getStudent'] = $getStudent;
+
+        $data['getRecord'] = HomeworkModel::getRecordStudent($getStudent->class_id, $getStudent->id, [
+            'subject_name'    => $request->subject_name,
+            'homework_date'   => $request->homework_date,
+            'submission_date' => $request->submission_date,
+        ]);
+
+        $data['getStudent']   = $getStudent;
         $data['header_title'] = 'Student Homework: ' . $getStudent->name;
-        
-        return view('parent.homework.list', $data);
+
+        return view('tenant.sms.parent.homework.list', $data);
     }
-    public function submittedHomeworkParent($student_id)
+    public function submittedHomeworkParent(Request $request, $student_id)
     {
         $getStudent = User::getSingle($student_id);
-        $data['getRecord'] = HomeworkSubmitModel::getRecordStudent($getStudent->id);
-        $data['header_title']= 'Home Work';
-        $data['getStudent'] = $getStudent;
-        return view('parent.homework.submitted_list',$data);
+        $data['getRecord'] = HomeworkSubmitModel::getRecordStudent($getStudent->id, [
+            'subject_name'        => $request->subject_name,
+            'from_homework_date'  => $request->from_homework_date,
+            'from_submission_date'=> $request->from_submission_date,
+        ]);
+        $data['header_title'] = 'Home Work';
+        $data['getStudent']   = $getStudent;
+        return view('tenant.sms.parent.homework.submitted_list', $data);
     }
     
 }

@@ -48,13 +48,21 @@ class PageHero extends Model
         return [
             ['page_slug' => 'home',       'page_label' => 'Home Hero',       'heading' => 'Welcome to Our School'],
             ['page_slug' => 'about',      'page_label' => 'About Us Hero',   'heading' => 'About Us'],
+            ['page_slug' => 'programs',   'page_label' => 'Programs Hero',   'heading' => 'Academic Programs'],
+            ['page_slug' => 'life-at-ssss','page_label' => 'Life at School Hero', 'heading' => 'Life at School'],
+            ['page_slug' => 'boarding',   'page_label' => 'Boarding Hero',   'heading' => 'Boarding Life'],
+            ['page_slug' => 'transportation', 'page_label' => 'Transportation Hero', 'heading' => 'Transportation'],
             ['page_slug' => 'contact',    'page_label' => 'Contact Hero',    'heading' => 'Contact Us'],
             ['page_slug' => 'admissions', 'page_label' => 'Admissions Hero', 'heading' => 'Apply for Admission'],
             ['page_slug' => 'news',       'page_label' => 'News Hero',       'heading' => 'Latest News'],
             ['page_slug' => 'events',     'page_label' => 'Events Hero',     'heading' => 'Events'],
             ['page_slug' => 'teachers',   'page_label' => 'Teachers Hero',   'heading' => 'Meet Our Teachers'],
+            ['page_slug' => 'testimonials','page_label' => 'Testimonials Hero', 'heading' => 'Testimonials'],
             ['page_slug' => 'gallery',    'page_label' => 'Gallery Hero',    'heading' => 'Photo Gallery'],
             ['page_slug' => 'faq',        'page_label' => 'FAQ Hero',        'heading' => 'Frequently Asked Questions'],
+            ['page_slug' => 'admit-card', 'page_label' => 'Admit Card Hero', 'heading' => 'Admit Card'],
+            ['page_slug' => 'exam-results', 'page_label' => 'Exam Results Hero', 'heading' => 'Exam Results'],
+            ['page_slug' => 'certificates', 'page_label' => 'Certificates Hero', 'heading' => 'Certificates'],
         ];
     }
 
@@ -79,11 +87,7 @@ class PageHero extends Model
     // ── Fetch with cache ───────────────────────────────────────────────────
     public static function forPage(string $slug): ?self
     {
-        return Cache::remember(
-            static::cacheKey($slug),
-            now()->addHours(6),
-            fn () => static::where('page_slug', $slug)->where('is_active', true)->first()
-        );
+        return static::where('page_slug', $slug)->where('is_active', true)->first();
     }
 
     // ── Clear cache on save/delete ─────────────────────────────────────────

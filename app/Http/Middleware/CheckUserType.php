@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class CheckUserType
 {
@@ -24,6 +25,17 @@ class CheckUserType
 
         // Check if user's type is in the allowed list for this route group
         if (in_array((string) $user->user_type, $types)) {
+            return $next($request);
+        }
+
+        $designation = $user->getAttribute('designation') ?: optional($user->designation()->first())->name;
+        $designationKey = Str::of((string) $designation)
+            ->lower()
+            ->replace(['-', ' '], '_')
+            ->replaceMatches('/[^a-z0-9_]/', '')
+            ->toString();
+
+        if ($designationKey !== '' && in_array($designationKey, $types, true)) {
             return $next($request);
         }
 

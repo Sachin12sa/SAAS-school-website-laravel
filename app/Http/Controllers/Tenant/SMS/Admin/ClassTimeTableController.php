@@ -254,47 +254,59 @@ public function insert_update(Request $request)
     // ================= STUDENT TIMETABLE =================
 
     public function myTimetable()
-{
-    $weeks    = WeekModel::getRecord();
-    $subjects = ClassSubjectModel::mySubject(Auth::user()->class_id,Auth::user()->section_id);
-    $today    = strtolower(date('l'));
+    {
+        $user      = Auth::user();
+        $classId   = (int) $user->class_id;
+        $sectionId = $user->section_id ? (int) $user->section_id : null;
+        $today     = strtolower(date('l'));
 
-    $result = [];
-    foreach ($weeks as $week) {
-        $slots = [];
-        foreach ($subjects as $subject) {
-            $record = ClassSubjectTimetableModel::where([
-                'class_id'   => $subject->class_id,
-                'section_id' => Auth::user()->section_id,
-                'subject_id' => $subject->subject_id,
-                'week_id'    => $week->id,
-            ])->first();
+        // ── Single query: all slots for this student's class/section ──────────
+        // JOIN subjects to filter out inactive ones (status=0 means Active in this codebase).
+        // NULL section_id handled via when() so we don't do "section_id = NULL".
+        $allSlots = ClassSubjectTimetableModel::select(
+                'class_subject_timetables.*',
+                'subjects.name as subject_name',
+                'weeks.name    as week_name',
+                'weeks.id      as week_id_val',
+            )
+            ->join('subjects', function ($join) {
+                $join->on('subjects.id', '=', 'class_subject_timetables.subject_id')
+                     ->where('subjects.status',    0)   // 0 = Active
+                     ->where('subjects.is_delete', 0);
+            })
+            ->join('weeks', 'weeks.id', '=', 'class_subject_timetables.week_id')
+            ->where('class_subject_timetables.class_id', $classId)
+            ->where('class_subject_timetables.is_break', 0)
+            ->when($sectionId,
+                fn ($q) => $q->where('class_subject_timetables.section_id', $sectionId),
+                fn ($q) => $q->whereNull('class_subject_timetables.section_id')
+            )
+            ->orderBy('class_subject_timetables.start_time')
+            ->get()
+            ->groupBy('week_id_val');
 
-            if ($record && $record->start_time) {
-                $slots[] = [
-                    'subject_name' => $subject->subject_name,
-                    'start_time'   => $record->start_time,
-                    'end_time'     => $record->end_time,
-                    'room_number'  => $record->room_number,
-                ];
-            }
+        // ── Build result grouped by ordered weeks ─────────────────────────────
+        $weeks  = WeekModel::getRecord();
+        $result = [];
+        foreach ($weeks as $week) {
+            $weekSlots = $allSlots->get($week->id, collect());
+            $result[] = [
+                'week_name' => $week->name,
+                'is_today'  => strtolower($week->name) === $today,
+                'slots'     => $weekSlots->map(fn ($row) => [
+                    'subject_name' => $row->subject_name,
+                    'start_time'   => $row->start_time,
+                    'end_time'     => $row->end_time,
+                    'room_number'  => $row->room_number,
+                ])->values()->all(),
+            ];
         }
 
-        // Sort slots by start_time
-        usort($slots, fn($a, $b) => $a['start_time'] <=> $b['start_time']);
-
-        $result[] = [
-            'week_name' => $week->name,
-            'is_today'  => strtolower($week->name) === $today,
-            'slots'     => $slots,
-        ];
+        return view('tenant.sms.student.my_timetable', [
+            'getRecord'    => $result,
+            'header_title' => 'My Timetable',
+        ]);
     }
-
-    return view('student.my_timetable', [
-        'getRecord'    => $result,
-        'header_title' => 'My Timetable',
-    ]);
-}
 
     // ================= TEACHER TIMETABLE =================
 
@@ -326,7 +338,7 @@ public function insert_update(Request $request)
 
         $data['weeks']        = $result;
         $data['header_title'] = 'My TimeTable';
-        return view('teacher.my_timetable', $data);
+        return view('tenant.sms.admin.class_timetable.teacher', $data);
     }
 
     // ================= PARENT TIMETABLE =================
@@ -359,6 +371,6 @@ public function insert_update(Request $request)
 
         $data['weeks']        = $result;
         $data['header_title'] = 'My TimeTable';
-        return view('parent.my_timetable', $data);
+        return view('tenant.sms.parent.my_timetable', $data);
     }
 }

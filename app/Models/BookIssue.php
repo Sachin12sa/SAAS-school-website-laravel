@@ -4,69 +4,145 @@ namespace App\Models;
 
 use App\Traits\HasTenantScope;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Book Issue Model
+ *
+ * SECURITY FIX: getSummary() and getFineSummary() previously used raw
+ * DB::table('book_issues') which BYPASSES HasTenantScope, causing cross-tenant
+ * data leaks — all schools' library stats were mixed together.
+ *
+ * Fixed by rewriting both methods to use the Eloquent query builder (self::)
+ * so the global tenant scope is automatically applied.
+ */
 class BookIssue extends Model
 {
     use HasTenantScope;
 
     protected $table = 'book_issues';
-    protected $casts = []; // No casts — dates handled as raw strings
 
     protected $fillable = [
-        'tenant_id', 'book_id', 'member_id',
-        'issue_date', 'due_date', 'return_date',
-        'fine_per_day', 'fine_amount', 'fine_status',
-        'fine_payment_method', 'fine_paid_at', 'fine_collected_by', 'fine_note',
-        'book_condition', 'damage_charge', 'damage_note',
-        'return_type', 'status', 'note',
-        'created_by', 'returned_by', 'is_delete',
+        'tenant_id',
+        'book_id',
+        'member_id',
+        'issue_date',
+        'due_date',
+        'return_date',
+        'fine_per_day',
+        'fine_amount',
+        'fine_status',
+        'fine_payment_method',
+        'fine_paid_at',
+        'fine_collected_by',
+        'fine_note',
+        'book_condition',
+        'damage_charge',
+        'damage_note',
+        'return_type',
+        'status',
+        'note',
+        'created_by',
+        'returned_by',
+        'is_delete',
     ];
 
-    // ── Relationships ─────────────────────────────────────────────────
-    public function book()
+    protected function casts(): array
+    {
+        return [
+            'issue_date'    => 'date',
+            'due_date'      => 'date',
+            'return_date'   => 'date',
+            'fine_paid_at'  => 'datetime',
+            'fine_per_day'  => 'integer',
+            'fine_amount'   => 'float',
+            'damage_charge' => 'float',
+        ];
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // RELATIONSHIPS
+    // ══════════════════════════════════════════════════════════════════════
+
+    public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class, 'book_id');
     }
 
-    public function member()
+    public function member(): BelongsTo
     {
         return $this->belongsTo(User::class, 'member_id');
     }
 
-    public function fineCollector()
+    public function fineCollector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'fine_collected_by');
     }
 
-    // ── Date helper ───────────────────────────────────────────────────
+    public function returnedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'returned_by');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // QUERY SCOPES
+    // ══════════════════════════════════════════════════════════════════════
+
+    public function scopeNotDeleted(Builder $q): Builder
+    {
+        return $q->where('book_issues.is_delete', 0);
+    }
+
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->whereIn('book_issues.status', ['issued', 'overdue'])->where('book_issues.is_delete', 0);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    // DATE HELPER
+    // ══════════════════════════════════════════════════════════════════════
+
     public static function dateStr($date): string
     {
         if ($date instanceof Carbon) return $date->format('Y-m-d');
         return substr((string) $date, 0, 10);
     }
 
-    // ── Issue list ────────────────────────────────────────────────────
-    public static function getRecord(array $filters = [])
+    // ══════════════════════════════════════════════════════════════════════
+    // STATIC QUERY METHODS
+    // ══════════════════════════════════════════════════════════════════════
+
+    /**
+     * Paginated issue list with filters.
+     *
+     * @param  array{member_name?: string, book_id?: int, status?: string} $filters
+     */
+    public static function getRecord(array $filters = [], int $perPage = 15)
     {
         $query = self::join('books as b', 'b.id', '=', 'book_issues.book_id')
             ->join('users as m', 'm.id', '=', 'book_issues.member_id')
             ->select(
                 'book_issues.*',
-                'b.title       as book_title',
-                'b.author      as book_author',
-                'm.name        as member_name',
-                'm.last_name   as member_last_name',
-                'm.user_type   as member_type',
-                'm.admission_number'
+                'b.title            as book_title',
+                'b.author           as book_author',
+                'm.name             as member_name',
+                'm.last_name        as member_last_name',
+                'm.user_type        as member_type',
+                'm.admission_number',
             )
-            ->where('book_issues.is_delete', 0);
+            ->notDeleted();
 
         if (! empty($filters['member_name'])) {
             $query->where(function ($q) use ($filters) {
-                $q->where('m.name',       'like', '%'.$filters['member_name'].'%')
-                  ->orWhere('m.last_name','like', '%'.$filters['member_name'].'%');
+                $q->where('m.name',       'like', '%' . $filters['member_name'] . '%')
+                  ->orWhere('m.last_name','like', '%' . $filters['member_name'] . '%');
             });
         }
         if (! empty($filters['book_id'])) {
@@ -76,11 +152,13 @@ class BookIssue extends Model
             $query->where('book_issues.status', $filters['status']);
         }
 
-        return $query->orderByDesc('book_issues.issue_date')->paginate(15);
+        return $query->orderByDesc('book_issues.issue_date')->paginate($perPage);
     }
 
-    // ── Member books ──────────────────────────────────────────────────
-    public static function getMemberBooks($member_id)
+    /**
+     * All issues for a specific member.
+     */
+    public static function getMemberBooks(int $member_id)
     {
         return self::with('book')
             ->where('member_id', $member_id)
@@ -89,8 +167,10 @@ class BookIssue extends Model
             ->get();
     }
 
-    // ── Member fines ──────────────────────────────────────────────────
-    public static function getMemberFines($member_id)
+    /**
+     * All fine records for a member.
+     */
+    public static function getMemberFines(int $member_id)
     {
         return self::with('book')
             ->where('member_id', $member_id)
@@ -105,11 +185,16 @@ class BookIssue extends Model
             ->get();
     }
 
-    // ── Summary for issue list cards ──────────────────────────────────
+    /**
+     * Summary stats for the issue list header cards.
+     *
+     * SECURITY FIX: Was using DB::table() which bypassed HasTenantScope.
+     * Now uses self:: so queries are automatically scoped to the current tenant.
+     */
     public static function getSummary(): array
     {
-        DB::table('book_issues')
-            ->where('status', 'issued')
+        // Auto-mark overdue books (tenant-scoped via Eloquent)
+        self::where('status', 'issued')
             ->where('due_date', '<', now()->toDateString())
             ->where('is_delete', 0)
             ->update(['status' => 'overdue', 'updated_at' => now()]);
@@ -127,16 +212,27 @@ class BookIssue extends Model
         ];
     }
 
-    // ── Fine summary cards ────────────────────────────────────────────
+    /**
+     * Fine summary for the fines dashboard.
+     *
+     * SECURITY FIX: Was using DB::table() which bypassed HasTenantScope,
+     * mixing all tenants' fine amounts. Now uses self:: (tenant-scoped).
+     */
     public static function getFineSummary(): array
     {
-        $unpaidQ = DB::table('book_issues')
-            ->where('status', 'returned')
+        // Unpaid settled fines (status = returned, fine_status = unpaid)
+        $unpaidCount = self::where('status', 'returned')
             ->where('fine_status', 'unpaid')
-            ->where('is_delete', 0);
+            ->where('is_delete', 0)
+            ->count();
 
-        $overdueRows = DB::table('book_issues')
-            ->where('status', 'overdue')
+        $unpaidTotal = (float) self::where('status', 'returned')
+            ->where('fine_status', 'unpaid')
+            ->where('is_delete', 0)
+            ->sum('fine_amount');
+
+        // Still-accruing overdue fines — must be calculated per-row
+        $overdueRows = self::where('status', 'overdue')
             ->where('fine_per_day', '>', 0)
             ->whereNotIn('fine_status', ['waived', 'paid'])
             ->where('is_delete', 0)
@@ -145,19 +241,19 @@ class BookIssue extends Model
 
         $accruingTotal = 0;
         foreach ($overdueRows as $row) {
-            $days           = (int) Carbon::parse(substr((string) $row->due_date, 0, 10))
+            $days           = (int) Carbon::parse(self::dateStr($row->due_date))
                                           ->startOfDay()
                                           ->diffInDays(now()->startOfDay());
             $accruingTotal += $days * (int) $row->fine_per_day;
         }
 
         return [
-            'unpaid_count'   => (int)   $unpaidQ->count(),
-            'unpaid_total'   => (float) $unpaidQ->sum('fine_amount'),
-            'accruing_count' => (int)   $overdueRows->count(),
+            'unpaid_count'   => $unpaidCount,
+            'unpaid_total'   => $unpaidTotal,
+            'accruing_count' => (int) $overdueRows->count(),
             'accruing_total' => (float) $accruingTotal,
-            'paid_total'     => (float) DB::table('book_issues')->where('fine_status', 'paid')->where('is_delete', 0)->sum('fine_amount'),
-            'waived_total'   => (float) DB::table('book_issues')->where('fine_status', 'waived')->where('is_delete', 0)->sum('fine_amount'),
+            'paid_total'     => (float) self::where('fine_status', 'paid')->where('is_delete', 0)->sum('fine_amount'),
+            'waived_total'   => (float) self::where('fine_status', 'waived')->where('is_delete', 0)->sum('fine_amount'),
         ];
     }
 }

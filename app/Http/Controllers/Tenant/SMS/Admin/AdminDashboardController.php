@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
+use App\Models\HomeworkModel;
+use App\Models\NoticeBoardModel;
+use App\Models\StudentFee;
 use App\Models\User;
 use App\Services\Calendar\EventService;
 use Illuminate\Http\Request;
@@ -25,6 +28,18 @@ class AdminDashboardController extends Controller
             'classes'     => ClassModel::getTotalClass(),
             'sections'    => ClassSectionModel::getTotalSections(),
             'admins'      => User::getTotalUser(1),
+            'homework'    => HomeworkModel::where('is_delete', 0)->where('task_type', 'homework')->count(),
+            'notices'     => NoticeBoardModel::where('is_delete', 0)->count(),
+            'total_users' => User::whereIn('user_type', [1, 2, 3, 4, 5, 6])->where('is_delete', 0)->count(),
+        ];
+
+        $feeStats = [
+            'collected' => StudentFee::where('is_delete', 0)->sum('paid_amount'),
+            'pending' => StudentFee::where('is_delete', 0)->where('status', 'pending')->count(),
+            'overdue' => StudentFee::where('is_delete', 0)
+                ->where('status', '!=', 'paid')
+                ->where('due_date', '<', now()->toDateString())
+                ->count(),
         ];
 
         // Recent students added (in current session if one exists)
@@ -42,6 +57,15 @@ class AdminDashboardController extends Controller
             ->take(5)
             ->get();
 
+        $recentHomework = HomeworkModel::with(['classRoom', 'subject'])
+            ->where('is_delete', 0)
+            ->where('task_type', 'homework')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $recentNotices = NoticeBoardModel::getRecordDashboard();
+
         $calendarStart = now()->startOfDay()->toDateString();
         $calendarEnd = now()->addMonthsNoOverflow(3)->endOfDay()->toDateString();
         $dashboardEvents = collect($eventService->calendarPayload(
@@ -58,7 +82,10 @@ class AdminDashboardController extends Controller
             'currentSession',
             'recentStudents',
             'recentTeachers',
-            'dashboardEvents'
+            'dashboardEvents',
+            'recentHomework',
+            'recentNotices',
+            'feeStats'
         ));
     }
 }

@@ -1,4 +1,65 @@
 @extends('tenant.sms.layouts.app')
+@section('style')
+    <style>
+        .schedule-rule-card .card-header {
+            border-bottom: 1px solid rgba(220, 53, 69, .9) !important;
+            padding: 10px 12px !important;
+        }
+
+        .schedule-rule-card .rule-panel {
+            border: 1px solid rgba(148, 163, 184, .35);
+            padding: 10px;
+        }
+
+        .schedule-rule-card .rule-title,
+        .schedule-rule-card .rule-table th {
+            color: #f8fafc !important;
+            font-size: .76rem;
+            font-weight: 700;
+        }
+
+        .schedule-rule-card .rule-table th {
+            background: rgba(255, 255, 255, .03);
+            color: rgba(255, 255, 255, .58) !important;
+            padding: 8px 6px;
+        }
+
+        .schedule-rule-card .rule-table td {
+            padding: 6px;
+            vertical-align: middle;
+        }
+
+        .schedule-rule-card .form-control,
+        .schedule-rule-card .form-select {
+            min-height: 30px;
+            padding: 4px 8px;
+        }
+
+        .schedule-rule-card .input-group-text {
+            padding: 4px 8px;
+        }
+
+        .schedule-rule-card .compact-subject {
+            min-width: 135px;
+        }
+
+        .schedule-rule-card .compact-total {
+            min-width: 86px;
+        }
+
+        .schedule-rule-card .quick-apply-btn,
+        .schedule-rule-card .save-schedule-btn {
+            min-height: 30px;
+            padding: 4px 12px;
+        }
+
+        @media (max-width: 991.98px) {
+            .schedule-rule-card .rule-table {
+                min-width: 1560px;
+            }
+        }
+    </style>
+@endsection
 @section('content')
     <main class="app-main">
 
@@ -106,11 +167,12 @@
                         @csrf
                         <input type="hidden" name="exam_id" value="{{ request()->get('exam_id') }}">
                         <input type="hidden" name="class_id" value="{{ request()->get('class_id') }}">
+                        <input type="hidden" name="section_id" value="{{ request()->get('section_id') }}">
 
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
+                        <div class="card border-0 shadow-sm schedule-rule-card">
+                            <div class="card-header d-flex align-items-center justify-content-between">
                                 <h6 class="mb-0 fw-semibold">
-                                    <i class="bi bi-calendar3-week-fill me-2 text-primary"></i>Schedule Entries
+                                    <i class="bi bi-clock-history me-1 text-danger"></i>Add Schedule
                                 </h6>
                                 <div class="d-flex align-items-center gap-2">
                                     @if (request()->get('exam_id'))
@@ -128,38 +190,77 @@
                                 </div>
                             </div>
 
-                            <div class="card-body p-0">
+                            <div class="card-body">
+                                <div class="rule-panel mb-4">
+                                    <div class="rule-title mb-3">Set Parameters To Quickly Create Schedule</div>
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Starting Date <span class="text-danger">*</span></label>
+                                            <input type="date" id="quick_exam_date" class="form-control form-control-sm" value="{{ now()->toDateString() }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Starting Time <span class="text-danger">*</span></label>
+                                            <div class="input-group input-group-sm">
+                                                <span class="input-group-text"><i class="bi bi-clock"></i></span>
+                                                <input type="time" id="quick_start_time" class="form-control" value="{{ now()->format('H:i') }}">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Exam Duration (Minutes) <span class="text-danger">*</span></label>
+                                            <input type="number" id="quick_duration" class="form-control form-control-sm" min="1" placeholder="Duration">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Hall Room <span class="text-danger">*</span></label>
+                                            <select id="quick_room_number" class="form-select form-select-sm">
+                                                <option value="">Not Selected</option>
+                                                @foreach (($getHalls ?? collect()) as $hall)
+                                                    <option value="{{ $hall->hall_no }}">{{ $hall->hall_no }} ({{ $hall->no_of_seats }})</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Practical <span class="text-danger">*</span></label>
+                                            <div class="row g-1">
+                                                <div class="col-6"><input type="number" id="quick_practical_full" class="form-control form-control-sm" placeholder="Full Mark"></div>
+                                                <div class="col-6"><input type="number" id="quick_practical_pass" class="form-control form-control-sm" placeholder="Pass Mark"></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Written <span class="text-danger">*</span></label>
+                                            <div class="row g-1">
+                                                <div class="col-6"><input type="number" id="quick_theory_full" class="form-control form-control-sm" placeholder="Full Mark"></div>
+                                                <div class="col-6"><input type="number" id="quick_theory_pass" class="form-control form-control-sm" placeholder="Pass Mark"></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 text-end mt-3">
+                                            <button type="button" id="quick_apply_schedule" class="btn btn-outline-light quick-apply-btn w-100">
+                                                <i class="bi bi-plus-circle-fill me-1"></i>Apply
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="table-responsive">
-                                    <table class="table table-hover align-middle mb-0">
+                                    <table class="table table-bordered align-middle mb-0 rule-table">
                                         <thead>
-                                            <tr class="table-light text-uppercase text-secondary"
-                                                style="font-size:.72rem;letter-spacing:.05em;">
-                                                <th class="ps-4">Subject</th>
-                                                <th>Exam Date</th>
-                                                <th>Start Time</th>
-                                                <th>End Time</th>
-                                                <th>Room No.</th>
-                                                <th>Theory Full</th>
-                                                <th>Theory Pass</th>
-                                                <th>Practical Full</th>
-                                                <th>Practical Pass</th>
-                                                <th>Total</th>
-                                                <th class="text-center pe-4" width="80">Action</th>
+                                            <tr>
+                                                <th class="compact-subject">Subject <span class="text-danger">*</span></th>
+                                                <th>Date <span class="text-danger">*</span></th>
+                                                <th>Starting Time <span class="text-danger">*</span></th>
+                                                <th>Ending Time <span class="text-danger">*</span></th>
+                                                <th>Hall Room <span class="text-danger">*</span></th>
+                                                <th colspan="2">Practical <span class="text-danger">*</span></th>
+                                                <th colspan="2">Written <span class="text-danger">*</span></th>
+                                                <th class="compact-total">Total</th>
+                                                <th class="text-center" width="70">Action</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @php $i = 1; @endphp
                                             @forelse($getRecord as $key => $value)
                                                 <tr>
-                                                    <td class="ps-4">
-                                                        <div class="d-flex align-items-center gap-2">
-                                                            <div class="rounded-2 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0"
-                                                                style="width:28px;height:28px;font-size:.75rem;">
-                                                                <i class="bi bi-journal-text"></i>
-                                                            </div>
-                                                            <span
-                                                                class="fw-semibold small text-dark">{{ $value['subject_name'] }}</span>
-                                                        </div>
+                                                    <td class="compact-subject">
+                                                        <span class="small fw-semibold">{{ $value['subject_name'] }}</span>
                                                         <input type="hidden"
                                                             name="schedule[{{ $i }}][subject_id]"
                                                             value="{{ $value['subject_id'] }}">
@@ -168,17 +269,23 @@
                                                         <input type="date" id="date_{{ $i }}"
                                                             class="nepali-date form-control form-control-sm"
                                                             name="schedule[{{ $i }}][exam_date]"
-                                                            value="{{ $value['exam_date'] }}" style="min-width:140px;">
+                                                            value="{{ $value['exam_date'] }}" style="min-width:150px;">
                                                     </td>
                                                     <td>
-                                                        <input type="time" class="form-control form-control-sm"
+                                                        <div class="input-group input-group-sm" style="min-width:170px;">
+                                                            <span class="input-group-text"><i class="bi bi-clock"></i></span>
+                                                            <input type="time" class="form-control schedule-start-time"
                                                             name="schedule[{{ $i }}][start_time]"
-                                                            value="{{ $value['start_time'] }}" style="min-width:110px;">
+                                                            value="{{ $value['start_time'] }}">
+                                                        </div>
                                                     </td>
                                                     <td>
-                                                        <input type="time" class="form-control form-control-sm"
+                                                        <div class="input-group input-group-sm" style="min-width:170px;">
+                                                            <span class="input-group-text"><i class="bi bi-clock"></i></span>
+                                                            <input type="time" class="form-control schedule-end-time"
                                                             name="schedule[{{ $i }}][end_time]"
-                                                            value="{{ $value['end_time'] }}" style="min-width:110px;">
+                                                            value="{{ $value['end_time'] }}">
+                                                        </div>
                                                     </td>
                                                     <td>
                                                         <select class="form-select form-select-sm"
@@ -197,37 +304,36 @@
                                                     </td>
                                                     <td>
                                                         <input type="number"
-                                                            class="form-control form-control-sm neb-theory-full"
-                                                            name="schedule[{{ $i }}][theory_full_marks]"
-                                                            value="{{ $value['theory_full_marks'] ?? 75 }}"
-                                                            min="0" placeholder="75" style="min-width:90px;">
-                                                    </td>
-                                                    <td>
-                                                        <input type="number"
-                                                            class="form-control form-control-sm neb-theory-pass"
-                                                            name="schedule[{{ $i }}][theory_pass_marks]"
-                                                            value="{{ $value['theory_pass_marks'] ?? round(($value['theory_full_marks'] ?? 75) * 0.35, 2) }}"
-                                                            min="0" step="0.01" placeholder="26.25"
-                                                            style="min-width:90px;">
-                                                    </td>
-                                                    <td>
-                                                        <input type="number"
                                                             class="form-control form-control-sm neb-practical-full"
                                                             name="schedule[{{ $i }}][practical_full_marks]"
                                                             value="{{ $value['practical_full_marks'] ?? 25 }}"
-                                                            min="0" placeholder="25" style="min-width:90px;">
+                                                            min="0" placeholder="Full Mark" style="min-width:120px;">
                                                     </td>
                                                     <td>
                                                         <input type="number"
                                                             class="form-control form-control-sm neb-practical-pass"
                                                             name="schedule[{{ $i }}][practical_pass_marks]"
                                                             value="{{ $value['practical_pass_marks'] ?? round(($value['practical_full_marks'] ?? 25) * 0.4, 2) }}"
-                                                            min="0" step="0.01" placeholder="10"
-                                                            style="min-width:90px;">
+                                                            min="0" step="0.01" placeholder="Pass Mark"
+                                                            style="min-width:120px;">
                                                     </td>
                                                     <td>
-                                                        <span
-                                                            class="badge bg-primary bg-opacity-10 text-primary neb-total-full">
+                                                        <input type="number"
+                                                            class="form-control form-control-sm neb-theory-full"
+                                                            name="schedule[{{ $i }}][theory_full_marks]"
+                                                            value="{{ $value['theory_full_marks'] ?? 75 }}"
+                                                            min="0" placeholder="Full Mark" style="min-width:120px;">
+                                                    </td>
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control form-control-sm neb-theory-pass"
+                                                            name="schedule[{{ $i }}][theory_pass_marks]"
+                                                            value="{{ $value['theory_pass_marks'] ?? round(($value['theory_full_marks'] ?? 75) * 0.35, 2) }}"
+                                                            min="0" step="0.01" placeholder="Pass Mark"
+                                                            style="min-width:120px;">
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-primary bg-opacity-10 text-primary neb-total-full">
                                                             {{ ($value['theory_full_marks'] ?? 75) + ($value['practical_full_marks'] ?? 25) }}
                                                         </span>
                                                         <div class="text-muted" style="font-size:.68rem;">
@@ -235,7 +341,7 @@
                                                             {{ ceil(($value['theory_pass_marks'] ?? ($value['theory_full_marks'] ?? 75) * 0.35) + ($value['practical_pass_marks'] ?? ($value['practical_full_marks'] ?? 25) * 0.4)) }}
                                                         </div>
                                                     </td>
-                                                    <td class="text-center pe-4">
+                                                    <td class="text-center">
                                                         @if (!empty($value['id']))
                                                             <a href="{{ url('admin/examination/exam_schedule/delete/' . $value['id']) }}"
                                                                 class="btn btn-sm btn-outline-danger px-2"
@@ -253,10 +359,10 @@
                                                     <td colspan="11" class="text-center py-5">
                                                         <i class="bi bi-calendar-x d-block mb-2 text-muted"
                                                             style="font-size:2.5rem;opacity:.3;"></i>
-                                                        <div class="fw-semibold small text-muted">No subjects found for
-                                                            this class</div>
+                                                        <div class="fw-semibold small text-muted">No active result-calculated subjects found for
+                                                            this class/section</div>
                                                         <div class="text-muted" style="font-size:.78rem;">Make sure
-                                                            subjects are assigned to the selected class.</div>
+                                                            subjects are active, assigned, and Calculate marks in result is Yes.</div>
                                                     </td>
                                                 </tr>
                                             @endforelse
@@ -267,8 +373,8 @@
 
                             @if (count($getRecord) > 0)
                                 <div class="card-footer border-top d-flex justify-content-end py-3">
-                                    <button type="submit" class="btn btn-primary px-5 fw-semibold">
-                                        <i class="bi bi-floppy-fill me-2"></i>Save Schedule
+                                    <button type="submit" class="btn btn-outline-light save-schedule-btn px-5 fw-semibold">
+                                        <i class="bi bi-plus-circle-fill me-2"></i>Save
                                     </button>
                                 </div>
                             @endif
@@ -297,34 +403,21 @@
 
         $(document).ready(function() {
 
-            // Dynamic subject loading on class change
-            $('.getClass').on('change', function() {
-                var class_id = $(this).val();
-                var $subjectSelect = $('.getSubject');
-
-                if (class_id !== '') {
-                    $subjectSelect.html('<option value="">Loading…</option>').prop('disabled', true);
-
-                    $.ajax({
-                        url: "{{ url('admin/class_timetable/get_subject') }}",
-                        type: 'POST',
-                        data: {
-                            _token: '{{ csrf_token() }}',
-                            class_id: class_id,
-                        },
-                        dataType: 'json',
-                        success: function(response) {
-                            $subjectSelect.prop('disabled', false).html(response.html);
-                        },
-                        error: function() {
-                            $subjectSelect.prop('disabled', false)
-                                .html('<option value="">Failed to load subjects</option>');
-                        }
-                    });
-                } else {
-                    $subjectSelect.prop('disabled', false)
-                        .html('<option value="">Select a class first</option>');
+            $('#tt_class_id').on('change', function() {
+                const classId = $(this).val();
+                const $section = $('#tt_section_id');
+                $section.html('<option value="">Loading…</option>').prop('disabled', true);
+                if (!classId) {
+                    $section.html('<option value="">— All Sections —</option>').prop('disabled', true);
+                    return;
                 }
+                $.get('{{ route('admin.examination.ajax.sections') }}', { class_id: classId }, function(rows) {
+                    let html = '<option value="">— All Sections —</option>';
+                    rows.forEach(row => html += `<option value="${row.id}">Section ${row.name}</option>`);
+                    $section.html(html).prop('disabled', false);
+                }).fail(function() {
+                    $section.html('<option value="">Failed to load sections</option>').prop('disabled', false);
+                });
             });
 
             const tidy = (number) => {
@@ -354,6 +447,41 @@
 
             $(document).on('input', '.neb-theory-full,.neb-practical-full,.neb-theory-pass,.neb-practical-pass',
                 refreshNebTotals);
+
+            function addMinutes(time, minutes) {
+                if (!time || !minutes) return '';
+                const parts = time.split(':').map(Number);
+                const date = new Date();
+                date.setHours(parts[0] || 0, parts[1] || 0, 0, 0);
+                date.setMinutes(date.getMinutes() + Number(minutes || 0));
+                return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+            }
+
+            $('#quick_apply_schedule').on('click', function() {
+                const date = $('#quick_exam_date').val();
+                const start = $('#quick_start_time').val();
+                const duration = $('#quick_duration').val();
+                const end = addMinutes(start, duration);
+                const room = $('#quick_room_number').val();
+                const practicalFull = $('#quick_practical_full').val();
+                const practicalPass = $('#quick_practical_pass').val();
+                const theoryFull = $('#quick_theory_full').val();
+                const theoryPass = $('#quick_theory_pass').val();
+
+                $('.rule-table tbody tr').each(function() {
+                    const row = $(this);
+                    if (date) row.find('.nepali-date').val(date);
+                    if (start) row.find('.schedule-start-time').val(start);
+                    if (end) row.find('.schedule-end-time').val(end);
+                    if (room) row.find('select[name*="[room_number]"]').val(room);
+                    if (practicalFull) row.find('.neb-practical-full').val(practicalFull);
+                    if (practicalPass) row.find('.neb-practical-pass').val(practicalPass);
+                    if (theoryFull) row.find('.neb-theory-full').val(theoryFull);
+                    if (theoryPass) row.find('.neb-theory-pass').val(theoryPass);
+                });
+
+                refreshNebTotals();
+            });
 
         });
     </script>

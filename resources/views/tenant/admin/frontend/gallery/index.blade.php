@@ -330,13 +330,24 @@ document.addEventListener('DOMContentLoaded', () => showTab('gl-tabs', 'gl_list'
     </div>
 </div>
 
+@php
+    $galleryData = $galleries->keyBy('id')->map(function ($gallery) {
+        return [
+            'id' => $gallery->id,
+            'title' => $gallery->title,
+            'images' => $gallery->images->map(function ($image) {
+                return [
+                    'id' => $image->id,
+                    'path' => $image->image_path,
+                ];
+            })->values(),
+        ];
+    });
+@endphp
+
 <script>
 /* ── Gallery Data (for image viewer) ────────────────────── */
-var _galleryData = @json($galleries->keyBy('id')->map(fn($g) => [
-    'id'     => $g->id,
-    'title'  => $g->title,
-    'images' => $g->images->map(fn($img) => ['id' => $img->id, 'path' => $img->image_path])->values(),
-]));
+var _galleryData = @json($galleryData);
 var _viewingGalleryId = null;
 
 function openImagesModal(id, title) {

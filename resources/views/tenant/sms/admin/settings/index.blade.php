@@ -3,7 +3,96 @@
 @php
     $v = fn(string $key, mixed $default = '') => old($key, $settings[$key] ?? $default);
     $checked = fn(string $key, string $default = 'false') => $v($key, $default) === 'true';
+    $loginBackgrounds = collect(json_decode($settings['login_background_images'] ?? '[]', true) ?: [])
+        ->filter(fn ($path) => is_string($path) && $path !== '')
+        ->values();
 @endphp
+
+@section('style')
+    <style>
+        .login-bg-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-bg-note {
+            max-width: 680px;
+            color: #64748b;
+            font-size: .9rem;
+            margin: 0;
+        }
+
+        .login-bg-count {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 86px;
+            border-radius: 999px;
+            background: #ecfeff;
+            color: #0e7490;
+            font-weight: 700;
+            padding: .42rem .8rem;
+            white-space: nowrap;
+        }
+
+        .login-bg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: .9rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-bg-thumb {
+            position: relative;
+            display: block;
+            min-height: 112px;
+            overflow: hidden;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .login-bg-thumb img {
+            width: 100%;
+            height: 132px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .login-bg-remove {
+            position: absolute;
+            inset-inline: .55rem;
+            bottom: .55rem;
+            display: flex;
+            align-items: center;
+            gap: .45rem;
+            border-radius: 7px;
+            background: rgba(15, 23, 42, .78);
+            color: #fff;
+            font-size: .78rem;
+            font-weight: 700;
+            padding: .42rem .55rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-bg-empty {
+            border: 1px dashed #bae6fd;
+            border-radius: 8px;
+            padding: 1.1rem;
+            color: #64748b;
+            background: linear-gradient(135deg, #f8fafc, #ecfeff);
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 575px) {
+            .login-bg-toolbar { align-items: flex-start; flex-direction: column; }
+            .login-bg-count { min-width: 0; }
+        }
+    </style>
+@endsection
 
 @section('content')
     <x-account.shell title="School Settings"
@@ -42,6 +131,54 @@
                             <input type="file" name="favicon" class="form-control" accept="image/*">
                         </div>
                     </div>
+            </x-account.panel>
+
+            <x-account.panel title="Login Background Images" icon="bi-images" accent="#0d9488" class="mb-4">
+                <div class="login-bg-toolbar">
+                    <p class="login-bg-note">
+                        Upload school, classroom, books, activity, or campus photos. One image is selected randomly on every login page load.
+                    </p>
+                    <span class="login-bg-count">{{ $loginBackgrounds->count() }} / 10 images</span>
+                </div>
+
+                @if ($loginBackgrounds->isNotEmpty())
+                    <div class="login-bg-grid">
+                        @foreach ($loginBackgrounds as $path)
+                            <label class="login-bg-thumb">
+                                <img src="{{ asset('storage/' . $path) }}" alt="Login background image">
+                                <span class="login-bg-remove">
+                                    <input type="checkbox" name="remove_login_background_images[]" value="{{ $path }}">
+                                    Remove
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="login-bg-empty">
+                        No login background images yet. The current animated background will stay active until images are uploaded.
+                    </div>
+                @endif
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-8">
+                        <label class="form-label fw-semibold small text-secondary">Add Background Images</label>
+                        <input type="file" name="login_background_images[]" class="form-control" accept="image/jpeg,image/png,image/webp" multiple>
+                        <div class="form-text">
+                            JPG, PNG, or WebP. Keep up to 10 images total. Wide photos look best on desktop and mobile.
+                        </div>
+                        @error('login_background_images')
+                            <div class="text-danger small mt-1">{{ $message }}</div>
+                        @enderror
+                        @error('login_background_images.*')
+                            <div class="text-danger small mt-1">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        <span class="text-secondary small">
+                            You can add {{ max(0, 10 - $loginBackgrounds->count()) }} more before removing old images.
+                        </span>
+                    </div>
+                </div>
             </x-account.panel>
 
             <x-account.panel title="System Defaults" icon="bi-sliders" accent="#0d9488" class="mb-4">

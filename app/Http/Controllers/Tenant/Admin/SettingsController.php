@@ -45,6 +45,10 @@ class SettingsController extends Controller
             'stat_rate'        => ['nullable', 'string', 'max:20'],
             'logo'             => ['nullable', 'image', 'max:2048'],
             'favicon'          => ['nullable', 'image', 'max:512'],
+            'login_background_images' => ['nullable', 'array'],
+            'login_background_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'remove_login_background_images' => ['nullable', 'array'],
+            'remove_login_background_images.*' => ['string'],
             'default_theme' => ['nullable', 'in:system,light,dark'],
             'default_locale' => ['nullable', 'string', 'max:20'],
             'timezone' => ['nullable', 'string', 'max:80'],
@@ -84,6 +88,39 @@ class SettingsController extends Controller
                 unset($data[$field]); // Don't overwrite existing with null
             }
         }
+
+        $existingLoginBackgrounds = collect(json_decode(SiteSetting::get('login_background_images', '[]'), true) ?: [])
+            ->filter(fn ($path) => is_string($path) && $path !== '')
+            ->values();
+        $removedLoginBackgrounds = collect($request->input('remove_login_background_images', []))
+            ->filter(fn ($path) => is_string($path) && $path !== '')
+            ->intersect($existingLoginBackgrounds)
+            ->values();
+        $newLoginBackgrounds = collect($request->file('login_background_images', []));
+
+        $keptLoginBackgrounds = $existingLoginBackgrounds
+            ->reject(fn ($path) => $removedLoginBackgrounds->contains($path))
+            ->values();
+
+        if ($keptLoginBackgrounds->count() + $newLoginBackgrounds->count() > 10) {
+            return back()
+                ->withErrors(['login_background_images' => 'You can keep up to 10 login background images. Remove old images before adding more.'])
+                ->withInput();
+        }
+
+        $removedLoginBackgrounds->each(fn ($path) => Storage::disk('public')->delete($path));
+
+        $uploadedLoginBackgrounds = $newLoginBackgrounds
+            ->map(fn ($file) => $file->store('tenant/login-backgrounds', 'public'))
+            ->filter()
+            ->values();
+
+        $data['login_background_images'] = $keptLoginBackgrounds
+            ->merge($uploadedLoginBackgrounds)
+            ->values()
+            ->toJson();
+
+        unset($data['remove_login_background_images']);
 
         // checkbox → string
         foreach ([

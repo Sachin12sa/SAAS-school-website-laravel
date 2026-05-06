@@ -20,6 +20,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'city', 'state', 'address',
             'system_logo', 'text_logo', 'printing_logo', 'report_card_logo',
             'subscription_start', 'subscription_expiry', 'payment_status',
+            'website_template',
         ];
     }
 

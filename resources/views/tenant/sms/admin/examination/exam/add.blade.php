@@ -76,7 +76,13 @@
 
                                         <div class="col-12">
                                             <label class="form-label fw-semibold small text-secondary">Mark Distribution</label>
-                                            <input type="text" name="mark_distribution" value="{{ old('mark_distribution', 'Theory 75 / Internal-Practical 25') }}" class="form-control">
+                                            <select name="mark_distribution" class="form-select">
+                                                <option value="">Theory 75 / Internal-Practical 25</option>
+                                                @foreach (($distributions ?? collect())->groupBy('component') as $component => $items)
+                                                    @php $label = ucfirst($component) . ': ' . $items->pluck('name')->implode(' + ') . ' (' . rtrim(rtrim(number_format((float) $items->sum('full_marks'), 2), '0'), '.') . ')'; @endphp
+                                                    <option value="{{ $label }}" @selected(old('mark_distribution') === $label)>{{ $label }}</option>
+                                                @endforeach
+                                            </select>
                                         </div>
 
                                         <div class="col-12">

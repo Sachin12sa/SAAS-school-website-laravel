@@ -8,7 +8,9 @@ use App\Models\ClassModel;
 use App\Models\ExamModel;
 use App\Models\ExamScheduleModel;
 use App\Models\MarksRegisterModel;
+use App\Models\PageHero;
 use App\Models\CertificateTemplate;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -18,7 +20,9 @@ class StudentPortalController extends Controller
 
     public function admitCard(Request $request)
     {
+        $this->abortIfDisabled('show_admit_card');
         $sections = CmsPageSection::forPage(tenant('id'), 'admit-card');
+        $hero = PageHero::forPage('admit-card');
         $classes  = ClassModel::where('tenant_id', tenant('id'))->where('status', 1)->where('is_delete', 0)->orderBy('name')->get();
         $student  = null;
         $schedule = collect();
@@ -52,7 +56,7 @@ class StudentPortalController extends Controller
             : collect();
 
         return view('tenant.website.student-portal.admit-card', compact(
-            'sections', 'classes', 'student', 'schedule', 'exam', 'exams'
+            'sections', 'hero', 'classes', 'student', 'schedule', 'exam', 'exams'
         ));
     }
 
@@ -60,7 +64,9 @@ class StudentPortalController extends Controller
 
     public function examResults(Request $request)
     {
+        $this->abortIfDisabled('show_exam_results');
         $sections = CmsPageSection::forPage(tenant('id'), 'exam-results');
+        $hero = PageHero::forPage('exam-results');
         $classes  = ClassModel::where('tenant_id', tenant('id'))->where('status', 1)->where('is_delete', 0)->orderBy('name')->get();
         $student  = null;
         $results  = collect();
@@ -87,7 +93,7 @@ class StudentPortalController extends Controller
         }
 
         return view('tenant.website.student-portal.exam-results', compact(
-            'sections', 'classes', 'student', 'results', 'subjects', 'exam'
+            'sections', 'hero', 'classes', 'student', 'results', 'subjects', 'exam'
         ));
     }
 
@@ -95,7 +101,9 @@ class StudentPortalController extends Controller
 
     public function certificates(Request $request)
     {
+        $this->abortIfDisabled('show_certificates');
         $sections   = CmsPageSection::forPage(tenant('id'), 'certificates');
+        $hero       = PageHero::forPage('certificates');
         $templates  = CertificateTemplate::getActive('student');
         $student    = null;
 
@@ -116,7 +124,12 @@ class StudentPortalController extends Controller
         }
 
         return view('tenant.website.student-portal.certificates', compact(
-            'sections', 'templates', 'student'
+            'sections', 'hero', 'templates', 'student'
         ));
+    }
+
+    private function abortIfDisabled(string $settingKey): void
+    {
+        abort_if(SiteSetting::get($settingKey, 'enabled') === 'disabled', 404);
     }
 }
