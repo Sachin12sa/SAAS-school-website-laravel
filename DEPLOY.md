@@ -31,23 +31,48 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://yoursaas.com
 
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=vidyasetu
+DB_USERNAME=vidyasetu_user
 DB_PASSWORD=<strong-password>
 
-CACHE_STORE=redis
+# Session — dot prefix required so cookie works across all subdomains
 SESSION_DRIVER=redis
+SESSION_LIFETIME=120
+SESSION_DOMAIN=.yoursaas.com
+
+CACHE_STORE=redis
 QUEUE_CONNECTION=redis
 
 REDIS_HOST=127.0.0.1
 REDIS_PASSWORD=<redis-password>
 
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.mailgun.org
-MAIL_PORT=587
-MAIL_USERNAME=<key>
-MAIL_PASSWORD=<secret>
+# Sanctum — required for mobile API + tenant subdomain web sessions
+SANCTUM_STATEFUL_DOMAINS=yoursaas.com,*.yoursaas.com
 
+MAIL_MAILER=resend
+RESEND_API_KEY=re_xxxxx
+MAIL_FROM_ADDRESS=noreply@yoursaas.com
+MAIL_FROM_NAME=VidyaSetu
+
+# Stripe (international)
 STRIPE_KEY=pk_live_xxxxx
 STRIPE_SECRET=sk_live_xxxxx
+
+# Khalti (Nepal)
+KHALTI_PUBLIC_KEY=live_public_xxxxx
+KHALTI_SECRET_KEY=live_secret_xxxxx
+
+# File storage — DigitalOcean Spaces
+FILESYSTEM_DISK=s3
+AWS_ACCESS_KEY_ID=<do-spaces-key>
+AWS_SECRET_ACCESS_KEY=<do-spaces-secret>
+AWS_DEFAULT_REGION=blr1
+AWS_BUCKET=vidyasetu-files
+AWS_ENDPOINT=https://blr1.digitaloceanspaces.com
+AWS_USE_PATH_STYLE_ENDPOINT=false
 ```
 
 ## Queue worker (Supervisor config)

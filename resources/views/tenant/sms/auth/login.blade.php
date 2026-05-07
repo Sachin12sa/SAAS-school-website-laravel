@@ -13,7 +13,7 @@
         ->filter(fn ($path) => is_string($path) && $path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path))
         ->values();
     $__loginBackgroundUrl = $__loginBackgrounds->isNotEmpty()
-        ? asset('storage/' . $__loginBackgrounds->random())
+        ? url(Storage::url($__loginBackgrounds->random()))
         : null;
 @endphp
 <!doctype html>

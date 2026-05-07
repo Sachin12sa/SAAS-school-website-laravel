@@ -1,6 +1,6 @@
 @extends('central.superadmin.layouts.app')
 @section('heading', 'Edit School — ' . $tenant->name)
-@section('subheading', $tenant->subdomain . '.yoursaas.com · ' . ucfirst($tenant->plan) . ' plan')
+@section('subheading', $tenant->primaryDomain() . ' · ' . ucfirst($tenant->plan) . ' plan')
 
 @section('actions')
     <a href="{{ route('superadmin.schools.show', $tenant) }}"
@@ -12,143 +12,218 @@
 @endsection
 
 @section('content')
-<div class="max-w-2xl">
-    <form method="POST" action="{{ route('superadmin.schools.update', $tenant) }}">
-        @csrf
-        @method('PUT')
+<form method="POST"
+      action="{{ route('superadmin.schools.update', $tenant) }}"
+      enctype="multipart/form-data"
+      class="max-w-2xl"
+      x-data="editSchoolForm()">
+    @csrf
+    @method('PUT')
 
-        {{-- School info --}}
-        <div class="rounded-xl p-6 mb-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+    <div class="space-y-5">
+
+        {{-- ── School Information ──────────────────────────────────────────── --}}
+        <div class="rounded-xl p-6" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
             <h2 class="font-head text-sm font-semibold mb-5 pb-4"
                 style="color:#e8e8f0;border-bottom:1px solid rgba(255,255,255,.07)">
                 School Information
             </h2>
-            <div class="space-y-4">
 
-                {{-- School name --}}
-                <div>
-                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+            <div class="grid grid-cols-2 gap-4">
+
+                {{-- School Name (full width) --}}
+                <div class="col-span-2">
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
                         School Name <span style="color:#ff4d4d">*</span>
                     </label>
                     <input type="text" name="name" value="{{ old('name', $tenant->name) }}" required
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                        style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
                         onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                        onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                    @error('name')
-                        <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
-                    @enderror
+                        onblur="this.style.borderColor='rgba(255,255,255,.07)'">
+                    @error('name') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
 
-                {{-- Subdomain (read-only — changing it breaks all links) --}}
+                {{-- Subdomain (read-only) --}}
                 <div>
-                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
                         Subdomain
-                        <span class="font-mono text-[9px] ml-1" style="color:#6b6b80">(cannot change after creation)</span>
+                        <span class="ml-1 text-[9px]" style="color:#475569">(cannot change after creation)</span>
                     </label>
                     <div class="flex items-center">
                         <input type="text" readonly value="{{ $tenant->subdomain }}"
-                            class="flex-1 px-4 py-2.5 rounded-l-xl text-sm cursor-not-allowed"
+                            class="flex-1 px-4 py-2.5 rounded-l-xl text-sm cursor-not-allowed font-mono"
                             style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-right:0;color:#6b6b80">
-                        <span class="px-4 py-2.5 rounded-r-xl text-sm font-mono"
-                            style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-left:0;color:#6b6b80">
-                            .yoursaas.com
+                        <span class="px-3 py-2.5 rounded-r-xl text-sm font-mono whitespace-nowrap"
+                            style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-left:0;color:#475569">
+                            .{{ \App\Models\Tenant::centralDomain() }}
                         </span>
                     </div>
                 </div>
 
-                {{-- Email --}}
+                {{-- Contact Number --}}
                 <div>
-                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
+                        Contact Number
+                    </label>
+                    <input type="text" name="contact_number"
+                        value="{{ old('contact_number', $tenant->mobile_no) }}"
+                        placeholder="+977-1-XXXXXXX"
+                        class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
+                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onblur="this.style.borderColor='rgba(255,255,255,.07)'">
+                    @error('contact_number') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
+                </div>
+
+                {{-- Contact Email --}}
+                <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
                         Contact Email <span style="color:#ff4d4d">*</span>
                     </label>
                     <input type="email" name="email" value="{{ old('email', $tenant->email) }}" required
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                        style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
                         onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                        onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                    @error('email')
-                        <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
-                    @enderror
+                        onblur="this.style.borderColor='rgba(255,255,255,.07)'">
+                    @error('email') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
 
-                {{-- Plan, Status & Website Template --}}
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
-                            Plan <span style="color:#ff4d4d">*</span>
-                        </label>
-                        <select name="plan" required
-                            class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                            style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                            onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                            <option value="trial" {{ old('plan', $tenant->plan) === 'trial' ? 'selected' : '' }}>
-                                Trial (free)
-                            </option>
-                            @foreach ($plans as $plan)
-                                <option value="{{ $plan->slug }}"
-                                    {{ old('plan', $tenant->plan) === $plan->slug ? 'selected' : '' }}>
-                                    {{ $plan->name }} — {{ $plan->currency }} {{ number_format($plan->price) }}/{{ $plan->interval }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('plan')
-                            <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
-                        @enderror
-                    </div>
+                {{-- District --}}
+                <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
+                        District
+                    </label>
+                    <select name="district"
+                        class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0">
+                        <option value="">— Select District —</option>
+                        @foreach ([
+                            'Koshi'         => ['Taplejung','Sankhuwasabha','Terhathum','Dhankuta','Bhojpur','Solukhumbu','Okhaldhunga','Khotang','Udayapur','Sunsari','Morang','Saptari'],
+                            'Madhesh'       => ['Siraha','Sarlahi','Mahottari','Dhanusha','Parsa','Bara','Rautahat'],
+                            'Bagmati'       => ['Sindhuli','Ramechhap','Dolakha','Sindhupalchok','Kavrepalanchok','Lalitpur','Bhaktapur','Kathmandu','Nuwakot','Rasuwa','Dhading','Makwanpur','Chitwan'],
+                            'Gandaki'       => ['Gorkha','Lamjung','Tanahun','Syangja','Kaski','Manang','Mustang','Myagdi','Parbat','Baglung','Nawalpur'],
+                            'Lumbini'       => ['Arghakhanchi','Gulmi','Palpa','Nawalparasi East','Rupandehi','Kapilvastu','Dang','Pyuthan','Rolpa','Rukum East'],
+                            'Karnali'       => ['Dolpa','Humla','Mugu','Kalikot','Jumla','Dailekh','Jajarkot','Surkhet','Salyan','Rukum West'],
+                            'Sudurpashchim' => ['Bajura','Bajhang','Darchula','Achham','Doti','Kailali','Kanchanpur','Baitadi','Dadeldhura'],
+                        ] as $province => $districts)
+                            <optgroup label="{{ $province }} Province">
+                                @foreach ($districts as $district)
+                                    <option value="{{ $district }}"
+                                        {{ old('district', $tenant->city) === $district ? 'selected' : '' }}>
+                                        {{ $district }}
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
+                    </select>
+                    @error('district') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
+                </div>
 
-                    <div>
-                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
-                            Status <span style="color:#ff4d4d">*</span>
-                        </label>
-                        <select name="status" required
-                            class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                            style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                            onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                            <option value="active"    {{ old('status', $tenant->status) === 'active'    ? 'selected' : '' }}>Active</option>
-                            <option value="suspended" {{ old('status', $tenant->status) === 'suspended' ? 'selected' : '' }}>Suspended</option>
-                        </select>
-                        @error('status')
-                            <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
-                        @enderror
-                    </div>
+                {{-- Plan --}}
+                <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
+                        Plan <span style="color:#ff4d4d">*</span>
+                    </label>
+                    <select name="plan" required
+                        x-model="selectedPlan"
+                        @change="syncTemplate()"
+                        class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0">
+                        @foreach ($plans as $plan)
+                            <option value="{{ $plan->slug }}"
+                                {{ old('plan', $tenant->plan) === $plan->slug ? 'selected' : '' }}>
+                                {{ $plan->name }}
+                                @if ($plan->price > 0) — {{ $plan->currency }} {{ number_format($plan->price) }}/{{ $plan->interval }} @else (Free Trial) @endif
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('plan') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
+                </div>
 
-                    <div>
-                        <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
-                            Website Template <span style="color:#ff4d4d">*</span>
-                        </label>
-                        <select name="website_template" required
-                            class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
-                            style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                            onblur="this.style.borderColor='rgba(255,255,255,.1)'">
-                            <option value="template_1" {{ old('website_template', $tenant->website_template ?? 'template_1') === 'template_1' ? 'selected' : '' }}>
-                                Template 1 — Premium School Website
-                            </option>
-                            <option value="template_2" disabled>
-                                Template 2 — Premium Plus, coming after design approval
-                            </option>
-                        </select>
-                        @error('website_template')
-                            <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
-                        @enderror
+                {{-- Status --}}
+                <div>
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
+                        Status <span style="color:#ff4d4d">*</span>
+                    </label>
+                    <select name="status" required
+                        class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0">
+                        <option value="active"    {{ old('status', $tenant->status) === 'active'    ? 'selected' : '' }}>Active</option>
+                        <option value="suspended" {{ old('status', $tenant->status) === 'suspended' ? 'selected' : '' }}>Suspended</option>
+                    </select>
+                    @error('status') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
+                </div>
+
+                {{-- School Logo --}}
+                <div class="col-span-2">
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
+                        School Logo
+                    </label>
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 w-16 h-16 rounded-xl flex items-center justify-center overflow-hidden"
+                            style="background:#16161f;border:1px solid rgba(255,255,255,.07)">
+                            @if ($tenant->system_logo)
+                                <img id="logo-preview" src="{{ $tenant->system_logo }}" alt="Logo"
+                                    class="w-full h-full object-cover rounded-xl">
+                                <i class="bi bi-building text-xl hidden" id="logo-placeholder" style="color:#6b6b80"></i>
+                            @else
+                                <img id="logo-preview" src="#" alt="Preview" class="w-full h-full object-cover hidden rounded-xl">
+                                <i class="bi bi-building text-xl" id="logo-placeholder" style="color:#6b6b80"></i>
+                            @endif
+                        </div>
+                        <div class="flex-1">
+                            <label for="logo-input" class="flex items-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer text-sm transition-all"
+                                style="background:#16161f;border:1px dashed rgba(0,212,160,.3);color:#6b6b80"
+                                onmouseover="this.style.borderColor='rgba(0,212,160,.6)'"
+                                onmouseout="this.style.borderColor='rgba(0,212,160,.3)'">
+                                <i class="bi bi-cloud-arrow-up" style="color:#00d4a0"></i>
+                                <span id="logo-label">
+                                    {{ $tenant->system_logo ? 'Click to replace logo' : 'Click to upload logo (PNG, JPG, WebP · max 2 MB)' }}
+                                </span>
+                            </label>
+                            <input id="logo-input" name="logo" type="file" accept="image/*" class="hidden"
+                                onchange="previewLogo(this)">
+                            @error('logo') <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p> @enderror
+                        </div>
                     </div>
+                </div>
+
+                {{-- Website Template (conditional on plan having website feature) --}}
+                <div class="col-span-2" x-show="showTemplate" x-transition>
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1.5" style="color:#6b6b80">
+                        Website Template <span style="color:#ff4d4d">*</span>
+                    </label>
+                    <select name="website_template"
+                        class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                        style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0">
+                        <option value="template_1"
+                            {{ old('website_template', $tenant->website_template ?? 'template_1') === 'template_1' ? 'selected' : '' }}>
+                            Template 1 — Premium School Website
+                        </option>
+                        <option value="template_2"
+                            {{ old('website_template', $tenant->website_template ?? 'template_1') === 'template_2' ? 'selected' : '' }}>
+                            Template 2 — Premium Plus Aurora
+                        </option>
+                    </select>
+                    @error('website_template') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
+                    <p class="font-mono mt-1.5 text-[10px]" style="color:#6b6b80">
+                        School admin can also change this from Website → Settings.
+                    </p>
                 </div>
 
             </div>
         </div>
 
-        {{-- Meta info (read-only) --}}
-        <div class="rounded-xl p-5 mb-6" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+        {{-- ── Tenant Meta (read-only) ─────────────────────────────────────── --}}
+        <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
             <h3 class="font-mono text-[10px] uppercase tracking-widest mb-3" style="color:#6b6b80">Tenant Info</h3>
             <div class="grid grid-cols-2 gap-3 text-xs">
                 @foreach ([
                     ['Tenant ID', substr($tenant->id, 0, 20) . '...'],
                     ['Created',   $tenant->created_at->format('M d, Y H:i')],
                     ['Updated',   $tenant->updated_at->format('M d, Y H:i')],
-                    ['Domain',    $tenant->subdomain . '.yoursaas.com'],
+                    ['Domain',    $tenant->primaryDomain()],
                 ] as [$k, $v])
                     <div class="flex flex-col gap-1">
                         <span class="font-mono text-[9px] uppercase tracking-widest" style="color:#6b6b80">{{ $k }}</span>
@@ -158,7 +233,7 @@
             </div>
         </div>
 
-        {{-- Actions --}}
+        {{-- ── Actions ──────────────────────────────────────────────────────── --}}
         <div class="flex items-center justify-between">
             <a href="{{ route('superadmin.schools.show', $tenant) }}"
                 class="px-5 py-2.5 rounded-xl text-xs font-medium transition-all"
@@ -167,12 +242,49 @@
                 Cancel
             </a>
             <button type="submit"
-                class="px-6 py-2.5 rounded-xl text-xs font-semibold transition-all"
+                class="px-6 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2"
                 style="background:#00d4a0;color:#0a0a0f"
                 onmouseover="this.style.opacity='.9'" onmouseout="this.style.opacity='1'">
-                Save Changes
+                <i class="bi bi-check-lg"></i> Save Changes
             </button>
         </div>
-    </form>
-</div>
+
+    </div>
+</form>
+
+<script>
+function previewLogo(input) {
+    const preview = document.getElementById('logo-preview');
+    const placeholder = document.getElementById('logo-placeholder');
+    const label = document.getElementById('logo-label');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result;
+            preview.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+        };
+        reader.readAsDataURL(input.files[0]);
+        label.textContent = input.files[0].name;
+    }
+}
+
+function editSchoolForm() {
+    const planMap  = @json($planHasWebsite);
+    const oldPlan  = @json(old('plan', $tenant->plan));
+
+    return {
+        selectedPlan: oldPlan,
+        showTemplate: false,
+
+        init() {
+            this.syncTemplate();
+        },
+
+        syncTemplate() {
+            this.showTemplate = !! planMap[this.selectedPlan];
+        },
+    };
+}
+</script>
 @endsection

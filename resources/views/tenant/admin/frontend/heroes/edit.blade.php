@@ -340,6 +340,43 @@
                         </div>
 
                         <div class="form-row-label">
+                            <label>Template 2 Hero Scene</label>
+                            <select name="template_style" class="form-control">
+                                @foreach([
+                                    'aurora' => 'Aurora Glow — soft premium gradient',
+                                    'glass' => 'Glass Panel — framed and elegant',
+                                    'orbital' => 'Orbital Rings — moving circles',
+                                    'stellar' => 'Stellar Field — stars and light',
+                                    'image' => 'Image Focus — stronger background photo',
+                                ] as $val => $lbl)
+                                    <option value="{{ $val }}" {{ old('template_style', $hero->template_style ?? 'aurora') === $val ? 'selected' : '' }}>
+                                        {{ $lbl }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div style="font-size:11px;color:var(--fe-text-d);margin-top:4px;">
+                                Used by Template 2 pages. Template 1 keeps its current hero design.
+                            </div>
+                        </div>
+
+                        <div class="form-row-label">
+                            <label>Hero Animation</label>
+                            <select name="animation_style" class="form-control">
+                                @foreach([
+                                    'reveal' => 'Reveal Up — calm entrance',
+                                    'float' => 'Floating — gentle motion',
+                                    'drift' => 'Cosmic Drift — slow background movement',
+                                    'pulse' => 'Pulse Glow — stronger premium glow',
+                                    'still' => 'Still — no motion',
+                                ] as $val => $lbl)
+                                    <option value="{{ $val }}" {{ old('animation_style', $hero->animation_style ?? 'reveal') === $val ? 'selected' : '' }}>
+                                        {{ $lbl }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="form-row-label">
                             <label>Text Alignment</label>
                             <div class="radio-group">
                                 @foreach(['center' => '⊞ Center', 'left' => '⊟ Left'] as $val => $lbl)

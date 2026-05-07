@@ -26,19 +26,14 @@ class TenantComposer
         URL::defaults(['subdomain' => tenant('subdomain')]);
 
         $settings = SiteSetting::pluck('value', 'key')->toArray();
-        $template = tenant('website_template') ?: ($settings['website_template'] ?? 'template_1');
 
+        // template_key is no longer used for filtering — all visible items show on both templates.
+        // Visibility is controlled solely by is_visible toggle on each item.
         $mainMenu = Menu::with([
             'items'          => fn ($q) => $q->whereNull('parent_id')
                 ->where('is_visible', true)
-                ->where(function ($q) use ($template) {
-                    $q->whereNull('template_key')->orWhere('template_key', $template)->orWhere('template_key', 'all');
-                })
                 ->orderBy('sort_order'),
             'items.children' => fn ($q) => $q->where('is_visible', true)
-                ->where(function ($q) use ($template) {
-                    $q->whereNull('template_key')->orWhere('template_key', $template)->orWhere('template_key', 'all');
-                })
                 ->orderBy('sort_order'),
         ])
         ->where('location', 'header')
@@ -47,9 +42,6 @@ class TenantComposer
 
         $footerMenu = Menu::with([
             'items' => fn ($q) => $q->where('is_visible', true)
-                ->where(function ($q) use ($template) {
-                    $q->whereNull('template_key')->orWhere('template_key', $template)->orWhere('template_key', 'all');
-                })
                 ->orderBy('sort_order'),
         ])
         ->where('location', 'footer')

@@ -146,7 +146,7 @@ html.dark .action-tile span { color:#e2e8f0!important; }
                                                     <td>
                                                         <div class="d-flex align-items-center gap-2">
                                                             @if($student->profile_pic)
-                                                                <img src="{{ asset('storage/'.$student->profile_pic) }}"
+                                                                <img src="{{ url(Storage::url($student->profile_pic)) }}"
                                                                      class="rounded-circle flex-shrink-0"
                                                                      style="width:34px;height:34px;object-fit:cover;">
                                                             @else

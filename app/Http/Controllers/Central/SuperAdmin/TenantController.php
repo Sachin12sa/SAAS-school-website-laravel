@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ImpersonationLog;
+use App\Models\ImpersonationRequest;
 use App\Models\Tenant;
 use App\Models\Plan;
 use App\Models\User;
-use App\Models\ImpersonationRequest;
+use App\Mail\SchoolWelcomeMail;
 use App\Services\ImpersonationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class TenantController extends Controller
@@ -39,41 +43,77 @@ class TenantController extends Controller
         return view('central.superadmin.schools.index', compact('tenants', 'plans'));
     }
 
+    public function checkSubdomain(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $slug = Str::slug(strtolower((string) $request->input('subdomain', '')));
+        if (strlen($slug) < 3) {
+            return response()->json(['available' => false, 'message' => 'Too short']);
+        }
+        $taken = Tenant::where('subdomain', $slug)->exists();
+        return response()->json([
+            'available' => ! $taken,
+            'slug'      => $slug,
+            'message'   => $taken ? 'Already taken' : 'Available',
+        ]);
+    }
+
     public function create()
     {
         $plans = Plan::where('is_active', true)->get();
-        return view('central.superadmin.schools.create', compact('plans'));
+        $planHasWebsite = [];
+        foreach ($plans as $p) {
+            $planHasWebsite[$p->slug] = in_array('website', $p->features ?? []);
+        }
+        return view('central.superadmin.schools.create', compact('plans', 'planHasWebsite'));
     }
 
     public function store(Request $request)
     {
+        if ($request->filled('subdomain')) {
+            $request->merge(['subdomain' => Str::slug(strtolower((string) $request->subdomain))]);
+        }
+
         $data = $request->validate([
-            'name'           => ['required', 'string', 'max:150'],
-            'subdomain'      => ['required', 'string', 'max:63', 'alpha_dash', 'unique:tenants,subdomain'],
-            'email'          => ['required', 'email', 'unique:tenants,email'],
-            'plan'           => ['required', 'string'],
-            'admin_name'     => ['required', 'string', 'max:150'],
-            'admin_email'    => ['required', 'email'],
-            'admin_password' => ['required', 'string', 'min:8'],
+            'name'             => ['required', 'string', 'max:150'],
+            'subdomain'        => ['required', 'string', 'max:63', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'unique:tenants,subdomain'],
+            'email'            => ['required', 'email', 'unique:tenants,email'],
+            'contact_number'   => ['nullable', 'string', 'max:20'],
+            'district'         => ['nullable', 'string', 'max:100'],
+            'logo'             => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'plan'             => ['required', 'string'],
+            'admin_name'       => ['required', 'string', 'max:150'],
+            'admin_email'      => ['required', 'email'],
+            'admin_password'   => ['required', 'string', 'min:8'],
             'website_template' => ['nullable', 'in:template_1,template_2'],
         ]);
 
+        // Upload logo if provided
+        $logoPath = null;
+        if ($request->hasFile('logo')) {
+            $logoPath = $request->file('logo')->store('logos', 'public');
+        }
+
+        // Determine website template only when plan has the website feature
+        $selectedPlan = Plan::where('slug', $data['plan'])->first();
+        $planHasWebsite = in_array('website', $selectedPlan?->features ?? []);
+        $websiteTemplate = $planHasWebsite ? ($data['website_template'] ?? 'template_1') : null;
+
         // Create the tenant record
         $tenant = Tenant::create([
-            'id'       => Str::uuid(),
-            'name'     => $data['name'],
-            'email'    => $data['email'],
-            'subdomain'=> $data['subdomain'],
-            'plan'     => $data['plan'],
-            'status'   => 'active',
-            'website_template' => $data['website_template'] ?? 'template_1',
+            'id'               => Str::uuid(),
+            'name'             => $data['name'],
+            'email'            => $data['email'],
+            'subdomain'        => $data['subdomain'],
+            'plan'             => $data['plan'],
+            'status'           => 'active',
+            'mobile_no'        => $data['contact_number'] ?? null,
+            'city'             => $data['district'] ?? null,
+            'system_logo'      => $logoPath ? Storage::url($logoPath) : null,
+            'website_template' => $websiteTemplate,
         ]);
 
         // Register domain
-        $centralDomain = config('tenancy.central_domains')[0]; // yoursaas.test
-        $tenant->domains()->create([
-            'domain' => $data['subdomain'] . '.' . $centralDomain,
-        ]);
+        $tenant->syncPrimaryDomain();
 
         // Boot tenant context and seed default data
         tenancy()->initialize($tenant);
@@ -85,9 +125,12 @@ class TenantController extends Controller
             'school_email'   => $data['email'],
             'email'          => $data['email'],
             'admission_open' => 'true',
-            'cms_frontend'   => 'enabled',
-            'online_admission' => 'enabled',
-            'website_template' => $data['website_template'] ?? 'template_1',
+            'cms_frontend'     => 'disabled',
+            'online_admission' => 'disabled',
+            'website_template' => $websiteTemplate,
+            'school_phone'     => $data['contact_number'] ?? '',
+            'school_district'  => $data['district'] ?? '',
+            'school_logo'      => $logoPath ? Storage::url($logoPath) : '',
             'primary_color'  => '#0D1B2E',
             'secondary_color'=> '#C9A227',
             'accent_color'   => '#E2B93B',
@@ -120,7 +163,7 @@ class TenantController extends Controller
             'name'      => $data['admin_name'],
             'email'     => $data['admin_email'],
             'password'  => Hash::make($data['admin_password']),
-            'role'      => 'admin',
+            // 'role'      => 'admin',
             'user_type' => 1,
         ]);
 
@@ -157,8 +200,23 @@ class TenantController extends Controller
 
         tenancy()->end();
 
+        // Send welcome email to the new school admin
+        $centralDomain = config('tenancy.central_domains')[0];
+        $loginUrl = 'https://' . $data['subdomain'] . '.' . $centralDomain . '/admin/login';
+        try {
+            Mail::to($data['admin_email'])->send(new SchoolWelcomeMail(
+                schoolName:    $data['name'],
+                adminName:     $data['admin_name'],
+                adminEmail:    $data['admin_email'],
+                adminPassword: $data['admin_password'],
+                loginUrl:      $loginUrl,
+            ));
+        } catch (\Throwable) {
+            // Mail failure should not block school creation
+        }
+
         return redirect()->route('superadmin.schools.show', $tenant)
-                         ->with('success', "School \"{$data['name']}\" created successfully.");
+                         ->with('success', "School \"{$data['name']}\" created. Welcome email sent to {$data['admin_email']}.");
     }
 
     public function show(Tenant $tenant)
@@ -186,27 +244,62 @@ class TenantController extends Controller
     public function edit(Tenant $tenant)
     {
         $plans = Plan::where('is_active', true)->get();
-        return view('central.superadmin.schools.edit', compact('tenant', 'plans'));
+        $planHasWebsite = [];
+        foreach ($plans as $p) {
+            $planHasWebsite[$p->slug] = in_array('website', $p->features ?? []);
+        }
+        return view('central.superadmin.schools.edit', compact('tenant', 'plans', 'planHasWebsite'));
     }
 
     public function update(Request $request, Tenant $tenant)
     {
         $data = $request->validate([
-            'name'   => ['required', 'string', 'max:150'],
-            'email'  => ['required', 'email'],
-            'plan'   => ['required', 'string'],
-            'status' => ['required', 'in:active,suspended'],
-            'website_template' => ['required', 'in:template_1,template_2'],
+            'name'             => ['required', 'string', 'max:150'],
+            'email'            => ['required', 'email'],
+            'contact_number'   => ['nullable', 'string', 'max:20'],
+            'district'         => ['nullable', 'string', 'max:100'],
+            'logo'             => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'plan'             => ['required', 'string'],
+            'status'           => ['required', 'in:active,suspended'],
+            'website_template' => ['nullable', 'in:template_1,template_2'],
         ]);
 
-        $tenant->update($data);
+        // Upload new logo if provided
+        $logoPath = null;
+        if ($request->hasFile('logo')) {
+            $logoPath = $request->file('logo')->store('logos', 'public');
+        }
+
+        $selectedPlan = Plan::where('slug', $data['plan'])->first();
+        $planHasWebsite = in_array('website', $selectedPlan?->features ?? []);
+        $websiteTemplate = $planHasWebsite ? ($data['website_template'] ?? 'template_1') : null;
+
+        $updateData = [
+            'name'             => $data['name'],
+            'email'            => $data['email'],
+            'plan'             => $data['plan'],
+            'status'           => $data['status'],
+            'mobile_no'        => $data['contact_number'] ?? $tenant->mobile_no,
+            'city'             => $data['district'] ?? $tenant->city,
+            'website_template' => $websiteTemplate,
+        ];
+        if ($logoPath) {
+            $updateData['system_logo'] = Storage::url($logoPath);
+        }
+
+        $tenant->update($updateData);
 
         tenancy()->initialize($tenant);
-        \App\Models\SiteSetting::set('website_template', $data['website_template']);
+        \App\Models\SiteSetting::set('website_template', $websiteTemplate);
+        if ($logoPath) {
+            \App\Models\SiteSetting::set('school_logo', Storage::url($logoPath));
+        }
+        \App\Models\SiteSetting::set('school_phone', $data['contact_number'] ?? '');
+        \App\Models\SiteSetting::set('school_district', $data['district'] ?? '');
         tenancy()->end();
 
         return redirect()->route('superadmin.schools.show', $tenant)
-                         ->with('success', 'School updated.');
+                         ->with('success', 'School updated successfully.');
     }
 
     public function suspend(Tenant $tenant)
@@ -272,11 +365,9 @@ class TenantController extends Controller
         // Redirect to the CORRECT school subdomain with the one-time token.
         // We cannot use a relative redirect here because the super admin panel
         // may be served on a different subdomain, which would land on the wrong school.
-        $centralDomain = config('tenancy.central_domains')[0];
-        $scheme        = $request->getScheme();
-        $tenantUrl     = $scheme . '://' . $tenant->subdomain . '.' . $centralDomain;
+        $tenant->syncPrimaryDomain();
 
-        return redirect($tenantUrl . '/admin/impersonate-entry?token=' . $token);
+        return redirect($tenant->primaryUrl('/admin/impersonate-entry?token=' . $token));
     }
 
     /**
@@ -289,9 +380,8 @@ class TenantController extends Controller
         // Always redirect to the central domain — NOT a relative URL.
         // This method may be called from a tenant subdomain (e.g. madane.yoursaas.test/impersonate/exit).
         // A relative redirect would resolve to that subdomain and keep the user trapped there.
-        $centralDomain = config('tenancy.central_domains')[0];
-        $scheme        = $request->getScheme();
-        $base          = $scheme . '://' . $centralDomain;
+        $appUrl = (string) config('app.url', 'http://' . Tenant::centralDomain());
+        $base = rtrim($appUrl, '/');
 
         if (! $data) {
             return redirect($base . '/superadmin/dashboard');
@@ -306,7 +396,9 @@ class TenantController extends Controller
      */
     public function impersonationLogs(Request $request)
     {
-        $query = \App\Models\ImpersonationLog::orderByDesc('started_at');
+        $this->closeExpiredImpersonationLogs();
+
+        $query = ImpersonationLog::orderByDesc('started_at');
 
         if ($request->filled('tenant')) {
             $query->where('tenant_name', 'like', '%' . $request->tenant . '%');
@@ -323,6 +415,41 @@ class TenantController extends Controller
         $logs = $query->paginate(25)->withQueryString();
 
         return view('central.superadmin.schools.impersonation-logs', compact('logs'));
+    }
+
+    public function closeImpersonationLog(ImpersonationLog $log)
+    {
+        if (is_null($log->ended_at)) {
+            $endedAt = now();
+            $startedAt = $log->started_at;
+
+            $log->ended_at = $endedAt;
+            $log->duration_seconds = $startedAt
+                ? max(0, $endedAt->getTimestamp() - $startedAt->getTimestamp())
+                : 0;
+            $log->save();
+        }
+
+        return back()->with('success', 'Impersonation session marked as closed.');
+    }
+
+    private function closeExpiredImpersonationLogs(): void
+    {
+        $sessionLifetime = max(1, (int) config('session.lifetime', 120));
+        $expiresBefore = now()->subMinutes($sessionLifetime);
+
+        ImpersonationLog::whereNull('ended_at')
+            ->where('started_at', '<', $expiresBefore)
+            ->get()
+            ->each(function (ImpersonationLog $log) use ($sessionLifetime) {
+                $endedAt = $log->started_at?->copy()->addMinutes($sessionLifetime) ?? now();
+
+                $log->ended_at = $endedAt;
+                $log->duration_seconds = $log->started_at
+                    ? max(0, $endedAt->getTimestamp() - $log->started_at->getTimestamp())
+                    : 0;
+                $log->save();
+            });
     }
 
     // ── Support Request Queue ─────────────────────────────────────────────────
@@ -383,11 +510,9 @@ class TenantController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        $centralDomain = config('tenancy.central_domains')[0];
-        $scheme        = $request->getScheme();
-        $tenantUrl     = $scheme . '://' . $tenant->subdomain . '.' . $centralDomain;
+        $tenant->syncPrimaryDomain();
 
-        return redirect($tenantUrl . '/admin/impersonate-entry?token=' . $token);
+        return redirect($tenant->primaryUrl('/admin/impersonate-entry?token=' . $token));
     }
 
     /**

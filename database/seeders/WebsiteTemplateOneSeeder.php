@@ -125,7 +125,7 @@ class WebsiteTemplateOneSeeder extends Seeder
         foreach ($roots as $i => [$title, $url]) {
             $item = MenuItem::updateOrCreate(
                 ['tenant_id' => $tenant->id, 'menu_id' => $menu->id, 'url' => $url],
-                ['tenant_id' => $tenant->id, 'menu_id' => $menu->id, 'title' => $title, 'url' => $url, 'parent_id' => null, 'sort_order' => $i, 'is_visible' => true, 'template_key' => 'template_1']
+                ['tenant_id' => $tenant->id, 'menu_id' => $menu->id, 'title' => $title, 'url' => $url, 'parent_id' => null, 'sort_order' => $i, 'is_visible' => true, 'template_key' => 'all']
             );
 
             if ($title === 'More') {
@@ -137,7 +137,7 @@ class WebsiteTemplateOneSeeder extends Seeder
             foreach ([['News','/news'],['Events','/events'],['Testimonials','/testimonials'],['Admit Card','/admit-card'],['Exam Results','/exam-results'],['Certificates','/certificates']] as $i => [$title, $url]) {
                 MenuItem::updateOrCreate(
                     ['tenant_id' => $tenant->id, 'menu_id' => $menu->id, 'url' => $url],
-                    ['tenant_id' => $tenant->id, 'menu_id' => $menu->id, 'title' => $title, 'url' => $url, 'parent_id' => $more->id, 'sort_order' => $i, 'is_visible' => true, 'template_key' => 'template_1']
+                    ['tenant_id' => $tenant->id, 'menu_id' => $menu->id, 'title' => $title, 'url' => $url, 'parent_id' => $more->id, 'sort_order' => $i, 'is_visible' => true, 'template_key' => 'all']
                 );
             }
         }

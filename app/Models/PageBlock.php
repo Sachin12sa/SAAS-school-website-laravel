@@ -15,6 +15,7 @@ class PageBlock extends Model
     protected $fillable = [
         'page_id',
         'tenant_id',
+        'template_key',
         'type',
         'title',
         'subtitle',
@@ -54,6 +55,16 @@ class PageBlock extends Model
         return $query->whereNull('page_id');
     }
 
+    public function scopeForTemplate(Builder $query, ?string $template = null): Builder
+    {
+        $template ??= tenant('website_template') ?: 'template_1';
+
+        return $query->where(function (Builder $q) use ($template) {
+            $q->where('template_key', $template)
+                ->orWhereNull('template_key');
+        });
+    }
+
     public function scopeVisible(Builder $query): Builder
     {
         return $query->where('is_visible', true);
@@ -67,10 +78,11 @@ class PageBlock extends Model
     public static function homepageBlocks(bool $visibleOnly = true)
     {
         $tenantId = tenant('id');
-        $cacheKey = "homepage_blocks:{$tenantId}:".($visibleOnly ? 'visible' : 'all');
+        $template = tenant('website_template') ?: 'template_1';
+        $cacheKey = "homepage_blocks:{$tenantId}:{$template}:".($visibleOnly ? 'visible' : 'all');
 
-        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($visibleOnly) {
-            $query = static::homepage()->ordered();
+        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($visibleOnly, $template) {
+            $query = static::homepage()->forTemplate($template)->ordered();
 
             if ($visibleOnly) {
                 $query->visible();
@@ -108,6 +120,11 @@ class PageBlock extends Model
         $tenantId = $this->tenant_id ?: tenant('id');
         if (! $tenantId) {
             return;
+        }
+
+        foreach (['template_1', 'template_2'] as $template) {
+            Cache::forget("homepage_blocks:{$tenantId}:{$template}:visible");
+            Cache::forget("homepage_blocks:{$tenantId}:{$template}:all");
         }
 
         Cache::forget("homepage_blocks:{$tenantId}:visible");

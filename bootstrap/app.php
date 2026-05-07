@@ -52,14 +52,21 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->alias([
-            'auth'          => \Illuminate\Auth\Middleware\Authenticate::class,
-            'guest'         => \Illuminate\Auth\Middleware\RedirectIfAuthenticated::class,
-            'superadmin'    => \App\Http\Middleware\EnsureSuperAdmin::class,
-            'central_only'  => \App\Http\Middleware\EnsureCentralDomain::class,
-            'admin.role'    => \App\Http\Middleware\EnsureAdminRole::class,
-            'user_type'     => \App\Http\Middleware\CheckUserType::class,
-            'check_feature' => \App\Http\Middleware\CheckPlanFeature::class,
-            'can_access'    => \App\Http\Middleware\CheckEmployeePermission::class,
+            'auth'           => \Illuminate\Auth\Middleware\Authenticate::class,
+            'guest'          => \Illuminate\Auth\Middleware\RedirectIfAuthenticated::class,
+            'superadmin'     => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'central_only'   => \App\Http\Middleware\EnsureCentralDomain::class,
+            'admin.role'     => \App\Http\Middleware\EnsureAdminRole::class,
+            'user_type'      => \App\Http\Middleware\CheckUserType::class,
+            'check_feature'     => \App\Http\Middleware\CheckPlanFeature::class,
+            'can_access'        => \App\Http\Middleware\CheckEmployeePermission::class,
+            'website.published' => \App\Http\Middleware\EnsureWebsitePublished::class,
+            // Prevents cross-tenant session hijack via shared *.yoursaas.test cookie
+            'tenant_auth'    => \App\Http\Middleware\EnsureUserBelongsToTenant::class,
+        ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'admin/live-classes/zoom/webhook',
         ]);
 
         // Removed prependToPriorityList — not needed, TenancyServiceProvider handles routing

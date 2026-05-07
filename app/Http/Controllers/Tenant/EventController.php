@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\PageHero;
 use App\Models\Event;
+use App\Support\WebsiteTemplate;
 
 class EventController extends Controller
 {
@@ -14,12 +15,12 @@ class EventController extends Controller
         $completed = Event::where('status', 'completed')->orderBy('start_date', 'desc')->take(6)->get();
 
         $hero = PageHero::forPage('events');
-        return view('tenant.website.events.index', compact('upcoming', 'completed', 'hero'));
+        return view(WebsiteTemplate::view('events.index'), compact('upcoming', 'completed', 'hero'));
     }
 
     public function show(string $slug)
     {
         $event = Event::where('slug', $slug)->firstOrFail();
-        return view('tenant.website.events.show', compact('event'));
+        return view(WebsiteTemplate::view('events.show'), compact('event'));
     }
 }

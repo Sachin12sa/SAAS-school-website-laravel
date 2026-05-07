@@ -77,7 +77,7 @@ class AdmissionImportController extends Controller
                     'name'           => $name,
                     'last_name'      => trim($data['last_name'] ?? ''),
                     'email'          => $email,
-                    'password'       => Hash::make(trim($data['password'] ?? 'password123')),
+                    'password'       => Hash::make(trim($data['password'] ?? 'student')),
                     'gender'         => trim($data['gender'] ?? ''),
                     'date_of_birth'  => !empty($data['date_of_birth']) ? $data['date_of_birth'] : null,
                     'admission_date' => !empty($data['admission_date']) ? $data['admission_date'] : null,

@@ -107,7 +107,7 @@
                                 {{-- Photo --}}
                                 <td>
                                     @if(!empty($student->profile_pic))
-                                        <img src="{{ asset('storage/' . $student->profile_pic) }}"
+                                        <img src="{{ url(Storage::url($student->profile_pic)) }}"
                                              class="rounded-circle shadow-sm"
                                              style="width:36px;height:36px;object-fit:cover;"
                                              alt="{{ $student->name }}">

@@ -32,7 +32,9 @@ class AdminLoginController extends Controller
                 'last_login_at' => now(),
             ]);
 
-            return redirect()->intended(route('superadmin.dashboard'));
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('superadmin.dashboard');
         }
 
         return back()

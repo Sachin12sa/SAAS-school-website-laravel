@@ -351,7 +351,7 @@
                                                 </label>
                                                 @if (isset($getRecord) && $getRecord->$field)
                                                     <div class="mb-2">
-                                                        <img src="{{ asset('storage/' . $getRecord->$field) }}"
+                                                        <img src="{{ url(Storage::url($getRecord->$field)) }}"
                                                             class="rounded border"
                                                             style="height:50px;object-fit:contain;">
                                                     </div>

@@ -417,7 +417,7 @@
                                     </label>
                                     <div class="file-preview" id="sig-preview">
                                         @if ($getRecord->signature_image)
-                                            <img src="{{ asset('storage/' . $getRecord->signature_image) }}"
+                                            <img src="{{ url(Storage::url($getRecord->signature_image)) }}"
                                                 alt="Signature">
                                             <span class="text-muted small">Current signature</span>
                                         @endif
@@ -436,7 +436,7 @@
                                     </label>
                                     <div class="file-preview" id="logo-preview">
                                         @if ($getRecord->logo_image)
-                                            <img src="{{ asset('storage/' . $getRecord->logo_image) }}" alt="Logo">
+                                            <img src="{{ url(Storage::url($getRecord->logo_image)) }}" alt="Logo">
                                             <span class="text-muted small">Current logo</span>
                                         @endif
                                     </div>
@@ -454,7 +454,7 @@
                                     </label>
                                     <div class="file-preview" id="bg-preview">
                                         @if ($getRecord->background_image)
-                                            <img src="{{ asset('storage/' . $getRecord->background_image) }}"
+                                            <img src="{{ url(Storage::url($getRecord->background_image)) }}"
                                                 alt="Background">
                                             <span class="text-muted small">Current background</span>
                                         @endif
@@ -497,13 +497,13 @@
                                     <div class="cert-preview-frame">
                                         <div class="cert-preview-sheet style-{{ old('template_style', $getRecord->template_style ?? 'classic') }}" id="certPreviewSheet">
                                             <img id="certPreviewBg" class="cert-preview-bg" alt=""
-                                                @if ($getRecord->background_image) src="{{ asset('storage/' . $getRecord->background_image) }}" style="display:block;" @endif>
+                                                @if ($getRecord->background_image) src="{{ url(Storage::url($getRecord->background_image)) }}" style="display:block;" @endif>
                                             <div class="cert-preview-photo" id="certPreviewPhoto">
                                                 <i class="bi bi-person"></i>
                                             </div>
                                             <div class="cert-preview-content border-{{ old('border_style', $getRecord->border_style ?? 'double') }}" id="certPreviewContent">
                                                 <img id="certPreviewLogo" class="cert-preview-logo" alt=""
-                                                    @if ($getRecord->logo_image) src="{{ asset('storage/' . $getRecord->logo_image) }}" style="display:block;" @endif>
+                                                    @if ($getRecord->logo_image) src="{{ url(Storage::url($getRecord->logo_image)) }}" style="display:block;" @endif>
                                                 <div class="cert-preview-title" id="certPreviewTitle">{{ $getRecord->name ?: 'Certificate' }}</div>
                                                 <div class="cert-preview-body">
                                                     <div id="certPreviewBody">
@@ -512,7 +512,7 @@
                                                 </div>
                                                 <div class="cert-preview-signature">
                                                     <img id="certPreviewSignature" alt=""
-                                                        @if ($getRecord->signature_image) src="{{ asset('storage/' . $getRecord->signature_image) }}" style="display:block;" @endif>
+                                                        @if ($getRecord->signature_image) src="{{ url(Storage::url($getRecord->signature_image)) }}" style="display:block;" @endif>
                                                     <div class="cert-preview-line">Authorized Signature</div>
                                                 </div>
                                             </div>

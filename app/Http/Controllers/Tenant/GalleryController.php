@@ -3,21 +3,28 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsGallery;
 use App\Models\PageHero;
-use App\Models\Gallery;
+use App\Support\WebsiteTemplate;
 
 class GalleryController extends Controller
 {
     public function index()
     {
-        $galleries = Gallery::withCount('images')->orderBy('sort_order')->get();
+        $galleries = CmsGallery::withCount('images')
+            ->where('show_on_website', true)
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->get();
         $hero = PageHero::forPage('gallery');
-        return view('tenant.website.gallery.index', compact('galleries', 'hero'));
+        return view(WebsiteTemplate::view('gallery.index'), compact('galleries', 'hero'));
     }
 
     public function show(int $id)
     {
-        $gallery = Gallery::with('images')->findOrFail($id);
-        return view('tenant.website.gallery.show', compact('gallery'));
+        $gallery = CmsGallery::with(['images' => fn ($q) => $q->orderBy('sort_order')])
+            ->where('show_on_website', true)
+            ->findOrFail($id);
+        return view(WebsiteTemplate::view('gallery.show'), compact('gallery'));
     }
 }

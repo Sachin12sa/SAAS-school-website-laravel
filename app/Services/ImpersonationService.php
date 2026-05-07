@@ -127,8 +127,13 @@ class ImpersonationService
         if (! empty($data['log_id'])) {
             $log = ImpersonationLog::find($data['log_id']);
             if ($log && is_null($log->ended_at)) {
-                $log->ended_at         = now();
-                $log->duration_seconds = (int) $log->started_at->diffInSeconds($log->ended_at);
+                $endedAt = now();
+                $startedAt = $log->started_at;
+
+                $log->ended_at = $endedAt;
+                $log->duration_seconds = $startedAt
+                    ? max(0, $endedAt->getTimestamp() - $startedAt->getTimestamp())
+                    : 0;
                 $log->save();
             }
         }

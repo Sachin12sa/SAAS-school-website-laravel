@@ -117,7 +117,7 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-secondary">Logo</label>
                             @if ($v('logo'))
-                                <div class="mb-2"><img src="{{ asset('storage/' . $v('logo')) }}" alt="Logo"
+                                <div class="mb-2"><img src="{{ url(Storage::url($v('logo'))) }}" alt="Logo"
                                         style="height:44px;max-width:160px;object-fit:contain;"></div>
                             @endif
                             <input type="file" name="logo" class="form-control" accept="image/*">
@@ -125,7 +125,7 @@
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small text-secondary">Favicon</label>
                             @if ($v('favicon'))
-                                <div class="mb-2"><img src="{{ asset('storage/' . $v('favicon')) }}" alt="Favicon"
+                                <div class="mb-2"><img src="{{ url(Storage::url($v('favicon'))) }}" alt="Favicon"
                                         style="height:32px;width:32px;object-fit:contain;"></div>
                             @endif
                             <input type="file" name="favicon" class="form-control" accept="image/*">
@@ -145,7 +145,7 @@
                     <div class="login-bg-grid">
                         @foreach ($loginBackgrounds as $path)
                             <label class="login-bg-thumb">
-                                <img src="{{ asset('storage/' . $path) }}" alt="Login background image">
+                                <img src="{{ url(Storage::url($path)) }}" alt="Login background image">
                                 <span class="login-bg-remove">
                                     <input type="checkbox" name="remove_login_background_images[]" value="{{ $path }}">
                                     Remove

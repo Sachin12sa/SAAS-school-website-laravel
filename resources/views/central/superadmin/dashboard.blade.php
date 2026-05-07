@@ -85,7 +85,7 @@
                                 </strong>
                             </div>
                             <div class="sa-watch-meta">
-                                {{ $tenant->subdomain }}.yoursaas.com - {{ $plan?->name ?? strtoupper($tenant->plan) }} - expires {{ \Carbon\Carbon::parse($tenant->subscription_expiry)->format('d M Y') }}
+                                {{ $tenant->primaryDomain() }} - {{ $plan?->name ?? strtoupper($tenant->plan) }} - expires {{ \Carbon\Carbon::parse($tenant->subscription_expiry)->format('d M Y') }}
                             </div>
                             <div class="sa-progress">
                                 <span style="width:{{ $progress }}%;background:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#00d4a0') }}"></span>
@@ -264,7 +264,7 @@
                             <tr>
                                 <td>
                                     <strong>{{ $tenant->name }}</strong>
-                                    <span>{{ $tenant->subdomain }}.yoursaas.com</span>
+                                    <span>{{ $tenant->primaryDomain() }}</span>
                                 </td>
                                 <td>{{ $plan?->name ?? strtoupper($tenant->plan) }}</td>
                                 <td><mark style="background:{{ $badge['bg'] }};color:{{ $badge['color'] }}">{{ $badge['label'] }}</mark></td>

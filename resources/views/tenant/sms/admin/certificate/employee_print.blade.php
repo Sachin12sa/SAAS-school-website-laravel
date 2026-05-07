@@ -743,7 +743,7 @@
 
         <div class="certificate-page cert-style-{{ $templateStyle }} cert-border-{{ $borderStyle }}">
             @if ($template->background_image)
-                <img class="template-bg-image" src="{{ asset('storage/' . $template->background_image) }}"
+                <img class="template-bg-image" src="{{ url(Storage::url($template->background_image)) }}"
                     alt="">
             @endif
 
@@ -799,7 +799,7 @@
                 <div class="staff-photo-float">
                     <div class="staff-photo-frame {{ $photoStyle }}"
                         style="width:{{ $photoSize }}mm;height:{{ $photoSize }}mm;">
-                        <img src="{{ asset('storage/' . $emp->image) }}" alt="Photo">
+                        <img src="{{ url(Storage::url($emp->image)) }}" alt="Photo">
                     </div>
                 </div>
             @endif
@@ -811,7 +811,7 @@
                 <div class="school-header">
                     <div class="logo-wrap">
                         @if ($template->logo_image)
-                            <img src="{{ asset('storage/' . $template->logo_image) }}" alt="Logo">
+                            <img src="{{ url(Storage::url($template->logo_image)) }}" alt="Logo">
                         @else
                             <div class="logo-initials">
                                 {{ strtoupper(substr(preg_replace('/[^A-Za-z\s]/', '', $schoolName), 0, 2)) }}
@@ -934,7 +934,7 @@
 
                     <div class="sig-block">
                         @if ($template->signature_image)
-                            <img src="{{ asset('storage/' . $template->signature_image) }}" class="sig-image"
+                            <img src="{{ url(Storage::url($template->signature_image)) }}" class="sig-image"
                                 alt="Signature">
                         @else
                             <div style="height:7mm;"></div>

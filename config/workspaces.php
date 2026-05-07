@@ -19,7 +19,18 @@ return [
             'admin/attendance*',
             'admin/homework*',
             'admin/assignments*',
+            'admin/live-classes*',
         ],
+    ],
+
+    'live_class' => [
+        'label' => 'Live Classes',
+        'short_label' => 'Live',
+        'feature' => 'live_class',
+        'route' => 'admin.live-classes.index',
+        'icon' => 'bi-camera-video-fill',
+        'accent' => '#ef4444',
+        'match' => ['admin/live-classes*'],
     ],
 
     'inventory' => [
@@ -56,7 +67,7 @@ return [
     'finance' => [
         'label' => 'Finance',
         'short_label' => 'Finance',
-        'feature' => 'office_accounting',
+        'features' => ['fee_management', 'office_accounting', 'human_resource'],
         'route' => 'admin.finance.dashboard',
         'icon' => 'bi-wallet2',
         'accent' => '#22c55e',
@@ -79,5 +90,15 @@ return [
         'icon' => 'bi-heart-pulse',
         'accent' => '#f43f5e',
         'match' => ['admin/health*'],
+    ],
+
+    'chat' => [
+        'label' => 'Chat',
+        'short_label' => 'Chat',
+        'feature' => 'chat',
+        'route' => 'admin.chat.index',
+        'icon' => 'bi-chat-dots-fill',
+        'accent' => '#6366f1',
+        'match' => ['admin/chat*'],
     ],
 ];

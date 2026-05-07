@@ -29,10 +29,11 @@ class LibraryController extends Controller
         return $return->lessThanOrEqualTo($due) ? 0 : (int) $due->diffInDays($return);
     }
 
-    /** Sync issued → overdue for current tenant */
+    /** Sync issued → overdue for current tenant only */
     private function syncOverdue(): void
     {
         DB::table('book_issues')
+            ->where('tenant_id', tenant('id'))
             ->where('status', 'issued')
             ->where('due_date', '<', now()->toDateString())
             ->where('is_delete', 0)

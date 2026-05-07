@@ -1,15 +1,15 @@
 @extends('central.superadmin.layouts.app')
 @section('heading', $tenant->name)
-@section('subheading', $tenant->subdomain . '.yoursaas.com · ' . ucfirst($tenant->plan) . ' plan')
+@section('subheading', $tenant->primaryDomain() . ' · ' . ucfirst($tenant->plan) . ' plan')
 
 @section('actions')
-    <a href="http://{{ $tenant->subdomain }}.yoursaas.test:8000" target="_blank"
+    <a href="{{ $tenant->primaryUrl() }}" target="_blank"
         class="px-4 py-2 rounded-lg font-mono text-[10px] transition-all"
         style="border:1px solid rgba(0,212,160,.2);color:#00d4a0" onmouseover="this.style.background='rgba(0,212,160,.08)'"
         onmouseout="this.style.background=''">
         Open site ↗
     </a>
-    <a href="http://{{ $tenant->subdomain }}.yoursaas.test:8000/admin" target="_blank"
+    <a href="{{ $tenant->primaryUrl('/admin/dashboard') }}" target="_blank"
         class="px-4 py-2 rounded-lg font-mono text-[10px] transition-all"
         style="border:1px solid rgba(255,255,255,.07);color:#6b6b80" onmouseover="this.style.color='#e8e8f0'"
         onmouseout="this.style.color='#6b6b80'">
@@ -44,7 +44,7 @@
                         </span>
                     </div>
                 </div>
-                @foreach ([['Subdomain', $tenant->subdomain . '.yoursaas.com'], ['Email', $tenant->email], ['Plan', strtoupper($tenant->plan)], ['Created', $tenant->created_at->format('M d, Y')], ['Tenant ID', substr($tenant->id, 0, 8) . '...']] as [$k, $v])
+                @foreach ([['Subdomain', $tenant->primaryDomain()], ['Email', $tenant->email], ['Plan', strtoupper($tenant->plan)], ['Created', $tenant->created_at->format('M d, Y')], ['Tenant ID', substr($tenant->id, 0, 8) . '...']] as [$k, $v])
                     <div class="flex justify-between items-start py-2.5"
                         style="border-bottom:1px solid rgba(255,255,255,.04)">
                         <span class="font-mono text-[10px]" style="color:#6b6b80">{{ $k }}</span>
@@ -69,6 +69,7 @@
                 @if($tenant->status === 'active')
                     <form method="POST" action="{{ route('superadmin.schools.impersonate', $tenant) }}">
                         @csrf
+                        <input type="hidden" name="reason" value="Direct superadmin access from school detail page">
                         <button class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
                             style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);color:#00d4a0"
                             onmouseover="this.style.background='rgba(0,212,160,.2)'"

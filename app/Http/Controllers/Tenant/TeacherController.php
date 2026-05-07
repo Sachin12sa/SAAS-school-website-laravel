@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\PageHero;
 use App\Models\TeacherWebsite;
+use App\Support\WebsiteTemplate;
 
 class TeacherController extends Controller
 {
@@ -14,6 +15,6 @@ class TeacherController extends Controller
         $teachers = TeacherWebsite::ordered()->get()->groupBy('department');
 
         $hero = PageHero::forPage('teachers');
-        return view('tenant.website.teachers.index', compact('teachers', 'hero'));
+        return view(WebsiteTemplate::view('teachers.index'), compact('teachers', 'hero'));
     }
 }

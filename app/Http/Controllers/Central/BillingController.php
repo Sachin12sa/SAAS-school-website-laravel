@@ -6,7 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
-use Laravel\Cashier\Exceptions\IncompletePayment;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class BillingController extends Controller
 {
@@ -16,23 +17,44 @@ class BillingController extends Controller
         return view('central.billing.plans', compact('plans'));
     }
 
-    // ── Stripe checkout ───────────────────────────────────────────
+    // ── Stripe Checkout Session (no laravel/cashier dependency) ───
     public function stripeCheckout(Request $request, Plan $plan)
     {
-        $tenant = Tenant::find($request->tenant_id);
+        $request->validate([
+            'tenant_id' => ['required', 'string', 'exists:tenants,id'],
+        ]);
 
-        try {
-            $checkout = $tenant->newSubscription('default', $plan->stripe_price_id)
-                               ->trialDays(14)
-                               ->checkout([
-                                   'success_url' => route('billing.success') . '?session_id={CHECKOUT_SESSION_ID}',
-                                   'cancel_url'  => route('billing.plans'),
-                               ]);
+        $tenant = Tenant::findOrFail($request->tenant_id);
 
-            return redirect($checkout->url);
-        } catch (IncompletePayment $e) {
-            return redirect()->route('cashier.payment', [$e->payment->id, 'redirect' => route('billing.plans')]);
+        if (empty($plan->stripe_price_id)) {
+            return back()->with('error', 'This plan is not configured for Stripe payments.');
         }
+
+        $response = Http::withBasicAuth(config('services.stripe.secret'), '')
+            ->asForm()
+            ->post('https://api.stripe.com/v1/checkout/sessions', [
+                'mode'                                 => 'subscription',
+                'line_items[0][price]'                 => $plan->stripe_price_id,
+                'line_items[0][quantity]'              => 1,
+                'success_url'                          => route('billing.success') . '?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url'                           => route('billing.plans'),
+                'metadata[tenant_id]'                  => $tenant->id,
+                'metadata[plan_id]'                    => $plan->id,
+                'subscription_data[trial_period_days]' => 14,
+                'client_reference_id'                  => $tenant->id,
+            ]);
+
+        if ($response->successful()) {
+            return redirect($response->json('url'));
+        }
+
+        Log::error('Stripe checkout failed', [
+            'tenant_id' => $tenant->id,
+            'plan_id'   => $plan->id,
+            'error'     => $response->json('error.message'),
+        ]);
+
+        return back()->with('error', 'Could not initiate Stripe payment. Please try again.');
     }
 
     public function stripeSuccess(Request $request)

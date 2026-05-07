@@ -346,6 +346,38 @@ class StudentController extends Controller
         return response()->json(['results' => $results]);
     }
 
+    // ── Search sibling (AJAX — used in create/edit form) ─────────────
+    public function searchSibling(Request $request)
+    {
+        $q = $request->search;
+        $excludeId = (int) $request->exclude; // exclude the current student being edited
+
+        $results = User::select('users.id', 'users.name', 'users.last_name', 'users.admission_number',
+                'classes.name as class_name', 'class_sections.name as section_name')
+            ->leftJoin('classes',        'classes.id',        '=', 'users.class_id')
+            ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
+            ->where('users.user_type', 3)
+            ->where('users.is_delete', 0)
+            ->when($excludeId, fn($query) => $query->where('users.id', '!=', $excludeId))
+            ->where(fn($query) => $query
+                ->where('users.name',             'like', "%{$q}%")
+                ->orWhere('users.last_name',       'like', "%{$q}%")
+                ->orWhere('users.admission_number','like', "%{$q}%")
+                ->orWhere('users.username',        'like', "%{$q}%")
+            )
+            ->limit(15)
+            ->get()
+            ->map(fn($s) => [
+                'id'      => $s->id,
+                'name'    => trim($s->name.' '.$s->last_name),
+                'class'   => $s->class_name ?? '—',
+                'section' => $s->section_name ?? '',
+                'adm'     => $s->admission_number,
+            ]);
+
+        return response()->json(['results' => $results]);
+    }
+
     // ── Exportable trait implementation ──────────────────────────────
     protected function getExportData()
     {

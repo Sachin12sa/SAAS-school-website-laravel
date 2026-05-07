@@ -489,7 +489,7 @@
                     <div class="picker-option sa-option" data-id="{{ $st->id }}" data-name="{{ $st->name }}"
                         onclick="saPickSchool('{{ $st->id }}','{{ addslashes($st->name) }}')">
                         <span style="display:block;font-weight:500">{{ $st->name }}</span>
-                        <span style="font-size:.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace">{{ $st->subdomain }}</span>
+                        <span style="font-size:.58rem;color:var(--muted);font-family:'JetBrains Mono',monospace">{{ $st->primaryDomain() }}</span>
                     </div>
                     @endforeach
                     <div id="sa-no-results" style="display:none;padding:10px;font-size:.65rem;color:var(--muted);text-align:center">No active schools match</div>
@@ -643,7 +643,8 @@ function saFilterSchools(query) {
     let visible = 0;
     opts.forEach(function(opt) {
         const name = (opt.dataset.name || '').toLowerCase();
-        const matches = !q || name.includes(q);
+        const domain = (opt.textContent || '').toLowerCase();
+        const matches = !q || name.includes(q) || domain.includes(q);
         opt.style.display = matches ? 'block' : 'none';
         if (matches) visible++;
     });
@@ -715,7 +716,7 @@ function saImpersonate() {
     if (!schoolId || !reason || reason.length < 10) return;
     document.getElementById('sa-reason-input').value = reason;
     const form = document.getElementById('sa-imp-form');
-    form.action = '/superadmin/schools/' + schoolId + '/impersonate';
+    form.action = @json(url('/superadmin/schools')) + '/' + encodeURIComponent(schoolId) + '/impersonate';
     form.submit();
 }
 </script>

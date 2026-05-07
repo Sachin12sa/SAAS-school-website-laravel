@@ -1,0 +1,13 @@
+@extends('tenant.sms.layouts.app')
+@section('style') @include('tenant.sms.admin.payroll._styles') @endsection
+@section('content')
+<div class="app-content-header"><div class="container-fluid"><h4 class="fw-semibold"><i class="bi bi-award-fill text-danger me-2"></i>Award</h4></div></div>
+<div class="app-content"><div class="container-fluid"><x-alert /><div class="row g-4">
+<div class="col-xl-4"><form method="POST" action="{{ route('admin.payroll.awards.store') }}" class="hr-panel">@csrf<div class="panel-head"><h6 class="panel-title"><i class="bi bi-pencil-square me-1"></i>Give Award</h6></div><div class="panel-body">
+<div class="mb-3"><label class="form-label small fw-semibold">Winner *</label><select name="employee_id" class="form-select" required><option value="">Select</option>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->name }} {{ $e->last_name }}</option>@endforeach</select></div>
+<div class="mb-3"><label class="form-label small fw-semibold">Award Name *</label><input name="award_name" class="form-control" required></div><div class="mb-3"><label class="form-label small fw-semibold">Gift Item</label><input name="gift_item" class="form-control"></div><div class="mb-3"><label class="form-label small fw-semibold">Cash Price</label><input name="cash_price" type="number" step="0.01" class="form-control"></div><div class="mb-3"><label class="form-label small fw-semibold">Award Reason</label><textarea name="award_reason" class="form-control"></textarea></div><div class="mb-3"><label class="form-label small fw-semibold">Given Date *</label><input name="given_date" type="date" value="{{ now()->toDateString() }}" class="form-control" required></div><button class="btn btn-danger w-100"><i class="bi bi-save me-1"></i>Save</button>
+</div></form></div>
+<div class="col-xl-8"><div class="hr-panel"><div class="panel-head"><h6 class="panel-title"><i class="bi bi-list-ul me-1"></i>Award List</h6></div><div class="panel-body p-0"><div class="table-responsive"><table class="table table-hover mini-table mb-0"><thead><tr><th class="ps-3">Winner</th><th>Award</th><th>Gift</th><th>Cash</th><th>Reason</th><th>Given Date</th></tr></thead><tbody>@foreach($awards as $award)<tr><td class="ps-3 fw-semibold">{{ $award->employee?->name }} {{ $award->employee?->last_name }}</td><td>{{ $award->award_name }}</td><td>{{ $award->gift_item ?? '-' }}</td><td>Rs. {{ number_format($award->cash_price,2) }}</td><td>{{ Str::limit($award->award_reason,40) }}</td><td>{{ $award->given_date?->format('d M Y') }}</td></tr>@endforeach</tbody></table></div></div><div class="card-footer">{{ $awards->links() }}</div></div></div>
+</div></div></div>
+@endsection
+

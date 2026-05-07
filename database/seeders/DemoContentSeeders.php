@@ -1,14 +1,6 @@
 <?php
-use Illuminate\Support\Facades\Hash;
-use App\Models\User;
 
-// Inside the tenant loop, after existing seeds:
-User::firstOrCreate(
-    ['email' => 'admin@' . $tenant->subdomain . '.test'],
-    [
-        'tenant_id' => $tenant->id,
-        'name'      => 'School Admin',
-        'password'  => Hash::make('password'),
-        'role'      => 'admin',
-    ]
-);
+/**
+ * @deprecated Duplicate of DemoContentSeeder.php (note the missing 's').
+ * Use DemoContentSeeder instead. This file should be deleted.
+ */

@@ -127,7 +127,7 @@
                         </div>
                         <div class="card-body text-center">
                             <img id="coverPreview"
-                                 src="{{ $getRecord->cover_image ? asset('storage/'.$getRecord->cover_image) : 'https://placehold.co/120x160?text=Book' }}"
+                                 src="{{ $getRecord->cover_image ? url(Storage::url($getRecord->cover_image)) : 'https://placehold.co/120x160?text=Book' }}"
                                  class="rounded mb-3 border" style="width:120px;height:160px;object-fit:cover;">
                             <input type="file" name="cover_image" class="form-control form-control-sm" accept="image/*" onchange="previewCover(this)">
                             <div class="form-text">Leave blank to keep current cover.</div>

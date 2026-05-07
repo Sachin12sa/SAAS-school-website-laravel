@@ -370,7 +370,7 @@
                                             data-mobile="{{ $parent->mobile_number }}">
                                             <td>
                                                 @if ($parent->profile_pic)
-                                                    <img src="{{ asset('storage/' . $parent->profile_pic) }}"
+                                                    <img src="{{ url(Storage::url($parent->profile_pic)) }}"
                                                         class="rounded-circle"
                                                         style="width:30px;height:30px;object-fit:cover">
                                                 @else

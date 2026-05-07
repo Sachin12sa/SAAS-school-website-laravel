@@ -82,7 +82,7 @@
                         </td>
                         <td class="px-4 py-3.5">
                             <p class="text-xs font-medium" style="color:#e8e8f0">{{ $t->name }}</p>
-                            <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">{{ $t->subdomain }}.yoursaas.com
+                            <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">{{ $t->primaryDomain() }}
                             </p>
                         </td>
                         <td class="px-4 py-3.5">

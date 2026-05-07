@@ -1,15 +1,73 @@
 @extends('tenant.sms.layouts.app')
 @section('style')
 @include('tenant.admin.frontend.layouts._styles')
+<style>
+.settings-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:10px;background:var(--fe-card);border:1px solid var(--fe-border);border-radius:14px}
+.settings-tabbar button{border:1px solid transparent;background:transparent;color:var(--fe-text-m);border-radius:10px;padding:9px 13px;font-size:12px;font-weight:800;cursor:pointer}
+.settings-tabbar button.active{background:var(--fe-accent);color:#fff;box-shadow:0 8px 18px rgba(13,27,46,.16)}
+.settings-panel-note{display:none;margin:0 0 14px;color:var(--fe-text-m);font-size:12px}
+.settings-panel-note.active{display:block}
+</style>
 @endsection
 @section('page-title', 'Frontend')
 @section('title', 'Website Settings')
 
 @section('content')
 <div style="padding:20px;">
+    @php
+        $activeTemplate = tenant('website_template') ?: ($settings['website_template'] ?? 'template_1');
+        $admissionFieldGroups = [
+            'Student Info' => [
+                'first_name' => 'Student First Name',
+                'last_name' => 'Student Last Name',
+                'date_of_birth' => 'Date of Birth',
+                'gender' => 'Gender',
+                'nationality' => 'Nationality',
+                'religion' => 'Religion',
+                'address' => 'Permanent Address',
+            ],
+            'Guardian Info' => [
+                'parent_name' => 'Parent / Guardian Name',
+                'relationship' => 'Relationship',
+                'parent_email' => 'Email Address',
+                'parent_phone' => 'Phone Number',
+                'occupation' => 'Occupation',
+                'annual_income' => 'Annual Income',
+            ],
+            'Academic Details' => [
+                'applying_for_class' => 'Class Applying For',
+                'previous_school' => 'Previous School',
+                'last_class' => 'Last Class / Grade',
+                'message' => 'Additional Message',
+            ],
+        ];
+        $admissionDefaultVisible = collect($admissionFieldGroups)->flatMap(fn ($fields) => array_keys($fields))->values()->all();
+        $admissionDefaultRequired = ['first_name', 'date_of_birth', 'gender', 'parent_name', 'parent_email', 'parent_phone', 'applying_for_class'];
+        $admissionVisibleRaw = json_decode($settings['admission_visible_fields'] ?? 'null', true);
+        $admissionRequiredRaw = json_decode($settings['admission_required_fields'] ?? 'null', true);
+        $admissionVisible = is_array($admissionVisibleRaw) ? $admissionVisibleRaw : $admissionDefaultVisible;
+        $admissionRequired = is_array($admissionRequiredRaw) ? $admissionRequiredRaw : $admissionDefaultRequired;
+    @endphp
 
     <form method="POST" action="{{ route('admin.frontend.setting.update') }}" enctype="multipart/form-data">
         @csrf
+
+        <div class="settings-tabbar" data-settings-tabs>
+            <button type="button" class="active" data-settings-tab="identity"><i class="fas fa-school"></i> School Identity</button>
+            <button type="button" data-settings-tab="branding"><i class="fas fa-image"></i> Logo & Media</button>
+            @if($activeTemplate === 'template_2')
+                <button type="button" data-settings-tab="theme"><i class="fas fa-wand-magic-sparkles"></i> Aurora Style</button>
+            @else
+                <button type="button" data-settings-tab="theme"><i class="fas fa-palette"></i> Colors & Fonts</button>
+            @endif
+            <button type="button" data-settings-tab="student"><i class="fas fa-id-card"></i> Student Tools</button>
+            <button type="button" data-settings-tab="admissions"><i class="fas fa-clipboard-list"></i> Admissions Form</button>
+            <button type="button" data-settings-tab="location"><i class="fas fa-location-dot"></i> Contact & Map</button>
+            <button type="button" data-settings-tab="popup"><i class="fas fa-bullhorn"></i> Popup Banner</button>
+            <button type="button" data-settings-tab="footer"><i class="fas fa-shoe-prints"></i> Footer</button>
+            <button type="button" data-settings-tab="social"><i class="fas fa-share-nodes"></i> Social Media</button>
+            <button type="button" data-settings-tab="analytics"><i class="fas fa-magnifying-glass-chart"></i> SEO & Scripts</button>
+        </div>
 
         {{-- ── Website Settings Card ── --}}
         <div class="card">
@@ -18,6 +76,20 @@
                 <span class="card-title">Website Settings</span>
             </div>
             <div class="card-body">
+                <p class="settings-panel-note active" data-settings-note="identity">Basic website status, contact inbox, school hours, and address.</p>
+                <p class="settings-panel-note" data-settings-note="branding">Logo, favicon, and announcement bar.</p>
+                @if($activeTemplate === 'template_2')
+                    <p class="settings-panel-note" data-settings-note="theme">Aurora color palette (HSL values), navbar style, height, and apply-button text for Template 2.</p>
+                @else
+                    <p class="settings-panel-note" data-settings-note="theme">Colors, fonts, navigation style, hero layout, animations, and spacing for Template 1.</p>
+                @endif
+                <p class="settings-panel-note" data-settings-note="student">Built-in SMS-powered public tools shown under the More menu.</p>
+                <p class="settings-panel-note" data-settings-note="admissions">Control the three-step public application form, class choices, visible fields, and required fields.</p>
+                <p class="settings-panel-note" data-settings-note="location">Public contact details and Google Maps live location preview.</p>
+                <p class="settings-panel-note" data-settings-note="popup">Control the public popup banner, timing, buttons, and template-specific visual style.</p>
+                <p class="settings-panel-note" data-settings-note="footer">Footer copy and copyright text without changing the footer design.</p>
+                <p class="settings-panel-note" data-settings-note="social">Social links used by the website header/footer.</p>
+                <p class="settings-panel-note" data-settings-note="analytics">Google Analytics or verification scripts.</p>
 
                 {{-- CMS Title --}}
                 <div class="form-row-label">
@@ -102,6 +174,74 @@
                     </div>
                 </div>
 
+                {{-- Admissions Form --}}
+                <div class="form-row-label" style="align-items:start;">
+                    <label>Admissions Form</label>
+                    <div class="theme-box">
+                        <div class="theme-title">Three-step application form</div>
+                        <p style="margin:0 0 14px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                            These settings control both Template 1 and Template 2 admissions. Required fields block moving to the next step and block final submit until completed.
+                        </p>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                            <div>
+                                <label class="form-label">Academic Year</label>
+                                <input type="text" name="admission_academic_year" class="form-control" value="{{ old('admission_academic_year', $settings['admission_academic_year'] ?? '2026-27') }}" placeholder="2026-27">
+                            </div>
+                            <div>
+                                <label class="form-label">Class Options</label>
+                                <input type="text" name="admission_class_options" class="form-control" value="{{ old('admission_class_options', $settings['admission_class_options'] ?? 'Grade 1|Grade 2|Grade 3|Grade 4|Grade 5|Grade 6|Grade 7|Grade 8|Grade 9|Grade 10|Grade 11|Grade 12') }}" placeholder="Grade 1|Grade 2|Grade 3">
+                                <small class="text-muted">Separate choices with <strong>|</strong>.</small>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;gap:12px;margin-bottom:16px;">
+                            <div>
+                                <label class="form-label">Form Intro Text</label>
+                                <textarea name="admission_intro" class="form-control" rows="3">{{ old('admission_intro', $settings['admission_intro'] ?? 'Complete this form to apply for admission. Our admissions team will contact you within 2-3 working days.') }}</textarea>
+                            </div>
+                            <div>
+                                <label class="form-label">Success Message</label>
+                                <textarea name="admission_success_message" class="form-control" rows="2">{{ old('admission_success_message', $settings['admission_success_message'] ?? 'Your application has been submitted successfully.') }}</textarea>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                            <div style="border:1px solid var(--fe-border);border-radius:14px;padding:14px;background:var(--fe-card);">
+                                <div style="font-weight:900;color:var(--fe-text);margin-bottom:6px;">Visible Fields</div>
+                                <p style="font-size:11px;color:var(--fe-text-m);margin:0 0 12px;">Choose what appears on the public application form.</p>
+                                @foreach($admissionFieldGroups as $group => $fields)
+                                    <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--fe-accent);margin:12px 0 8px;">{{ $group }}</div>
+                                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                                        @foreach($fields as $key => $label)
+                                            <label style="display:flex;align-items:center;gap:8px;border:1px solid var(--fe-border);border-radius:10px;padding:9px 10px;color:var(--fe-text-m);font-size:12px;">
+                                                <input type="checkbox" name="admission_visible_fields[]" value="{{ $key }}" {{ in_array($key, $admissionVisible, true) ? 'checked' : '' }}>
+                                                <span>{{ $label }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <div style="border:1px solid var(--fe-border);border-radius:14px;padding:14px;background:var(--fe-card);">
+                                <div style="font-weight:900;color:var(--fe-text);margin-bottom:6px;">Required Fields</div>
+                                <p style="font-size:11px;color:var(--fe-text-m);margin:0 0 12px;">Required fields must be completed before next step or submit.</p>
+                                @foreach($admissionFieldGroups as $group => $fields)
+                                    <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--fe-accent);margin:12px 0 8px;">{{ $group }}</div>
+                                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                                        @foreach($fields as $key => $label)
+                                            <label style="display:flex;align-items:center;gap:8px;border:1px solid var(--fe-border);border-radius:10px;padding:9px 10px;color:var(--fe-text-m);font-size:12px;">
+                                                <input type="checkbox" name="admission_required_fields[]" value="{{ $key }}" {{ in_array($key, $admissionRequired, true) ? 'checked' : '' }}>
+                                                <span>{{ $label }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Receive Email To --}}
                 <div class="form-row-label">
                     <label>Receive Email To <span class="req">*</span></label>
@@ -132,7 +272,7 @@
                     <div>
                         <label class="img-upload-box" style="cursor:pointer;" onclick="document.getElementById('logo-inp').click()">
                             @if(!empty($settings['logo']))
-                                <img src="{{ asset('storage/'.$settings['logo']) }}" alt="Logo">
+                                <img src="{{ url(Storage::url($settings['logo'])) }}" alt="Logo">
                             @else
                                 <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                 <span class="upload-text">Click to upload logo</span>
@@ -149,7 +289,7 @@
                     <div>
                         <label class="img-upload-box" style="cursor:pointer;" onclick="document.getElementById('fav-inp').click()">
                             @if(!empty($settings['fav_icon']))
-                                <img src="{{ asset('storage/'.$settings['fav_icon']) }}" alt="Favicon">
+                                <img src="{{ url(Storage::url($settings['fav_icon'])) }}" alt="Favicon">
                             @else
                                 <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                 <span class="upload-text">Click to upload favicon</span>
@@ -214,29 +354,26 @@
                     <textarea name="google_analytics" class="form-control" rows="3">{{ old('google_analytics', $settings['google_analytics'] ?? '') }}</textarea>
                 </div>
 
-                {{-- Theme --}}
+                {{-- Theme — label keyed to 'theme' so JS tab routing picks it up --}}
                 <div class="form-row-label" style="align-items:start;">
-                    <label>Template & Theme <span class="req">*</span></label>
+                    <label>{{ $activeTemplate === 'template_2' ? 'Aurora Style' : 'Colors & Fonts' }}</label>
                     <div class="theme-box">
-                        <div class="theme-title">Template 1 Design Controls</div>
-                        <p style="margin:0 0 14px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
-                            Use these controls to make every school website feel different while staying inside the same Template 1 design system.
-                            Template 2 is reserved for the Premium Plus design you will provide later.
-                        </p>
-
-                        <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;margin-bottom:10px;">
-                            <label class="form-label" style="margin:0;">Website Template</label>
-                            <div>
-                                <input type="text" class="form-control"
-                                       value="{{ (tenant('website_template') ?? 'template_1') === 'template_1' ? 'Template 1 — Premium School Website' : 'Template 2 — Premium Plus' }}"
-                                       disabled>
-                                <p style="font-size:11px;color:var(--fe-text-m);margin:6px 0 0;">
-                                    Template selection is controlled by the super admin. This page controls the design settings inside the selected template.
-                                </p>
-                            </div>
+                        {{-- Active template badge --}}
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--fe-bg);border:1px solid var(--fe-border);">
+                            @if($activeTemplate === 'template_2')
+                                <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(34,211,238,.12);color:#06b6d4;font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;border:1px solid rgba(34,211,238,.25);">
+                                    <i class="fas fa-wand-magic-sparkles"></i> Template 2 — Premium Plus Aurora
+                                </span>
+                            @else
+                                <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(13,27,46,.08);color:var(--fe-text);font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;border:1px solid var(--fe-border);">
+                                    <i class="fas fa-graduation-cap"></i> Template 1 — Premium School Website
+                                </span>
+                            @endif
+                            <span style="font-size:11px;color:var(--fe-text-m);">Template is set by your super admin.</span>
                         </div>
 
                         <div style="display:grid;gap:10px;">
+                            @if($activeTemplate === 'template_1')
                             @php
                             $themeFields = [
                                 ['primary_color',        'Primary / Navy'],
@@ -309,6 +446,60 @@
                                     </div>
                                 @endforeach
                             </div>
+                            @else
+                                <div style="padding:12px;border:1px solid var(--fe-border);border-radius:12px;background:rgba(34,211,238,.06);color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                                    Template 2 uses the Aurora visual system: 3D hero objects, orbit rings, glowing cards, and a dark premium layout. Use HSL values so one school can feel cyan, another violet, another emerald, without changing the template structure.
+                                </div>
+
+                                @php
+                                    $plusFields = [
+                                        ['plus_cyan_hsl', 'Aurora Cyan', '190 95% 55%'],
+                                        ['plus_emerald_hsl', 'Aurora Emerald', '160 75% 50%'],
+                                        ['plus_violet_hsl', 'Aurora Violet', '270 70% 45%'],
+                                        ['plus_abyss_hsl', 'Abyss Background', '240 50% 4%'],
+                                    ];
+                                @endphp
+                                @foreach($plusFields as [$field, $label, $default])
+                                    @php $val = old($field, $settings[$field] ?? $default); @endphp
+                                    <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;">
+                                        <label class="form-label" style="margin:0;">{{ $label }}</label>
+                                        <div style="display:flex;gap:10px;align-items:center;">
+                                            <span style="width:42px;height:42px;border-radius:12px;border:1px solid var(--fe-border);background:hsl({{ $val }});box-shadow:0 10px 24px hsla({{ $val }} / .24);"></span>
+                                            <input type="text" name="{{ $field }}" class="form-control" value="{{ $val }}" placeholder="{{ $default }}">
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                @php
+                                    $plusSelects = [
+                                        ['plus_nav_style', 'Navbar Style', ['glass' => 'Glass aurora bar', 'solid' => 'Solid dark bar', 'minimal' => 'Minimal transparent']],
+                                        ['plus_nav_density', 'Navbar Height', ['standard' => 'Standard', 'compact' => 'Compact', 'wide' => 'Wide cinematic']],
+                                    ];
+                                @endphp
+                                @foreach($plusSelects as [$field, $label, $options])
+                                    <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;">
+                                        <label class="form-label" style="margin:0;">{{ $label }}</label>
+                                        <div class="form-select-wrap">
+                                            <select name="{{ $field }}" class="form-control">
+                                                @foreach($options as $value => $optionLabel)
+                                                    <option value="{{ $value }}" {{ old($field, $settings[$field] ?? array_key_first($options)) === $value ? 'selected' : '' }}>{{ $optionLabel }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                <div style="display:grid;grid-template-columns:200px 1fr;align-items:center;gap:10px;">
+                                    <label class="form-label" style="margin:0;">Apply Button</label>
+                                    <div style="display:grid;grid-template-columns:180px 1fr;gap:10px;">
+                                        <input type="text" name="plus_apply_label" class="form-control" value="{{ old('plus_apply_label', $settings['plus_apply_label'] ?? 'Apply Now') }}" placeholder="Apply Now">
+                                        <input type="text" name="plus_apply_url" class="form-control" value="{{ old('plus_apply_url', $settings['plus_apply_url'] ?? '/admissions') }}" placeholder="/admissions">
+                                    </div>
+                                </div>
+                                <p style="margin:0;color:var(--fe-text-m);font-size:11px;">
+                                    Format example: <code>190 95% 55%</code>. Navbar links come from Navigation Menus. Hero animation comes from Page Heroes. Page content still comes from Homepage Blocks, Page Sections, and built-in feeds.
+                                </p>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -335,6 +526,105 @@
                         <input type="text" name="announcement_url" class="form-control"
                                placeholder="/admissions or https://..."
                                value="{{ old('announcement_url', $settings['announcement_url'] ?? '') }}">
+                    </div>
+                </div>
+
+                {{-- Popup Banner --}}
+                <div class="form-row-label" style="align-items:start;">
+                    <label>Popup Banner</label>
+                    <div class="theme-box">
+                        <div class="theme-title">Admission / announcement popup</div>
+                        <p style="margin:0 0 12px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                            Use this for admissions, important notices, or campaign messages. It appears only on the public website when enabled.
+                        </p>
+
+                        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;">
+                            <div>
+                                <label class="form-label">Status</label>
+                                <div class="form-select-wrap">
+                                    <select name="popup_enabled" class="form-control">
+                                        <option value="disabled" {{ old('popup_enabled', $settings['popup_enabled'] ?? 'disabled') === 'disabled' ? 'selected' : '' }}>Hidden</option>
+                                        <option value="enabled" {{ old('popup_enabled', $settings['popup_enabled'] ?? 'disabled') === 'enabled' ? 'selected' : '' }}>Visible</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Visual Style</label>
+                                <div class="form-select-wrap">
+                                    <select name="popup_style" class="form-control">
+                                        @php $popupDefaultStyle = $activeTemplate === 'template_2' ? 'aurora' : 'school'; @endphp
+                                        @foreach(['school' => 'Template 1 school card', 'aurora' => 'Template 2 aurora glow', 'compact' => 'Compact notice'] as $value => $label)
+                                            <option value="{{ $value }}" {{ old('popup_style', $settings['popup_style'] ?? $popupDefaultStyle) === $value ? 'selected' : '' }}>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Frequency</label>
+                                <div class="form-select-wrap">
+                                    <select name="popup_frequency" class="form-control">
+                                        @foreach(['once' => 'Once per visitor', 'session' => 'Once per browser session', 'always' => 'Every page load'] as $value => $label)
+                                            <option value="{{ $value }}" {{ old('popup_frequency', $settings['popup_frequency'] ?? 'once') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:150px 1fr 1fr;gap:12px;margin-bottom:14px;">
+                            <div>
+                                <label class="form-label">Delay Seconds</label>
+                                <input type="number" name="popup_delay" class="form-control" min="0" max="30" value="{{ old('popup_delay', $settings['popup_delay'] ?? 1) }}">
+                            </div>
+                            <div>
+                                <label class="form-label">Badge Text</label>
+                                <input type="text" name="popup_badge" class="form-control" value="{{ old('popup_badge', $settings['popup_badge'] ?? 'Admissions Open') }}" placeholder="Admissions Open">
+                            </div>
+                            <div>
+                                <label class="form-label">Feature Chips</label>
+                                <input type="text" name="popup_features" class="form-control" value="{{ old('popup_features', $settings['popup_features'] ?? 'Grade 1 to +2|Expert Faculty|Boarding') }}" placeholder="Separate with |">
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                            <div>
+                                <label class="form-label">Title</label>
+                                <input type="text" name="popup_title" class="form-control" value="{{ old('popup_title', $settings['popup_title'] ?? 'Give Your Child the Gift of') }}" placeholder="Give Your Child the Gift of">
+                            </div>
+                            <div>
+                                <label class="form-label">Highlighted Title</label>
+                                <input type="text" name="popup_highlight" class="form-control" value="{{ old('popup_highlight', $settings['popup_highlight'] ?? 'Human Values') }}" placeholder="Human Values">
+                            </div>
+                        </div>
+
+                        <div style="display:grid;gap:12px;margin-bottom:14px;">
+                            <div>
+                                <label class="form-label">Description</label>
+                                <textarea name="popup_description" class="form-control" rows="3">{{ old('popup_description', $settings['popup_description'] ?? 'Enroll now for the new academic year. Limited seats available across all levels.') }}</textarea>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+                            <div>
+                                <label class="form-label">Notice Label</label>
+                                <input type="text" name="popup_notice_label" class="form-control" value="{{ old('popup_notice_label', $settings['popup_notice_label'] ?? 'Application Deadline') }}" placeholder="Application Deadline">
+                            </div>
+                            <div>
+                                <label class="form-label">Notice Text</label>
+                                <input type="text" name="popup_notice_text" class="form-control" value="{{ old('popup_notice_text', $settings['popup_notice_text'] ?? 'Limited seats available') }}" placeholder="Limited seats available">
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div style="display:grid;grid-template-columns:180px 1fr;gap:10px;">
+                                <input type="text" name="popup_primary_text" class="form-control" value="{{ old('popup_primary_text', $settings['popup_primary_text'] ?? 'Apply for Admission') }}" placeholder="Primary button">
+                                <input type="text" name="popup_primary_url" class="form-control" value="{{ old('popup_primary_url', $settings['popup_primary_url'] ?? '/admissions') }}" placeholder="/admissions">
+                            </div>
+                            <div style="display:grid;grid-template-columns:180px 1fr;gap:10px;">
+                                <input type="text" name="popup_secondary_text" class="form-control" value="{{ old('popup_secondary_text', $settings['popup_secondary_text'] ?? 'Learn More') }}" placeholder="Secondary button">
+                                <input type="text" name="popup_secondary_url" class="form-control" value="{{ old('popup_secondary_url', $settings['popup_secondary_url'] ?? '/about') }}" placeholder="/about">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -425,6 +715,40 @@ function previewImg(input, previewId) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    const tabButtons = document.querySelectorAll('[data-settings-tab]');
+    const notes = document.querySelectorAll('[data-settings-note]');
+    const rows = document.querySelectorAll('.card-body > .form-row-label');
+    const sectionMap = [
+        ['student',   /Built-in Student Tools/i],
+        ['admissions', /Admissions Form/i],
+        // Theme tab: catches the template-aware label (either "Colors & Fonts" or "Aurora Style")
+        ['theme',     /Colors & Fonts|Aurora Style/i],
+        // Branding tab: logo, fav icon, announcement bar only (no theme controls)
+        ['branding',  /Logo|Fav Icon|Announcement Bar/i],
+        ['location',  /Google Map|Mobile No|^Email|Fax/i],
+        ['popup',     /Popup Banner/i],
+        ['footer',    /Footer About Text|Copyright Text/i],
+        ['social',    /Facebook|Twitter|Youtube|Google Plus|Linkedin|Pinterest|Instagram/i],
+        ['analytics', /Google Analytics/i],
+    ];
+
+    function rowSection(row) {
+        const label = row.querySelector(':scope > label')?.textContent?.trim() || '';
+        for (const [section, pattern] of sectionMap) {
+            if (pattern.test(label)) return section;
+        }
+        return 'identity';
+    }
+
+    function activateSettingsTab(section) {
+        tabButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.settingsTab === section));
+        notes.forEach(note => note.classList.toggle('active', note.dataset.settingsNote === section));
+        rows.forEach(row => { row.style.display = rowSection(row) === section ? '' : 'none'; });
+    }
+
+    tabButtons.forEach(btn => btn.addEventListener('click', () => activateSettingsTab(btn.dataset.settingsTab)));
+    activateSettingsTab('identity');
+
     const embed = document.getElementById('map-embed-input');
     const address = document.getElementById('map-address-input');
     const preview = document.getElementById('map-preview');

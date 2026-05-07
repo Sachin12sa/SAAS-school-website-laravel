@@ -55,7 +55,7 @@ html.dark .note-dropdown-item:hover       { background:var(--fe-border); }
                                 <td>{{ $i+1 }}</td>
                                 <td>
                                     @if($n->featured_image)
-                                        <img src="{{ asset('storage/'.$n->featured_image) }}" style="width:54px;height:36px;object-fit:cover;border-radius:3px;">
+                                        <img src="{{ url(Storage::url($n->featured_image)) }}" style="width:54px;height:36px;object-fit:cover;border-radius:3px;">
                                     @else
                                         <div style="width:54px;height:36px;background:var(--fe-input-bg);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--fe-text-d);font-size:12px;"><i class="fas fa-newspaper"></i></div>
                                     @endif

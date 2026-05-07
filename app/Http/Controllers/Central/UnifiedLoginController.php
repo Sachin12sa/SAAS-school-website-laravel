@@ -41,7 +41,9 @@ class UnifiedLoginController extends Controller
         if (Auth::guard('admin')->attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
             Auth::guard('admin')->user()->update(['last_login_at' => now()]);
-            return redirect()->intended(route('superadmin.dashboard'));
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('superadmin.dashboard');
         }
 
         // Check school admin (searches ALL tenants since tenancy not initialized here)
@@ -89,18 +91,6 @@ class UnifiedLoginController extends Controller
 
     private function tenantUserUrl(Tenant $tenant, int $userType): string
     {
-    $appUrl = config('app.url');                           // http://yoursaas.test
-    $scheme = parse_url($appUrl, PHP_URL_SCHEME) ?? 'http';
-    $host   = parse_url($appUrl, PHP_URL_HOST);            // yoursaas.test
-    $port   = parse_url($appUrl, PHP_URL_PORT);            // null when using Herd
-
-    $url = $scheme . '://' . $tenant->subdomain . '.' . $host;
-
-    // Only add port if explicitly set (not needed with Herd)
-    if ($port && $port !== 80 && $port !== 443) {
-        $url .= ':' . $port;
-    }
-
         $path = match ($userType) {
             2 => '/sms/teacher/dashboard',
             3 => '/sms/student/dashboard',
@@ -110,6 +100,6 @@ class UnifiedLoginController extends Controller
             default => '/admin/dashboard',
         };
 
-        return $url . $path;
+        return $tenant->primaryUrl($path);
     }
 }

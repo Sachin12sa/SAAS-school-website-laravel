@@ -16,6 +16,7 @@ use App\Models\PageBlock;
 use App\Models\SiteSetting;
 use App\Models\TeacherWebsite;
 use App\Models\Testimonial;
+use App\Support\WebsiteTemplate;
 
 class HomeController extends Controller
 {
@@ -43,7 +44,7 @@ class HomeController extends Controller
                         ->take(8)
                         ->get();
 
-        return view('tenant.website.home', compact(
+        return view(WebsiteTemplate::view('home'), compact(
             'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections',
             'sliders', 'features', 'faqs', 'galleries', 'homeHero', 'blocks'
         ));

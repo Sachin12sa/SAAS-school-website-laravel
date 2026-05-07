@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class TenantSetup extends Command
 {
@@ -20,11 +21,11 @@ class TenantSetup extends Command
     public function handle(): void
     {
         $name      = $this->option('name')      ?? $this->ask('School name');
-        $subdomain = $this->option('subdomain') ?? $this->ask('Subdomain (e.g. greenvalley)');
+        $subdomain = Str::slug(strtolower($this->option('subdomain') ?? $this->ask('Subdomain (e.g. greenvalley)')));
         $email     = $this->option('email')     ?? $this->ask('Admin email');
         $password  = $this->option('password')  ?? $this->secret('Admin password');
 
-        $this->info("Creating tenant: {$name} at {$subdomain}.yoursaas.com");
+        $this->info("Creating tenant: {$name} at {$subdomain}." . Tenant::centralDomain());
 
         // Create tenant
         $tenant = Tenant::create([
@@ -36,10 +37,7 @@ class TenantSetup extends Command
         ]);
 
         // Register domain
-       $centralDomain = config('tenancy.central_domains')[0];
-        $tenant->domains()->create([
-            'domain' => $subdomain . '.' . $centralDomain,
-        ]);
+        $tenant->syncPrimaryDomain();
 
         // Initialize tenant context
         tenancy()->initialize($tenant);
@@ -63,6 +61,7 @@ class TenantSetup extends Command
             'email'     => $email,
             'password'  => Hash::make($password),
             'role'      => 'admin',
+            'user_type' => 1,
         ]);
 
         // Seed default homepage
@@ -97,8 +96,8 @@ class TenantSetup extends Command
         $this->table(
             ['Field', 'Value'],
             [
-                ['URL',      "https://{$subdomain}.yoursaas.com"],
-                ['Admin',    "https://{$subdomain}.yoursaas.com/admin/login"],
+                ['URL',      $tenant->primaryUrl()],
+                ['Admin',    $tenant->primaryUrl('/admin/login')],
                 ['Email',    $email],
                 ['Password', '(as entered)'],
                 ['Plan',     'trial'],

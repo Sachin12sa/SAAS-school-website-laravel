@@ -100,7 +100,7 @@
             <div class="card-body d-flex flex-column align-items-center justify-content-center gap-3 py-4">
                 <div class="position-relative">
                     <img id="avatarPreview"
-                        src="{{ $record && $record->profile_pic ? asset('storage/' . $record->profile_pic) : asset('dist/assets/img/user.jpg') }}"
+                        src="{{ $record && $record->profile_pic ? url(Storage::url($record->profile_pic)) : asset('dist/assets/img/user.jpg') }}"
                         class="rounded-circle shadow"
                         style="width:110px;height:110px;object-fit:cover;border:3px solid #e9ecef">
                     <label for="profile_pic"

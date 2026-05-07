@@ -102,4 +102,48 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             default    => ['label' => 'Unknown',  'bg' => 'rgba(255,255,255,.06)', 'color' => '#6b6b80'],
         };
     }
+
+    public static function centralDomain(): string
+    {
+        return config('tenancy.central_domains')[0] ?? parse_url((string) config('app.url'), PHP_URL_HOST) ?? 'localhost';
+    }
+
+    public function primaryDomain(): string
+    {
+        return $this->subdomain . '.' . self::centralDomain();
+    }
+
+    public function primaryUrl(string $path = ''): string
+    {
+        $appUrl = (string) config('app.url', 'http://localhost');
+        $scheme = request()?->getScheme() ?: parse_url($appUrl, PHP_URL_SCHEME) ?: 'http';
+        $port = parse_url($appUrl, PHP_URL_PORT);
+        $url = $scheme . '://' . $this->primaryDomain();
+
+        if ($port && ! in_array((int) $port, [80, 443], true)) {
+            $url .= ':' . $port;
+        }
+
+        return rtrim($url, '/') . '/' . ltrim($path, '/');
+    }
+
+    public function syncPrimaryDomain(): void
+    {
+        $this->domains()->updateOrCreate(
+            ['domain' => $this->primaryDomain()],
+            ['domain' => $this->primaryDomain()]
+        );
+
+        $candidateDomains = collect(config('tenancy.central_domains', []))
+            ->map(fn ($domain) => $this->subdomain . '.' . $domain)
+            ->push($this->subdomain . '.localhost')
+            ->unique()
+            ->reject(fn ($domain) => $domain === $this->primaryDomain())
+            ->values()
+            ->all();
+
+        if ($candidateDomains) {
+            $this->domains()->whereIn('domain', $candidateDomains)->delete();
+        }
+    }
 }

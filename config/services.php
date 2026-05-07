@@ -28,15 +28,36 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'zoom' => [
+        'account_id' => env('ZOOM_ACCOUNT_ID'),
+        'client_id' => env('ZOOM_CLIENT_ID'),
+        'client_secret' => env('ZOOM_CLIENT_SECRET'),
+        'webhook_secret' => env('ZOOM_WEBHOOK_SECRET'),
+        'host_user' => env('ZOOM_HOST_USER', 'me'),
+    ],
+
+    'google_meet' => [
+        'client_email' => env('GOOGLE_MEET_CLIENT_EMAIL'),
+        'private_key' => env('GOOGLE_MEET_PRIVATE_KEY'),
+        'subject' => env('GOOGLE_MEET_SUBJECT'),
+        'calendar_id' => env('GOOGLE_MEET_CALENDAR_ID', 'primary'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
+            'channel'              => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
-        'khalti' => [
-    'public_key' => env('KHALTI_PUBLIC_KEY'),
-    'secret_key' => env('KHALTI_SECRET_KEY'),
-],
+    ],
+
+    'stripe' => [
+        'key'    => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+    ],
+
+    'khalti' => [
+        'public_key' => env('KHALTI_PUBLIC_KEY'),
+        'secret_key' => env('KHALTI_SECRET_KEY'),
     ],
 
 ];

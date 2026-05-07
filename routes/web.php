@@ -43,6 +43,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     Route::post  ('/schools/{tenant}/suspend',     [TenantController::class, 'suspend'])     ->name('schools.suspend');
     Route::post  ('/schools/{tenant}/activate',    [TenantController::class, 'activate'])    ->name('schools.activate');
     Route::delete('/schools/{tenant}',             [TenantController::class, 'destroy'])     ->name('schools.destroy');
+    Route::get   ('/schools/check-subdomain',      [TenantController::class, 'checkSubdomain'])->name('schools.check-subdomain');
 
     // ── School Subscriptions ─────────────────────────────────────────────────────
 Route::get ('/subscriptions',                          [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'index'])       ->name('subscriptions.index');
@@ -64,6 +65,7 @@ Route::post('/settings',                               [\App\Http\Controllers\Ce
     // ── Impersonation ──────────────────────────────────────────────────────────
     Route::post('/schools/{tenant}/impersonate',                          [TenantController::class, 'impersonate'])      ->name('schools.impersonate');
     Route::get ('/impersonation-logs',                                    [TenantController::class, 'impersonationLogs'])->name('impersonation-logs');
+    Route::post('/impersonation-logs/{log}/close',                        [TenantController::class, 'closeImpersonationLog'])->name('impersonation-logs.close');
     // Support request queue
     Route::get ('/support-requests',                                      [TenantController::class, 'supportRequests'])  ->name('support-requests');
     Route::post('/support-requests/{impersonationRequest}/approve',       [TenantController::class, 'approveRequest'])   ->name('support-requests.approve');
@@ -112,4 +114,3 @@ Route::prefix('billing')->name('billing.')->group(function () {
  
 Route::get('search',          [GlobalSearchController::class, 'index'])   ->name('search.index');
 Route::get('search/schools',  [GlobalSearchController::class, 'schools']) ->name('search.schools');
-

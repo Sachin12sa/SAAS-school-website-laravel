@@ -35,7 +35,7 @@
 <div class="hb-shell">
     <div class="hb-top">
         <div>
-            <h3>Template 1 Homepage Blocks</h3>
+            <h3>{{ $templateLabel }} Homepage Blocks</h3>
             <p>Control the homepage section order, visibility, content, images, colors, and structured cards for this school.</p>
         </div>
         <div class="hb-actions">
@@ -49,6 +49,11 @@
 
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if($template === 'template_2')
+        <div class="hb-guide">
+            <strong>Template 2 mode:</strong> these blocks are separate from Template 1 and are designed for the Aurora homepage: story, program cards, journey timeline, gallery moments, values orbit, and CTA.
+        </div>
     @endif
     @if($errors->any())
         <div class="alert alert-danger">{{ $errors->first() }}</div>
@@ -123,7 +128,13 @@
                             <div style="grid-column:1/-1">
                                 <label class="form-label">Section Settings JSON</label>
                                 <textarea class="form-control hb-json" name="settings_json">{{ old('settings_json', $settingsJson) }}</textarea>
-                                <small class="text-muted">Common options: background, accent, text_color, card_color, particle_style, layout, image_alt.</small>
+                                <small class="text-muted">
+                                    @if($template === 'template_2')
+                                        Common options: scene, accent, animation, image_alt. Animation values: reveal, float, drift, pulse, still.
+                                    @else
+                                        Common options: background, accent, text_color, card_color, particle_style, layout, image_alt.
+                                    @endif
+                                </small>
                             </div>
                             <div class="hb-preview" style="grid-column:1/-1">
                                 <small>{{ Str::headline($block->type) }}</small>
@@ -140,10 +151,10 @@
         @empty
             <div class="fe-card">
                 <div class="fe-card-body text-center">
-                    <p class="mb-3">No Template 1 homepage blocks exist yet for this tenant.</p>
+                    <p class="mb-3">No {{ $templateLabel }} homepage blocks exist yet for this tenant.</p>
                     <form action="{{ route('admin.frontend.homepage-blocks.seed') }}" method="POST">
                         @csrf
-                        <button class="btn btn-primary" type="submit"><i class="bi bi-magic"></i> Create Template 1 Blocks</button>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-magic"></i> Create {{ $templateLabel }} Blocks</button>
                     </form>
                 </div>
             </div>

@@ -121,7 +121,7 @@
         @endif
     </li>
     <li class="nav-header" style="margin-top:6px;">Website Page</li>
-    @foreach ([['admin.frontend.dashboard', 'bi-speedometer2', 'Dashboard'], ['admin.frontend.homepage-blocks.index', 'bi-layout-wtf', 'Homepage Blocks'], ['admin.frontend.heroes.index', 'bi-badge-hd-fill', 'Page Heroes'], ['admin.frontend.menus.index', 'bi-list-ul', 'Navigation Menus'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Pages'], ['admin.frontend.news.index', 'bi-newspaper', 'News & Updates'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Legacy Page Sections', 'home']] as $item)
+    @foreach ([['admin.frontend.dashboard', 'bi-speedometer2', 'Dashboard'], ['admin.frontend.homepage-blocks.index', 'bi-layout-wtf', 'Homepage Blocks'], ['admin.frontend.heroes.index', 'bi-badge-hd-fill', 'Page Heroes'], ['admin.frontend.menus.index', 'bi-list-ul', 'Navigation Menus'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Pages'], ['admin.frontend.news.index', 'bi-newspaper', 'News & Updates'], ['admin.frontend.events.index', 'bi-calendar-event', 'Events'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Builder', 'about']] as $item)
         @php [$routeName, $icon, $label, $param] = [$item[0], $item[1], $item[2], $item[3] ?? null]; @endphp
         <li class="nav-item">
             <a href="{{ $param ? route($routeName, $param) : route($routeName) }}"
@@ -132,7 +132,7 @@
         </li>
     @endforeach
     <li class="nav-header">System</li>
-    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Site Settings'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.sliders.index', 'bi-images', 'Sliders'], ['admin.frontend.features.index', 'bi-stars', 'Features'], ['admin.frontend.services.index', 'bi-briefcase-fill', 'Services']] as $item)
+    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Site Settings'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories']] as $item)
         @php [$routeName, $icon, $label] = $item; @endphp
         <li class="nav-item">
             <a href="{{ route($routeName) }}"
@@ -163,6 +163,17 @@
             <p>Medical Notes</p>
         </a>
     </li>
+@elseif ($workspaceKey === 'live_class')
+    <li class="nav-header">Live Class Rooms</li>
+    @foreach ([['admin.live-classes.index', 'bi-list-ul', 'Live Class List'], ['admin.live-classes.create', 'bi-plus-square', 'Add Live Class'], ['admin.live-classes.settings.edit', 'bi-shield-lock', 'Providers']] as [$routeName, $icon, $label])
+        <li class="nav-item">
+            <a href="{{ route($routeName) }}"
+                class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
+                <i class="nav-icon bi {{ $icon }}"></i>
+                <p>{{ $label }}</p>
+            </a>
+        </li>
+    @endforeach
 @endif
 
 <li class="nav-header">Workspace</li>

@@ -14,7 +14,7 @@
                     <div class="d-flex align-items-center gap-3">
                         <div class="flex-shrink-0">
                             @if ($emp->profile_pic)
-                                <img src="{{ asset('storage/' . $emp->profile_pic) }}" class="rounded-circle shadow-sm"
+                                <img src="{{ url(Storage::url($emp->profile_pic)) }}" class="rounded-circle shadow-sm"
                                     style="width:42px;height:42px;object-fit:cover">
                             @else
                                 <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary fw-bold shadow-sm"

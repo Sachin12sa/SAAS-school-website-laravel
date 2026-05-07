@@ -52,7 +52,7 @@
                          {{ $issue->status === 'overdue' ? 'border-danger border' : '' }}">
                                     <div class="card-body d-flex gap-3">
                                         @if ($issue->book->cover_image)
-                                            <img src="{{ asset('storage/' . $issue->book->cover_image) }}" class="rounded"
+                                            <img src="{{ url(Storage::url($issue->book->cover_image)) }}" class="rounded"
                                                 style="width:55px;height:75px;object-fit:cover;flex-shrink:0;">
                                         @else
                                             <div class="rounded bg-secondary bg-opacity-15 d-flex align-items-center justify-content-center"

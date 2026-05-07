@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PageHero;
 use App\Models\NewsPost;
 use App\Models\Tag;
+use App\Support\WebsiteTemplate;
 
 class NewsController extends Controller
 {
@@ -19,7 +20,7 @@ class NewsController extends Controller
         $tags = Tag::withCount('newsPosts')->orderBy('news_posts_count', 'desc')->get();
 
         $hero = PageHero::forPage('news');
-        return view('tenant.website.news.index', compact('posts', 'tags', 'hero'));
+        return view(WebsiteTemplate::view('news.index'), compact('posts', 'tags', 'hero'));
     }
 
     public function show(string $slug)
@@ -37,6 +38,6 @@ class NewsController extends Controller
             ->take(3)
             ->get();
 
-        return view('tenant.website.news.show', compact('post', 'related'));
+        return view(WebsiteTemplate::view('news.show'), compact('post', 'related'));
     }
 }

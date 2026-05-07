@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\PageHero;
 use App\Models\Testimonial;
+use App\Support\WebsiteTemplate;
 
 class TestimonialController extends Controller
 {
@@ -18,6 +19,6 @@ class TestimonialController extends Controller
             ->latest()
             ->paginate(12);
 
-        return view('tenant.website.testimonials.index', compact('hero', 'testimonials'));
+        return view(WebsiteTemplate::view('testimonials.index'), compact('hero', 'testimonials'));
     }
 }

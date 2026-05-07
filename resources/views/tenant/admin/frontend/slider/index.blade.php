@@ -47,7 +47,7 @@
                                 <td>{{ $i+1 }}</td>
                                 <td>
                                     @if($s->photo)
-                                        <img src="{{ asset('storage/'.$s->photo) }}" style="width:50px;height:34px;object-fit:cover;border-radius:3px;">
+                                        <img src="{{ url(Storage::url($s->photo)) }}" style="width:50px;height:34px;object-fit:cover;border-radius:3px;">
                                     @else
                                         <span style="color:var(--text-muted);">—</span>
                                     @endif

@@ -324,6 +324,14 @@
         html.dark .card .table thead th   { color: rgba(255,255,255,0.65) !important; background: rgba(0,0,0,0.20) !important; }
         html.dark .card .table td         { color: #e2e8f0 !important; }
         html.dark .card .table tbody tr:hover td { background: rgba(255,255,255,0.06) !important; }
+        html.dark .card .table-light,
+        html.dark .card .table-light th,
+        html.dark .card thead.table-light,
+        html.dark .card thead.table-light th { background: rgba(0,0,0,0.22) !important; color: rgba(255,255,255,0.60) !important; border-color: rgba(255,255,255,0.08) !important; }
+        html.dark .card .alert-warning,
+        html.dark .card .alert[style*='FFFBEA'],
+        html.dark .card .alert[style*='FFF3CD'] { background: rgba(245,158,11,0.12) !important; color: #fcd34d !important; border-color: rgba(245,158,11,0.20) !important; }
+        html.dark .card .input-group-text.bg-white { background: rgba(255,255,255,0.07) !important; border-color: rgba(255,255,255,0.12) !important; color: rgba(255,255,255,0.55) !important; }
 
         /* DataTables specific */
         .dataTables_wrapper .dataTables_length label,

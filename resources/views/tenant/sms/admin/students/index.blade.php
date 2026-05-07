@@ -37,7 +37,7 @@
                     <div class="d-flex align-items-center gap-3">
                         <div class="flex-shrink-0">
                             @if (!empty($value->profile_pic))
-                                <img src="{{ asset('storage/' . $value->profile_pic) }}" class="rounded-circle shadow-sm"
+                                <img src="{{ url(Storage::url($value->profile_pic)) }}" class="rounded-circle shadow-sm"
                                     style="width:42px;height:42px;object-fit:cover" alt="{{ $value->name }}">
                             @else
                                 <div class="rounded-circle d-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success fw-bold shadow-sm"

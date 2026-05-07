@@ -30,22 +30,8 @@ class FrontendPageSectionController extends Controller
         'download_list' => 'Download / Document List',
         'fee_table' => 'Fee / Pricing Table',
         'quote' => 'Quote / Principal Message',
-        'gallery_mosaic' => 'Gallery Mosaic',
-        'map_embed' => 'Google Map Embed',
-        'admission_form' => 'Built-in Admission Form',
-        'contact_form' => 'Built-in Contact Form',
-        'admit_card_lookup' => 'Built-in Admit Card Lookup',
-        'exam_result_lookup' => 'Built-in Exam Result Lookup',
-        'certificate_lookup' => 'Built-in Certificate Lookup',
         'media' => 'Video / Media Feature',
         'cta' => 'CTA Banner',
-        'faq_feed' => 'FAQ Feed',
-        'testimonial_feed' => 'Testimonial Feed',
-        'gallery_feed' => 'Gallery Feed',
-        'news_feed' => 'News Feed',
-        'events_feed' => 'Events Feed',
-        'faculty_feed' => 'Faculty Feed',
-        'contact_cards' => 'Contact Cards',
         'notice_strip' => 'Notice Strip',
         'custom' => 'Custom Content',
     ];
@@ -66,22 +52,8 @@ class FrontendPageSectionController extends Controller
         'download_list' => 'Use for forms, prospectus, policies, calendars, and PDF downloads.',
         'fee_table' => 'Use for admission fees, transport fees, boarding fees, or optional charges.',
         'quote' => 'Use for principal message, founder note, vision statement, or highlighted testimony.',
-        'gallery_mosaic' => 'Use for a visual campus/activity collage using image URLs in items.',
-        'map_embed' => 'Shows the live Google Map saved in Site Settings, or a custom iframe in settings.',
-        'admission_form' => 'Embeds the built-in online admission form controlled from Site Settings.',
-        'contact_form' => 'Embeds the built-in contact form and live map/contact settings.',
-        'admit_card_lookup' => 'Embeds a button/card for the built-in admit card lookup page.',
-        'exam_result_lookup' => 'Embeds a button/card for the built-in exam result lookup page.',
-        'certificate_lookup' => 'Embeds a button/card for the built-in certificate lookup page.',
         'media' => 'Use for YouTube/video embed, campus tour, principal message, or map feature.',
         'cta' => 'Use for a strong action area like Apply Now, Contact, Download Form.',
-        'faq_feed' => 'Automatically pulls published FAQs from the FAQ module.',
-        'testimonial_feed' => 'Automatically pulls featured testimonials from the Testimonials module.',
-        'gallery_feed' => 'Automatically pulls visible gallery albums/images from the Gallery module.',
-        'news_feed' => 'Automatically pulls latest published news.',
-        'events_feed' => 'Automatically pulls upcoming events.',
-        'faculty_feed' => 'Automatically pulls featured faculty/teacher profiles.',
-        'contact_cards' => 'Use for phone, email, location, hours, and social/contact details.',
         'notice_strip' => 'Use for short notices, deadlines, alerts, or highlighted announcements.',
         'custom' => 'Use when you need custom HTML content.',
     ];
@@ -203,7 +175,7 @@ class FrontendPageSectionController extends Controller
 
         foreach ($menuItems as $item) {
             $slug = $this->slugFromUrl($item->url);
-            if (! $slug) {
+            if (! $slug || in_array($slug, $this->builtInPageSlugs(), true)) {
                 continue;
             }
 
@@ -213,6 +185,7 @@ class FrontendPageSectionController extends Controller
 
         Page::where('tenant_id', tenant('id'))
             ->where('slug', '!=', 'home')
+            ->whereNotIn('slug', $this->builtInPageSlugs())
             ->whereNotIn('slug', $pages->pluck('slug')->all())
             ->orderBy('title')
             ->get()
@@ -334,30 +307,8 @@ class FrontendPageSectionController extends Controller
                 ['title' => 'Transport Fee', 'amount' => 'By route', 'note' => 'Optional service'],
             ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
             'quote' => ['extra' => ['author' => 'Principal', 'role' => 'School Leadership'], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
-            'gallery_mosaic' => ['extra' => ['items' => [
-                ['title' => 'Campus Life', 'image' => '', 'description' => 'Learning and activities'],
-                ['title' => 'Events', 'image' => '', 'description' => 'Celebrations and leadership'],
-                ['title' => 'Classrooms', 'image' => '', 'description' => 'Modern learning spaces'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
-            'map_embed' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'use_site_map' => true, 'map_embed' => '']],
-            'admission_form' => ['extra' => [], 'settings' => ['background' => 'cream', 'accent' => '#C9A227', 'button_text' => 'Open Admission Form']],
-            'contact_form' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'show_map' => true]],
-            'admit_card_lookup' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'url' => '/admit-card']],
-            'exam_result_lookup' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'url' => '/exam-results']],
-            'certificate_lookup' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'url' => '/certificates']],
             'media' => ['extra' => ['video_url' => 'https://www.youtube.com/embed/VIDEO_ID'], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
             'cta' => ['extra' => [], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
-            'faq_feed' => ['extra' => ['limit' => 8], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
-            'testimonial_feed' => ['extra' => ['limit' => 6], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
-            'gallery_feed' => ['extra' => ['limit' => 8], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
-            'news_feed' => ['extra' => ['limit' => 3], 'settings' => ['background' => 'cream', 'accent' => '#C9A227']],
-            'events_feed' => ['extra' => ['limit' => 4], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
-            'faculty_feed' => ['extra' => ['limit' => 4], 'settings' => ['background' => 'cream', 'accent' => '#C9A227']],
-            'contact_cards' => ['extra' => ['items' => [
-                ['title' => 'Call', 'value' => '+977-9800000000'],
-                ['title' => 'Email', 'value' => 'info@example.com'],
-                ['title' => 'Visit', 'value' => 'School address here'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
             'notice_strip' => ['extra' => ['items' => [
                 ['label' => 'Admission Open', 'text' => 'Apply for the new academic session.'],
             ]], 'settings' => ['background' => 'gold', 'accent' => '#0D1B2E']],
@@ -393,5 +344,22 @@ class FrontendPageSectionController extends Controller
         }
 
         return $decoded;
+    }
+
+    private function builtInPageSlugs(): array
+    {
+        return [
+            'news',
+            'events',
+            'gallery',
+            'testimonials',
+            'teachers',
+            'faq',
+            'admissions',
+            'contact',
+            'admit-card',
+            'exam-results',
+            'certificates',
+        ];
     }
 }

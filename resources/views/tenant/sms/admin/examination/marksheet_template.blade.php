@@ -185,7 +185,7 @@
                                                     <td>{{ strtoupper(str_replace('_', ' ', $row->page_layout)) }}</td>
                                                     <td>
                                                         @if ($row->background_image)
-                                                            <img src="{{ asset('storage/' . $row->background_image) }}" alt="Background" style="width:34px;height:44px;object-fit:cover;border:1px solid #d1d5db;">
+                                                            <img src="{{ url(Storage::url($row->background_image)) }}" alt="Background" style="width:34px;height:44px;object-fit:cover;border:1px solid #d1d5db;">
                                                         @else
                                                             <span class="text-muted small">Not set</span>
                                                         @endif
@@ -278,7 +278,7 @@
                                                 <input class="form-control" type="file" name="{{ $field }}" accept="image/*">
                                                 @if (!empty($editRecord?->{$field}))
                                                     <div class="small mt-1">
-                                                        <a href="{{ asset('storage/' . $editRecord->{$field}) }}" target="_blank">Current file</a>
+                                                        <a href="{{ url(Storage::url($editRecord->{$field})) }}" target="_blank">Current file</a>
                                                     </div>
                                                 @endif
                                             </div>

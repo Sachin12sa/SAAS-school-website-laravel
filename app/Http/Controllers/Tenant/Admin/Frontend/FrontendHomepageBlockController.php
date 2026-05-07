@@ -24,11 +24,14 @@ class FrontendHomepageBlockController extends Controller
 
     public function index()
     {
-        $blocks = PageBlock::homepage(false)->ordered()->get();
+        $template = $this->currentTemplate();
+        $blocks = PageBlock::homepage()->forTemplate($template)->ordered()->get();
 
         return view('tenant.admin.frontend.homepage-blocks.index', [
             'blocks' => $blocks,
-            'blockMeta' => $this->blockMeta(),
+            'blockMeta' => $this->blockMeta($template),
+            'template' => $template,
+            'templateLabel' => $this->templateLabel($template),
         ]);
     }
 
@@ -96,6 +99,7 @@ class FrontendHomepageBlockController extends Controller
 
         foreach ($request->input('order') as $position => $id) {
             PageBlock::homepage()
+                ->forTemplate($this->currentTemplate())
                 ->whereKey($id)
                 ->update(['order' => $position + 1, 'sort_order' => $position + 1]);
         }
@@ -105,26 +109,34 @@ class FrontendHomepageBlockController extends Controller
 
     public function seedDefaults()
     {
-        foreach ($this->defaultBlocks() as $block) {
+        $template = $this->currentTemplate();
+
+        foreach ($this->defaultBlocks($template) as $block) {
             PageBlock::updateOrCreate(
                 [
                     'tenant_id' => tenant('id'),
                     'page_id' => null,
+                    'template_key' => $template,
                     'type' => $block['type'],
                 ],
                 array_merge($block, [
                     'tenant_id' => tenant('id'),
                     'page_id' => null,
+                    'template_key' => $template,
                     'sort_order' => $block['order'],
                 ])
             );
         }
 
-        return back()->with('success', 'Template 1 homepage blocks are ready.');
+        return back()->with('success', $this->templateLabel($template).' homepage blocks are ready.');
     }
 
-    public static function defaultBlocks(): array
+    public static function defaultBlocks(?string $template = null): array
     {
+        if (($template ?: tenant('website_template') ?: 'template_1') === 'template_2') {
+            return static::templateTwoBlocks();
+        }
+
         return [
             [
                 'type' => 'stats',
@@ -212,8 +224,116 @@ class FrontendHomepageBlockController extends Controller
         ];
     }
 
-    private function blockMeta(): array
+    private static function templateTwoBlocks(): array
     {
+        return [
+            [
+                'type' => 'about_intro',
+                'title' => 'An institution where <em class="plus-gradient">light</em> meets learning.',
+                'subtitle' => 'About',
+                'content' => '<p>For three decades we have nurtured young minds in an environment where academic rigour walks hand in hand with character, compassion and culture.</p><p>Each child is honoured as a unique flame — kindled, never molded.</p>',
+                'button_text' => null,
+                'button_url' => null,
+                'image_path' => null,
+                'is_visible' => true,
+                'order' => 1,
+                'extra' => ['image_alt' => 'School campus at golden hour'],
+                'settings' => ['scene' => 'image_glow', 'accent' => '#22d3ee', 'animation' => 'reveal'],
+            ],
+            [
+                'type' => 'programs',
+                'title' => 'A path for every <em class="plus-gradient">stage</em>',
+                'subtitle' => 'Programmes',
+                'content' => null,
+                'button_text' => null,
+                'button_url' => '/programs',
+                'image_path' => null,
+                'is_visible' => true,
+                'order' => 2,
+                'extra' => [
+                    'items' => [
+                        ['title' => 'Primary Wing', 'badge' => 'Grade 1 - 5', 'description' => 'Foundation of curiosity, character and confidence.', 'icon' => 'book'],
+                        ['title' => 'Middle School', 'badge' => 'Grade 6 - 8', 'description' => 'Discovery through inquiry, arts and inner growth.', 'icon' => 'compass'],
+                        ['title' => 'Senior Secondary', 'badge' => 'Grade 9 - 12', 'description' => 'Excellence with humility for university and life.', 'icon' => 'award'],
+                    ],
+                ],
+                'settings' => ['scene' => 'glass_cards', 'accent' => '#22d3ee', 'animation' => 'float'],
+            ],
+            [
+                'type' => 'legacy',
+                'title' => 'Three decades of <em class="plus-gradient">light</em>',
+                'subtitle' => 'Our Journey',
+                'content' => null,
+                'button_text' => null,
+                'button_url' => null,
+                'image_path' => null,
+                'is_visible' => true,
+                'order' => 3,
+                'extra' => [
+                    'timeline' => [
+                        ['year' => '1992', 'title' => 'Founded', 'text' => 'Opened with a vision of values-based education.'],
+                        ['year' => '2001', 'title' => 'Senior Wing', 'text' => 'Expanded to higher grades with focused academic pathways.'],
+                        ['year' => '2010', 'title' => 'Recognition', 'text' => 'Recognized for excellence in holistic education.'],
+                        ['year' => '2018', 'title' => 'Digital Campus', 'text' => 'Smart classrooms and modern learning spaces added.'],
+                    ],
+                ],
+                'settings' => ['scene' => 'neon_timeline', 'accent' => '#22d3ee', 'animation' => 'drift'],
+            ],
+            [
+                'type' => 'gallery_preview',
+                'title' => 'Life at <em class="plus-gradient">Sadan</em>',
+                'subtitle' => 'Moments',
+                'content' => null,
+                'button_text' => 'View Gallery',
+                'button_url' => '/gallery',
+                'image_path' => null,
+                'is_visible' => true,
+                'order' => 4,
+                'extra' => null,
+                'settings' => ['scene' => 'mosaic', 'accent' => '#22d3ee', 'animation' => 'reveal'],
+            ],
+            [
+                'type' => 'values',
+                'title' => 'The <em class="plus-gradient">lotus</em> of character',
+                'subtitle' => 'Five Human Values',
+                'content' => null,
+                'button_text' => null,
+                'button_url' => null,
+                'image_path' => null,
+                'is_visible' => true,
+                'order' => 5,
+                'extra' => ['items' => [['title' => 'Sathya'], ['title' => 'Dharma'], ['title' => 'Shanti'], ['title' => 'Prema'], ['title' => 'Ahimsa']]],
+                'settings' => ['scene' => 'orbit', 'accent' => '#22d3ee', 'animation' => 'pulse'],
+            ],
+            [
+                'type' => 'cta_banner',
+                'title' => 'Begin your child’s journey',
+                'subtitle' => 'Admissions are open. Visit our campus and feel the difference.',
+                'content' => null,
+                'button_text' => 'Schedule a Visit',
+                'button_url' => '/admissions',
+                'image_path' => null,
+                'is_visible' => true,
+                'order' => 6,
+                'extra' => ['sanskrit' => 'विद्यां ददाति विनयम्'],
+                'settings' => ['scene' => 'glass_cta', 'accent' => '#22d3ee', 'animation' => 'pulse'],
+            ],
+        ];
+    }
+
+    private function blockMeta(?string $template = null): array
+    {
+        if (($template ?: $this->currentTemplate()) === 'template_2') {
+            return [
+                'about_intro' => ['icon' => 'bi-stars', 'guide' => 'Template 2 opening story section. Use HTML in the title for gradient words, add a campus image, and choose scene/animation in settings.'],
+                'programs' => ['icon' => 'bi-mortarboard-fill', 'guide' => 'Three premium glass cards. Structured items support title, badge, description, and icon: book, compass, award, heart, sparkles.'],
+                'legacy' => ['icon' => 'bi-clock-history', 'guide' => 'Neon vertical timeline. Add timeline items with year, title, and text.'],
+                'gallery_preview' => ['icon' => 'bi-images', 'guide' => 'Pulls real gallery images automatically. Edit the section title, subtitle, button, and animation.'],
+                'values' => ['icon' => 'bi-heart-fill', 'guide' => 'Orbit-style values section. Keep exactly 5 short values for the cleanest circle.'],
+                'cta_banner' => ['icon' => 'bi-megaphone-fill', 'guide' => 'Premium glass CTA above the footer. One strong admission or campus visit action works best.'],
+            ];
+        }
+
         return [
             'stats' => ['icon' => 'bi-bar-chart-line-fill', 'guide' => 'Use short counters such as students, teachers, years, and programmes.'],
             'about_intro' => ['icon' => 'bi-info-circle-fill', 'guide' => 'Use title, story text, button, optional image, and school-specific colors.'],
@@ -227,5 +347,15 @@ class FrontendHomepageBlockController extends Controller
             'contact_strip' => ['icon' => 'bi-telephone-fill', 'guide' => 'Use this for quick contact cards and contact page link.'],
             'cta_banner' => ['icon' => 'bi-megaphone-fill', 'guide' => 'Keep this above the footer. Use one clear admission or enquiry action.'],
         ];
+    }
+
+    private function currentTemplate(): string
+    {
+        return tenant('website_template') ?: 'template_1';
+    }
+
+    private function templateLabel(string $template): string
+    {
+        return $template === 'template_2' ? 'Template 2 Premium Plus' : 'Template 1';
     }
 }

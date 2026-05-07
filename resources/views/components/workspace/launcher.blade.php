@@ -2,9 +2,11 @@
     $tenant = tenant();
     $user = auth()->user();
     $workspaces = collect(config('workspaces', []))->map(function ($workspace, $key) use ($tenant, $user) {
-        $feature = $workspace['feature'] ?? null;
-        $permission = $workspace['permission'] ?? null;
-        $hasFeature = ! $tenant || ! $feature || $tenant->hasFeature($feature);
+        $featureKey  = $workspace['feature'] ?? null;
+        $featureKeys = $workspace['features'] ?? ($featureKey ? [$featureKey] : []);
+        $permission  = $workspace['permission'] ?? null;
+        $hasFeature  = empty($featureKeys) || ! $tenant
+            || collect($featureKeys)->contains(fn ($f) => $tenant->hasFeature($f));
         $hasPermission = ! $permission || ! $user || $user->canAccess($permission);
         $routeName = $workspace['route'] ?? null;
         $routeExists = $routeName && \Illuminate\Support\Facades\Route::has($routeName);
@@ -13,7 +15,7 @@
             'key' => $key,
             'label' => $workspace['label'] ?? $key,
             'short_label' => $workspace['short_label'] ?? ($workspace['label'] ?? $key),
-            'feature' => $feature,
+            'feature' => $featureKeys,
             'permission' => $permission,
             'icon' => $workspace['icon'] ?? 'bi-grid',
             'accent' => $workspace['accent'] ?? '#0d9488',

@@ -53,7 +53,7 @@
     <table class="w-full text-sm">
         <thead>
             <tr style="background:rgba(255,255,255,.02)">
-                @foreach(['When','Super Admin','School','Reason','Duration','Status'] as $h)
+                @foreach(['When','Super Admin','School','Reason','Duration','Status','Action'] as $h)
                 <th class="px-5 py-3 text-left font-mono" style="font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#6b6b80">{{ $h }}</th>
                 @endforeach
             </tr>
@@ -109,10 +109,26 @@
                     </span>
                     @endif
                 </td>
+
+                {{-- Action --}}
+                <td class="px-5 py-3.5">
+                    @if(is_null($log->ended_at))
+                    <form method="POST" action="{{ route('superadmin.impersonation-logs.close', $log) }}"
+                        onsubmit="return confirm('Mark this impersonation session as closed?');">
+                        @csrf
+                        <button type="submit" class="px-2.5 py-1 rounded-full font-mono font-bold transition-all"
+                            style="font-size:9px;background:rgba(255,255,255,.06);color:#c4c4d0;border:1px solid rgba(255,255,255,.09)">
+                            Close
+                        </button>
+                    </form>
+                    @else
+                    <span class="font-mono" style="font-size:10px;color:#3f3f52">—</span>
+                    @endif
+                </td>
             </tr>
             @empty
             <tr>
-                <td colspan="6" class="px-5 py-14 text-center font-mono text-xs" style="color:#6b6b80">
+                <td colspan="7" class="px-5 py-14 text-center font-mono text-xs" style="color:#6b6b80">
                     No impersonation sessions recorded yet.
                 </td>
             </tr>

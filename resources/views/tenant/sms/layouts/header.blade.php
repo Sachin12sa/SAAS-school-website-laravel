@@ -1571,6 +1571,7 @@
                             'admin/attendance*',
                             'admin/academic*',
                             'admin/academic-sessions*',
+                            'admin/live-classes*',
                         ]);
                         $secFinance = request()->is([
                             'admin/payroll*',
@@ -1846,6 +1847,26 @@
                         </ul>
                     </li>
 
+                    {{-- ── Live Class Rooms ── --}}
+                    @php $lcA = request()->is('admin/live-classes*'); @endphp
+                    <li class="nav-item nav-section {{ $lcA ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $lcA ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-camera-video-fill"></i>
+                            <p><span class="nav-sec-title">Live Class Rooms</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            @foreach ([['admin/live-classes', 'bi-list-ul', 'Live Class List'], ['admin/live-classes/create', 'bi-plus-square', 'Add Live Class'], ['admin/live-classes/settings', 'bi-shield-lock', 'Providers']] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+
                     <li class="nav-header nav-group-header"><i class="bi bi-arrow-up-circle-fill"></i> Academic Upgrade
                     </li>
 
@@ -2087,9 +2108,9 @@
                                     <p>CMS / Frontend <i class="nav-arrow bi bi-chevron-right"></i></p>
                                 </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menu'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Sections'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Manage Pages'], ['admin.frontend.sliders.index', 'bi-images', 'Sliders'], ['admin.frontend.features.index', 'bi-stars', 'Features'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.services.index', 'bi-briefcase-fill', 'Services'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News']] as [$rn, $i, $l])
+                                    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menu'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Builder'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Manage Pages'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News'], ['admin.frontend.events.index', 'bi-calendar-event', 'Events']] as [$rn, $i, $l])
                                         <li class="nav-item">
-                                            <a href="{{ route($rn, $rn === 'admin.frontend.page-section.index' ? 'home' : []) }}"
+                                            <a href="{{ route($rn, $rn === 'admin.frontend.page-section.index' ? 'about' : []) }}"
                                                 class="nav-link {{ request()->routeIs(str_replace('.index', '.*', $rn)) ? 'active' : '' }}">
                                                 <i class="nav-icon bi {{ $i }}"></i>
                                                 <p>{{ $l }}</p>

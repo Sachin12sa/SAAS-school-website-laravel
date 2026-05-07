@@ -12,6 +12,7 @@ use App\Models\PageHero;
 use App\Models\CertificateTemplate;
 use App\Models\SiteSetting;
 use App\Models\User;
+use App\Support\WebsiteTemplate;
 use Illuminate\Http\Request;
 
 class StudentPortalController extends Controller
@@ -55,7 +56,7 @@ class StudentPortalController extends Controller
             ? ExamScheduleModel::getExam($student->class_id)
             : collect();
 
-        return view('tenant.website.student-portal.admit-card', compact(
+        return view(WebsiteTemplate::view('student-portal.admit-card'), compact(
             'sections', 'hero', 'classes', 'student', 'schedule', 'exam', 'exams'
         ));
     }
@@ -92,7 +93,7 @@ class StudentPortalController extends Controller
             }
         }
 
-        return view('tenant.website.student-portal.exam-results', compact(
+        return view(WebsiteTemplate::view('student-portal.exam-results'), compact(
             'sections', 'hero', 'classes', 'student', 'results', 'subjects', 'exam'
         ));
     }
@@ -123,7 +124,7 @@ class StudentPortalController extends Controller
             $student = $query->first();
         }
 
-        return view('tenant.website.student-portal.certificates', compact(
+        return view(WebsiteTemplate::view('student-portal.certificates'), compact(
             'sections', 'hero', 'templates', 'student'
         ));
     }

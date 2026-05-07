@@ -36,7 +36,7 @@
                         <x-operations.panel class="h-100" padding="p-0">
                             <div class="position-relative overflow-hidden" style="height:170px;background:{{ $tpl->accent_color ?: '#0f9f8f' }};">
                                 @if ($tpl->background_image)
-                                    <img src="{{ asset('storage/' . $tpl->background_image) }}" alt="" class="w-100 h-100 position-absolute top-0 start-0" style="object-fit:cover;opacity:.32;">
+                                    <img src="{{ url(Storage::url($tpl->background_image)) }}" alt="" class="w-100 h-100 position-absolute top-0 start-0" style="object-fit:cover;opacity:.32;">
                                 @endif
                                 <span class="position-absolute top-0 end-0 m-3 badge bg-light text-dark border">
                                     {{ $tpl->applicable_user_label }}

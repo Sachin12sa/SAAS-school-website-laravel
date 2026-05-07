@@ -60,7 +60,7 @@
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
                                                         @if (!empty($value->profile_pic))
-                                                            <img src="{{ asset('storage/' . $value->profile_pic) }}"
+                                                            <img src="{{ url(Storage::url($value->profile_pic)) }}"
                                                                 class="rounded-circle flex-shrink-0"
                                                                 style="width:38px;height:38px;object-fit:cover;">
                                                         @else

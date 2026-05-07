@@ -45,7 +45,7 @@
                                 <td>{{ $i+1 }}</td>
                                 <td>
                                     @if($t->avatar)
-                                        <img src="{{ asset('storage/'.$t->avatar) }}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
+                                        <img src="{{ url(Storage::url($t->avatar)) }}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
                                     @else
                                         <div style="width:36px;height:36px;border-radius:50%;background:var(--bg-input);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:14px;"><i class="fas fa-user"></i></div>
                                     @endif

@@ -43,7 +43,7 @@ $opt = $sections['options'] ?? [];
                         <label>Photo <span class="req">*</span></label>
                         <div>
                             @if(!empty($wm['photo']))
-                                <img src="{{ asset('storage/'.$wm['photo']) }}" style="max-height:80px;margin-bottom:8px;border-radius:3px;">
+                                <img src="{{ url(Storage::url($wm['photo'])) }}" style="max-height:80px;margin-bottom:8px;border-radius:3px;">
                             @endif
                             <label class="img-upload-box" style="cursor:pointer;max-width:280px;" onclick="this.querySelector('input').click()">
                                 <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
@@ -96,7 +96,7 @@ $opt = $sections['options'] ?? [];
                     <div class="form-row-label">
                         <label>Photo <span class="req">*</span></label>
                         <div>
-                            @if(!empty($tch['photo']))<img src="{{ asset('storage/'.$tch['photo']) }}" style="max-height:70px;margin-bottom:8px;">@endif
+                            @if(!empty($tch['photo']))<img src="{{ url(Storage::url($tch['photo'])) }}" style="max-height:70px;margin-bottom:8px;">@endif
                             <label class="img-upload-box" style="cursor:pointer;max-width:280px;" onclick="this.querySelector('input').click()">
                                 <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                 <span class="upload-text">Click to upload</span>
@@ -197,7 +197,7 @@ $opt = $sections['options'] ?? [];
                     <div class="form-row-label">
                         <label>Photo <span class="req">*</span></label>
                         <div>
-                            @if(!empty($sta['photo']))<img src="{{ asset('storage/'.$sta['photo']) }}" style="max-height:70px;margin-bottom:8px;">@endif
+                            @if(!empty($sta['photo']))<img src="{{ url(Storage::url($sta['photo'])) }}" style="max-height:70px;margin-bottom:8px;">@endif
                             <label class="img-upload-box" style="cursor:pointer;max-width:280px;" onclick="this.querySelector('input').click()"><span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span><span class="upload-text">Click to upload</span><input type="file" name="photo" accept="image/*" onchange="previewInBox(this)"></label>
                         </div>
                     </div>

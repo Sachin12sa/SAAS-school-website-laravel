@@ -53,7 +53,7 @@
                     <tr style="border-top:1px solid rgba(255,255,255,.04)"
                         onmouseover="this.style.background='rgba(255,255,255,.02)'" onmouseout="this.style.background=''">
                         <td class="px-5 py-4 font-medium text-xs" style="color:#e8e8f0">{{ $t->name }}</td>
-                        <td class="px-5 py-4 font-mono text-[10px]" style="color:#6b6b80">{{ $t->subdomain }}.yoursaas.com
+                        <td class="px-5 py-4 font-mono text-[10px]" style="color:#6b6b80">{{ $t->primaryDomain() }}
                         </td>
                         <td class="px-5 py-4 font-mono text-[10px]" style="color:#6b6b80">{{ $t->email }}</td>
                         <td class="px-5 py-4">

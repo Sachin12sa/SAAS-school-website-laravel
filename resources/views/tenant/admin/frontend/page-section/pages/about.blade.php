@@ -19,7 +19,7 @@
                 <div class="form-row-label">
                     <label>About Photo <span class="req">*</span></label>
                     <div>
-                        @if(!empty($ab['about_photo']))<img src="{{ asset('storage/'.$ab['about_photo']) }}" style="max-height:70px;margin-bottom:8px;border-radius:3px;">@endif
+                        @if(!empty($ab['about_photo']))<img src="{{ url(Storage::url($ab['about_photo'])) }}" style="max-height:70px;margin-bottom:8px;border-radius:3px;">@endif
                         <label class="img-upload-box" style="cursor:pointer;max-width:280px;" onclick="this.querySelector('input').click()"><span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span><span class="upload-text">Upload photo</span><input type="file" name="about_photo" accept="image/*" onchange="previewInBox(this)"></label>
                     </div>
                 </div>
@@ -38,7 +38,7 @@
                 <div class="form-row-label">
                     <label>Parallax Photo <span class="req">*</span></label>
                     <div>
-                        @if(!empty($sv['parallax_photo']))<img src="{{ asset('storage/'.$sv['parallax_photo']) }}" style="max-height:70px;margin-bottom:8px;border-radius:3px;width:100%;max-width:280px;object-fit:cover;">@endif
+                        @if(!empty($sv['parallax_photo']))<img src="{{ url(Storage::url($sv['parallax_photo'])) }}" style="max-height:70px;margin-bottom:8px;border-radius:3px;width:100%;max-width:280px;object-fit:cover;">@endif
                         <label class="img-upload-box" style="cursor:pointer;max-width:280px;" onclick="this.querySelector('input').click()"><span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span><span class="upload-text">Upload parallax photo</span><input type="file" name="parallax_photo" accept="image/*" onchange="previewInBox(this)"></label>
                     </div>
                 </div>

@@ -78,7 +78,7 @@
                                 <div class="fw-semibold small">{{ $tenant->data['name'] ?? $tenant->id }}</div>
                                 <div class="text-muted" style="font-size:.72rem">ID: {{ $tenant->id }}</div>
                             </td>
-                            <td class="small text-muted">{{ $tenant->domains->first()?->domain ?? '—' }}</td>
+                            <td class="small text-muted">{{ $tenant->primaryDomain() }}</td>
                             <td>
                                 <span class="badge bg-warning bg-opacity-10 text-warning small">
                                     {{ $tenant->plan?->name ?? 'No plan' }}
@@ -97,6 +97,7 @@
                                     {{-- Enter school as admin --}}
                                     <form action="{{ route('superadmin.schools.impersonate', $tenant->id) }}" method="POST">
                                         @csrf
+                                        <input type="hidden" name="reason" value="Direct superadmin access from global search">
                                         <button type="submit" class="btn btn-sm btn-outline-success px-3">
                                             <i class="bi bi-box-arrow-in-right me-1"></i>Enter school
                                         </button>
@@ -181,7 +182,7 @@
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     @if($user->profile_pic)
-                                        <img src="{{ asset('storage/'.$user->profile_pic) }}"
+                                        <img src="{{ url(Storage::url($user->profile_pic)) }}"
                                              class="rounded-circle" style="width:34px;height:34px;object-fit:cover">
                                     @else
                                         <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"

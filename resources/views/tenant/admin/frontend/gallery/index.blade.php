@@ -46,7 +46,7 @@
                                 <td>{{ $i+1 }}</td>
                                 <td>
                                     @if($g->thumb_image)
-                                        <img src="{{ asset('storage/'.$g->thumb_image) }}" style="width:50px;height:36px;object-fit:cover;border-radius:3px;">
+                                        <img src="{{ url(Storage::url($g->thumb_image)) }}" style="width:50px;height:36px;object-fit:cover;border-radius:3px;">
                                     @else
                                         <div style="width:50px;height:36px;background:var(--bg-input);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;"><i class="fas fa-image"></i></div>
                                     @endif

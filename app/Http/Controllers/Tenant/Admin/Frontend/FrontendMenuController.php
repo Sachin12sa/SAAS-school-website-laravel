@@ -42,7 +42,7 @@ class FrontendMenuController extends Controller
             'target' => $request->input('target', '_self'),
             'sort_order' => (int) ($data['sort_order'] ?? ($menu->allItems()->max('sort_order') + 1)),
             'is_visible' => $request->boolean('is_visible', true),
-            'template_key' => $request->input('template_key', 'template_1'),
+            'template_key' => 'all', // items show on both templates; visibility controlled by is_visible
         ]);
 
         $this->ensurePageAndHero($item);
@@ -56,7 +56,7 @@ class FrontendMenuController extends Controller
 
         $data = $this->validatedItem($request);
         $data['is_visible'] = $request->boolean('is_visible');
-        $data['template_key'] = $request->input('template_key', 'template_1');
+        $data['template_key'] = 'all'; // items show on both templates
         $data['target'] = $request->input('target', '_self');
 
         $menu->update($data);
@@ -90,7 +90,7 @@ class FrontendMenuController extends Controller
             'parent_id' => ['nullable', 'exists:menu_items,id'],
             'sort_order' => ['required', 'integer', 'min:0'],
             'is_visible' => ['nullable', 'boolean'],
-            'template_key' => ['nullable', 'in:template_1,template_2,all'],
+            // template_key is no longer user-selectable; always set to 'all'
         ]);
     }
 

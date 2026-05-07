@@ -11,6 +11,7 @@ use App\Models\Page;
 use App\Models\PageHero;
 use App\Models\TeacherWebsite;
 use App\Models\Testimonial;
+use App\Support\WebsiteTemplate;
 use Illuminate\Http\Request;
 
 class PageController extends Controller
@@ -39,6 +40,6 @@ class PageController extends Controller
         $events = Event::upcoming()->take(4)->get();
         $teachers = TeacherWebsite::featured()->ordered()->take(4)->get();
 
-        return view('tenant.website.page', compact('page', 'hero', 'faqs', 'testimonials', 'galleries', 'news', 'events', 'teachers'));
+        return view(WebsiteTemplate::view('page'), compact('page', 'hero', 'faqs', 'testimonials', 'galleries', 'news', 'events', 'teachers'));
     }
 }

@@ -14,7 +14,7 @@
                 <div class="form-row-label"><label>Box Description <span class="req">*</span></label><textarea name="box_description" class="form-control" rows="4">{{ $ct['box_description']??'' }}</textarea></div>
                 <div class="form-row-label"><label>Box Photo <span class="req">*</span></label>
                     <div>
-                        @if(!empty($ct['box_photo']))<img src="{{ asset('storage/'.$ct['box_photo']) }}" style="max-height:80px;margin-bottom:8px;border-radius:3px;">@endif
+                        @if(!empty($ct['box_photo']))<img src="{{ url(Storage::url($ct['box_photo'])) }}" style="max-height:80px;margin-bottom:8px;border-radius:3px;">@endif
                         <label class="img-upload-box" style="cursor:pointer;max-width:200px;" onclick="this.querySelector('input').click()"><span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span><span class="upload-text">Upload photo</span><input type="file" name="box_photo" accept="image/*" onchange="previewInBox(this)"></label>
                     </div>
                 </div>

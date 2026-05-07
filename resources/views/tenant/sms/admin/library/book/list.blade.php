@@ -59,7 +59,7 @@
         <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $i }}</td>
         <td>
             @if ($book->cover_image)
-                <img src="{{ asset('storage/'.$book->cover_image) }}" class="rounded" style="width:36px;height:48px;object-fit:cover;">
+                <img src="{{ url(Storage::url($book->cover_image)) }}" class="rounded" style="width:36px;height:48px;object-fit:cover;">
             @else
                 <div class="rounded bg-primary bg-opacity-10 d-flex align-items-center justify-content-center" style="width:36px;height:48px;">
                     <i class="bi bi-book text-primary" style="font-size:.9rem"></i>

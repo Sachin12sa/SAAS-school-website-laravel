@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\User;
 use App\Models\UserLoginLog;
+use App\Services\ImpersonationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -79,8 +80,20 @@ class LoginController extends Controller
             ->onlyInput('email');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, ImpersonationService $impersonation)
     {
+        if (session()->has('impersonating')) {
+            $data = $impersonation->end($request);
+            $base = rtrim(config('app.url', 'http://yoursaas.test'), '/');
+
+            if ($data && ! empty($data['tenant_id'])) {
+                return redirect($base . '/superadmin/schools/' . $data['tenant_id'])
+                    ->with('success', "Exited impersonation for \"{$data['tenant_name']}\".");
+            }
+
+            return redirect($base . '/superadmin/dashboard');
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

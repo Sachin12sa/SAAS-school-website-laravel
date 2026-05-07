@@ -8,6 +8,7 @@
         'library'           => 'Library Management',
         'qr_attendance'     => 'QR Attendance',
         'fee_management'    => 'Fee Management',
+        'finance'           => 'Finance Workspace',
         'health_track'      => 'Health Tracking',
         'health'            => 'Health',
         'attendance'        => 'Attendance',

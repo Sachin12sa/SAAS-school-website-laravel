@@ -1,0 +1,25 @@
+@extends('tenant.website.templates.website2.layout')
+@section('title', 'Admissions — ' . ($settings['school_name'] ?? tenant('name')))
+
+@section('content')
+    @include('tenant.website.templates.website2.partials.page-hero', ['hero' => $hero ?? null, 'title' => 'Online Application Form', 'subtitle' => $settings['admission_intro'] ?? 'Complete this form to apply for admission. Our admissions team will contact you soon.', 'badge' => 'Apply Now'])
+    <section class="plus-section">
+        <div class="plus-container plus-panel reveal" style="max-width:960px">
+            <form class="plus-form" method="POST" action="{{ route('admissions.store') }}">
+                @csrf
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
+                    <div><label class="plus-label">Student Name</label><input class="plus-field" name="student_name" value="{{ old('student_name') }}" required></div>
+                    <div><label class="plus-label">Date of Birth</label><input class="plus-field" type="date" name="date_of_birth" value="{{ old('date_of_birth') }}" required></div>
+                    <div><label class="plus-label">Gender</label><select class="plus-field" name="gender" required><option value="">Select...</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+                    <div><label class="plus-label">Class Applying For</label><input class="plus-field" name="applying_for_class" value="{{ old('applying_for_class') }}" required></div>
+                    <div><label class="plus-label">Parent Name</label><input class="plus-field" name="parent_name" value="{{ old('parent_name') }}" required></div>
+                    <div><label class="plus-label">Parent Email</label><input class="plus-field" type="email" name="parent_email" value="{{ old('parent_email') }}" required></div>
+                    <div><label class="plus-label">Parent Phone</label><input class="plus-field" name="parent_phone" value="{{ old('parent_phone') }}" required></div>
+                    <div><label class="plus-label">Address</label><input class="plus-field" name="address" value="{{ old('address') }}"></div>
+                </div>
+                <div><label class="plus-label">Message</label><textarea class="plus-field" rows="5" name="message">{{ old('message') }}</textarea></div>
+                <button class="plus-btn" type="submit">Submit Application →</button>
+            </form>
+        </div>
+    </section>
+@endsection

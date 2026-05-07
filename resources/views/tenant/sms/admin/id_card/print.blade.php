@@ -391,7 +391,7 @@
                     <div class="id-label">ID CARD</div>
                     <div class="header-top">
                         @if ($template->logo_image)
-                            <img src="{{ asset('storage/' . $template->logo_image) }}" class="school-logo"
+                            <img src="{{ url(Storage::url($template->logo_image)) }}" class="school-logo"
                                 alt="logo">
                         @else
                             <div class="school-logo-placeholder">🎓</div>
@@ -471,7 +471,7 @@
 
                     @if ($template->signature_image)
                         <div class="signature-area">
-                            <img src="{{ asset('storage/' . $template->signature_image) }}" class="signature-img"
+                            <img src="{{ url(Storage::url($template->signature_image)) }}" class="signature-img"
                                 alt="signature">
                             <div class="sig-line"></div>
                             <div class="sig-label">Principal</div>

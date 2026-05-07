@@ -26,6 +26,8 @@ class PageHero extends Model
         'bg_image_opacity',
         'bg_overlay_style',
         'badge_style',
+        'template_style',
+        'animation_style',
         'min_height',
         'text_align',
         'show_rings',

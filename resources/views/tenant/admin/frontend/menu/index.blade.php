@@ -11,12 +11,11 @@
     .nav-card { background:var(--fe-card); border:1px solid var(--fe-border); border-radius:8px; box-shadow:var(--fe-shadow-s); overflow:hidden; }
     .nav-card-head { border-bottom:1px solid var(--fe-border); color:var(--fe-text); font-weight:800; padding:13px 16px; }
     .nav-card-body { padding:16px; }
-    .nav-item-row { align-items:center; border-bottom:1px solid var(--fe-border); display:grid; gap:10px; grid-template-columns:42px 1fr 110px 90px 110px; padding:12px 14px; }
+    /* order | title+url | target | toggle+save — template column removed */
+    .nav-item-row { align-items:center; border-bottom:1px solid var(--fe-border); display:grid; gap:10px; grid-template-columns:42px 1fr 90px 110px; padding:12px 14px; }
     .nav-item-row:last-child { border-bottom:0; }
     .nav-item-title { color:var(--fe-text); font-weight:700; }
     .nav-item-url { color:var(--fe-text-m); font-size:12px; margin-top:2px; }
-    .nav-pill { border-radius:99px; background:#e0f2fe; color:#075985; font-size:11px; font-weight:700; padding:4px 8px; text-align:center; }
-    .nav-pill.off { background:#fee2e2; color:#991b1b; }
     .nav-actions { display:flex; gap:6px; justify-content:flex-end; }
     @media(max-width:1100px){ .nav-grid{grid-template-columns:1fr;} .nav-item-row{grid-template-columns:34px 1fr;}.nav-item-row > *:nth-child(n+3){grid-column:2;} }
 </style>
@@ -27,7 +26,7 @@
     <div class="nav-admin-head">
         <div>
             <h3>Navigation Menus</h3>
-            <p>Control which navbar items show for Template 1 now, and Template 2 later.</p>
+            <p>Toggle visibility to show or hide items in the website navbar. All items work on both templates.</p>
         </div>
         <a href="{{ route('tenant.home') }}" target="_blank" class="btn btn-outline"><i class="bi bi-box-arrow-up-right"></i> Preview Site</a>
     </div>
@@ -49,11 +48,6 @@
                             <input class="form-control mt-2" name="url" value="{{ $item->url }}" required>
                             <div class="nav-item-url">Parent: {{ $item->parent?->title ?? 'Top level' }}</div>
                         </div>
-                        <select class="form-control" name="template_key">
-                            <option value="template_1" @selected(($item->template_key ?? 'template_1') === 'template_1')>Template 1</option>
-                            <option value="template_2" @selected($item->template_key === 'template_2')>Template 2</option>
-                            <option value="all" @selected($item->template_key === 'all')>All</option>
-                        </select>
                         <select class="form-control" name="target">
                             <option value="_self" @selected($item->target === '_self')>Same tab</option>
                             <option value="_blank" @selected($item->target === '_blank')>New tab</option>
@@ -98,14 +92,6 @@
                             @foreach($parents as $parent)
                                 <option value="{{ $parent->id }}">{{ $parent->title }}</option>
                             @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Template</label>
-                        <select class="form-control" name="template_key">
-                            <option value="template_1">Template 1</option>
-                            <option value="template_2">Template 2</option>
-                            <option value="all">All templates</option>
                         </select>
                     </div>
                     <div class="mb-3">
