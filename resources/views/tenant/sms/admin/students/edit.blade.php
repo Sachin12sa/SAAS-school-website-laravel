@@ -298,20 +298,45 @@
                     </div>
                 </div>
 
-                {{-- ── Siblings Info (From Image 1) ────────────────────────────────────────────── --}}
+                {{-- ── Siblings Info ──────────────────────────────────────── --}}
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
                         <i class="bi bi-people-fill text-warning" style="font-size:14px"></i>
                         <h6 class="mb-0 fw-semibold">Siblings Info</h6>
                     </div>
                     <div class="card-body">
-                        <div class="input-group" style="max-width: 500px;">
-                            <input type="text" id="sibling_search" class="form-control"
-                                placeholder="Enter Student Name or Username">
-                            <button class="btn btn-info text-white" type="button"
-                                style="background-color: #5bc0de; border-color: #46b8da;">
-                                <i class="bi bi-search"></i>
-                            </button>
+                        <div class="position-relative" style="max-width:500px">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="sibling_search" class="form-control border-start-0"
+                                    placeholder="Search by student name or admission number…"
+                                    oninput="siblingSearch(this.value)" autocomplete="off">
+                            </div>
+                            <div id="sibling_results"
+                                class="position-absolute w-100 shadow rounded-3 d-none"
+                                style="z-index:1000;top:calc(100% + 4px);background:var(--vs-card-bg,#fff);border:1px solid rgba(0,0,0,.1);max-height:220px;overflow-y:auto">
+                            </div>
+                        </div>
+                        <div id="sibling_selected" class="d-flex flex-wrap gap-2 mt-3">
+                            @if($getRecord->parent_id)
+                                @php $existingSibling = \App\Models\User::withoutGlobalScope('tenant')->where('id', $getRecord->parent_id)->first(); @endphp
+                                @if($existingSibling)
+                                    <span class="badge rounded-pill d-flex align-items-center gap-1 px-3 py-2"
+                                        style="background:rgba(6,182,212,.15);color:#0e7490;font-size:12px;border:1px solid rgba(6,182,212,.3)"
+                                        id="sib_badge_{{ $existingSibling->id }}">
+                                        <i class="bi bi-person-fill"></i>
+                                        {{ $existingSibling->name }} {{ $existingSibling->last_name }}
+                                        <button type="button" onclick="removeSibling({{ $existingSibling->id }})"
+                                            class="btn-close btn-close-sm ms-1" style="font-size:.55rem"></button>
+                                    </span>
+                                @endif
+                            @endif
+                        </div>
+                        <div id="sibling_inputs">
+                            @if($getRecord->parent_id)
+                                <input type="hidden" name="sibling_id[]" value="{{ $getRecord->parent_id }}"
+                                    id="sib_input_{{ $getRecord->parent_id }}">
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -326,7 +351,8 @@
                                 {{ count($selectedParents) }} assigned
                             </span>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-warning" onclick="openAddParentModal()">
+                        <button type="button" class="btn btn-sm btn-outline-warning"
+                            data-bs-toggle="modal" data-bs-target="#addParentModal">
                             <i class="bi bi-person-plus me-1"></i>Add New Parent
                         </button>
                     </div>
@@ -462,67 +488,30 @@
                             </div>
                         @endif
 
-                        {{-- Auto-Generate Options --}}
+                        {{-- Auto-Generate Username --}}
                         <div class="mb-4">
                             <div class="small fw-semibold text-secondary mb-2">
-                                <i class="bi bi-magic me-1"></i>Auto-Generated Username Options
+                                <i class="bi bi-magic me-1"></i>Auto-Generated Username
                                 <span class="text-muted fw-normal">(click Use to fill the field)</span>
                             </div>
-                            <div class="row g-3">
-                                {{-- Type 1: Code --}}
-                                <div class="col-md-6">
-                                    <div class="p-3 rounded-3 h-100" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fde68a;">
-                                        <div class="d-flex align-items-start gap-2 mb-2">
-                                            <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
-                                                 style="width:32px;height:32px;background:#b45309;">
-                                                <i class="bi bi-hash text-white" style="font-size:.8rem;"></i>
-                                            </div>
-                                            <div>
-                                                <div class="fw-semibold text-dark" style="font-size:.82rem;">Type 1 — Code Username</div>
-                                                <div class="text-muted" style="font-size:.71rem;">System-generated sequential format</div>
-                                            </div>
-                                        </div>
-                                        <div class="d-flex align-items-center justify-content-between gap-2">
-                                            <code class="px-3 py-2 rounded-2 fw-bold"
-                                                  style="background:#b45309;color:#fff;font-size:1rem;letter-spacing:.04em;">{{ $stuCodeUsername }}</code>
-                                            <button type="button" class="btn btn-warning btn-sm px-3 fw-semibold"
-                                                    onclick="stuUseUsername('{{ $stuCodeUsername }}')">
-                                                <i class="bi bi-check2 me-1"></i>Use
-                                            </button>
-                                        </div>
-                                        <div class="text-muted mt-2" style="font-size:.7rem;">
-                                            Format: <span class="font-monospace">{{ $stuSubdomain }}s001, {{ $stuSubdomain }}s002…</span>
-                                        </div>
-                                    </div>
+                            <div class="p-3 rounded-3 d-inline-flex align-items-center gap-3"
+                                style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fde68a;max-width:360px">
+                                <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                                    style="width:32px;height:32px;background:#b45309;">
+                                    <i class="bi bi-hash text-white" style="font-size:.8rem;"></i>
                                 </div>
-
-                                {{-- Type 2: Name-based --}}
-                                <div class="col-md-6">
-                                    <div class="p-3 rounded-3 h-100" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #bbf7d0;">
-                                        <div class="d-flex align-items-start gap-2 mb-2">
-                                            <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
-                                                 style="width:32px;height:32px;background:#16a34a;">
-                                                <i class="bi bi-person-fill text-white" style="font-size:.8rem;"></i>
-                                            </div>
-                                            <div>
-                                                <div class="fw-semibold text-dark" style="font-size:.82rem;">Type 2 — Name Username</div>
-                                                <div class="text-muted" style="font-size:.71rem;">Based on first + last name</div>
-                                            </div>
-                                        </div>
-                                        <div class="d-flex align-items-center justify-content-between gap-2">
-                                            <code class="px-3 py-2 rounded-2 fw-bold"
-                                                  id="stuNameUsername"
-                                                  style="background:#15803d;color:#fff;font-size:1rem;letter-spacing:.04em;">—</code>
-                                            <button type="button" class="btn btn-success btn-sm px-3 fw-semibold"
-                                                    id="stuUseNameBtn" onclick="stuUseUsernameFromName()" disabled>
-                                                <i class="bi bi-check2 me-1"></i>Use
-                                            </button>
-                                        </div>
-                                        <div class="text-muted mt-2" style="font-size:.7rem;">
-                                            Fill First &amp; Last Name above to generate
-                                        </div>
-                                    </div>
+                                <div class="flex-1">
+                                    <div class="fw-semibold text-dark" style="font-size:.82rem;">Code Username</div>
+                                    <code class="px-2 py-1 rounded-2 fw-bold mt-1 d-inline-block"
+                                        style="background:#b45309;color:#fff;font-size:.9rem;letter-spacing:.04em;">{{ $stuCodeUsername }}</code>
                                 </div>
+                                <button type="button" class="btn btn-warning btn-sm px-3 fw-semibold"
+                                    onclick="stuUseUsername('{{ $stuCodeUsername }}')">
+                                    <i class="bi bi-check2 me-1"></i>Use
+                                </button>
+                            </div>
+                            <div class="text-muted mt-2" style="font-size:.7rem;">
+                                Format: <span class="font-monospace">{{ $stuSubdomain }}s001, {{ $stuSubdomain }}s002…</span>
                             </div>
                         </div>
 
@@ -578,28 +567,6 @@
                         function stuUseUsername(val) {
                             document.getElementById('stuUsernameField').value = val;
                         }
-                        function stuUseUsernameFromName() {
-                            const val = document.getElementById('stuNameUsername').textContent.trim();
-                            if (val && val !== '—') stuUseUsername(val);
-                        }
-                        (function () {
-                            const nameEl    = document.querySelector('input[name="name"]');
-                            const lastEl    = document.querySelector('input[name="last_name"]');
-                            const displayEl = document.getElementById('stuNameUsername');
-                            const useBtn    = document.getElementById('stuUseNameBtn');
-                            if (!nameEl || !displayEl) return;
-                            function slugify(s) { return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9.]/g, ''); }
-                            function update() {
-                                const fn = slugify(nameEl.value);
-                                const ln = lastEl ? slugify(lastEl.value) : '';
-                                const suggested = fn && ln ? fn + '.' + ln : (fn || ln);
-                                displayEl.textContent = suggested || '—';
-                                if (useBtn) useBtn.disabled = !suggested;
-                            }
-                            nameEl.addEventListener('input', update);
-                            if (lastEl) lastEl.addEventListener('input', update);
-                            update();
-                        })();
                         </script>
                     </div>
                 </div>
@@ -676,6 +643,112 @@
         </div>{{-- end row --}}
 
     </x-form-page>
+
+    {{-- ── Add New Parent Modal ────────────────────────────────────── --}}
+    @php $modalParentUsername = $suggestedParentUsername ?? (tenant('subdomain') . 'p001'); @endphp
+    <div class="modal fade" id="addParentModal" tabindex="-1" aria-labelledby="addParentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom py-3">
+                    <h6 class="modal-title fw-semibold d-flex align-items-center gap-2" id="addParentModalLabel">
+                        <i class="bi bi-person-plus-fill text-warning"></i> Add New Parent
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="addParentForm">
+                    <div class="modal-body">
+                        <div id="parentModalErrors" class="alert alert-danger border-0 py-2 px-3 mb-3 d-none small"></div>
+
+                        <div class="small fw-semibold text-secondary mb-2 mt-1">
+                            <i class="bi bi-person-vcard me-1"></i>Parent Information
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">First Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" id="modalParentFirstName" class="form-control" required placeholder="First name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Middle Name</label>
+                                <input type="text" name="middle_name" class="form-control" placeholder="Middle name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" name="last_name" id="modalParentLastName" class="form-control" required placeholder="Last name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Gender <span class="text-danger">*</span></label>
+                                <select name="gender" class="form-select" required>
+                                    <option value="">— Select —</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Mobile Number <span class="text-danger">*</span></label>
+                                <input type="text" name="mobile_number" class="form-control" required placeholder="98XXXXXXXX">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Blood Group</label>
+                                <select name="blood_group" class="form-select">
+                                    <option value="">— Select —</option>
+                                    @foreach(['A+','A-','B+','B-','O+','O-','AB+','AB-'] as $bg)
+                                        <option value="{{ $bg }}">{{ $bg }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-secondary">Occupation</label>
+                                <input type="text" name="occupation" class="form-control" placeholder="e.g. Farmer, Business">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-secondary">Address</label>
+                                <input type="text" name="address" class="form-control" placeholder="Home address">
+                            </div>
+                        </div>
+
+                        <div class="small fw-semibold text-secondary mb-2">
+                            <i class="bi bi-shield-lock me-1"></i>Login Credentials
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-warning bg-opacity-10 text-warning border-warning border-opacity-25">
+                                        <i class="bi bi-at"></i>
+                                    </span>
+                                    <input type="text" name="username" id="modalParentUsername"
+                                           value="{{ $modalParentUsername }}"
+                                           class="form-control font-monospace fw-semibold"
+                                           placeholder="{{ $modalParentUsername }}">
+                                </div>
+                                <div class="text-muted mt-1" style="font-size:.7rem;">
+                                    Auto: <code>{{ tenant('subdomain') }}p001, {{ tenant('subdomain') }}p002…</code>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Email <span class="text-muted fw-normal">(Optional)</span></label>
+                                <input type="email" name="email" class="form-control" placeholder="parent@email.com">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="text" name="password" class="form-control" value="parent123" required placeholder="Min 5 characters">
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="status" value="1">
+                    </div>
+                    <div class="modal-footer border-top py-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="createParentBtn" class="btn btn-sm btn-warning fw-semibold px-4">
+                            <i class="bi bi-check2-circle me-1"></i>Create Parent
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -865,8 +938,127 @@
             window.location.reload();
         }
 
-        function openAddParentModal() {
-            window.open('{{ route('admin.parents.create') }}', '_blank');
+        // ── Sibling search ───────────────────────────────────────
+        let siblingDebounce;
+        const selectedSiblingIds = new Set(@json(array_values(array_filter([$getRecord->parent_id ?? null]))));
+
+        function siblingSearch(q) {
+            clearTimeout(siblingDebounce);
+            const results = document.getElementById('sibling_results');
+            if (!q.trim()) { results.classList.add('d-none'); return; }
+            siblingDebounce = setTimeout(() => {
+                fetch(`{{ route('admin.students.search-sibling') }}?search=${encodeURIComponent(q)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.results.length) {
+                            results.innerHTML = '<div class="px-3 py-2 text-muted small">No students found.</div>';
+                        } else {
+                            results.innerHTML = data.results.map(s => {
+                                const loc = s.section ? `${s.class} – ${s.section}` : s.class;
+                                const already = selectedSiblingIds.has(s.id) ? ' opacity-50 pe-none' : '';
+                                return `<div class="px-3 py-2 d-flex align-items-center justify-content-between sibling-row${already}"
+                                    style="cursor:pointer;border-bottom:1px solid rgba(0,0,0,.05)"
+                                    onmouseenter="this.style.background='rgba(6,182,212,.08)'"
+                                    onmouseleave="this.style.background=''"
+                                    onclick="addSibling(${s.id},'${s.name.replace(/'/g,"\\'")}','${loc.replace(/'/g,"\\'")}')">
+                                    <div>
+                                        <div class="fw-semibold small">${s.name}</div>
+                                        <div class="text-muted" style="font-size:.75rem;">${loc}</div>
+                                    </div>
+                                    <span class="badge bg-secondary-subtle text-secondary font-monospace" style="font-size:.7rem;">${s.adm}</span>
+                                </div>`;
+                            }).join('');
+                        }
+                        results.classList.remove('d-none');
+                    });
+            }, 300);
         }
+
+        function addSibling(id, name, loc) {
+            if (selectedSiblingIds.has(id)) return;
+            selectedSiblingIds.add(id);
+            document.getElementById('sibling_results').classList.add('d-none');
+            document.getElementById('sibling_search').value = '';
+
+            const badge = document.createElement('span');
+            badge.className = 'badge rounded-pill d-flex align-items-center gap-1 px-3 py-2';
+            badge.style.cssText = 'background:rgba(6,182,212,.15);color:#0e7490;font-size:12px;border:1px solid rgba(6,182,212,.3)';
+            badge.id = `sib_badge_${id}`;
+            badge.innerHTML = `<i class="bi bi-person-fill"></i>${name} <span class="text-muted fw-normal">(${loc})</span>
+                <button type="button" onclick="removeSibling(${id})" class="btn-close btn-close-sm ms-1" style="font-size:.55rem"></button>`;
+            document.getElementById('sibling_selected').appendChild(badge);
+
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'sibling_id[]';
+            input.value = id;
+            input.id = `sib_input_${id}`;
+            document.getElementById('sibling_inputs').appendChild(input);
+        }
+
+        function removeSibling(id) {
+            selectedSiblingIds.delete(id);
+            document.getElementById(`sib_badge_${id}`)?.remove();
+            document.getElementById(`sib_input_${id}`)?.remove();
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#sibling_search') && !e.target.closest('#sibling_results')) {
+                document.getElementById('sibling_results')?.classList.add('d-none');
+            }
+        });
+
+        // ── Add Parent via modal ─────────────────────────────────────
+        document.getElementById('addParentForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = this.querySelector('[type=submit]');
+            const errDiv = document.getElementById('parentModalErrors');
+            errDiv.classList.add('d-none');
+            errDiv.innerHTML = '';
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving…';
+
+            const fd = new FormData(this);
+            const res = await fetch('{{ route('admin.parents.store-ajax') }}', {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+                body: fd,
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                const p = data.parent;
+                const fullName = p.name + (p.last_name ? ' ' + p.last_name : '');
+
+                const tbody = document.getElementById('parentTableBody');
+                const emptyRow = tbody.querySelector('td[colspan]');
+                if (emptyRow) emptyRow.closest('tr').remove();
+                const tr = document.createElement('tr');
+                tr.dataset.id = p.id;
+                tr.dataset.name = fullName;
+                tr.dataset.email = p.email || '';
+                tr.dataset.mobile = p.mobile || '';
+                tr.innerHTML = `
+                    <td><div class="rounded-circle bg-warning bg-opacity-10 text-warning d-flex align-items-center justify-content-center fw-bold" style="width:30px;height:30px;font-size:.7rem">${fullName.charAt(0).toUpperCase()}</div></td>
+                    <td class="fw-semibold">${fullName}</td>
+                    <td class="text-muted">${p.email || ''}</td>
+                    <td class="text-muted">${p.mobile || ''}</td>
+                    <td class="text-center"><button type="button" class="btn btn-sm btn-success px-3" onclick="assignParent(${p.id},'${fullName.replace(/'/g,"\\'")}')"><i class="bi bi-check2 me-1"></i>Assign</button></td>
+                `;
+                tbody.prepend(tr);
+
+                assignParent(p.id, fullName);
+
+                bootstrap.Modal.getInstance(document.getElementById('addParentModal')).hide();
+                this.reset();
+            } else {
+                const msgs = Object.values(data.errors || {}).flat();
+                errDiv.innerHTML = msgs.map(m => `<div>${m}</div>`).join('');
+                errDiv.classList.remove('d-none');
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Create Parent';
+            document.getElementById('modalParentUsername').value = '';
+        });
     </script>
 @endpush

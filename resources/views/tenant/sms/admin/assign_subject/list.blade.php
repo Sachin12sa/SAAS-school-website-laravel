@@ -1,12 +1,19 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
+    @php
+        $canManageAssignments = auth()->user()?->canAccessAny(['assign_subject_manage', 'subject_manage']) ?? false;
+        $columns = ['#', 'Class', 'Section', 'Subjects'];
+        if ($canManageAssignments) {
+            $columns[] = 'Actions';
+        }
+    @endphp
     <x-data-table
         title="Assign Subjects"
         :rows="$getRecord"
-        :columns="['#', 'Class', 'Section', 'Subjects', 'Actions']"
+        :columns="$columns"
         :search-url="route('admin.assign-subjects.index')"
-        :create-url="route('admin.assign-subjects.create')"
+        :create-url="$canManageAssignments ? route('admin.assign-subjects.create') : null"
         create-text="Assign Subjects"
         create-icon="bi-journal-plus"
         create-color="info"
@@ -61,22 +68,24 @@
                     </div>
                     <div class="text-muted small mt-1">{{ $value->subject_count }} subject(s)</div>
                 </td>
-                <td class="text-center pe-4">
-                    <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ route('admin.assign-subjects.edit', $value->id) }}"
-                           class="btn btn-sm btn-outline-primary" title="Edit assignment">
-                            <i class="bi bi-pencil-fill"></i>
-                        </a>
-                        <form method="POST" action="{{ route('admin.assign-subjects.destroy', $value->id) }}"
-                              onsubmit="return confirm('Remove all subjects from this class/section?')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove assignment">
-                                <i class="bi bi-trash3-fill"></i>
-                            </button>
-                        </form>
-                    </div>
-                </td>
+                @if($canManageAssignments)
+                    <td class="text-center pe-4">
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                            <a href="{{ route('admin.assign-subjects.edit', $value->id) }}"
+                               class="btn btn-sm btn-outline-primary" title="Edit assignment">
+                                <i class="bi bi-pencil-fill"></i>
+                            </a>
+                            <form method="POST" action="{{ route('admin.assign-subjects.destroy', $value->id) }}"
+                                  onsubmit="return confirm('Remove all subjects from this class/section?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove assignment">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                @endif
             </tr>
         @endforeach
     </x-data-table>

@@ -7,6 +7,8 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\Designation;
 use App\Models\User;
+use App\Models\HigherEd\Program;
+use App\Models\HigherEd\Batch;
 use App\Helpers\NepaliCalendar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -156,15 +158,37 @@ class IdCardController extends Controller
         $getSection  = [];
         $getStudents = collect();
         $templates   = IdCardTemplate::getForUser('student');
+        $programs    = Program::getActive();
+        $heBatches   = $request->filled('batch_id')
+            ? Batch::forProgram((int) $request->program_id)
+            : collect();
 
         if ($request->filled('class_id')) {
             $getSection = ClassSectionModel::getSectionsByClass($request->class_id);
         }
 
-        if ($request->filled('class_id') && $request->filled('template_id')) {
+        if ($request->input('he_mode') === 'higher_ed' && $request->filled('program_id') && $request->filled('template_id')) {
+            // ── Higher Education branch ──────────────────────────────
             $request->validate([
-                'class_id' => 'required|exists:classes,id',
-                'section_id' => 'nullable',
+                'program_id'  => 'required|integer',
+                'batch_id'    => 'nullable|integer',
+                'template_id' => 'required|exists:id_card_templates,id',
+            ]);
+
+            $query = User::where('user_type', 3)->where('status', 1)->where('is_delete', 0)
+                ->whereHas('programEnrollments', function ($q) use ($request) {
+                    $q->where('program_id', $request->program_id)->where('status', 'active');
+                    if ($request->filled('batch_id')) {
+                        $q->where('batch_id', $request->batch_id);
+                    }
+                });
+
+            $getStudents = $query->orderBy('name')->get();
+        } elseif ($request->filled('class_id') && $request->filled('template_id')) {
+            // ── K-12 branch ──────────────────────────────────────────
+            $request->validate([
+                'class_id'    => 'required|exists:classes,id',
+                'section_id'  => 'nullable',
                 'template_id' => 'required|exists:id_card_templates,id',
             ]);
 
@@ -184,7 +208,7 @@ class IdCardController extends Controller
         }
 
         return view('tenant.sms.admin.id_card.student_generate', compact(
-            'getClass', 'getSection', 'getStudents', 'templates'
+            'getClass', 'getSection', 'getStudents', 'templates', 'programs', 'heBatches'
         ) + ['header_title' => 'Generate Student ID Cards']);
     }
 

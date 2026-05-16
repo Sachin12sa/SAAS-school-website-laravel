@@ -45,7 +45,7 @@ class ReceptionController extends Controller
             ...$this->sharedData(),
             'records' => ReceptionAdmissionEnquiry::with(['assignedUser', 'applyingClass', 'reference', 'responseType'])
                 ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = '%' . $request->string('search')->toString() . '%';
+                    $search = '%'.$request->string('search')->toString().'%';
                     $query->where(fn ($q) => $q->where('name', 'like', $search)
                         ->orWhere('mobile_no', 'like', $search)
                         ->orWhere('father_name', 'like', $search));
@@ -85,7 +85,7 @@ class ReceptionController extends Controller
             ...$this->sharedData(),
             'records' => ReceptionPostalRecord::query()
                 ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = '%' . $request->string('search')->toString() . '%';
+                    $search = '%'.$request->string('search')->toString().'%';
                     $query->where(fn ($q) => $q->where('reference_no', 'like', $search)
                         ->orWhere('sender_title', 'like', $search)
                         ->orWhere('receiver_title', 'like', $search));
@@ -146,7 +146,7 @@ class ReceptionController extends Controller
             ...$this->sharedData(),
             'records' => ReceptionCallLog::with('purpose')
                 ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = '%' . $request->string('search')->toString() . '%';
+                    $search = '%'.$request->string('search')->toString().'%';
                     $query->where(fn ($q) => $q->where('name', 'like', $search)
                         ->orWhere('mobile_no', 'like', $search));
                 })
@@ -185,7 +185,7 @@ class ReceptionController extends Controller
             ...$this->sharedData(),
             'records' => ReceptionVisitorLog::with('purpose')
                 ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = '%' . $request->string('search')->toString() . '%';
+                    $search = '%'.$request->string('search')->toString().'%';
                     $query->where(fn ($q) => $q->where('name', 'like', $search)
                         ->orWhere('mobile_no', 'like', $search)
                         ->orWhere('token_pass', 'like', $search));
@@ -225,7 +225,7 @@ class ReceptionController extends Controller
             ...$this->sharedData(),
             'records' => ReceptionComplaint::with(['type', 'assignedUser'])
                 ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = '%' . $request->string('search')->toString() . '%';
+                    $search = '%'.$request->string('search')->toString().'%';
                     $query->where(fn ($q) => $q->where('complainant_name', 'like', $search)
                         ->orWhere('mobile_no', 'like', $search));
                 })
@@ -286,7 +286,7 @@ class ReceptionController extends Controller
             ['created_by' => Auth::id(), 'is_active' => true]
         );
 
-        return back()->with('success', ReceptionReference::TYPES[$data['type']] . ' saved.');
+        return back()->with('success', ReceptionReference::TYPES[$data['type']].' saved.');
     }
 
     public function updateConfig(Request $request, ReceptionReference $reference): RedirectResponse
@@ -321,7 +321,7 @@ class ReceptionController extends Controller
         return [
             'references' => $references,
             'classes' => ClassModel::getClass(),
-            'staff' => User::whereIn('user_type', [1, 2, 5, 6])
+            'staff' => User::whereIn('user_type', [1, 2])
                 ->where('is_delete', 0)
                 ->orderBy('name')
                 ->get(),

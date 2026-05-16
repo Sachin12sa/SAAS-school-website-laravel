@@ -584,10 +584,10 @@
                                         'label' => 'My Homework',
                                     ],
                                     [
-                                        'url' => url('student/my_submitted_homework'),
+                                        'url' => url('student/my_assignments'),
                                         'icon' => 'bi-clipboard2-check-fill',
                                         'color' => 'success',
-                                        'label' => 'Submitted HW',
+                                        'label' => 'My Assignments',
                                     ],
                                     [
                                         'url' => route('sms.student.notices'),

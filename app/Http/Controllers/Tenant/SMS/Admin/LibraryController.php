@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\BookIssue;
+use App\Models\OfficeAccount;
+use App\Models\OfficeTransaction;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -38,6 +40,155 @@ class LibraryController extends Controller
             ->where('due_date', '<', now()->toDateString())
             ->where('is_delete', 0)
             ->update(['status' => 'overdue', 'updated_at' => now()]);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  DASHBOARD
+    // ═══════════════════════════════════════════════════════════════
+
+    public function dashboard()
+    {
+        $this->syncOverdue();
+
+        $bookSummary  = Book::getSummary();
+        $issueSummary = BookIssue::getSummary();
+
+        $recentIssues = DB::table('book_issues')
+            ->join('books as b', 'b.id', '=', 'book_issues.book_id')
+            ->join('users as m', 'm.id', '=', 'book_issues.member_id')
+            ->select([
+                'book_issues.id', 'book_issues.status', 'book_issues.due_date',
+                'book_issues.fine_status', 'book_issues.fine_amount',
+                'b.title as book_title',
+                'm.name as member_name', 'm.last_name as member_last_name',
+                'm.user_type',
+            ])
+            ->where('book_issues.is_delete', 0)
+            ->orderByDesc('book_issues.created_at')
+            ->limit(10)
+            ->get();
+
+        $topBorrowers = DB::table('book_issues')
+            ->join('users as m', 'm.id', '=', 'book_issues.member_id')
+            ->select([
+                'm.id', 'm.name', 'm.last_name', 'm.user_type', 'm.admission_number',
+                DB::raw('COUNT(book_issues.id) as borrow_count'),
+            ])
+            ->where('book_issues.is_delete', 0)
+            ->groupBy('m.id', 'm.name', 'm.last_name', 'm.user_type', 'm.admission_number')
+            ->orderByDesc('borrow_count')
+            ->limit(5)
+            ->get();
+
+        $popularBooks = DB::table('books')
+            ->leftJoin('book_issues', 'book_issues.book_id', '=', 'books.id')
+            ->select([
+                'books.id', 'books.title', 'books.author', 'books.available', 'books.quantity',
+                DB::raw('COUNT(book_issues.id) as issue_count'),
+            ])
+            ->where('books.is_delete', 0)
+            ->groupBy('books.id', 'books.title', 'books.author', 'books.available', 'books.quantity')
+            ->orderByDesc('issue_count')
+            ->limit(5)
+            ->get();
+
+        $lowStock = Book::where('is_delete', 0)->where('available', '<=', 2)->orderBy('available')->get();
+
+        return view('tenant.sms.admin.library.dashboard', compact(
+            'bookSummary', 'issueSummary', 'recentIssues', 'topBorrowers', 'popularBooks', 'lowStock'
+        ));
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  MEMBER HISTORY
+    // ═══════════════════════════════════════════════════════════════
+
+    public function memberHistory(Request $request)
+    {
+        $memberId   = $request->get('member_id');
+        $memberType = $request->get('member_type', 'student');
+        $status     = $request->get('status');
+
+        $members = User::whereIn('user_type', [2, 3])
+            ->where('is_delete', 0)
+            ->where('status', 1)
+            ->orderBy('user_type')
+            ->orderBy('name')
+            ->get(['id', 'name', 'last_name', 'user_type', 'admission_number']);
+
+        $history = collect();
+        $member  = null;
+        $stats   = null;
+
+        if ($memberId) {
+            $member = User::find($memberId);
+
+            $query = DB::table('book_issues')
+                ->join('books as b', 'b.id', '=', 'book_issues.book_id')
+                ->select([
+                    'book_issues.id', 'book_issues.issue_date', 'book_issues.due_date',
+                    'book_issues.return_date', 'book_issues.status',
+                    'book_issues.fine_status', 'book_issues.fine_amount',
+                    'book_issues.return_type',
+                    'b.title as book_title', 'b.author as book_author', 'b.category',
+                ])
+                ->where('book_issues.member_id', $memberId)
+                ->where('book_issues.is_delete', 0);
+
+            if ($status) $query->where('book_issues.status', $status);
+
+            $history = $query->orderByDesc('book_issues.issue_date')->paginate(15)->withQueryString();
+
+            $allIssues = DB::table('book_issues')
+                ->where('member_id', $memberId)
+                ->where('is_delete', 0)
+                ->selectRaw('
+                    COUNT(*) as total,
+                    SUM(CASE WHEN status IN ("issued","overdue") THEN 1 ELSE 0 END) as active,
+                    SUM(CASE WHEN status = "overdue" THEN 1 ELSE 0 END) as overdue,
+                    SUM(CASE WHEN fine_status = "unpaid" THEN fine_amount ELSE 0 END) as unpaid_fine,
+                    SUM(CASE WHEN fine_status = "paid" THEN fine_amount ELSE 0 END) as paid_fine
+                ')
+                ->first();
+
+            $stats = $allIssues;
+        }
+
+        return view('tenant.sms.admin.library.member_history', compact(
+            'members', 'memberId', 'member', 'history', 'stats', 'status'
+        ));
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  RENEW
+    // ═══════════════════════════════════════════════════════════════
+
+    public function renewForm($id)
+    {
+        $issue = BookIssue::with(['book', 'member'])->findOrFail($id);
+        if ($issue->status === 'returned')
+            abort(403, 'Returned books cannot be renewed.');
+
+        return view('tenant.sms.admin.library.issue.renew', compact('issue'));
+    }
+
+    public function renewIssue(Request $request, $id)
+    {
+        $request->validate([
+            'new_due_date' => 'required|date|after:today',
+            'note'         => 'nullable|string|max:255',
+        ]);
+
+        $issue = BookIssue::findOrFail($id);
+        if ($issue->status === 'returned')
+            return back()->with('error', 'Returned books cannot be renewed.');
+
+        $issue->due_date = $request->new_due_date;
+        if ($issue->status === 'overdue') $issue->status = 'issued';
+        $issue->note     = $request->note ?? $issue->note;
+        $issue->save();
+
+        return redirect(url('admin/library/issue/list'))->with('success', 'Due date extended to '.\Carbon\Carbon::parse($request->new_due_date)->format('d M Y').'.');
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -456,6 +607,7 @@ class LibraryController extends Controller
         $request->validate([
             'fine_payment_method' => 'required|in:cash,bank,online',
             'fine_paid_at'        => 'required|date',
+            'office_account_id'   => 'nullable|exists:office_accounts,id',
         ]);
 
         $issue = BookIssue::findOrFail($id);
@@ -468,29 +620,61 @@ class LibraryController extends Controller
                           * (int) $issue->fine_per_day;
         }
 
-        DB::table('book_issues')->where('id', $id)->update([
-            'fine_amount'         => $fineAmount,
-            'fine_status'         => 'paid',
-            'fine_payment_method' => $request->fine_payment_method,
-            'fine_paid_at'        => $request->fine_paid_at,
-            'fine_collected_by'   => Auth::id(),
-            'fine_note'           => $request->fine_note,
-            'updated_at'          => now(),
-        ]);
+        DB::transaction(function () use ($id, $issue, $fineAmount, $request) {
+            DB::table('book_issues')->where('id', $id)->update([
+                'fine_amount'         => $fineAmount,
+                'fine_status'         => 'paid',
+                'fine_payment_method' => $request->fine_payment_method,
+                'fine_paid_at'        => $request->fine_paid_at,
+                'fine_collected_by'   => Auth::id(),
+                'fine_note'           => $request->fine_note,
+                'updated_at'          => now(),
+            ]);
+
+            // Post to accounting ledger
+            $account = $request->office_account_id
+                ? OfficeAccount::find($request->office_account_id)
+                : OfficeAccount::first();
+
+            if ($account && $fineAmount > 0) {
+                $newBalance = (float) $account->current_balance + $fineAmount;
+
+                OfficeTransaction::create([
+                    'tenant_id'         => tenant('id'),
+                    'office_account_id' => $account->id,
+                    'type'              => 'deposit',
+                    'amount'            => $fineAmount,
+                    'credit'            => $fineAmount,
+                    'debit'             => 0,
+                    'balance_after'     => $newBalance,
+                    'ref_no'            => null,
+                    'pay_via'           => $request->fine_payment_method,
+                    'description'       => 'Library fine – ' . ($issue->student->name ?? 'Member') . ' – ' . $request->fine_paid_at,
+                    'transaction_date'  => $request->fine_paid_at,
+                    'created_by'        => Auth::id(),
+                ]);
+
+                $account->update(['current_balance' => $newBalance]);
+            }
+        });
 
         return redirect(url('admin/library/fine/list?tab=paid'))
-            ->with('success', 'Fine of Rs.'.number_format($fineAmount, 2).' collected.');
+            ->with('success', 'Fine of Rs.'.number_format($fineAmount, 2).' collected and posted to ledger.');
     }
 
     public function fineWaive($id, Request $request)
     {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
         $issue = BookIssue::findOrFail($id);
         if ($issue->fine_status === 'paid')
             return back()->with('error', 'Fine is already paid — cannot waive.');
 
         DB::table('book_issues')->where('id', $id)->update([
             'fine_status'       => 'waived',
-            'fine_note'         => $request->reason ?? 'Waived',
+            'fine_note'         => trim($validated['reason']),
             'fine_collected_by' => Auth::id(),
             'updated_at'        => now(),
         ]);

@@ -1,29 +1,50 @@
-@props(['sections'])
+@props(['sections', 'classrooms' => collect(), 'timeSlots' => collect()])
 
 <x-timetable.card title="Add Schedule" icon="bi-clock" class="mb-3">
+    <div id="schedule-alert" class="tt-inline-alert d-none" role="alert"></div>
+
     <x-timetable.rule-box title="Set Parameters To Quickly Create Schedule">
         <div class="row g-2 align-items-end">
+            <x-timetable.field label="Period Template" class="col-md-3">
+                <select id="template_day_type" class="form-select">
+                    <option value="normal">Normal Day</option>
+                    <option value="friday">Friday</option>
+                    <option value="exam">Exam</option>
+                </select>
+            </x-timetable.field>
+
             <x-timetable.field label="Starting Time" required class="col-md-3">
                 <input type="time" id="rule_start" class="form-control" value="10:00">
             </x-timetable.field>
 
-            <x-timetable.field label="Duration (Minutes)" required class="col-md-3">
+            <x-timetable.field label="Duration (Minutes)" required class="col-md-2">
                 <input type="number" id="rule_duration" class="form-control" min="1" value="30">
             </x-timetable.field>
 
-            <x-timetable.field label="Interval (Minutes)" required class="col-md-3">
+            <x-timetable.field label="Interval (Minutes)" required class="col-md-2">
                 <input type="number" id="rule_interval" class="form-control" min="0" value="0">
             </x-timetable.field>
 
-            <x-timetable.field label="Class Room" class="col-md-3">
-                <input type="text" id="rule_room" class="form-control" placeholder="Room 101">
+            <x-timetable.field label="Class Room" class="col-md-2">
+                <select id="rule_room" class="form-select">
+                    <option value="">No default room</option>
+                    @foreach($classrooms as $room)
+                        <option value="{{ $room->id }}" data-name="{{ $room->name }}">{{ $room->name }}</option>
+                    @endforeach
+                </select>
             </x-timetable.field>
 
             <div class="col-md-12 text-end">
+                <button type="button" id="load-template" class="btn btn-outline-primary btn-tt-outline px-4 me-2" @disabled($timeSlots->isEmpty())>
+                    <i class="bi bi-calendar2-plus-fill me-1"></i>Load Period Template
+                </button>
                 <button type="button" id="apply-rule" class="btn btn-outline-dark btn-tt-outline px-5">
                     <i class="bi bi-plus-circle-fill me-1"></i>Apply
                 </button>
             </div>
+        </div>
+        <div class="text-muted small mt-2">
+            Load Period Template creates rows from Smart Timetable Setup. Then assign Subject and Teacher in each row below.
         </div>
     </x-timetable.rule-box>
 
@@ -61,8 +82,11 @@
             <button type="button" id="add-break" class="btn btn-outline-warning btn-tt-outline">
                 <i class="bi bi-cup-hot-fill me-1"></i>Add Break
             </button>
+            <button type="button" id="clear-rows" class="btn btn-outline-danger btn-tt-outline">
+                <i class="bi bi-trash3-fill me-1"></i>Clear Rows
+            </button>
         </div>
-        <button type="submit" class="btn btn-tt-dark px-5">
+        <button type="submit" id="save-schedule" class="btn btn-tt-dark px-5">
             <i class="bi bi-plus-circle-fill me-1"></i>Save
         </button>
     </div>

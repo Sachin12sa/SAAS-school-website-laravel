@@ -132,9 +132,9 @@
                                                class="btn btn-sm btn-success rounded-2" title="Collect Fine">
                                                 <i class="bi bi-cash-coin"></i>
                                             </a>
-                                            <form method="POST" action="{{ url('admin/library/fine/waive/'.$row->id) }}" class="d-inline"
-                                                  onsubmit="return confirm('Waive this fine?')">
+                                            <form method="POST" action="{{ url('admin/library/fine/waive/'.$row->id) }}" class="d-inline waive-fine-form">
                                                 @csrf
+                                                <input type="hidden" name="reason">
                                                 <button type="submit" class="btn btn-sm btn-outline-secondary rounded-2" title="Waive">
                                                     <i class="bi bi-x-circle"></i>
                                                 </button>
@@ -143,6 +143,11 @@
                                             <span class="small text-muted">{{ $row->collector_name ?: '—' }}</span>
                                         @else
                                             <span class="badge bg-secondary bg-opacity-10 text-secondary">Waived</span>
+                                            @if(!empty($row->fine_note))
+                                                <div class="small text-muted mt-1" style="max-width:180px;">
+                                                    {{ $row->fine_note }}
+                                                </div>
+                                            @endif
                                         @endif
                                     </div>
                                 </td>
@@ -174,3 +179,19 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.waive-fine-form').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+        const reason = window.prompt('Reason for waiving this fine:');
+        if (!reason || !reason.trim()) {
+            event.preventDefault();
+            return;
+        }
+
+        form.querySelector('input[name="reason"]').value = reason.trim();
+    });
+});
+</script>
+@endpush

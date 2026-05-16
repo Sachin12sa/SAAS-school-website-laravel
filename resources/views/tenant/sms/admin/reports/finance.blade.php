@@ -293,14 +293,79 @@
     </div>
 
     <div class="fr-stats">
-        <div class="fr-stat"><span class="fr-stat-icon bg-success"><i class="bi bi-arrow-down-circle"></i></span><div><span>Total Cash In</span><strong>{{ $fmt($summary['cashIn']) }}</strong><small class="fr-muted">Fees + office deposits</small></div></div>
+        <div class="fr-stat"><span class="fr-stat-icon bg-success"><i class="bi bi-arrow-down-circle"></i></span><div><span>Total Cash In</span><strong>{{ $fmt($summary['cashIn']) }}</strong><small class="fr-muted">Fees + hostel + transport + office</small></div></div>
         <div class="fr-stat"><span class="fr-stat-icon bg-danger"><i class="bi bi-arrow-up-circle"></i></span><div><span>Total Cash Out</span><strong>{{ $fmt($summary['cashOut']) }}</strong><small class="fr-muted">Payroll + office expenses</small></div></div>
-        <div class="fr-stat"><span class="fr-stat-icon {{ $summary['netCash'] >= 0 ? 'bg-primary' : 'bg-danger' }}"><i class="bi bi-wallet2"></i></span><div><span>Net Position</span><strong>{{ $fmt($summary['netCash']) }}</strong><small class="fr-muted">Selected period</small></div></div>
+        <div class="fr-stat"><span class="fr-stat-icon {{ $summary['grossProfit'] >= 0 ? 'bg-success' : 'bg-danger' }}"><i class="bi bi-graph-up-arrow"></i></span><div><span>Net Profit / Loss</span><strong>{{ $fmt($summary['grossProfit']) }}</strong><small class="fr-muted">{{ $summary['profitMargin'] }}% margin {{ $summary['grossProfit'] >= 0 ? '▲ Profit' : '▼ Loss' }}</small></div></div>
         <div class="fr-stat"><span class="fr-stat-icon bg-info"><i class="bi bi-bank"></i></span><div><span>Office Balance</span><strong>{{ $fmt($summary['officeBalance']) }}</strong><small class="fr-muted">All accounts</small></div></div>
         <div class="fr-stat"><span class="fr-stat-icon bg-success"><i class="bi bi-cash-coin"></i></span><div><span>Fee Collected</span><strong>{{ $fmt($summary['feeCollected']) }}</strong><small class="fr-muted">{{ $summary['collectionRate'] }}% of assigned due</small></div></div>
         <div class="fr-stat"><span class="fr-stat-icon bg-warning"><i class="bi bi-hourglass-split"></i></span><div><span>Fee Receivable</span><strong>{{ $fmt($summary['feePending']) }}</strong><small class="fr-muted">Overdue {{ $fmt($summary['feeOverdue']) }}</small></div></div>
+        <div class="fr-stat"><span class="fr-stat-icon bg-pink" style="background:rgba(190,24,93,.18)!important;color:#be185d!important"><i class="bi bi-houses-fill"></i></span><div><span>Hostel Collected</span><strong>{{ $fmt($summary['hostelCollected']) }}</strong><small class="fr-muted">{{ $fmt($summary['hostelPending']) }} pending</small></div></div>
+        <div class="fr-stat"><span class="fr-stat-icon" style="background:rgba(6,182,212,.18)!important;color:#0891b2!important"><i class="bi bi-bus-front-fill"></i></span><div><span>Transport Collected</span><strong>{{ $fmt($summary['transportCollected']) }}</strong><small class="fr-muted">{{ $fmt($summary['transportPending']) }} pending</small></div></div>
         <div class="fr-stat"><span class="fr-stat-icon bg-danger"><i class="bi bi-person-badge"></i></span><div><span>Payroll Paid</span><strong>{{ $fmt($summary['payrollPaid']) }}</strong><small class="fr-muted">{{ $summary['payrollCoverage'] }}% of inflow</small></div></div>
         <div class="fr-stat"><span class="fr-stat-icon bg-secondary"><i class="bi bi-receipt"></i></span><div><span>Payroll Pending</span><strong>{{ $fmt($summary['payrollPending']) }}</strong><small class="fr-muted">Generated or draft</small></div></div>
+    </div>
+
+    {{-- ── P&L Summary Card ───────────────────────────────────────────────────── --}}
+    <div class="fr-panel" style="margin-bottom:22px;">
+        <div class="fr-panel-head">
+            <h6 class="fr-panel-title"><i class="bi bi-graph-up-arrow text-success"></i>Profit & Loss Statement</h6>
+            <span class="badge {{ $summary['grossProfit'] >= 0 ? 'bg-success' : 'bg-danger' }} bg-opacity-15" style="{{ $summary['grossProfit'] >= 0 ? 'color:#22c55e' : 'color:#ef4444' }}">
+                {{ $summary['grossProfit'] >= 0 ? '▲ PROFIT' : '▼ LOSS' }} {{ $summary['profitMargin'] }}%
+            </span>
+        </div>
+        <div class="fr-panel-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h6 style="color:var(--fr-muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;">Income Breakdown</h6>
+                    @foreach([
+                        ['Academic Fees',    $summary['feeCollected'],      'bi-cash-coin',      '#22c55e'],
+                        ['Hostel Fees',      $summary['hostelCollected'],   'bi-houses-fill',    '#be185d'],
+                        ['Transport Fees',   $summary['transportCollected'],'bi-bus-front-fill', '#0891b2'],
+                        ['Office Deposits',  $summary['officeIncome'],      'bi-bank',           '#8b5cf6'],
+                    ] as [$label, $amount, $icon, $color])
+                    @php $pct = $summary['totalIncome'] > 0 ? round(($amount / $summary['totalIncome']) * 100, 1) : 0; @endphp
+                    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+                        <i class="bi {{ $icon }}" style="color:{{ $color }};font-size:.95rem;width:18px;text-align:center;"></i>
+                        <span style="flex:1;font-size:.84rem;">{{ $label }}</span>
+                        <div style="width:80px;height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-right:8px;overflow:hidden;">
+                            <div style="width:{{ $pct }}%;height:100%;background:{{ $color }};border-radius:99px;"></div>
+                        </div>
+                        <strong style="font-size:.84rem;min-width:90px;text-align:right;">{{ $fmt($amount) }}</strong>
+                        <span style="font-size:.72rem;color:var(--fr-muted);min-width:36px;text-align:right;">{{ $pct }}%</span>
+                    </div>
+                    @endforeach
+                    <div style="display:flex;justify-content:space-between;padding:10px 0 0;font-weight:700;">
+                        <span>Total Income</span><strong style="color:#22c55e;">{{ $fmt($summary['totalIncome']) }}</strong>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h6 style="color:var(--fr-muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;">Expense Breakdown</h6>
+                    @foreach([
+                        ['Payroll',          $summary['payrollPaid'],   'bi-person-badge',  '#ef4444'],
+                        ['Office Expenses',  $summary['officeExpense'], 'bi-wallet2',       '#f97316'],
+                    ] as [$label, $amount, $icon, $color])
+                    @php $pct = $summary['totalExpense'] > 0 ? round(($amount / $summary['totalExpense']) * 100, 1) : 0; @endphp
+                    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)">
+                        <i class="bi {{ $icon }}" style="color:{{ $color }};font-size:.95rem;width:18px;text-align:center;"></i>
+                        <span style="flex:1;font-size:.84rem;">{{ $label }}</span>
+                        <div style="width:80px;height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-right:8px;overflow:hidden;">
+                            <div style="width:{{ $pct }}%;height:100%;background:{{ $color }};border-radius:99px;"></div>
+                        </div>
+                        <strong style="font-size:.84rem;min-width:90px;text-align:right;">{{ $fmt($amount) }}</strong>
+                        <span style="font-size:.72rem;color:var(--fr-muted);min-width:36px;text-align:right;">{{ $pct }}%</span>
+                    </div>
+                    @endforeach
+                    <div style="display:flex;justify-content:space-between;padding:10px 0 0;font-weight:700;">
+                        <span>Total Expense</span><strong style="color:#ef4444;">{{ $fmt($summary['totalExpense']) }}</strong>
+                    </div>
+                    <div style="margin-top:14px;padding:12px 16px;border-radius:12px;background:{{ $summary['grossProfit'] >= 0 ? 'rgba(34,197,94,.12)' : 'rgba(239,68,68,.12)' }};border:1px solid {{ $summary['grossProfit'] >= 0 ? 'rgba(34,197,94,.25)' : 'rgba(239,68,68,.25)' }}">
+                        <div style="font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:4px;">Net {{ $summary['grossProfit'] >= 0 ? 'Profit' : 'Loss' }}</div>
+                        <div style="font-size:1.4rem;font-weight:800;color:{{ $summary['grossProfit'] >= 0 ? '#22c55e' : '#ef4444' }};">{{ $fmt(abs($summary['grossProfit'])) }}</div>
+                        <div style="font-size:.75rem;opacity:.6;margin-top:2px;">{{ $summary['profitMargin'] }}% profit margin on total income</div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="fr-grid-2">

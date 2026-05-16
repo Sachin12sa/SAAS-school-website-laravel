@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Http\Controllers\Central;
+
+use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\SchoolRegistration;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class RegistrationController extends Controller
+{
+    public function store(Request $request)
+    {
+        // Auto-slug the subdomain before validation
+        if ($request->filled('subdomain')) {
+            $request->merge(['subdomain' => Str::slug(strtolower((string) $request->subdomain))]);
+        }
+
+        $activePlanSlugs = Plan::where('is_active', true)
+            ->whereNotIn('slug', ['demo'])
+            ->pluck('slug')
+            ->toArray();
+
+        $data = $request->validate([
+            'school_name' => ['required', 'string', 'max:150'],
+            'subdomain' => [
+                'required',
+                'string',
+                'max:63',
+                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                'unique:school_registrations,subdomain',
+                'unique:tenants,subdomain',
+            ],
+            'admin_name' => ['required', 'string', 'max:150'],
+            'admin_email' => ['required', 'email', 'unique:school_registrations,admin_email'],
+            'admin_phone' => ['required', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'school_type' => ['required', Rule::in(['primary', 'secondary', 'higher_secondary', 'university', 'other'])],
+            'student_count_range' => ['nullable', 'string'],
+            'plan_slug' => ['required', Rule::in($activePlanSlugs)],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'notes' => ['nullable', 'string'],
+        ], [
+            'subdomain.unique' => 'This subdomain is already taken. Please choose a different one.',
+            'admin_email.unique' => 'A registration with this email already exists.',
+            'plan_slug.in' => 'Please select a valid plan.',
+        ]);
+
+        $reg = SchoolRegistration::create([
+            'school_name' => $data['school_name'],
+            'subdomain' => $data['subdomain'],
+            'admin_name' => $data['admin_name'],
+            'admin_email' => $data['admin_email'],
+            'admin_phone' => $data['admin_phone'],
+            'address' => $data['address'] ?? null,
+            'school_type' => $data['school_type'],
+            'student_count_range' => $data['student_count_range'] ?? null,
+            'plan_slug' => $data['plan_slug'],
+            'admin_password' => Hash::make($data['password']),
+            'request_type' => 'registration',
+            'status' => 'pending',
+            'notes' => $data['notes'] ?? null,
+        ]);
+
+        // Send confirmation email
+        try {
+            Mail::raw(
+                "Dear {$data['admin_name']},\n\nThank you for registering {$data['school_name']} on VidyaSetu!\n\nYour application has been received and is under review. You will receive your login credentials via email once approved.\n\nApplication ID: #{$reg->id}\nSubdomain requested: {$data['subdomain']}.yoursaas.com\n\nWe'll review your application within 24 hours.\n\nBest regards,\nThe VidyaSetu Team",
+                function ($message) use ($data) {
+                    $message->to($data['admin_email'], $data['admin_name'])
+                        ->subject('VidyaSetu — Your registration request is under review');
+                }
+            );
+        } catch (\Throwable) {
+            // Mail failure should not block registration
+        }
+
+        $successMessage = "Your registration request has been submitted! We'll review it within 24 hours and email you at {$data['admin_email']}.";
+
+        return redirect(route('landing').'#register')
+            ->with('reg_success', $successMessage);
+    }
+
+    public function demo(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email'],
+            'phone' => ['required', 'string', 'max:20'],
+            'school_name' => ['required', 'string', 'max:150'],
+        ]);
+
+        SchoolRegistration::create([
+            'school_name' => $data['school_name'],
+            'subdomain' => Str::slug(strtolower($data['school_name'])).'-demo-'.Str::random(4),
+            'admin_name' => $data['name'],
+            'admin_email' => $data['email'],
+            'admin_phone' => $data['phone'],
+            'admin_password' => Hash::make(Str::random(16)),
+            'request_type' => 'demo',
+            'status' => 'pending',
+        ]);
+
+        return redirect(route('landing').'#demo')
+            ->with('demo_success', "Demo request received! We'll contact you at {$data['email']} to schedule your walkthrough.");
+    }
+}

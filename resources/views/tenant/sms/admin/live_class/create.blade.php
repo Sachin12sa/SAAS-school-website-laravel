@@ -32,21 +32,41 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold small text-secondary mb-1">Class <span class="text-danger">*</span></label>
-                        <select name="class_id" class="form-select" id="class-id" required>
-                            <option value="">Select</option>
-                            @foreach ($classes as $class)
-                                <option value="{{ $class->id }}" @selected(old('class_id') == $class->id)>{{ $class->name }}</option>
-                            @endforeach
-                        </select>
+
+                    {{-- K-12 / Higher Ed toggle + class/program selects --}}
+                    <div class="col-12">
+                        @include('tenant.sms.admin._partials.he_filter', [
+                            'heClasses'  => $classes,
+                            'hePrograms' => $programs,
+                            'heBatches'  => collect(),
+                        ])
+                        <script>
+                        function heOnClassChange(classId) {
+                            const sectionSel = document.getElementById('section-id');
+                            if (!sectionSel) return;
+                            sectionSel.innerHTML = '<option value="">All sections</option>';
+                            if (!classId) return;
+                            fetch(`{{ route('admin.live-classes.sections') }}?class_id=${classId}`)
+                                .then(r => r.json())
+                                .then(data => {
+                                    (data || []).forEach(s => {
+                                        const o = document.createElement('option');
+                                        o.value = s.id; o.textContent = s.name;
+                                        sectionSel.appendChild(o);
+                                    });
+                                });
+                        }
+                        </script>
                     </div>
-                    <div class="col-md-4">
+
+                    {{-- Section (K-12 only) --}}
+                    <div class="col-md-4 he-k12-field">
                         <label class="form-label fw-semibold small text-secondary mb-1">Section</label>
                         <select name="section_id" class="form-select" id="section-id">
                             <option value="">All sections</option>
                         </select>
                     </div>
+                    <input type="hidden" name="he_mode" id="lc-he-mode" value="k12">
                     <div class="col-md-4">
                         <label class="form-label fw-semibold small text-secondary mb-1">Teacher</label>
                         <select name="teacher_id" class="form-select">
@@ -82,13 +102,24 @@
 
 @push('scripts')
     <script>
-        const classSelect = document.getElementById('class-id');
+        // Sync he_mode hidden input with the radio toggle from he_filter partial
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.he-mode-radio').forEach(r => {
+                r.addEventListener('change', function () {
+                    const hm = document.getElementById('lc-he-mode');
+                    if (hm) hm.value = this.value;
+                });
+            });
+        });
+
+        const classSelect = document.getElementById('he_class_id');
         const sectionSelect = document.getElementById('section-id');
         const selectedSection = @json(old('section_id'));
 
         async function loadSections() {
+            if (!sectionSelect) return;
             sectionSelect.innerHTML = '<option value="">All sections</option>';
-            if (!classSelect.value) return;
+            if (!classSelect || !classSelect.value) return;
 
             const response = await fetch(`{{ route('admin.live-classes.sections') }}?class_id=${classSelect.value}`);
             const sections = await response.json();

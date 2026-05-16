@@ -17,10 +17,27 @@
 @section('style')
     <style>
         .staff-dash {
-            background: #f7f9fc;
-            color: #111827;
+            --staff-bg: #f7f9fc;
+            --staff-surface: #fff;
+            --staff-border: #e5e7eb;
+            --staff-soft: #eef2f7;
+            --staff-text: #111827;
+            --staff-muted: #667085;
+            --staff-track: #e5e7eb;
+            background: var(--staff-bg);
+            color: var(--staff-text);
             min-height: calc(100vh - var(--navbar-height, 60px));
             padding: 24px;
+        }
+
+        html.dark .staff-dash {
+            --staff-bg: transparent;
+            --staff-surface: rgba(15, 23, 42, .72);
+            --staff-border: rgba(255, 255, 255, .12);
+            --staff-soft: rgba(255, 255, 255, .08);
+            --staff-text: #f8fafc;
+            --staff-muted: rgba(255, 255, 255, .64);
+            --staff-track: rgba(255, 255, 255, .12);
         }
 
         .staff-top {
@@ -64,7 +81,7 @@
         }
 
         .staff-date {
-            color: #667085;
+            color: var(--staff-muted);
             font-size: .9rem;
             font-weight: 700;
         }
@@ -120,7 +137,7 @@
 
         .staff-hero-btn.light {
             color: {{ $meta['accent'] }};
-            background: #fff;
+            background: var(--staff-surface);
         }
 
         .staff-hero-mark {
@@ -140,8 +157,8 @@
         }
 
         .staff-card {
-            border: 1px solid #e5e7eb;
-            background: #fff;
+            border: 1px solid var(--staff-border);
+            background: var(--staff-surface);
             border-radius: 8px;
             box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
         }
@@ -172,7 +189,7 @@
 
         .staff-stat-label {
             margin-top: 6px;
-            color: #667085;
+            color: var(--staff-muted);
             font-weight: 700;
         }
 
@@ -202,7 +219,7 @@
             justify-content: space-between;
             gap: 12px;
             padding: 16px 18px;
-            border-bottom: 1px solid #e5e7eb;
+            border-bottom: 1px solid var(--staff-border);
         }
 
         .staff-card-title {
@@ -231,14 +248,14 @@
         .staff-bar-meta {
             display: flex;
             justify-content: space-between;
-            color: #344054;
+            color: var(--staff-text);
             font-weight: 800;
         }
 
         .staff-bar-track {
             height: 8px;
             border-radius: 999px;
-            background: #e5e7eb;
+            background: var(--staff-track);
             overflow: hidden;
         }
 
@@ -259,10 +276,10 @@
             gap: 9px;
             min-height: 94px;
             padding: 12px;
-            border: 1px solid color-mix(in srgb, var(--action-color) 25%, #d0d5dd);
-            background: #fff;
+            border: 1px solid color-mix(in srgb, var(--action-color) 25%, var(--staff-border));
+            background: var(--staff-surface);
             border-radius: 8px;
-            color: #1f2937;
+            color: var(--staff-text);
             text-align: center;
             text-decoration: none;
             font-weight: 800;
@@ -270,7 +287,7 @@
         }
 
         .staff-action:hover {
-            color: #1f2937;
+            color: var(--staff-text);
             transform: translateY(-2px);
             box-shadow: 0 12px 24px rgba(15, 23, 42, .09);
         }
@@ -282,7 +299,7 @@
             align-items: center;
             justify-content: center;
             color: var(--action-color);
-            background: color-mix(in srgb, var(--action-color) 12%, #fff);
+            background: color-mix(in srgb, var(--action-color) 12%, var(--staff-surface));
             border-radius: 8px;
             font-size: 1.25rem;
         }
@@ -304,9 +321,9 @@
             gap: 12px;
             align-items: center;
             padding: 12px;
-            border: 1px solid #eef2f7;
+            border: 1px solid var(--staff-soft);
             border-radius: 8px;
-            background: #fff;
+            background: var(--staff-surface);
         }
 
         .staff-list-icon {
@@ -314,7 +331,7 @@
             height: 42px;
             border-radius: 8px;
             color: var(--row-color);
-            background: color-mix(in srgb, var(--row-color) 12%, #fff);
+            background: color-mix(in srgb, var(--row-color) 12%, var(--staff-surface));
         }
 
         .staff-list-title {
@@ -322,11 +339,11 @@
             text-overflow: ellipsis;
             white-space: nowrap;
             font-weight: 800;
-            color: #111827;
+            color: var(--staff-text);
         }
 
         .staff-list-meta {
-            color: #667085;
+            color: var(--staff-muted);
             font-size: .82rem;
             font-weight: 600;
         }
@@ -392,7 +409,7 @@
             @foreach ($stats as $stat)
                 <article class="staff-card staff-stat">
                     <div class="staff-stat-main">
-                        <span class="staff-stat-icon" style="background: color-mix(in srgb, {{ $stat['color'] }} 12%, #fff); color: {{ $stat['color'] }};">
+                        <span class="staff-stat-icon" style="background: color-mix(in srgb, {{ $stat['color'] }} 12%, var(--staff-surface)); color: {{ $stat['color'] }};">
                             <i class="bi {{ $stat['icon'] }}"></i>
                         </span>
                         <div>

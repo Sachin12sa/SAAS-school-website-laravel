@@ -28,15 +28,23 @@ class CheckUserType
             return $next($request);
         }
 
-        $designation = $user->getAttribute('designation') ?: optional($user->designation()->first())->name;
+        $designationValue = $user->getAttribute('designation');
+        $designation = is_object($designationValue)
+            ? ($designationValue->name ?? '')
+            : ($designationValue ?: optional($user->designation()->first())->name);
         $designationKey = Str::of((string) $designation)
             ->lower()
             ->replace(['-', ' '], '_')
             ->replaceMatches('/[^a-z0-9_]/', '')
             ->toString();
 
-        if ($designationKey !== '' && in_array($designationKey, $types, true)) {
-            return $next($request);
+        foreach ($types as $t) {
+            if ($designationKey === '' || ctype_digit((string) $t)) {
+                continue;
+            }
+            if ($designationKey === $t || str_contains($designationKey, (string) $t)) {
+                return $next($request);
+            }
         }
 
         abort(403, 'You do not have permission to access this area.');

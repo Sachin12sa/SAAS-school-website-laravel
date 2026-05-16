@@ -23,16 +23,6 @@ return [
         ],
     ],
 
-    'live_class' => [
-        'label' => 'Live Classes',
-        'short_label' => 'Live',
-        'feature' => 'live_class',
-        'route' => 'admin.live-classes.index',
-        'icon' => 'bi-camera-video-fill',
-        'accent' => '#ef4444',
-        'match' => ['admin/live-classes*'],
-    ],
-
     'inventory' => [
         'label' => 'Inventory',
         'short_label' => 'Inventory',
@@ -92,13 +82,24 @@ return [
         'match' => ['admin/health*'],
     ],
 
-    'chat' => [
-        'label' => 'Chat',
-        'short_label' => 'Chat',
-        'feature' => 'chat',
-        'route' => 'admin.chat.index',
-        'icon' => 'bi-chat-dots-fill',
-        'accent' => '#6366f1',
-        'match' => ['admin/chat*'],
+    'hostel' => [
+        'label' => 'Hostel',
+        'short_label' => 'Hostel',
+        'feature' => 'hostel',
+        'route' => 'admin.hostel.dashboard',
+        'icon' => 'bi-building-fill',
+        'accent' => '#f59e0b',
+        'match' => ['admin/hostel*'],
     ],
+
+    'transport' => [
+        'label' => 'Transport',
+        'short_label' => 'Transport',
+        'feature' => 'transport',
+        'route' => 'admin.transport.dashboard',
+        'icon' => 'bi-bus-front-fill',
+        'accent' => '#3b82f6',
+        'match' => ['admin/transport*'],
+    ],
+
 ];

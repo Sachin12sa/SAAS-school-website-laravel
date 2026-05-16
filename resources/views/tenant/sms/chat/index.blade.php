@@ -329,7 +329,7 @@ html.dark .chat-page {
                                 <div class="fw-bold d-flex align-items-center gap-2" style="font-size:.92rem;">
                                     {{ $getReceiver->name }} {{ $getReceiver->last_name }}
                                     <span class="badge bg-secondary" style="font-size:.58rem;font-weight:normal;">
-                                        {{ match((int)$getReceiver->user_type) { 1=>'Admin', 2=>'Teacher', 3=>'Student', 4=>'Parent', 5=>'Accountant', 6=>'Librarian', default=>'User' } }}
+                                        {{ match((int)$getReceiver->user_type) { 1=>'Admin', 2=>'Staff', 3=>'Student', 4=>'Parent', default=>'User' } }}
                                     </span>
                                 </div>
                                 <small class="text-success"><span class="online-dot"></span>Online</small>

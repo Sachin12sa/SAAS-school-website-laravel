@@ -1,9 +1,16 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Subject List" :rows="$getRecord" :columns="['#', 'Subject', 'Code', 'Credit Hours', 'Marks Setup', 'Type', 'Calculate', 'Status', 'Actions']"
+    @php
+        $canManageSubject = auth()->user()?->canAccess('subject_manage') ?? false;
+        $columns = ['#', 'Subject', 'Code', 'Credit Hours', 'Marks Setup', 'Type', 'Calculate', 'Status'];
+        if ($canManageSubject) {
+            $columns[] = 'Actions';
+        }
+    @endphp
+    <x-data-table title="Subject List" :rows="$getRecord" :columns="$columns"
         :search-url="route('admin.sms.subjects.index')" :export-url="route('admin.sms.subjects.export')"
-        :create-url="route('admin.sms.subjects.create')" create-text="Add New Subject" create-icon="bi-journal-plus"
+        :create-url="$canManageSubject ? route('admin.sms.subjects.create') : null" create-text="Add New Subject" create-icon="bi-journal-plus"
         create-color="primary" empty-msg="No subjects found" :search-fields="[
             ['name' => 'name', 'label' => 'Subject Name', 'icon' => 'bi-search', 'placeholder' => 'Search by subject name...'],
             ['name' => 'code', 'label' => 'Subject Code', 'icon' => 'bi-upc-scan', 'placeholder' => 'Search by code...'],
@@ -105,20 +112,22 @@
                         1 => ['label' => 'Inactive', 'bg' => '#FCEBEB', 'color' => '#A32D2D'],
                     ]" />
                 </td>
-                <td class="text-center pe-4">
-                    <div class="d-flex align-items-center justify-content-center gap-1">
-                        <a href="{{ route('admin.sms.subjects.edit', $value->id) }}"
-                            class="btn btn-sm btn-outline-primary border p-1 px-2" style="border-radius: 6px;">
-                            <i class="bi bi-pencil"></i>
-                        </a>
-                        <x-confirm-modal :action="route('admin.sms.subjects.destroy', $value->id)" :message="'Delete subject ' . $value->name . '?'" method="DELETE">
-                            <button type="button" class="btn btn-sm btn-outline-danger border p-1 px-2"
-                                style="border-radius: 6px;">
-                                <i class="bi bi-trash3"></i>
-                            </button>
-                        </x-confirm-modal>
-                    </div>
-                </td>
+                @if($canManageSubject)
+                    <td class="text-center pe-4">
+                        <div class="d-flex align-items-center justify-content-center gap-1">
+                            <a href="{{ route('admin.sms.subjects.edit', $value->id) }}"
+                                class="btn btn-sm btn-outline-primary border p-1 px-2" style="border-radius: 6px;">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <x-confirm-modal :action="route('admin.sms.subjects.destroy', $value->id)" :message="'Delete subject ' . $value->name . '?'" method="DELETE">
+                                <button type="button" class="btn btn-sm btn-outline-danger border p-1 px-2"
+                                    style="border-radius: 6px;">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </x-confirm-modal>
+                        </div>
+                    </td>
+                @endif
             </tr>
         @endforeach
     </x-data-table>

@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class AttendanceApiController extends Controller
 {
@@ -26,12 +25,12 @@ class AttendanceApiController extends Controller
 
         // Date filters — default to current month
         $from = $request->input('from', now()->startOfMonth()->toDateString());
-        $to   = $request->input('to',   now()->endOfMonth()->toDateString());
+        $to = $request->input('to', now()->endOfMonth()->toDateString());
 
         return match ((int) $user->user_type) {
-            3       => $this->studentAttendance($user->id, $from, $to),
-            4       => $this->parentAttendance($user, $from, $to),
-            1, 2, 5 => $this->staffAttendance($request, $from, $to),
+            3 => $this->studentAttendance($user->id, $from, $to),
+            4 => $this->parentAttendance($user, $from, $to),
+            1, 2 => $this->staffAttendance($request, $from, $to),
             default => $this->error('Attendance not available for your role.', 403),
         };
     }
@@ -42,7 +41,7 @@ class AttendanceApiController extends Controller
      */
     public function summary(Request $request): JsonResponse
     {
-        $user     = $request->user();
+        $user = $request->user();
         $studentId = match ((int) $user->user_type) {
             3 => $user->id,
             4 => (int) $request->input('student_id', 0),
@@ -55,19 +54,19 @@ class AttendanceApiController extends Controller
 
         $records = StudentAttendanceModel::where('student_id', $studentId)->get();
 
-        $total   = $records->count();
+        $total = $records->count();
         $present = $records->where('attendance_type', 'present')->count();
-        $absent  = $records->where('attendance_type', 'absent')->count();
-        $late    = $records->where('attendance_type', 'late')->count();
+        $absent = $records->where('attendance_type', 'absent')->count();
+        $late = $records->where('attendance_type', 'late')->count();
         $holiday = $records->where('attendance_type', 'holiday')->count();
 
         return $this->success([
-            'student_id'            => $studentId,
-            'total_days'            => $total,
-            'present'               => $present,
-            'absent'                => $absent,
-            'late'                  => $late,
-            'holiday'               => $holiday,
+            'student_id' => $studentId,
+            'total_days' => $total,
+            'present' => $present,
+            'absent' => $absent,
+            'late' => $late,
+            'holiday' => $holiday,
             'attendance_percentage' => $total > 0 ? round(($present / $total) * 100, 1) : 0,
         ]);
     }
@@ -87,31 +86,31 @@ class AttendanceApiController extends Controller
         }
 
         $request->validate([
-            'class_id'        => ['required', 'integer'],
-            'section_id'      => ['nullable', 'integer'],
-            'date'            => ['required', 'date'],
-            'attendance'      => ['required', 'array', 'min:1'],
+            'class_id' => ['required', 'integer'],
+            'section_id' => ['nullable', 'integer'],
+            'date' => ['required', 'date'],
+            'attendance' => ['required', 'array', 'min:1'],
             'attendance.*.student_id' => ['required', 'integer'],
-            'attendance.*.type'       => ['required', 'in:present,absent,late,holiday'],
+            'attendance.*.type' => ['required', 'in:present,absent,late,holiday'],
         ]);
 
-        $date      = $request->input('date');
-        $classId   = $request->input('class_id');
+        $date = $request->input('date');
+        $classId = $request->input('class_id');
         $sectionId = $request->input('section_id');
-        $records   = $request->input('attendance');
+        $records = $request->input('attendance');
 
         $saved = 0;
         foreach ($records as $record) {
             StudentAttendanceModel::updateOrCreate(
                 [
-                    'student_id'      => $record['student_id'],
-                    'class_id'        => $classId,
+                    'student_id' => $record['student_id'],
+                    'class_id' => $classId,
                     'attendance_date' => $date,
                 ],
                 [
-                    'tenant_id'       => tenant('id'),
+                    'tenant_id' => tenant('id'),
                     'attendance_type' => $record['type'],
-                    'created_by'      => $user->id,
+                    'created_by' => $user->id,
                 ]
             );
             $saved++;
@@ -131,9 +130,9 @@ class AttendanceApiController extends Controller
 
         return $this->success([
             'student_id' => $studentId,
-            'from'       => $from,
-            'to'         => $to,
-            'records'    => $records,
+            'from' => $from,
+            'to' => $to,
+            'records' => $records,
         ]);
     }
 
@@ -147,15 +146,15 @@ class AttendanceApiController extends Controller
                 ->orderBy('attendance_date')
                 ->get(['id', 'attendance_date', 'attendance_type']);
 
-            $total   = $records->count();
+            $total = $records->count();
             $present = $records->where('attendance_type', 'present')->count();
 
             return [
-                'student_id'            => $child->id,
-                'student_name'          => trim($child->name . ' ' . ($child->last_name ?? '')),
-                'class_name'            => $child->class_name ?? null,
+                'student_id' => $child->id,
+                'student_name' => trim($child->name.' '.($child->last_name ?? '')),
+                'class_name' => $child->class_name ?? null,
                 'attendance_percentage' => $total > 0 ? round(($present / $total) * 100, 1) : 0,
-                'records'               => $records,
+                'records' => $records,
             ];
         });
 
@@ -174,7 +173,7 @@ class AttendanceApiController extends Controller
 
         if ($request->filled('section_id')) {
             // Join users to filter by section
-            $query->whereHas('student', fn($q) => $q->where('section_id', $request->input('section_id')));
+            $query->whereHas('student', fn ($q) => $q->where('section_id', $request->input('section_id')));
         }
 
         return $this->success($query->get());

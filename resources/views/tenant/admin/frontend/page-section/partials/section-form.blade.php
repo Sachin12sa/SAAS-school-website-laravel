@@ -10,10 +10,10 @@
         <label class="form-label">Layout <span class="req">*</span></label>
         <select class="form-control js-layout-select" name="type" required>
             @foreach($layouts as $key => $label)
-                <option value="{{ $key }}" @selected(old('type', $block?->type ?? 'image_text') === $key)>{{ $label }}</option>
+                <option value="{{ $key }}" @selected(old('type', $block?->type ?? 'text') === $key)>{{ $label }}</option>
             @endforeach
         </select>
-        <small class="text-muted js-layout-guide">{{ $layoutGuides[old('type', $block?->type ?? 'image_left')] ?? 'Choose the section layout.' }}</small>
+        <small class="text-muted js-layout-guide">{{ $layoutGuides[old('type', $block?->type ?? 'text')] ?? 'Choose the section layout.' }}</small>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
             <button type="button" class="btn btn-outline btn-sm js-use-preset"><i class="bi bi-magic"></i> Use setup form</button>
             <button type="button" class="btn btn-outline btn-sm js-clear-json"><i class="bi bi-eraser"></i> Clear items</button>

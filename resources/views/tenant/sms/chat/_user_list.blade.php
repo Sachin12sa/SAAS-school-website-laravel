@@ -24,7 +24,7 @@
                 <span class="contact-name {{ $unread > 0 ? 'fw-bold' : '' }}">
                     {{ $chatUser->name }} {{ $chatUser->last_name }}
                     <span class="badge bg-secondary ms-1" style="font-size:.58rem;font-weight:normal;">
-                        {{ match((int)$chatUser->user_type) { 1=>'Admin', 2=>'Teacher', 3=>'Student', 4=>'Parent', 5=>'Accountant', 6=>'Librarian', default=>'User' } }}
+                        {{ match((int)$chatUser->user_type) { 1=>'Admin', 2=>'Staff', 3=>'Student', 4=>'Parent', default=>'User' } }}
                     </span>
                 </span>
                 <span class="contact-time ms-2">

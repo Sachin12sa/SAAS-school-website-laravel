@@ -1,12 +1,14 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-operations.page :title="'My ' . $meta['plural']" subtitle="Pending work assigned by your teachers." :icon="$meta['icon']">
-        <x-slot:actions>
-            <a href="{{ $meta['student_submitted'] }}" class="btn btn-outline-success">
-                <i class="bi bi-check2-square me-1"></i>Submitted
-            </a>
-        </x-slot:actions>
+    <x-operations.page :title="'My ' . $meta['plural']" :subtitle="$type === 'assignment' ? 'Formal work waiting for your upload before the deadline.' : 'Your daily homework diary from teachers.'" :icon="$meta['icon']">
+        @if ($type === 'assignment')
+            <x-slot:actions>
+                <a href="{{ $meta['student_submitted'] }}" class="btn btn-outline-success">
+                    <i class="bi bi-check2-square me-1"></i>Submitted
+                </a>
+            </x-slot:actions>
+        @endif
 
         <x-operations.panel title="Filter" icon="bi-funnel-fill">
             <form method="GET" class="row g-3 align-items-end">
@@ -52,10 +54,13 @@
                         <div class="small mb-3">{{ Str::limit(strip_tags($task->description), 180) }}</div>
                         <div class="d-flex justify-content-between align-items-center gap-2">
                             <x-tasks.file-link :file="$task->document_file" label="Instructions" />
-                            <a href="{{ url(($type === 'assignment' ? 'student/my_assignments/submit/' : 'student/my_homework/submit_homework/') . $task->id) }}"
-                                class="btn btn-success">
-                                <i class="bi bi-upload me-1"></i>Submit
-                            </a>
+                            @if ($type === 'assignment')
+                                <a href="{{ url('student/my_assignments/submit/' . $task->id) }}" class="btn btn-success">
+                                    <i class="bi bi-upload me-1"></i>Submit
+                                </a>
+                            @else
+                                <span class="badge text-bg-light border">Complete in notebook</span>
+                            @endif
                         </div>
                     </x-operations.panel>
                 </div>

@@ -7,6 +7,8 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\Designation;
 use App\Models\User;
+use App\Models\HigherEd\Program;
+use App\Models\HigherEd\Batch;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -171,36 +173,62 @@ class CertificateTemplateController extends Controller
         $data['getTemplates'] = CertificateTemplate::getActive('student');
         $data['getStudents']  = collect();
         $data['header_title'] = 'Student Certificate Generate';
+        $data['programs']     = Program::getActive();
+        $data['heBatches']    = $request->filled('batch_id')
+            ? Batch::forProgram((int) $request->program_id)
+            : collect();
 
         if ($request->isMethod('post')) {
-            $request->validate([
-                'class_id'    => 'required|exists:classes,id',
-                'template_id' => 'required|exists:certificate_templates,id',
-            ]);
+            if ($request->input('he_mode') === 'higher_ed' && $request->filled('program_id')) {
+                // ── Higher Education branch ──────────────────────────
+                $request->validate([
+                    'program_id'  => 'required|integer',
+                    'batch_id'    => 'nullable|integer',
+                    'template_id' => 'required|exists:certificate_templates,id',
+                ]);
 
-            $query = User::select(
-                    'users.id', 'users.name', 'users.last_name', 'users.admission_number',
-                    'users.roll_number', 'users.gender', 'users.mobile_number',
-                    'users.religion', 'users.section_id',
-                    'classes.name as class_name',
-                    'class_sections.name as section_name'
-                )
-                ->join('classes', 'classes.id', '=', 'users.class_id')
-                ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
-                ->where('users.user_type', 3)
-                ->where('users.is_delete', 0)
-                ->where('users.status', 1)
-                ->where('users.class_id', $request->class_id);
+                $query = User::where('user_type', 3)->where('is_delete', 0)->where('status', 1)
+                    ->whereHas('programEnrollments', function ($q) use ($request) {
+                        $q->where('program_id', $request->program_id)->where('status', 'active');
+                        if ($request->filled('batch_id')) {
+                            $q->where('batch_id', $request->batch_id);
+                        }
+                    });
 
-            if ($request->section_id) {
-                $query->where('users.section_id', $request->section_id);
+                $data['getStudents']      = $query->orderBy('name')->get();
+                $data['selectedTemplate'] = $request->template_id;
+                $data['printDate']        = $request->print_date ?? now()->toDateString();
+            } else {
+                // ── K-12 branch ──────────────────────────────────────
+                $request->validate([
+                    'class_id'    => 'required|exists:classes,id',
+                    'template_id' => 'required|exists:certificate_templates,id',
+                ]);
+
+                $query = User::select(
+                        'users.id', 'users.name', 'users.last_name', 'users.admission_number',
+                        'users.roll_number', 'users.gender', 'users.mobile_number',
+                        'users.religion', 'users.section_id',
+                        'classes.name as class_name',
+                        'class_sections.name as section_name'
+                    )
+                    ->join('classes', 'classes.id', '=', 'users.class_id')
+                    ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
+                    ->where('users.user_type', 3)
+                    ->where('users.is_delete', 0)
+                    ->where('users.status', 1)
+                    ->where('users.class_id', $request->class_id);
+
+                if ($request->section_id) {
+                    $query->where('users.section_id', $request->section_id);
+                }
+
+                $data['getStudents']      = $query->orderBy('users.roll_number')->get();
+                $data['selectedClass']    = $request->class_id;
+                $data['selectedSection']  = $request->section_id;
+                $data['selectedTemplate'] = $request->template_id;
+                $data['printDate']        = $request->print_date ?? now()->toDateString();
             }
-
-            $data['getStudents']  = $query->orderBy('users.roll_number')->get();
-            $data['selectedClass']    = $request->class_id;
-            $data['selectedSection']  = $request->section_id;
-            $data['selectedTemplate'] = $request->template_id;
-            $data['printDate']        = $request->print_date ?? now()->toDateString();
         }
 
         return view('tenant.sms.admin.certificate.student_generate', $data);

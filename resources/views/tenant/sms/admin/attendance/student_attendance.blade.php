@@ -34,20 +34,33 @@
                         <form method="GET" action="{{ route('admin.attendance.student') }}">
                             <div class="row g-3 align-items-end">
 
-                                <div class="col-md-4" style="padding-bottom: 25px;">
-                                    <label class="form-label fw-semibold small text-secondary">
-                                        <i class="bi bi-building me-1"></i>Class <span class="text-danger">*</span>
-                                    </label>
-                                    <select name="class_id" id="getClass" required class="form-select">
-                                        <option value="">— Select Class —</option>
-                                        @foreach ($getClass as $class)
-                                            <option {{ request('class_id') == $class->id ? 'selected' : '' }}
-                                                value="{{ $class->id }}">{{ $class->name }}</option>
-                                        @endforeach
-                                    </select>
+                                {{-- K-12 Class / Higher Ed Program filter --}}
+                                <div class="col-md-4" style="padding-bottom:25px">
+                                    @include('tenant.sms.admin._partials.he_filter', [
+                                        'heClasses'  => $getClass,
+                                        'hePrograms' => $programs ?? collect(),
+                                        'heBatches'  => $heBatches ?? collect(),
+                                    ])
+                                    <script>
+                                    function heOnClassChange(classId) {
+                                        const wrap = document.getElementById('att-section-wrap');
+                                        const sec  = document.getElementById('getSection');
+                                        if (!wrap || !sec) return;
+                                        if (!classId) { wrap.style.display = 'none'; sec.innerHTML = '<option value="">— Select Section —</option>'; return; }
+                                        fetch(`{{ route('admin.examination.ajax.sections') }}?class_id=${classId}`)
+                                            .then(r => r.json())
+                                            .then(data => {
+                                                sec.innerHTML = '<option value="">— Select Section —</option>';
+                                                (data || []).forEach(s => sec.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+                                                wrap.style.display = data.length ? '' : 'none';
+                                            });
+                                    }
+                                    </script>
                                 </div>
 
-                                <div class="col-md-3" id="sectionFilterWrap" style="padding-bottom: 25px;display:none;">
+                                <div class="col-md-3 he-k12-field {{ request('he_mode') === 'higher_ed' ? 'd-none' : '' }}"
+                                     id="att-section-wrap"
+                                     style="{{ $classHasSections ? '' : 'display:none' }}">
                                     <label class="form-label fw-semibold small text-secondary">
                                         <i class="bi bi-diagram-3 me-1"></i>Section <span class="text-danger">*</span>
                                     </label>
@@ -63,14 +76,13 @@
 
                                 <div class="col-md-3">
                                     <label class="form-label fw-semibold small text-secondary">
-                                        <i class="bi bi-calendar3 me-1"></i>Attendance Date <span
-                                            class="text-danger">*</span>
+                                        <i class="bi bi-calendar3 me-1"></i>Attendance Date <span class="text-danger">*</span>
                                     </label>
                                     <x-bs-date-input name="attendance_date" id="attendance_date" required
                                         value="{{ request('attendance_date') }}" class="form-control" />
                                 </div>
 
-                                <div class="col-md-2 d-flex gap-2" style="padding-bottom: 25px;">
+                                <div class="col-md-2 d-flex gap-2" style="padding-bottom:25px">
                                     <button type="submit" class="btn btn-success flex-fill fw-semibold">
                                         <i class="bi bi-search me-1"></i>Load Students
                                     </button>
@@ -95,7 +107,7 @@
             <div class="container-fluid">
                 <x-alert />
 
-                @if (!empty(request('class_id')) && !empty(request('attendance_date')) && (! $classHasSections || request('section_id')))
+                @if ((!empty(request('class_id')) && !empty(request('attendance_date')) && (! $classHasSections || request('section_id'))) || ($isHE && !empty(request('program_id')) && !empty(request('attendance_date'))))
                     <x-attendance.summary-cards :summary="$summary" :types="$attendanceTypes" />
 
                     <div class="card border-0 shadow-sm">
@@ -361,14 +373,25 @@
         });
 
         function saveAttendance($radio) {
-            const student_id = $radio.data('student-id');
+            const student_id     = $radio.data('student-id');
             const attendance_type = $radio.val();
-            const class_id = $('#getClass').val();
-            const section_id = $('#getSection').val();
             const attendance_date = $('input[name="attendance_date"]').val();
+            const he_mode        = $('input[name="he_mode"]:checked').val() || 'k12';
+            const isHE           = he_mode === 'higher_ed';
+            const class_id       = isHE ? null : ($('#he_class_id').val() || $('select[name="class_id"]').val());
+            const section_id     = isHE ? null : $('#getSection').val();
+            const program_id     = isHE ? $('#he_program_id').val() : null;
 
-            if (!class_id || !attendance_date) {
+            if (!isHE && !class_id) {
                 showAjaxMessage('Please select class and date first.', 'danger');
+                return;
+            }
+            if (isHE && !program_id) {
+                showAjaxMessage('Please select a program and date first.', 'danger');
+                return;
+            }
+            if (!attendance_date) {
+                showAjaxMessage('Please select an attendance date.', 'danger');
                 return;
             }
 
@@ -379,8 +402,10 @@
                     _token: '{{ csrf_token() }}',
                     student_id: student_id,
                     attendance_type: attendance_type,
-                    class_id: class_id,
+                    class_id: class_id || 0,
                     section_id: section_id,
+                    program_id: program_id,
+                    he_mode: he_mode,
                     attendance_date: attendance_date
                 },
                 dataType: 'json',

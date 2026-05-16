@@ -104,6 +104,8 @@
     #class-timetable-page .schedule-table {
         min-width: 1120px;
         color: #111827;
+        border-collapse: separate;
+        border-spacing: 0;
     }
 
     #class-timetable-page .schedule-table thead th {
@@ -117,9 +119,10 @@
     }
 
     #class-timetable-page .schedule-table td {
-        padding: 12px 18px;
+        padding: 12px 14px;
         border-color: #e5e7eb;
-        background: transparent;
+        background: #ffffff;
+        vertical-align: middle;
     }
 
     #class-timetable-page .schedule-table th:first-child,
@@ -136,8 +139,39 @@
         background: #f8fafc;
     }
 
-    #class-timetable-page .break-row {
+    #class-timetable-page .break-row,
+    #class-timetable-page .break-row td {
         background: #fff7ed !important;
+    }
+
+    #class-timetable-page .row-has-error td {
+        background: #fff1f2 !important;
+        box-shadow: inset 4px 0 0 #ef4444;
+    }
+
+    #class-timetable-page .teacher-load {
+        line-height: 1.35;
+        color: #64748b !important;
+    }
+
+    #class-timetable-page .tt-inline-alert {
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 14px;
+        font-weight: 600;
+        border: 1px solid transparent;
+    }
+
+    #class-timetable-page .tt-alert-danger {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #991b1b;
+    }
+
+    #class-timetable-page .tt-alert-success {
+        background: #ecfdf5;
+        border-color: #bbf7d0;
+        color: #166534;
     }
 
     #class-timetable-page .row-tools {
@@ -285,12 +319,39 @@
         color: #f8fafc !important;
     }
 
-    html.dark #class-timetable-page .break-row {
-        background: #3b2f16;
+    html.dark #class-timetable-page .schedule-table td {
+        background: #0f172a;
+        border-color: #263244;
+    }
+
+    html.dark #class-timetable-page .break-row,
+    html.dark #class-timetable-page .break-row td {
+        background: #2b2315 !important;
     }
 
     html.dark #class-timetable-page .schedule-table tbody tr:hover {
         background: #273449;
+    }
+
+    html.dark #class-timetable-page .row-has-error td {
+        background: #311827 !important;
+        box-shadow: inset 4px 0 0 #fb7185;
+    }
+
+    html.dark #class-timetable-page .teacher-load {
+        color: #cbd5e1 !important;
+    }
+
+    html.dark #class-timetable-page .tt-alert-danger {
+        background: rgba(127, 29, 29, .42);
+        border-color: rgba(248, 113, 113, .42);
+        color: #fecaca;
+    }
+
+    html.dark #class-timetable-page .tt-alert-success {
+        background: rgba(6, 95, 70, .35);
+        border-color: rgba(52, 211, 153, .38);
+        color: #bbf7d0;
     }
 
     html.dark #class-timetable-page .btn-tt-outline {

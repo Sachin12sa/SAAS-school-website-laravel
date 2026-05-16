@@ -5,10 +5,18 @@
         $featureKey  = $workspace['feature'] ?? null;
         $featureKeys = $workspace['features'] ?? ($featureKey ? [$featureKey] : []);
         $permission  = $workspace['permission'] ?? null;
+        $permissions = $workspace['permissions'] ?? ($permission ? [$permission] : []);
         $hasFeature  = empty($featureKeys) || ! $tenant
             || collect($featureKeys)->contains(fn ($f) => $tenant->hasFeature($f));
-        $hasPermission = ! $permission || ! $user || $user->canAccess($permission);
+        $hasPermission = $key === 'school'
+            || empty($permissions)
+            || ! $user
+            || $user->user_type == 1
+            || collect($permissions)->contains(fn ($permissionKey) => $user->canAccess($permissionKey));
         $routeName = $workspace['route'] ?? null;
+        if ($key === 'school' && $user?->user_type == 2 && \Illuminate\Support\Facades\Route::has('sms.employee.dashboard')) {
+            $routeName = 'sms.employee.dashboard';
+        }
         $routeExists = $routeName && \Illuminate\Support\Facades\Route::has($routeName);
 
         return [
@@ -16,7 +24,7 @@
             'label' => $workspace['label'] ?? $key,
             'short_label' => $workspace['short_label'] ?? ($workspace['label'] ?? $key),
             'feature' => $featureKeys,
-            'permission' => $permission,
+            'permission' => $permissions,
             'icon' => $workspace['icon'] ?? 'bi-grid',
             'accent' => $workspace['accent'] ?? '#0d9488',
             'url' => $routeExists ? route($routeName) : '#',
@@ -218,7 +226,7 @@
                     </a>
                 @else
                     <span class="workspace-item is-locked" style="--ws-accent: {{ $workspace['accent'] }};"
-                        title="This workspace is not included in the tenant plan.">
+                        title="{{ $workspace['locked_reason'] }}">
                         <span class="workspace-item-icon"><i class="bi {{ $workspace['icon'] }}"></i></span>
                         <span class="workspace-item-text">
                             <span class="workspace-item-label">{{ $workspace['label'] }}</span>

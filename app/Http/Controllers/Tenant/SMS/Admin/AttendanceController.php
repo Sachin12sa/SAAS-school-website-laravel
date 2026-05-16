@@ -6,6 +6,8 @@ use App\Helpers\ExportHelper;
 use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
+use App\Models\HigherEd\Batch as HEBatch;
+use App\Models\HigherEd\Program as HEProgram;
 use App\Models\StudentAttendanceModel;
 use App\Models\TeacherAttendanceModel;
 use App\Models\User;
@@ -41,9 +43,23 @@ class AttendanceController extends Controller
 
         $selectedClass    = $request->filled('class_id') ? $getClass->firstWhere('id', (int) $request->class_id) : null;
         $classHasSections = (bool) ($selectedClass?->activeSections?->count());
+        $isHE             = $request->input('he_mode') === 'higher_ed';
 
         $getStudent = collect();
-        if ($request->filled(['class_id', 'attendance_date'])) {
+        if ($isHE && $request->filled('program_id') && $request->filled('attendance_date')) {
+            $programId = (int) $request->program_id;
+            $batchId   = $request->filled('batch_id') ? (int) $request->batch_id : null;
+            $getStudent = User::where('user_type', 3)
+                ->where('status', 1)
+                ->where('is_delete', 0)
+                ->whereHas('programEnrollments', fn ($q) => $q
+                    ->where('program_id', $programId)
+                    ->where('status', 'active')
+                    ->when($batchId, fn ($q2) => $q2->where('batch_id', $batchId))
+                )
+                ->orderBy('name')
+                ->get();
+        } elseif ($request->filled(['class_id', 'attendance_date'])) {
             // Employee: must own this class
             if ($user->user_type === 2 && ! in_array((int) $request->class_id, $scope->assignedClassIds())) {
                 abort(403, 'You are not assigned to this class.');
@@ -64,18 +80,30 @@ class AttendanceController extends Controller
             'attendanceTypes'  => StudentAttendanceModel::TYPES,
             'selectedClass'    => $selectedClass,
             'classHasSections' => $classHasSections,
+            'programs'         => HEProgram::getActive(),
+            'heBatches'        => $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect(),
+            'isHE'             => $isHE,
         ]);
     }
 
     public function saveStudentAttendance(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'student_id' => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 3)->where('status', 1)->where('is_delete', 0)],
-            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
-            'section_id' => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', tenant('id'))],
+        $isHE = $request->input('he_mode') === 'higher_ed';
+
+        $rules = [
+            'student_id'      => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 3)->where('status', 1)->where('is_delete', 0)],
             'attendance_date' => ['required', 'date'],
             'attendance_type' => ['required', 'integer', Rule::in(self::TYPES)],
-        ]);
+        ];
+
+        if (! $isHE) {
+            $rules['class_id']   = ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))];
+            $rules['section_id'] = ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', tenant('id'))];
+        } else {
+            $rules['program_id'] = ['nullable', 'integer'];
+        }
+
+        $data = $request->validate($rules);
 
         // Employee scope — verify this student is in an assigned section
         $user = auth()->user();
@@ -83,32 +111,38 @@ class AttendanceController extends Controller
             return response()->json(['error' => 'Forbidden — student not in your assigned sections.'], 403);
         }
 
-        $studentQuery = User::where('id', $data['student_id'])
-            ->where('class_id', $data['class_id'])
-            ->where('user_type', 3)
-            ->where('status', 1)
-            ->where('is_delete', 0);
+        if (! $isHE) {
+            $studentQuery = User::where('id', $data['student_id'])
+                ->where('class_id', $data['class_id'])
+                ->where('user_type', 3)
+                ->where('status', 1)
+                ->where('is_delete', 0);
 
-        if (! empty($data['section_id'])) {
-            $studentQuery->where('section_id', $data['section_id']);
+            if (! empty($data['section_id'])) {
+                $studentQuery->where('section_id', $data['section_id']);
+            }
+
+            if (! $studentQuery->exists()) {
+                throw ValidationException::withMessages([
+                    'student_id' => 'Student does not belong to the selected class or section.',
+                ]);
+            }
         }
 
-        if (! $studentQuery->exists()) {
-            throw ValidationException::withMessages([
-                'student_id' => 'Student does not belong to the selected class or section.',
-            ]);
-        }
+        // For Higher Ed students, class_id stored as null — use student's own class_id (may be null)
+        $student  = User::find($data['student_id']);
+        $classId  = $isHE ? ($student->class_id ?? null) : $data['class_id'];
 
         StudentAttendanceModel::updateOrCreate(
             [
-                'tenant_id' => tenant('id'),
-                'student_id' => $data['student_id'],
-                'class_id' => $data['class_id'],
+                'tenant_id'       => tenant('id'),
+                'student_id'      => $data['student_id'],
+                'class_id'        => $classId ?? 0,
                 'attendance_date' => $data['attendance_date'],
             ],
             [
                 'attendance_type' => $data['attendance_type'],
-                'created_by' => Auth::id(),
+                'created_by'      => Auth::id(),
             ]
         );
 

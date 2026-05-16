@@ -318,16 +318,143 @@
             color: #475569 !important;
         }
 
-        /* Dark mode: keep white text in dark cards */
-        html.dark .card .table            { color: #e2e8f0 !important; }
+        /* ── vs-table-head: custom thead row class (replaces table-light to avoid Bootstrap color conflicts) ── */
+        .vs-table-head th {
+            font-size: .75rem !important;
+            font-weight: 700 !important;
+            letter-spacing: .06em !important;
+            text-transform: uppercase !important;
+            padding: 10px 14px !important;
+            white-space: nowrap;
+            color: #475569 !important;
+            background: rgba(241, 245, 249, 0.70) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+        }
+
+        html.dark .vs-table-head th {
+            color: rgba(255,255,255,0.60) !important;
+            background: rgba(0,0,0,0.22) !important;
+            border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+        }
+
+        /* ── vs-page-title: dark-mode-safe page title ── */
+        .vs-page-title { color: #0f172a; }
+        html.dark .vs-page-title { color: #f1f5f9 !important; }
+
+        /* ── Global text-dark fix for dark mode (Bootstrap overrides) ── */
+        html.dark .text-dark { color: #f1f5f9 !important; }
+
+        /* ═══════════════════════════════════════════════════════════════
+           DARK MODE — comprehensive table fix
+           Bootstrap 5 uses CSS custom properties (--bs-table-color,
+           --bs-table-bg, etc.) that are set on the .table element and
+           trickle down to every <td>/<th> via calc/inherit. We must
+           override those vars at the .table level, THEN also hit the
+           concrete property on every cell via Bootstrap's own selector.
+           ═══════════════════════════════════════════════════════════════ */
+
+        /* 1. Reset Bootstrap CSS variables on the table itself */
+        html.dark .card .table {
+            --bs-table-bg:            transparent;
+            --bs-table-color:         #e2e8f0;
+            --bs-table-striped-bg:    rgba(255,255,255,0.035);
+            --bs-table-striped-color: #e2e8f0;
+            --bs-table-hover-bg:      rgba(255,255,255,0.06);
+            --bs-table-hover-color:   #e2e8f0;
+            --bs-table-active-bg:     rgba(255,255,255,0.08);
+            --bs-table-active-color:  #e2e8f0;
+            --bs-table-border-color:  rgba(255,255,255,0.08);
+            color: #e2e8f0 !important;
+        }
+
+        /* 2. Bootstrap 5's own cell selector — beat it with !important */
+        html.dark .card .table > :not(caption) > * > * {
+            color:            #e2e8f0 !important;
+            background-color: transparent !important;
+            border-color:     rgba(255,255,255,0.08) !important;
+            box-shadow:       none !important;   /* kills Bootstrap's accent-bg inset shadow */
+        }
+
+        /* 3. thead */
         html.dark .card .table th,
-        html.dark .card .table thead th   { color: rgba(255,255,255,0.65) !important; background: rgba(0,0,0,0.20) !important; }
-        html.dark .card .table td         { color: #e2e8f0 !important; }
-        html.dark .card .table tbody tr:hover td { background: rgba(255,255,255,0.06) !important; }
+        html.dark .card .table thead th,
+        html.dark .card .table > thead > * > * {
+            color:      rgba(255,255,255,0.65) !important;
+            background: rgba(0,0,0,0.22) !important;
+        }
+
+        /* 4. Hover row */
+        html.dark .card .table tbody tr:hover > * {
+            color:            #f1f5f9 !important;
+            background-color: rgba(255,255,255,0.06) !important;
+        }
+
+        /* 5. Child elements inside cells inherit the light color */
+        html.dark .card .table td *              { color: inherit !important; }
+        html.dark .card .table td .text-muted    { color: rgba(255,255,255,0.48) !important; }
+        html.dark .card .table td .text-secondary{ color: rgba(255,255,255,0.50) !important; }
+        html.dark .card .table td small,
+        html.dark .card .table td .small         { color: rgba(255,255,255,0.58) !important; }
+        html.dark .card .table td .badge         { color: initial !important; }
+        html.dark .card .table td a:not(.btn)    { color: #67e8f9 !important; }
+
+        /* 6. table-light thead / any leftover Bootstrap light variants */
         html.dark .card .table-light,
         html.dark .card .table-light th,
         html.dark .card thead.table-light,
-        html.dark .card thead.table-light th { background: rgba(0,0,0,0.22) !important; color: rgba(255,255,255,0.60) !important; border-color: rgba(255,255,255,0.08) !important; }
+        html.dark .card thead.table-light th     { background: rgba(0,0,0,0.22) !important; color: rgba(255,255,255,0.60) !important; border-color: rgba(255,255,255,0.08) !important; }
+
+        /* ── Light mode: also lock down Bootstrap vars so they stay dark-text ── */
+        .card .table {
+            --bs-table-bg:            transparent;
+            --bs-table-color:         #1e293b;
+            --bs-table-striped-color: #1e293b;
+            --bs-table-hover-color:   #1e293b;
+            --bs-table-border-color:  rgba(0,0,0,0.06);
+        }
+
+        .card .table > :not(caption) > * > * {
+            color:            #1e293b !important;
+            background-color: transparent !important;
+        }
+
+        /* ── Dark mode: form inputs ──────────────────────────────────── */
+        html.dark .card .form-control,
+        html.dark .card .form-select,
+        html.dark .card .input-group-text {
+            background: rgba(255,255,255,0.08) !important;
+            border-color: rgba(255,255,255,0.16) !important;
+            color: #e2e8f0 !important;
+        }
+        html.dark .card .form-control::placeholder { color: rgba(255,255,255,0.35) !important; }
+        html.dark .card .form-control:focus,
+        html.dark .card .form-select:focus {
+            background: rgba(255,255,255,0.12) !important;
+            border-color: rgba(6,182,212,0.55) !important;
+            box-shadow: 0 0 0 3px rgba(6,182,212,0.18) !important;
+            color: #f1f5f9 !important;
+        }
+        html.dark .card .form-select option { background: #1e293b; color: #e2e8f0; }
+        html.dark .card select option        { background: #1e293b; color: #e2e8f0; }
+
+        /* ── Dark mode: buttons inside cards ────────────────────────── */
+        html.dark .card .btn-outline-secondary {
+            color: rgba(255,255,255,0.70) !important;
+            border-color: rgba(255,255,255,0.25) !important;
+        }
+        html.dark .card .btn-outline-secondary:hover {
+            background: rgba(255,255,255,0.10) !important;
+            color: #fff !important;
+        }
+        html.dark .card .btn-outline-danger {
+            color: #f87171 !important;
+            border-color: rgba(248,113,113,0.45) !important;
+        }
+        html.dark .card .btn-outline-danger:hover {
+            background: rgba(248,113,113,0.15) !important;
+        }
+
+        /* ── Other dark fixes ────────────────────────────────────────── */
         html.dark .card .alert-warning,
         html.dark .card .alert[style*='FFFBEA'],
         html.dark .card .alert[style*='FFF3CD'] { background: rgba(245,158,11,0.12) !important; color: #fcd34d !important; border-color: rgba(245,158,11,0.20) !important; }
@@ -733,13 +860,27 @@
         }
 
         /* ── Pagination ────────────────────────────────────────────────── */
+        /* Base: constrain size first, then theme */
+        .pagination { margin-bottom: 0; gap: 2px; }
+        .pagination svg {
+            width: 16px !important;
+            height: 16px !important;
+            max-width: 16px !important;
+            max-height: 16px !important;
+        }
         .page-link {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px !important;
+            font-size: .82rem !important;
+            line-height: 34px !important;
+            text-align: center;
+            border-radius: 8px !important;
+            margin: 0 1px;
+            transition: all .15s;
             background: rgba(255, 255, 255, 0.10) !important;
             border-color: rgba(255, 255, 255, 0.15) !important;
             color: #fff !important;
-            border-radius: 8px !important;
-            margin: 0 2px;
-            transition: all .15s;
         }
 
         .page-link:hover {
@@ -758,7 +899,14 @@
         }
 
         /* Pagination inside milky cards — dark text ─────────────────── */
+        .card .pagination { gap: 2px; }
         .card .page-link {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px !important;
+            font-size: .82rem !important;
+            line-height: 34px !important;
+            text-align: center;
             background: rgba(255, 255, 255, 0.65) !important;
             border-color: rgba(148, 163, 184, 0.35) !important;
             color: #475569 !important;
@@ -780,8 +928,14 @@
             color: #94a3b8 !important;
         }
 
-        html.dark .card .page-link           { background: rgba(255,255,255,0.08) !important; color: rgba(255,255,255,0.65) !important; }
+        html.dark .card .page-link {
+            background: rgba(255,255,255,0.08) !important;
+            border-color: rgba(255,255,255,0.12) !important;
+            color: rgba(255,255,255,0.65) !important;
+        }
         html.dark .card .page-link:hover      { background: rgba(255,255,255,0.15) !important; color: #fff !important; }
+        html.dark .card .page-item.active .page-link { background: linear-gradient(135deg,#0D9488,#06B6D4) !important; border-color: transparent !important; color: #fff !important; }
+        html.dark .card .page-item.disabled .page-link { background: rgba(255,255,255,0.04) !important; color: rgba(255,255,255,0.25) !important; }
 
         /* ── Modals ────────────────────────────────────────────────────── */
         .modal-content {

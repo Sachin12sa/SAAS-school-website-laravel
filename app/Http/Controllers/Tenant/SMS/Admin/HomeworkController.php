@@ -7,6 +7,7 @@ use App\Models\AssignClassTeacherModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
+use App\Models\HigherEd\Program as HEProgram;
 use App\Models\HomeworkModel;
 use App\Models\HomeworkSubmitModel;
 use App\Models\Subject;
@@ -43,7 +44,8 @@ class HomeworkController extends Controller
         return view('tenant.sms.admin.homework.list', $data);
     }
     public function add() {
-        $data['getClass'] = ClassModel::getClass();
+        $data['getClass']     = ClassModel::getClass();
+        $data['programs']     = HEProgram::getActive();
         $data['header_title'] = 'Add New Home Work';
         return view('tenant.sms.admin.homework.add', $data);
     }
@@ -89,8 +91,9 @@ class HomeworkController extends Controller
 
   public function insert(Request $request)
 {
+    $isHE = $request->input('he_mode') === 'higher_ed';
     $request->validate([
-        'class_id'        => 'required|integer',
+        'class_id'        => $isHE ? 'nullable|integer' : 'required|integer',
         'subject_id'      => 'required|integer',
         'homework_date'   => 'required|date',
         'submission_date' => 'required|date',

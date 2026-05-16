@@ -103,6 +103,7 @@
                 <strong>How it works:</strong> Each employee is assigned a Designation (e.g. "Accountant", "Class Teacher").
                 The permissions you set here automatically apply to every employee with that designation.
                 School Admin (user_type=1) always has full access regardless of designation.
+                All other staff accounts use user_type=2; job titles like Accountant or Librarian are designations only.
             </div>
         </div>
     </div>

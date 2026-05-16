@@ -1,106 +1,208 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Students" :rows="$getRecord" :columns="['#', 'Student', 'Admission No', 'Class / Section', 'Contact', 'Status', 'Actions']" :create-url="route('admin.students.create')" create-text="Add student"
-        createIcon="bi-person-plus-fill" createColor="warning" :search-url="route('admin.students.index')" :export-url="route('admin.students.export')" :search-fields="[
-            ['name' => 'name', 'label' => 'Name', 'icon' => 'bi-person', 'placeholder' => 'Search name…'],
-            [
-                'name' => 'admission_number',
-                'label' => 'Admission no',
-                'icon' => 'bi-hash',
-                'placeholder' => 'ADM-2082-…',
-                'col' => 'col-md-2',
-            ],
-            [
-                'name' => 'class_id',
-                'label' => 'Class',
-                'icon' => 'bi-building',
-                'type' => 'select',
-                'options' => $getClass->pluck('name', 'id')->toArray(),
-                'col' => 'col-md-2',
-            ],
-            [
-                'name' => 'session_id',
-                'label' => 'Session',
-                'icon' => 'bi-calendar3',
-                'type' => 'select',
-                'options' => $getSessions->pluck('name', 'id')->toArray(),
-                'col' => 'col-md-2',
-            ],
-        ]">
-        @forelse($getRecord as $key => $value)
-            <tr>
-                <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $key }}</td>
+    @php
+        $pageUser = auth()->user();
+        $canAddStudent = $pageUser?->canAccessAny(['student_add_update']) ?? false;
+        $canEditStudent = $pageUser?->canAccessAny(['student_add_update']) ?? false;
+        $studentDetailAssignedIds = [];
+        if ($pageUser && (int) $pageUser->user_type === 2 && ! $canEditStudent && $pageUser->canAccess('student_profile_detail')) {
+            $studentDetailAssignedIds = array_map('intval', $pageUser->teacherScope()->assignedStudentIds());
+        }
+        $canViewStudentDetail = $canEditStudent
+            || (
+                ($pageUser?->canAccess('student_profile_detail') ?? false)
+                && ((int) ($pageUser->user_type ?? 0) !== 2 || ! empty($studentDetailAssignedIds))
+            );
+        $canViewStudentLogin = $pageUser?->canAccessAny(['student_password_view', 'student_reset_password', 'student_add_update']) ?? false;
+        $showStudentActions = $canEditStudent || $canViewStudentDetail;
+    @endphp
+    <x-people.directory
+        title="Students"
+        mode="student"
+        :rows="$getRecord"
+        :search-url="route('admin.students.index')"
+        :export-url="route('admin.students.export')"
+        :create-url="$canAddStudent ? route('admin.students.create') : null"
+        :create-permission="['student_add_update']"
+        :export-permission="['student_record_report', 'students_records']"
+        create-text="Add Student"
+        accent="warning"
+        :id-card-templates="$idCardTemplates"
+        :certificate-templates="$certificateTemplates"
+        :certificate-print-url="url('admin/certificate/student-print')"
+        certificate-ids-name="student_ids">
 
-                {{-- Student avatar + name --}}
+        <x-slot name="filters">
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <select name="session_id" class="form-select">
+                        <option value="">Select Session</option>
+                        @foreach($getSessions as $session)
+                            <option value="{{ $session->id }}" {{ request('session_id') == $session->id ? 'selected' : '' }}>{{ $session->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="class_id" class="form-select" id="filter_class_id">
+                        <option value="">All Classes (K-12)</option>
+                        @foreach($getClass as $class)
+                            <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Enabled</option>
+                        <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>Disabled</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="order_by" class="form-select">
+                        <option value="">Order By Name</option>
+                        <option value="roll_number" {{ request('order_by') === 'roll_number' ? 'selected' : '' }}>Order By Roll</option>
+                        <option value="admission_number" {{ request('order_by') === 'admission_number' ? 'selected' : '' }}>Order By Admission</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <a href="{{ route('admin.students.index') }}" class="btn btn-outline-secondary w-100">Reset</a>
+                </div>
+            </div>
+
+            {{-- Higher Ed filters (program + batch) — only rendered if programs exist --}}
+            @if(isset($programs) && $programs->isNotEmpty())
+            <div class="row g-2 mt-1">
+                <div class="col-12">
+                    <div class="d-flex align-items-center gap-1 mb-1">
+                        <i class="bi bi-mortarboard-fill text-warning" style="font-size:11px"></i>
+                        <span class="text-muted fw-semibold" style="font-size:.75rem;letter-spacing:.03em">Higher Education Filters</span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select name="program_id" id="filter_program_id" class="form-select"
+                            onchange="filterLoadBatches(this.value)">
+                        <option value="">All Programs</option>
+                        @foreach($programs as $program)
+                            <option value="{{ $program->id }}" {{ request('program_id') == $program->id ? 'selected' : '' }}>
+                                {{ $program->name }} ({{ $program->affiliation }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select name="batch_id" id="filter_batch_id" class="form-select">
+                        <option value="">All Batches</option>
+                        @foreach($batches as $batch)
+                            <option value="{{ $batch->id }}" {{ request('batch_id') == $batch->id ? 'selected' : '' }}>
+                                {{ $batch->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <script>
+            function filterLoadBatches(programId) {
+                const select = document.getElementById('filter_batch_id');
+                select.innerHTML = '<option value="">Loading…</option>';
+                if (!programId) { select.innerHTML = '<option value="">All Batches</option>'; return; }
+                fetch(`{{ route('admin.higher-ed.api.batches', ':p') }}`.replace(':p', programId))
+                    .then(r => r.json())
+                    .then(data => {
+                        select.innerHTML = '<option value="">All Batches</option>';
+                        (Array.isArray(data) ? data : (data.batches || [])).forEach(b => {
+                            select.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+                        });
+                    });
+            }
+            </script>
+            @endif
+        </x-slot>
+
+        <x-slot name="head">
+            <tr>
+                <th style="width:40px;"><input type="checkbox" class="form-check-input people-check people-master-check"></th>
+                <th>Student Identity <i class="bi bi-info-circle-fill text-muted"></i></th>
+                <th>Academics <i class="bi bi-info-circle-fill text-muted"></i></th>
+                <th>Contact <i class="bi bi-info-circle-fill text-muted"></i></th>
+                @if($canViewStudentLogin)
+                    <th>Login Details <i class="bi bi-info-circle-fill text-muted"></i></th>
+                @endif
+                <th>Status <i class="bi bi-info-circle-fill text-muted"></i></th>
+                @if($showStudentActions)
+                    <th>Action <i class="bi bi-info-circle-fill text-muted"></i></th>
+                @endif
+            </tr>
+        </x-slot>
+
+        @forelse($getRecord as $student)
+            @php
+                $canViewThisStudentDetail = $canEditStudent
+                    || (
+                        $canViewStudentDetail
+                        && ((int) ($pageUser->user_type ?? 0) !== 2 || in_array((int) $student->id, $studentDetailAssignedIds, true))
+                    );
+            @endphp
+            <tr>
+                <td><input type="checkbox" value="{{ $student->id }}" class="form-check-input people-check people-row-check"></td>
                 <td>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="flex-shrink-0">
-                            @if (!empty($value->profile_pic))
-                                <img src="{{ url(Storage::url($value->profile_pic)) }}" class="rounded-circle shadow-sm"
-                                    style="width:42px;height:42px;object-fit:cover" alt="{{ $value->name }}">
-                            @else
-                                <div class="rounded-circle d-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success fw-bold shadow-sm"
-                                    style="width:42px;height:42px;font-size:.9rem;flex-shrink:0">
-                                    {{ strtoupper(substr($value->name, 0, 1)) }}{{ strtoupper(substr($value->last_name ?? '', 0, 1)) }}
-                                </div>
+                        @if($student->profile_pic)
+                            <img src="{{ url(Storage::url($student->profile_pic)) }}" class="people-avatar" alt="{{ $student->name }}">
+                        @else
+                            <span class="people-avatar-fallback">{{ strtoupper(substr($student->name, 0, 1)) }}{{ strtoupper(substr($student->last_name ?? '', 0, 1)) }}</span>
+                        @endif
+                        <div>
+                            <div class="people-name">{{ $student->name }} {{ $student->last_name }}</div>
+                            <div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
+                                <span class="people-chip orange">{{ $student->accommodation_type ? \Illuminate\Support\Str::headline($student->accommodation_type) : 'Student' }}</span>
+                                <span class="people-muted">• {{ $student->gender ?: '—' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div class="people-muted">Roll <span class="px-2">:</span><strong>{{ $student->roll_number ?: '—' }}</strong></div>
+                    <div class="people-muted">Class <span class="px-1">:</span><strong>{{ $student->class_name ?: '—' }}</strong></div>
+                    <div class="people-muted">Section <span>:</span><strong>{{ $student->section_name ?: '—' }}</strong></div>
+                    <div class="people-muted">Adm <span class="px-2">:</span><strong>{{ $student->admission_number ?: '—' }}</strong></div>
+                </td>
+                <td>
+                    @if($student->mobile_number)<div><a href="tel:{{ $student->mobile_number }}" class="text-primary text-decoration-none">S: {{ $student->mobile_number }}</a></div>@endif
+                    @if($student->email)<div class="people-muted">{{ $student->email }}</div>@endif
+                </td>
+                @if($canViewStudentLogin)
+                    <td>
+                        <div class="people-name" style="font-size:.88rem;">{{ $student->username ?: '—' }}</div>
+                        <div class="people-login-mask mt-2">
+                            <span>***</span>
+                            <span>
+                                @if($pageUser?->canAccess('student_password_view'))<i class="bi bi-eye-fill"></i>@endif
+                                @if($pageUser?->canAccess('student_reset_password'))<i class="bi bi-arrow-clockwise text-primary"></i>@endif
+                            </span>
+                        </div>
+                    </td>
+                @endif
+                <td>
+                    <div class="d-grid gap-2" style="min-width:118px;">
+                        <span class="people-chip green justify-content-center">{{ ($student->status ?? 1) ? 'Enabled' : 'Disabled' }}</span>
+                        <span class="people-chip green justify-content-center">Result Enabled</span>
+                    </div>
+                </td>
+                @if($showStudentActions)
+                    <td>
+                        <div class="people-row-actions">
+                            @if($canEditStudent)
+                                <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
+                            @endif
+                            @if($canViewThisStudentDetail)
+                                <a href="{{ route('admin.students.show', $student->id) }}" class="btn btn-sm btn-outline-primary people-mini-btn"><i class="bi bi-eye-fill"></i>Details</a>
                             @endif
                         </div>
-                        <div>
-                            <div class="fw-semibold text-dark small">{{ $value->name }} {{ $value->last_name }}</div>
-                            <div class="text-muted" style="font-size:.72rem">{{ $value->gender ?? '—' }} ·
-                                {{ $value->session_name ?? '—' }}</div>
-                        </div>
-                    </div>
-                </td>
-
-                {{-- Admission --}}
-                <td>
-                    <span class="badge bg-primary bg-opacity-10 text-primary small fw-semibold">
-                        {{ $value->admission_number ?? '—' }}
-                    </span>
-                    @if ($value->roll_number)
-                        <div class="text-muted mt-1" style="font-size:.72rem">Roll: {{ $value->roll_number }}</div>
-                    @endif
-                </td>
-
-                {{-- Class / Section --}}
-                <td>
-                    <div class="small fw-semibold text-dark">{{ $value->class_name ?? '—' }}</div>
-                    <div class="text-muted" style="font-size:.72rem">{{ $value->section_name ?? 'No section' }}</div>
-                </td>
-
-                {{-- Contact --}}
-                <td>
-                    <div class="small text-muted">
-                        <i class="bi bi-envelope me-1"></i>{{ $value->email }}
-                    </div>
-                    @if ($value->mobile_number)
-                        <div class="small text-muted mt-1">
-                            <i class="bi bi-phone me-1"></i>{{ $value->mobile_number }}
-                        </div>
-                    @endif
-                </td>
-
-                {{-- Status --}}
-                <td><x-status :value="$value->status ?? 1" /></td>
-
-                {{-- Actions --}}
-                <td class="text-center pe-4">
-                    <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ route('admin.students.edit', $value->id) }}"
-                            class="btn btn-sm btn-outline-secondary px-3">
-                            <i class="bi bi-pencil-fill me-1"></i>Edit
-                        </a>
-                        <x-confirm-modal :action="route('admin.students.destroy', $value->id)" :message="'Delete ' . $value->name . ' ' . $value->last_name . '? This cannot be undone.'" method="DELETE">
-                            <button type="button" class="btn btn-sm btn-outline-danger px-2">
-                                <i class="bi bi-trash3-fill"></i>
-                            </button>
-                        </x-confirm-modal>
-                    </div>
-                </td>
+                    </td>
+                @endif
             </tr>
         @empty
         @endforelse
-    </x-data-table>
+    </x-people.directory>
 @endsection

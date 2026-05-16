@@ -154,6 +154,9 @@ class AcademicTaskController extends Controller
         $type = $this->normalizeType($type);
         if ($task) {
             $this->guardType($task, $type);
+            if ($type === 'homework') {
+                $this->syncHomeworkChecklist($task);
+            }
         }
 
         $submissions = HomeworkSubmitModel::query()
@@ -201,6 +204,22 @@ class AcademicTaskController extends Controller
         $task = HomeworkModel::findOrFail($submission->homework_id);
         $this->guardType($task, $type);
 
+        if ($type === 'homework') {
+            $data = $request->validate([
+                'status' => ['required', Rule::in(['pending', 'completed', 'incomplete'])],
+                'feedback' => ['nullable', 'string', 'max:2000'],
+            ]);
+
+            $submission->marks = null;
+            $submission->feedback = $data['feedback'] ?? null;
+            $submission->status = $data['status'];
+            $submission->evaluated_by = Auth::id();
+            $submission->evaluated_at = now();
+            $submission->save();
+
+            return back()->with('success', 'Homework checklist updated.');
+        }
+
         $max = max(0, (float) ($task->max_marks ?? 0));
         $data = $request->validate([
             'marks' => ['nullable', 'numeric', 'min:0', $max > 0 ? 'max:' . $max : 'max:999999'],
@@ -218,16 +237,36 @@ class AcademicTaskController extends Controller
         return back()->with('success', 'Submission feedback saved.');
     }
 
+    public function bulkCheckHomework(Request $request, HomeworkModel $task)
+    {
+        $this->guardType($task, 'homework');
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['completed', 'incomplete'])],
+        ]);
+
+        $this->syncHomeworkChecklist($task);
+
+        HomeworkSubmitModel::where('homework_id', $task->id)->update([
+            'status' => $data['status'],
+            'evaluated_by' => Auth::id(),
+            'evaluated_at' => now(),
+            'marks' => null,
+        ]);
+
+        return back()->with('success', 'All homework entries marked ' . $data['status'] . '.');
+    }
+
     public function studentIndex(Request $request, string $type)
     {
         $type = $this->normalizeType($type);
         $student = Auth::user();
 
         $tasks = $this->studentTaskQuery($type, $student)
-            ->whereNotIn('homeworks.id', fn ($query) => $query
-                ->select('homework_id')
-                ->from('homework_submits')
-                ->where('student_id', $student->id))
+            ->when($type === 'assignment', fn ($query) => $query
+                ->whereNotIn('homeworks.id', fn ($subQuery) => $subQuery
+                    ->select('homework_id')
+                    ->from('homework_submits')
+                    ->where('student_id', $student->id)))
             ->when($request->filled('subject_name'), fn ($query) => $query->where('subjects.name', 'like', '%' . $request->subject_name . '%'))
             ->when($request->filled('submission_date'), fn ($query) => $query->whereDate('homeworks.submission_date', $request->submission_date))
             ->orderBy('homeworks.submission_date')
@@ -485,8 +524,8 @@ class AcademicTaskController extends Controller
             'homework_date' => ['required', 'date'],
             'submission_date' => ['required', 'date', 'after_or_equal:homework_date'],
             'max_marks' => [$type === 'assignment' ? 'required' : 'nullable', 'integer', 'min:0', 'max:1000'],
-            'weightage' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'grading_mode' => ['nullable', Rule::in(['binary', 'points', 'rubric'])],
+            'weightage' => [$type === 'assignment' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:100'],
+            'grading_mode' => [$type === 'assignment' ? 'required' : 'nullable', Rule::in(['binary', 'points', 'rubric'])],
             'message' => ['required', 'string'],
             'document_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf,doc,docx,ppt,pptx,zip', 'max:10240'],
         ]);
@@ -593,11 +632,31 @@ class AcademicTaskController extends Controller
             'subject_id' => $data['subject_id'],
             'homework_date' => $data['homework_date'],
             'submission_date' => $data['submission_date'],
-            'max_marks' => $type === 'assignment' ? ($data['max_marks'] ?? 100) : ($data['max_marks'] ?? 0),
-            'weightage' => $type === 'assignment' ? ($data['weightage'] ?? 15) : ($data['weightage'] ?? 5),
-            'grading_mode' => $data['grading_mode'] ?? ($type === 'assignment' ? 'points' : 'binary'),
+            'max_marks' => $type === 'assignment' ? ($data['max_marks'] ?? 100) : 0,
+            'weightage' => $type === 'assignment' ? ($data['weightage'] ?? 15) : 0,
+            'grading_mode' => $type === 'assignment' ? ($data['grading_mode'] ?? 'points') : 'binary',
             'description' => trim($data['message']),
         ];
+    }
+
+    private function syncHomeworkChecklist(HomeworkModel $task): void
+    {
+        $students = User::query()
+            ->where('user_type', 3)
+            ->where('is_delete', 0)
+            ->where('class_id', $task->class_id)
+            ->when($task->section_id, fn ($query) => $query->where('section_id', $task->section_id))
+            ->pluck('id');
+
+        foreach ($students as $studentId) {
+            HomeworkSubmitModel::firstOrCreate(
+                [
+                    'homework_id' => $task->id,
+                    'student_id' => $studentId,
+                ],
+                ['status' => 'pending']
+            );
+        }
     }
 
     private function uploadTaskFile(Request $request, array $data): ?string

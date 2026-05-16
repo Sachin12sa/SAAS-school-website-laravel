@@ -11,7 +11,7 @@
 
     $statCards = [
         ['label' => 'Admins', 'value' => $stats['admins'] ?? 0, 'icon' => 'bi-person-badge-fill', 'color' => '#1d75f0', 'soft' => '#e8f0ff', 'url' => route('admin.admins.index')],
-        ['label' => 'Teachers', 'value' => $stats['teachers'] ?? 0, 'icon' => 'bi-person-workspace', 'color' => '#168a4d', 'soft' => '#e8f6ee', 'url' => route('admin.employees.index')],
+        ['label' => 'Staff', 'value' => $stats['teachers'] ?? 0, 'icon' => 'bi-person-workspace', 'color' => '#168a4d', 'soft' => '#e8f6ee', 'url' => route('admin.employees.index')],
         ['label' => 'Students', 'value' => $stats['students'] ?? 0, 'icon' => 'bi-people-fill', 'color' => '#f5b300', 'soft' => '#fff7df', 'url' => route('admin.students.index')],
         ['label' => 'Parents', 'value' => $stats['parents'] ?? 0, 'icon' => 'bi-house-heart-fill', 'color' => '#dc3545', 'soft' => '#fde8ec', 'url' => route('admin.parents.index')],
         ['label' => 'Classes', 'value' => $stats['classes'] ?? 0, 'icon' => 'bi-building-fill', 'color' => '#18bdd6', 'soft' => '#e3f9fd', 'url' => route('admin.sms.classes.index')],
@@ -20,14 +20,14 @@
 
     $overview = [
         ['label' => 'Admins', 'value' => $stats['admins'] ?? 0, 'color' => '#1d75f0', 'icon' => 'bi-person-badge-fill'],
-        ['label' => 'Teachers', 'value' => $stats['teachers'] ?? 0, 'color' => '#168a4d', 'icon' => 'bi-person-workspace'],
+        ['label' => 'Staff', 'value' => $stats['teachers'] ?? 0, 'color' => '#168a4d', 'icon' => 'bi-person-workspace'],
         ['label' => 'Students', 'value' => $stats['students'] ?? 0, 'color' => '#f5b300', 'icon' => 'bi-people-fill'],
         ['label' => 'Parents', 'value' => $stats['parents'] ?? 0, 'color' => '#dc3545', 'icon' => 'bi-house-heart-fill'],
     ];
 
     $quickActions = [
         ['label' => 'Add Admin', 'icon' => 'bi-person-plus-fill', 'url' => route('admin.admins.create'), 'color' => '#1d75f0'],
-        ['label' => 'Add Teacher', 'icon' => 'bi-person-workspace', 'url' => route('admin.employees.create'), 'color' => '#168a4d'],
+        ['label' => 'Add Staff', 'icon' => 'bi-person-workspace', 'url' => route('admin.employees.create'), 'color' => '#168a4d'],
         ['label' => 'Add Student', 'icon' => 'bi-people-fill', 'url' => route('admin.students.create'), 'color' => '#f5b300'],
         ['label' => 'Add Parent', 'icon' => 'bi-house-add-fill', 'url' => route('admin.parents.create'), 'color' => '#dc3545'],
         ['label' => 'Add Class', 'icon' => 'bi-building-add', 'url' => route('admin.sms.classes.create'), 'color' => '#18bdd6'],

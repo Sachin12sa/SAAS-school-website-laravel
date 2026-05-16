@@ -26,6 +26,7 @@ class UnifiedLoginController extends Controller
                 }
             }
         }
+
         // Points to resources/views/central/login.blade.php
         return view('central.login');
     }
@@ -33,7 +34,7 @@ class UnifiedLoginController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
@@ -48,8 +49,8 @@ class UnifiedLoginController extends Controller
 
         // Check school admin (searches ALL tenants since tenancy not initialized here)
         $user = User::withoutGlobalScope('tenant')
-                    ->where('email', $credentials['email'])
-                    ->first();
+            ->where('email', $credentials['email'])
+            ->first();
 
         if ($user && Hash::check($credentials['password'], $user->password)) {
             $tenant = Tenant::find($user->tenant_id);
@@ -77,6 +78,7 @@ class UnifiedLoginController extends Controller
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('login');
     }
     // public function logoutTenant(Request $request)
@@ -87,7 +89,6 @@ class UnifiedLoginController extends Controller
     //     $request->session()->regenerateToken();
     //     return redirect()->route('login');
     // }
-  
 
     private function tenantUserUrl(Tenant $tenant, int $userType): string
     {
@@ -95,8 +96,6 @@ class UnifiedLoginController extends Controller
             2 => '/sms/teacher/dashboard',
             3 => '/sms/student/dashboard',
             4 => '/sms/parent/dashboard',
-            5 => '/sms/accountant/dashboard',
-            6 => '/sms/librarian/dashboard',
             default => '/admin/dashboard',
         };
 

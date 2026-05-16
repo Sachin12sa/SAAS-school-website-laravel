@@ -43,9 +43,30 @@
 
                 {{-- ── Enrollment Information ──────────────────────────────────── --}}
                 <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
-                        <i class="bi bi-mortarboard text-warning" style="font-size:14px"></i>
-                        <h6 class="mb-0 fw-semibold">Enrollment Information</h6>
+                    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-mortarboard text-warning" style="font-size:14px"></i>
+                            <h6 class="mb-0 fw-semibold">Enrollment Information</h6>
+                        </div>
+                        {{-- Student Type Toggle --}}
+                        <div class="d-flex gap-1 p-1 rounded-3 border bg-light" id="student-type-toggle">
+                            <label class="mb-0">
+                                <input type="radio" name="student_type" value="k12" id="type_k12" class="d-none"
+                                    {{ old('student_type', 'k12') === 'k12' ? 'checked' : '' }}>
+                                <span class="btn btn-sm px-3 py-1 {{ old('student_type', 'k12') === 'k12' ? 'btn-warning text-white' : 'btn-light text-muted' }}"
+                                    id="label_k12" style="cursor:pointer;font-size:.8rem;border-radius:6px">
+                                    <i class="bi bi-building me-1"></i>K-12
+                                </span>
+                            </label>
+                            <label class="mb-0">
+                                <input type="radio" name="student_type" value="higher_ed" id="type_higher" class="d-none"
+                                    {{ old('student_type') === 'higher_ed' ? 'checked' : '' }}>
+                                <span class="btn btn-sm px-3 py-1 {{ old('student_type') === 'higher_ed' ? 'btn-warning text-white' : 'btn-light text-muted' }}"
+                                    id="label_higher" style="cursor:pointer;font-size:.8rem;border-radius:6px">
+                                    <i class="bi bi-mortarboard-fill me-1"></i>Higher Education
+                                </span>
+                            </label>
+                        </div>
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
@@ -84,12 +105,12 @@
                                 <div class="form-text small text-muted">Leave blank — teacher assigns it later.</div>
                             </div>
 
-                            {{-- Class --}}
-                            <div class="col-md-4">
+                            {{-- K-12: Class + Section --}}
+                            <div id="k12-fields" class="col-md-4 {{ old('student_type') === 'higher_ed' ? 'd-none' : '' }}">
                                 <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-building me-1"></i>Class <span class="text-danger">*</span>
+                                    <i class="bi bi-building me-1"></i>Class <span class="text-danger k12-required">*</span>
                                 </label>
-                                <select name="class_id" id="class_id" required
+                                <select name="class_id" id="class_id"
                                     class="form-select @error('class_id') is-invalid @enderror"
                                     onchange="loadSections(this.value)">
                                     <option value="">-- Select Class --</option>
@@ -104,9 +125,7 @@
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
-
-                            {{-- Section --}}
-                            <div class="col-md-4">
+                            <div id="section-field" class="col-md-4 {{ old('student_type') === 'higher_ed' ? 'd-none' : '' }}">
                                 <label class="form-label fw-semibold small text-secondary">
                                     <i class="bi bi-diagram-3 me-1"></i>Section
                                 </label>
@@ -114,6 +133,38 @@
                                     <option value="">-- Select Class first --</option>
                                 </select>
                                 <div class="form-text text-muted small">Select a class to see available sections.</div>
+                            </div>
+
+                            {{-- Higher Ed: Program + Batch --}}
+                            <div id="program-field" class="col-md-4 {{ old('student_type') !== 'higher_ed' ? 'd-none' : '' }}">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-mortarboard me-1"></i>Program <span class="text-danger higher-required">*</span>
+                                </label>
+                                <select name="program_id" id="program_id"
+                                    class="form-select @error('program_id') is-invalid @enderror"
+                                    onchange="loadBatches(this.value)">
+                                    <option value="">-- Select Program --</option>
+                                    @foreach ($programs as $program)
+                                        <option value="{{ $program->id }}" data-affiliation="{{ $program->affiliation }}"
+                                            {{ old('program_id') == $program->id ? 'selected' : '' }}>
+                                            {{ $program->name }} ({{ $program->affiliation }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('program_id')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                            <div id="batch-field" class="col-md-4 {{ old('student_type') !== 'higher_ed' ? 'd-none' : '' }}">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-collection-fill me-1"></i>Batch <span class="text-danger higher-required">*</span>
+                                </label>
+                                <select name="batch_id" id="batch_id" class="form-select @error('batch_id') is-invalid @enderror">
+                                    <option value="">-- Select Program first --</option>
+                                </select>
+                                @error('batch_id')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
 
                             {{-- Admission Date --}}
@@ -483,7 +534,7 @@
                                 </label>
                                 <div class="input-group">
                                     <input type="password" name="password" id="studentPwd" required
-                                        value="{{ old('password', 'student') }}"
+                                        value="{{ old('password', 'student123') }}"
                                         class="form-control @error('password') is-invalid @enderror"
                                         placeholder="Min 5 characters">
                                     <button type="button" class="btn btn-outline-secondary px-3"
@@ -579,8 +630,10 @@
     </x-form-page>
 
     {{-- ── Add New Parent Modal ────────────────────────────────────── --}}
+    {{-- ── Add Parent Modal ─────────────────────────────────────────────── --}}
+    @php $modalParentUsername = $suggestedParentUsername ?? (tenant('subdomain') . 'p001'); @endphp
     <div class="modal fade" id="addParentModal" tabindex="-1" aria-labelledby="addParentModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header border-bottom py-3">
                     <h6 class="modal-title fw-semibold d-flex align-items-center gap-2" id="addParentModalLabel">
@@ -591,24 +644,25 @@
                 <form id="addParentForm">
                     <div class="modal-body">
                         <div id="parentModalErrors" class="alert alert-danger border-0 py-2 px-3 mb-3 d-none small"></div>
-                        <div class="row g-3">
-                            <div class="col-6">
+
+                        {{-- Parent Information --}}
+                        <div class="small fw-semibold text-secondary mb-2 mt-1">
+                            <i class="bi bi-person-vcard me-1"></i>Parent Information
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">First Name <span class="text-danger">*</span></label>
-                                <input type="text" name="name" class="form-control" required placeholder="First name">
+                                <input type="text" name="name" id="modalParentFirstName" class="form-control" required placeholder="First name">
                             </div>
-                            <div class="col-6">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Middle Name</label>
+                                <input type="text" name="middle_name" class="form-control" placeholder="Middle name">
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">Last Name <span class="text-danger">*</span></label>
-                                <input type="text" name="last_name" class="form-control" required placeholder="Last name">
+                                <input type="text" name="last_name" id="modalParentLastName" class="form-control" required placeholder="Last name">
                             </div>
-                            <div class="col-12">
-                                <label class="form-label fw-semibold small text-secondary">Email <span class="text-danger">*</span></label>
-                                <input type="email" name="email" class="form-control" required placeholder="parent@email.com">
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label fw-semibold small text-secondary">Mobile</label>
-                                <input type="text" name="mobile_number" class="form-control" placeholder="98XXXXXXXX">
-                            </div>
-                            <div class="col-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">Gender <span class="text-danger">*</span></label>
                                 <select name="gender" class="form-select" required>
                                     <option value="">— Select —</option>
@@ -617,16 +671,65 @@
                                     <option value="Other">Other</option>
                                 </select>
                             </div>
-                            <div class="col-12">
-                                <label class="form-label fw-semibold small text-secondary">Password <span class="text-danger">*</span></label>
-                                <input type="text" name="password" class="form-control" value="parent123" required placeholder="Min 5 characters">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Mobile Number <span class="text-danger">*</span></label>
+                                <input type="text" name="mobile_number" class="form-control" required placeholder="98XXXXXXXX">
                             </div>
-                            <input type="hidden" name="status" value="1">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Blood Group</label>
+                                <select name="blood_group" class="form-select">
+                                    <option value="">— Select —</option>
+                                    @foreach(['A+','A-','B+','B-','O+','O-','AB+','AB-'] as $bg)
+                                        <option value="{{ $bg }}">{{ $bg }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-secondary">Occupation</label>
+                                <input type="text" name="occupation" class="form-control" placeholder="e.g. Farmer, Business">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold small text-secondary">Address</label>
+                                <input type="text" name="address" class="form-control" placeholder="Home address">
+                            </div>
                         </div>
+
+                        {{-- Login Credentials --}}
+                        <div class="small fw-semibold text-secondary mb-2">
+                            <i class="bi bi-shield-lock me-1"></i>Login Credentials
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-warning bg-opacity-10 text-warning border-warning border-opacity-25">
+                                        <i class="bi bi-at"></i>
+                                    </span>
+                                    <input type="text" name="username" id="modalParentUsername"
+                                           value="{{ $modalParentUsername }}"
+                                           class="form-control font-monospace fw-semibold"
+                                           placeholder="{{ $modalParentUsername }}">
+                                </div>
+                                <div class="text-muted mt-1" style="font-size:.7rem;">
+                                    Auto: <code>{{ tenant('subdomain') }}p001, {{ tenant('subdomain') }}p002…</code>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Email <span class="text-muted fw-normal">(Optional)</span></label>
+                                <input type="email" name="email" class="form-control" placeholder="parent@email.com">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold small text-secondary">Password <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="text" name="password" class="form-control" value="parent123" required placeholder="Min 5 characters">
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="status" value="1">
                     </div>
                     <div class="modal-footer border-top py-2">
                         <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-sm btn-warning fw-semibold px-4">
+                        <button type="submit" id="createParentBtn" class="btn btn-sm btn-warning fw-semibold px-4">
                             <i class="bi bi-check2-circle me-1"></i>Create Parent
                         </button>
                     </div>
@@ -638,6 +741,91 @@
 
 @push('scripts')
     <script>
+        // ── K-12 / Higher Ed toggle ─────────────────────────────────────
+        (function () {
+            const k12Fields   = ['k12-fields', 'section-field'];
+            const heFields    = ['program-field', 'batch-field'];
+            const classInput  = document.getElementById('class_id');
+            const programInput = document.getElementById('program_id');
+            const batchInput  = document.getElementById('batch_id');
+
+            function applyMode(mode) {
+                const isHE = mode === 'higher_ed';
+
+                k12Fields.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.classList.toggle('d-none', isHE);
+                });
+                heFields.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.classList.toggle('d-none', !isHE);
+                });
+
+                // manage required attributes
+                if (classInput)  classInput.required  = !isHE;
+                if (programInput) programInput.required = isHE;
+                if (batchInput)  batchInput.required  = isHE;
+
+                // visual toggle button styles
+                document.getElementById('label_k12').className =
+                    `btn btn-sm px-3 py-1 ${!isHE ? 'btn-warning text-white' : 'btn-light text-muted'}`;
+                document.getElementById('label_higher').className =
+                    `btn btn-sm px-3 py-1 ${isHE ? 'btn-warning text-white' : 'btn-light text-muted'}`;
+                document.getElementById('label_k12').style.cssText    = 'cursor:pointer;font-size:.8rem;border-radius:6px';
+                document.getElementById('label_higher').style.cssText = 'cursor:pointer;font-size:.8rem;border-radius:6px';
+            }
+
+            // Wire up radio change
+            document.querySelectorAll('input[name="student_type"]').forEach(radio => {
+                radio.addEventListener('change', () => applyMode(radio.value));
+                // clicking the label span should also trigger
+            });
+            document.querySelectorAll('#student-type-toggle label').forEach(label => {
+                label.addEventListener('click', () => {
+                    const radio = label.querySelector('input[type=radio]');
+                    if (radio) {
+                        radio.checked = true;
+                        applyMode(radio.value);
+                    }
+                });
+            });
+
+            // Apply initial state on page load
+            const checked = document.querySelector('input[name="student_type"]:checked');
+            if (checked) applyMode(checked.value);
+        })();
+
+        // ── Load batches by program (Higher Ed) ──────────────────────────
+        function loadBatches(programId) {
+            const select = document.getElementById('batch_id');
+            select.innerHTML = '<option value="">Loading…</option>';
+            if (!programId) {
+                select.innerHTML = '<option value="">-- Select Program first --</option>';
+                return;
+            }
+            fetch(`{{ route('admin.higher-ed.api.batches', ':program') }}`.replace(':program', programId))
+                .then(r => r.json())
+                .then(data => {
+                    select.innerHTML = '<option value="">-- Select Batch --</option>';
+                    (Array.isArray(data) ? data : (data.batches || [])).forEach(b => {
+                        select.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+                    });
+                    @if(old('batch_id'))
+                    select.value = '{{ old('batch_id') }}';
+                    @endif
+                })
+                .catch(() => {
+                    select.innerHTML = '<option value="">Error loading batches</option>';
+                });
+        }
+
+        // If page loaded with old program_id (validation error redirect), reload batches
+        @if(old('program_id'))
+        document.addEventListener('DOMContentLoaded', () => loadBatches('{{ old('program_id') }}'));
+        @endif
+
         // ── Password toggle ──────────────────────────────────────────────
         function togglePwd(id, btn) {
             const input = document.getElementById(id);
@@ -946,6 +1134,8 @@
             }
             btn.disabled = false;
             btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Create Parent';
+            // Suggest a fresh username for the next parent
+            document.getElementById('modalParentUsername').value = '';
         });
     </script>
 @endpush

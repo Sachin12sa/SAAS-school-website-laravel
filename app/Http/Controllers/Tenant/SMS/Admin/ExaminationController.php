@@ -17,6 +17,8 @@ use App\Models\MarksGradeModel;
 use App\Models\MarksRegisterModel;
 use App\Models\Subject;
 use App\Models\User;
+use App\Models\HigherEd\Batch as HEBatch;
+use App\Models\HigherEd\Program as HEProgram;
 use App\Services\GradingService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
@@ -133,14 +135,22 @@ class ExaminationController extends Controller
 
     public function marksheetTemplate(Request $request)
     {
+        $routeBase = $request->routeIs('admin.examination.*')
+            ? 'admin.examination.marksheet-template'
+            : 'admin.report-card.templates';
+
         return view('tenant.sms.admin.examination.marksheet_template', [
-            'header_title' => 'Marksheet Template',
+            'header_title' => 'Report Card Builder',
             'getRecord' => MarksheetTemplate::orderByDesc('id')->get(),
             'editRecord' => $request->filled('edit') ? MarksheetTemplate::find($request->integer('edit')) : null,
             'templateSections' => $this->marksheetTemplateSections(),
             'templateVariables' => $this->marksheetVariables(),
             'defaultHeaderContent' => $this->defaultMarksheetHeader(),
             'defaultFooterContent' => $this->defaultMarksheetFooter(),
+            'builtInTemplates' => $this->builtInMarksheetTemplates(),
+            'routeBase' => $routeBase,
+            'storeRoute' => $routeBase . '.store',
+            'deleteRoute' => $routeBase . '.delete',
         ]);
     }
 
@@ -186,14 +196,34 @@ class ExaminationController extends Controller
         $template->fill($data);
         $template->save();
 
-        return redirect()->route('admin.examination.marksheet-template')->with('success', 'Marksheet template saved successfully.');
+        $redirectRoute = $this->marksheetRedirectRoute($request);
+
+        if ($request->boolean('open_editor')) {
+            return redirect()->route($redirectRoute, [
+                'edit' => $template->id,
+                'tab' => 'template-form',
+            ])->with('success', 'Report card template added. You can customize it now.');
+        }
+
+        return redirect()->route($redirectRoute)->with('success', 'Report card template saved successfully.');
     }
 
-    public function marksheetTemplateDelete(int $id)
+    public function marksheetTemplateDelete(Request $request, int $id)
     {
         MarksheetTemplate::findOrFail($id)->delete();
 
-        return redirect()->route('admin.examination.marksheet-template')->with('success', 'Marksheet template deleted.');
+        $redirectRoute = $this->marksheetRedirectRoute($request);
+
+        return redirect()->route($redirectRoute)->with('success', 'Report card template deleted.');
+    }
+
+    private function marksheetRedirectRoute(Request $request): string
+    {
+        $route = (string) $request->input('_redirect_route', 'admin.report-card.templates');
+
+        return in_array($route, ['admin.report-card.templates', 'admin.examination.marksheet-template'], true)
+            ? $route
+            : 'admin.report-card.templates';
     }
 
     private function marksheetTemplateSections(): array
@@ -221,6 +251,347 @@ class ExaminationController extends Controller
             'teacher_comments', 'logo', 'institute_name', 'institute_email',
             'institute_address', 'institute_mobile_no',
         ];
+    }
+
+    private function builtInMarksheetTemplates(): array
+    {
+        return [
+            [
+                'category' => 'NEB Table',
+                'name' => 'NEB Format Template No 1',
+                'description' => 'Formal NEB style report card with summary, grading scale, and signature areas.',
+                'preview' => 'neb-1',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'square',
+                'photo_size' => 110,
+                'enabled_sections' => ['attendance_percentage', 'grading_scale', 'position', 'cumulative_average', 'remark', 'result'],
+                'header_content' => $this->nebOneHeader(),
+                'footer_content' => $this->nebOneFooter(),
+            ],
+            [
+                'category' => 'NEB Table',
+                'name' => 'NEB V2 Default Format',
+                'description' => 'Compact NEB layout with strong student identity and result summary blocks.',
+                'preview' => 'neb-v2',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'rounded',
+                'photo_size' => 96,
+                'enabled_sections' => ['grading_scale', 'cumulative_average', 'remark', 'result'],
+                'header_content' => $this->nebTwoHeader(),
+                'footer_content' => $this->nebTwoFooter(),
+            ],
+            [
+                'category' => 'NEB Table',
+                'name' => 'NEB Format Template No 3',
+                'description' => 'Clean NEB grade sheet with parent detail, GPA row, notes, and grading table.',
+                'preview' => 'neb-3',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'square',
+                'photo_size' => 96,
+                'enabled_sections' => ['grading_scale', 'cumulative_average', 'remark', 'result'],
+                'header_content' => $this->nebThreeHeader(),
+                'footer_content' => $this->nebThreeFooter(),
+            ],
+            [
+                'category' => 'NEB Table',
+                'name' => 'Grade Format Template No 2',
+                'description' => 'Grade-sheet layout with attendance, physical status, extra activities, and signatures.',
+                'preview' => 'grade-2',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'square',
+                'photo_size' => 100,
+                'enabled_sections' => ['attendance_percentage', 'grading_scale', 'cumulative_average', 'remark', 'result'],
+                'header_content' => $this->gradeTwoHeader(),
+                'footer_content' => $this->gradeTwoFooter(),
+            ],
+            [
+                'category' => 'Secondary Default Table',
+                'name' => 'Secondary Level Default Format',
+                'description' => 'Secondary school report format with attendance, GPA, and class teacher remarks.',
+                'preview' => 'secondary-default',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'square',
+                'photo_size' => 120,
+                'enabled_sections' => ['attendance_percentage', 'grading_scale', 'class_average', 'position', 'remark', 'result'],
+                'header_content' => $this->defaultMarksheetHeader(),
+                'footer_content' => $this->secondaryMarksheetFooter(),
+            ],
+            [
+                'category' => 'Primary Default Table',
+                'name' => 'Primary Level Default Format',
+                'description' => 'Simple grade sheet for primary classes with teacher comments and attendance.',
+                'preview' => 'primary-default',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'circle',
+                'photo_size' => 90,
+                'enabled_sections' => ['attendance_percentage', 'remark', 'result'],
+                'header_content' => $this->primaryMarksheetHeader(),
+                'footer_content' => $this->primaryMarksheetFooter(),
+            ],
+            [
+                'category' => 'Grade Table',
+                'name' => 'Default Grade Sheet Format',
+                'description' => 'Grade-focused result card with grade point, scale, and promotion result.',
+                'preview' => 'grade-default',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'square',
+                'photo_size' => 100,
+                'enabled_sections' => ['grading_scale', 'cumulative_average', 'remark', 'result'],
+                'header_content' => $this->defaultMarksheetHeader(),
+                'footer_content' => $this->defaultMarksheetFooter(),
+            ],
+            [
+                'category' => 'Marks and Grade Table',
+                'name' => 'Default Grade and Marks',
+                'description' => 'Balanced marks and grade format for schools using both numeric and grade reporting.',
+                'preview' => 'marks-grade',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'square',
+                'photo_size' => 110,
+                'enabled_sections' => ['attendance_percentage', 'grading_scale', 'position', 'cumulative_average', 'subject_position', 'remark', 'result'],
+                'header_content' => $this->defaultMarksheetHeader(),
+                'footer_content' => $this->secondaryMarksheetFooter(),
+            ],
+            [
+                'category' => 'Grade Table, Attendance Table',
+                'name' => 'Grade Sheet Template No 1',
+                'description' => 'Attendance-aware grade sheet with compact remarks and signature footer.',
+                'preview' => 'attendance-grade',
+                'page_layout' => 'a4_portrait',
+                'photo_style' => 'rounded',
+                'photo_size' => 100,
+                'enabled_sections' => ['attendance_percentage', 'grading_scale', 'cumulative_average', 'remark', 'result'],
+                'header_content' => $this->primaryMarksheetHeader(),
+                'footer_content' => $this->secondaryMarksheetFooter(),
+            ],
+        ];
+    }
+
+    private function compactMarksheetFooter(): string
+    {
+        return <<<'HTML'
+<table class="nep-summary">
+    <tr><th>Grade Point Average</th><td>{cumulative_average}</td><th>Result</th><td>{result}</td></tr>
+    <tr><th>Remarks</th><td colspan="3">{principal_comments}</td></tr>
+</table>
+
+<div class="signature-row">
+    <div>{left_signature}<span>Class Teacher</span></div>
+    <div>{middle_signature}<span>Principal</span></div>
+    <div>{right_signature}<span>School Seal</span></div>
+</div>
+<p class="print-date">Print Date: {print_date}</p>
+HTML;
+    }
+
+    private function nebOneHeader(): string
+    {
+        return <<<'HTML'
+<div class="report-preset report-neb-one">
+    <div class="school-line">
+        <img src="{logo}" alt="Logo" class="school-logo">
+        <div>
+            <h1>{institute_name}</h1>
+            <p>{institute_address}</p>
+            <p>{institute_mobile_no}</p>
+            <h2>Grade Sheet</h2>
+        </div>
+    </div>
+    <p class="preset-student-line">The following are the grade(s) obtained by: <strong>{name}</strong></p>
+    <table class="student-profile">
+        <tr><th>Date of Birth</th><td>{birthday}</td><th>Roll No.</th><td>{roll}</td><th>Class</th><td>{class}</td></tr>
+        <tr><th>Exam</th><td colspan="5">{exam_name} - {academic_session}</td></tr>
+    </table>
+HTML;
+    }
+
+    private function nebOneFooter(): string
+    {
+        return <<<'HTML'
+    <table class="nep-summary">
+        <tr><th>GPA</th><td>{cumulative_average}</td><th>Attendance</th><td>{attendance_percentage}</td><th>Position</th><td>{position}</td></tr>
+    </table>
+    <table class="grading-scale">
+        <tr><th>Grade</th><th>Range</th><th>Grade Point</th><th>Remark</th></tr>
+        <tr><td>A+</td><td>90-100</td><td>4.0</td><td>Outstanding</td></tr>
+        <tr><td>A</td><td>80-89</td><td>3.6</td><td>Excellent</td></tr>
+        <tr><td>B+</td><td>70-79</td><td>3.2</td><td>Very Good</td></tr>
+    </table>
+    <div class="signature-row">
+        <div>{left_signature}<span>Prepared By</span></div>
+        <div>{middle_signature}<span>Class Teacher</span></div>
+        <div>{right_signature}<span>Head Teacher</span></div>
+    </div>
+</div>
+HTML;
+    }
+
+    private function nebTwoHeader(): string
+    {
+        return <<<'HTML'
+<div class="report-preset report-neb-two">
+    <div class="school-line">
+        <img src="{logo}" alt="Logo" class="school-logo">
+        <div>
+            <h1>{institute_name}</h1>
+            <p>{institute_address}</p>
+            <p>{institute_mobile_no}</p>
+        </div>
+    </div>
+    <h2>Grade Sheet</h2>
+    <table class="student-profile">
+        <tr><th>Name</th><td>{name}</td><th>Date of Birth</th><td>{birthday}</td></tr>
+        <tr><th>Registration No.</th><td>{register_no}</td><th>Roll No.</th><td>{roll}</td></tr>
+        <tr><th>Exam</th><td colspan="3">{exam_name} - {academic_session}</td></tr>
+    </table>
+HTML;
+    }
+
+    private function nebTwoFooter(): string
+    {
+        return <<<'HTML'
+    <table class="nep-summary">
+        <tr><th>GPA</th><td>{cumulative_average}</td><th>Result</th><td>{result}</td></tr>
+    </table>
+    <div class="signature-row">
+        <div>{left_signature}<span>Prepared By</span></div>
+        <div>{middle_signature}<span>Checked By</span></div>
+        <div>{right_signature}<span>Head Teacher</span></div>
+    </div>
+    <p class="print-date">Note: One credit hour equals to 32 working hours.</p>
+</div>
+HTML;
+    }
+
+    private function nebThreeHeader(): string
+    {
+        return <<<'HTML'
+<div class="report-preset report-neb-three">
+    <div class="school-line">
+        <img src="{logo}" alt="Logo" class="school-logo">
+        <div>
+            <h1>{institute_name}</h1>
+            <p>{institute_address}</p>
+        </div>
+    </div>
+    <h2>Grade Sheet</h2>
+    <p class="exam-title">{exam_name}</p>
+    <table class="student-profile">
+        <tr><th>Name</th><td>{name}</td><th>Class</th><td>{class} ({section})</td></tr>
+        <tr><th>Parent</th><td>{father_name}</td><th>Registration</th><td>{register_no}</td></tr>
+    </table>
+HTML;
+    }
+
+    private function nebThreeFooter(): string
+    {
+        return <<<'HTML'
+    <table class="nep-summary">
+        <tr><th>GPA</th><td>{cumulative_average}</td><th>Result</th><td>{result}</td></tr>
+        <tr><th>Attendance</th><td>{attendance_percentage}</td><th>Position</th><td>{position}</td></tr>
+    </table>
+    <div class="signature-row">
+        <div>{left_signature}<span>Date of Issue</span></div>
+        <div>{middle_signature}<span>Class Teacher</span></div>
+        <div>{right_signature}<span>Principal</span></div>
+    </div>
+</div>
+HTML;
+    }
+
+    private function gradeTwoHeader(): string
+    {
+        return <<<'HTML'
+<div class="report-preset report-grade-two">
+    <h1>{institute_name}</h1>
+    <p>{institute_address}</p>
+    <h2>{exam_name}</h2>
+    <table class="student-profile">
+        <tr><th>Name</th><td>{name}</td><th>Roll No.</th><td>{roll}</td></tr>
+        <tr><th>Class</th><td>{class}</td><th>Section</th><td>{section}</td></tr>
+    </table>
+HTML;
+    }
+
+    private function gradeTwoFooter(): string
+    {
+        return <<<'HTML'
+    <table class="nep-summary">
+        <tr><th>Attendance</th><td>{attendance_percentage}</td><th>GPA</th><td>{cumulative_average}</td></tr>
+        <tr><th>Result</th><td>{result}</td><th>Position</th><td>{position}</td></tr>
+    </table>
+    <div class="signature-row">
+        <div>{left_signature}<span>Issued Date</span></div>
+        <div>{middle_signature}<span>Class Teacher</span></div>
+        <div>{right_signature}<span>Principal</span></div>
+    </div>
+</div>
+HTML;
+    }
+
+    private function secondaryMarksheetFooter(): string
+    {
+        return <<<'HTML'
+<table class="nep-summary">
+    <tr><th>GPA</th><td>{cumulative_average}</td><th>Position</th><td>{position}</td></tr>
+    <tr><th>Attendance</th><td>{attendance_percentage}</td><th>Result</th><td>{result}</td></tr>
+    <tr><th>Class Average</th><td>{class_average}</td><th>Subject Position</th><td>{subject_position}</td></tr>
+    <tr><th>Remark</th><td colspan="3">{teacher_comments}</td></tr>
+</table>
+
+<table class="grading-scale">
+    <tr><th>Grade</th><th>Range</th><th>Grade Point</th><th>Remark</th></tr>
+    <tr><td>A+</td><td>90-100</td><td>4.0</td><td>Outstanding</td></tr>
+    <tr><td>A</td><td>80-89</td><td>3.6</td><td>Excellent</td></tr>
+    <tr><td>B+</td><td>70-79</td><td>3.2</td><td>Very Good</td></tr>
+    <tr><td>B</td><td>60-69</td><td>2.8</td><td>Good</td></tr>
+</table>
+
+<div class="signature-row">
+    <div>{left_signature}<span>Prepared By</span></div>
+    <div>{middle_signature}<span>Checked By</span></div>
+    <div>{right_signature}<span>Principal</span></div>
+</div>
+HTML;
+    }
+
+    private function primaryMarksheetHeader(): string
+    {
+        return <<<'HTML'
+<div class="nep-header">
+    <div class="school-line">
+        <img src="{logo}" alt="Logo" class="school-logo">
+        <div>
+            <h1>{institute_name}</h1>
+            <p>{institute_address}</p>
+        </div>
+    </div>
+    <h2>Grade Sheet</h2>
+    <p class="exam-title">{exam_name} - {academic_session}</p>
+</div>
+
+<table class="student-profile">
+    <tr><th>Name</th><td>{name}</td><th>Class</th><td>{class} ({section})</td></tr>
+    <tr><th>Roll No.</th><td>{roll}</td><th>Register No.</th><td>{register_no}</td></tr>
+    <tr><th>Guardian</th><td>{father_name}</td><th>Attendance</th><td>{attendance_percentage}</td></tr>
+</table>
+HTML;
+    }
+
+    private function primaryMarksheetFooter(): string
+    {
+        return <<<'HTML'
+<table class="nep-summary">
+    <tr><th>Result</th><td>{result}</td><th>Attendance</th><td>{attendance_percentage}</td></tr>
+    <tr><th>Teacher Comments</th><td colspan="3">{teacher_comments}</td></tr>
+</table>
+
+<div class="signature-row">
+    <div>{left_signature}<span>Class Teacher</span></div>
+    <div>{middle_signature}<span>Coordinator</span></div>
+    <div>{right_signature}<span>Principal</span></div>
+</div>
+HTML;
     }
 
     private function defaultMarksheetHeader(): string
@@ -294,6 +665,8 @@ HTML;
     public function scheduleList(Request $request)
     {
         $data['getClass'] = ClassModel::getClass();
+        $data['programs'] = HEProgram::orderBy('name')->get();
+        $data['heBatches'] = $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect();
         $data['getRecord'] = collect();
 
         if ($request->filled('class_id')) {
@@ -310,6 +683,8 @@ HTML;
             'header_title' => 'Generate Position',
             'getClass' => ClassModel::getClass(),
             'getExam' => ExamModel::getExam(),
+            'programs' => HEProgram::orderBy('name')->get(),
+            'heBatches' => $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect(),
         ]);
     }
 
@@ -667,25 +1042,44 @@ HTML;
     // mark register Admin
  public function marksRegister(Request $request)
 {
-    $data['getClass'] = ClassModel::getClass();
-    $data['getExam'] = ExamModel::getExam();
-    $data['getSubject'] = collect();
-    $data['getStudent'] = collect();
-    $data['getMarks'] = collect();
+    $data['getClass']    = ClassModel::getClass();
+    $data['getExam']     = ExamModel::getExam();
+    $data['getSubject']  = collect();
+    $data['getStudent']  = collect();
+    $data['getMarks']    = collect();
+    $data['programs']    = HEProgram::getActive();
+    $data['heBatches']   = $request->filled('batch_id')
+        ? HEBatch::forProgram((int) $request->batch_id)
+        : collect();
 
-    if (!empty($request->get('exam_id')) && !empty($request->get('class_id'))) {
+    $isHE = $request->input('he_mode') === 'higher_ed';
+
+    if ($isHE && $request->filled('program_id') && $request->filled('exam_id')) {
+        $programId = (int) $request->program_id;
+        $batchId   = $request->filled('batch_id') ? (int) $request->batch_id : null;
+
+        $data['getStudent'] = User::where('user_type', 3)
+            ->where('status', 1)
+            ->where('is_delete', 0)
+            ->whereHas('programEnrollments', fn ($q) => $q
+                ->where('program_id', $programId)
+                ->where('status', 'active')
+                ->when($batchId, fn ($q2) => $q2->where('batch_id', $batchId))
+            )
+            ->orderBy('name')
+            ->get();
+
+        $data['getMarks'] = MarksRegisterModel::getRegisterMarks(null, $request->exam_id);
+
+    } elseif (!empty($request->get('exam_id')) && !empty($request->get('class_id'))) {
 
         $class_id   = $request->get('class_id');
         $exam_id    = $request->get('exam_id');
-        $section_id = $request->get('section_id'); // ✅ section filter
+        $section_id = $request->get('section_id');
 
         $data['getSubject'] = ExamScheduleModel::getSubject($exam_id, $class_id, $section_id);
-
-        // Filter students by section if provided, otherwise load whole class.
         $data['getStudent'] = User::getStudentClass((int) $class_id, $section_id ? (int) $section_id : null);
-
-        // fetch old marks
-        $data['getMarks'] = MarksRegisterModel::getRegisterMarks($class_id, $exam_id);
+        $data['getMarks']   = MarksRegisterModel::getRegisterMarks($class_id, $exam_id);
     }
 
     $data['header_title'] = 'Marks Register';

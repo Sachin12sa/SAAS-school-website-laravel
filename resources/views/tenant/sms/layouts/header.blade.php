@@ -1733,16 +1733,12 @@
                     <li class="nav-header nav-group-header"><i class="bi bi-journal-bookmark-fill"></i> Academics &
                         Teaching</li>
 
-                    {{-- ── Classes & Subjects ── --}}
+                    {{-- ── Classes & Subjects (K-12) ── --}}
                     @php
                         $acaA = request()->is([
-                            'admin/classes*',
-                            'admin/section*',
-                            'admin/subject*',
-                            'admin/assign_class_teacher*',
-                            'admin/assign_subject*',
-                            'admin/class_timetable*',
-                            'admin/class_timetables*',
+                            'admin/classes*', 'admin/section*', 'admin/subject*',
+                            'admin/assign_class_teacher*', 'admin/assign_subject*',
+                            'admin/class_timetable*', 'admin/class_timetables*',
                         ]);
                     @endphp
                     <li class="nav-item nav-section {{ $acaA ? 'menu-open' : '' }}">
@@ -1753,6 +1749,35 @@
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([['admin/classes', 'bi-building', 'Classes'], ['admin/sections', 'bi-grid', 'Sections'], ['admin/subjects', 'bi-journal-bookmark-fill', 'Subjects'], ['admin/assign_subjects', 'bi-pencil-square', 'Assign Subject'], ['admin/assign_class_teacher/list', 'bi-person-check-fill', 'Class Teacher Assign'], ['admin/class_timetables', 'bi-calendar3-week', 'Class Timetable'], ['admin/class_timetables/teacher', 'bi-person-video3', 'Teacher Timetable']] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}"
+                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+
+                    {{-- ── Higher Education ── --}}
+                    @php $heA = request()->is('admin/higher-ed*'); @endphp
+                    <li class="nav-item nav-section {{ $heA ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $heA ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-mortarboard-fill"></i>
+                            <p><span class="nav-sec-title">Higher Education</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            @foreach ([
+                                ['admin/higher-ed/faculties',        'bi-diagram-3-fill',    'Faculties'],
+                                ['admin/higher-ed/programs',         'bi-mortarboard',       'Programs'],
+                                ['admin/higher-ed/batches',          'bi-collection-fill',   'Batches'],
+                                ['admin/higher-ed/sections',         'bi-grid-3x3-gap-fill', 'HE Sections'],
+                                ['admin/higher-ed/enrollments',      'bi-person-plus-fill',  'Enrollments'],
+                                ['admin/higher-ed/timetable',        'bi-calendar3-week',    'HE Timetable'],
+                                ['admin/higher-ed/reports/gpa',      'bi-bar-chart-fill',    'GPA Report'],
+                            ] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
                                         class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
@@ -1995,10 +2020,10 @@
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines'], ['admin/library/return_policy', 'bi-journal-text', 'Return Policy']] as [$u, $i, $l])
+                            @foreach ([['admin/library', 'bi-speedometer2', 'Dashboard'], ['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/member/history', 'bi-clock-history', 'Member History'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines'], ['admin/library/return_policy', 'bi-journal-text', 'Return Policy']] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        class="nav-link {{ request()->is($u) || ($u !== 'admin/library' && request()->is($u . '*')) ? 'active' : '' }}">
                                         <i class="nav-icon bi {{ $i }}"></i>
                                         <p>{{ $l }}</p>
                                     </a>
@@ -2458,10 +2483,10 @@
                                 <p>Library <i class="nav-arrow bi bi-chevron-right"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
-                                @foreach ([['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines']] as [$u, $i, $l])
+                                @foreach ([['admin/library', 'bi-speedometer2', 'Dashboard'], ['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/member/history', 'bi-clock-history', 'Member History'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines']] as [$u, $i, $l])
                                     <li class="nav-item">
                                         <a href="{{ url($u) }}"
-                                            class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                            class="nav-link {{ request()->is($u) || ($u !== 'admin/library' && request()->is($u . '*')) ? 'active' : '' }}">
                                             <i class="nav-icon bi {{ $i }}"></i>
                                             <p>{{ $l }}</p>
                                         </a>
@@ -2680,9 +2705,9 @@
                             <p>Library <i class="nav-arrow bi bi-chevron-right"></i></p>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines'], ['admin/library/return_policy', 'bi-journal-text', 'Return Policy']] as [$u, $i, $l])
+                            @foreach ([['admin/library', 'bi-speedometer2', 'Dashboard'], ['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/member/history', 'bi-clock-history', 'Member History'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines'], ['admin/library/return_policy', 'bi-journal-text', 'Return Policy']] as [$u, $i, $l])
                                 <li class="nav-item"><a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i
+                                        class="nav-link {{ request()->is($u) || ($u !== 'admin/library' && request()->is($u . '*')) ? 'active' : '' }}"><i
                                             class="nav-icon bi {{ $i }}"></i>
                                         <p>{{ $l }}</p>
                                     </a></li>

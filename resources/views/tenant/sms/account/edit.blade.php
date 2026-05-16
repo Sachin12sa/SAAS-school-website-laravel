@@ -4,7 +4,7 @@
     @php
         $fullName = trim(($getRecord->name ?? '') . ' ' . ($getRecord->last_name ?? ''));
         $initials = strtoupper(substr($getRecord->name ?? 'U', 0, 1) . substr($getRecord->last_name ?? '', 0, 1));
-        $isStaff = in_array((int) $getRecord->user_type, [1, 2, 5, 6], true);
+        $isStaff = in_array((int) $getRecord->user_type, [1, 2], true);
     @endphp
 
     <x-account.shell title="My Account" :subtitle="'Manage your profile, contact details, and account identity.'"

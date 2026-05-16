@@ -393,9 +393,20 @@
 
                 {{-- ── Filters ── --}}
                 <div class="filter-card">
-                    <form method="GET" class="row g-2 align-items-end">
+                    <form method="GET">
+                        {{-- K-12 / Higher Ed filter toggle --}}
+                        @if(isset($programs) && $programs->isNotEmpty())
+                        <div class="mb-2">
+                            @include('tenant.sms.admin._partials.he_filter', [
+                                'heClasses'  => $getClasses,
+                                'hePrograms' => $programs,
+                                'heBatches'  => $heBatches ?? collect(),
+                            ])
+                        </div>
+                        @endif
+                        <div class="row g-2 align-items-end">
 
-                        <div class="col-md-2">
+                        <div class="col-md-2 he-k12-field {{ request('he_mode') === 'higher_ed' ? 'd-none' : '' }}">
                             <label class="form-label fw-semibold small mb-1">Class</label>
                             <select name="class_id" id="classFilter" class="form-select form-select-sm">
                                 <option value="">All Classes</option>
@@ -408,8 +419,7 @@
                             </select>
                         </div>
 
-                        {{-- ── NEW: Section filter ── --}}
-                        <div class="col-md-2">
+                        <div class="col-md-2 he-k12-field {{ request('he_mode') === 'higher_ed' ? 'd-none' : '' }}">
                             <label class="form-label fw-semibold small mb-1">Section</label>
                             <select name="section_id" id="sectionFilter" class="form-select form-select-sm">
                                 <option value="">All Sections</option>
@@ -477,7 +487,8 @@
                             </a>
                         </div>
 
-                        @if (request()->hasAny(['class_id', 'section_id', 'student_id', 'fee_type_id', 'status']))
+                        </div>{{-- end row g-2 --}}
+                        @if (request()->hasAny(['class_id', 'section_id', 'student_id', 'fee_type_id', 'status', 'program_id', 'batch_id']))
                             <div class="col-12">
                                 <div style="font-size:.72rem;color:#6b7280;">
                                     <i class="bi bi-funnel-fill text-primary me-1"></i>Filters active —

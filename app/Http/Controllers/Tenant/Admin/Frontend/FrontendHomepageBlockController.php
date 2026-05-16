@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\Admin\Frontend;
 use App\Http\Controllers\Controller;
 use App\Models\PageBlock;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class FrontendHomepageBlockController extends Controller
 {
@@ -30,6 +31,56 @@ class FrontendHomepageBlockController extends Controller
         return view('tenant.admin.frontend.homepage-blocks.index', [
             'blocks' => $blocks,
             'blockMeta' => $this->blockMeta($template),
+            'layouts' => $this->layoutsForTemplate($template),
+            'layoutGuides' => $this->layoutGuidesForTemplate($template),
+            'layoutExamples' => $this->layoutExamplesForTemplate($template),
+            'template' => $template,
+            'templateLabel' => $this->templateLabel($template),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $template = $this->currentTemplate();
+        $data = $this->validatedBlock($request, $template);
+        $extra = $this->decodeJson($request, 'extra_json', 'Structured items JSON');
+        $settings = $this->decodeJson($request, 'settings_json', 'Section settings JSON');
+        unset($data['extra_json'], $data['settings_json']);
+
+        if ($request->hasFile('image_path')) {
+            $data['image_path'] = $request->file('image_path')->store('homepage-blocks', 'public');
+        }
+
+        $order = (int) ($data['order'] ?? (PageBlock::homepage()->forTemplate($template)->max('order') + 1));
+
+        PageBlock::create($data + [
+            'tenant_id' => tenant('id'),
+            'page_id' => null,
+            'template_key' => $template,
+            'type' => $data['type'],
+            'extra' => $extra ?: null,
+            'settings' => $settings ?: null,
+            'order' => $order,
+            'sort_order' => $order,
+            'is_visible' => $request->boolean('is_visible', true),
+        ]);
+
+        return redirect()->route('admin.frontend.homepage-blocks.index')
+            ->with('success', 'Homepage section added.');
+    }
+
+    public function edit(PageBlock $block)
+    {
+        $this->abortUnlessHomepageBlock($block);
+        $template = $this->currentTemplate();
+
+        return view('tenant.admin.frontend.homepage-blocks.edit', [
+            'block' => $block,
+            'layouts' => $this->layoutsForTemplate($template),
+            'layoutGuides' => $this->layoutGuidesForTemplate($template),
+            'layoutExamples' => $this->layoutExamplesForTemplate($template),
+            'extraJson' => json_encode($block->extra ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            'settingsJson' => json_encode($block->settings ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
             'template' => $template,
             'templateLabel' => $this->templateLabel($template),
         ]);
@@ -37,7 +88,10 @@ class FrontendHomepageBlockController extends Controller
 
     public function update(Request $request, PageBlock $block)
     {
+        $this->abortUnlessHomepageBlock($block);
+
         $data = $request->validate([
+            'type' => ['nullable', 'string', 'max:80'],
             'title' => ['nullable', 'string', 'max:255'],
             'subtitle' => ['nullable', 'string', 'max:500'],
             'content' => ['nullable', 'string'],
@@ -90,7 +144,16 @@ class FrontendHomepageBlockController extends Controller
 
         $block->update($data);
 
-        return back()->with('success', 'Homepage block updated successfully.');
+        return redirect()->route('admin.frontend.homepage-blocks.index')
+            ->with('success', 'Homepage block updated successfully.');
+    }
+
+    public function destroy(PageBlock $block)
+    {
+        $this->abortUnlessHomepageBlock($block);
+        $block->delete();
+
+        return back()->with('success', 'Homepage section deleted.');
     }
 
     public function reorder(Request $request)
@@ -347,6 +410,112 @@ class FrontendHomepageBlockController extends Controller
             'contact_strip' => ['icon' => 'bi-telephone-fill', 'guide' => 'Use this for quick contact cards and contact page link.'],
             'cta_banner' => ['icon' => 'bi-megaphone-fill', 'guide' => 'Keep this above the footer. Use one clear admission or enquiry action.'],
         ];
+    }
+
+    private function layoutsForTemplate(?string $template = null): array
+    {
+        $template ??= $this->currentTemplate();
+
+        $semantic = $template === 'template_2'
+            ? [
+                'about_intro' => 'Aurora Story / Image Glow',
+                'programs' => 'Aurora Program Cards',
+                'legacy' => 'Aurora Journey Timeline',
+                'gallery_preview' => 'Aurora Gallery Moments',
+                'values' => 'Aurora Values Orbit',
+                'cta_banner' => 'Aurora Glass CTA',
+            ]
+            : [
+                'stats' => 'Stats Strip',
+                'about_intro' => 'About Intro',
+                'programs' => 'Program Cards',
+                'values' => 'Value Cards',
+                'legacy' => 'History Timeline',
+                'news_feed' => 'News Feed',
+                'events_feed' => 'Events Feed',
+                'gallery_preview' => 'Gallery Preview',
+                'testimonial_slider' => 'Testimonial Slider',
+                'contact_strip' => 'Contact Strip',
+                'cta_banner' => 'CTA Banner',
+            ];
+
+        return $semantic + FrontendPageSectionController::LAYOUTS;
+    }
+
+    private function layoutGuidesForTemplate(?string $template = null): array
+    {
+        $guides = FrontendPageSectionController::LAYOUT_GUIDES;
+
+        foreach ($this->blockMeta($template) as $type => $meta) {
+            $guides[$type] = $meta['guide'];
+        }
+
+        return $guides;
+    }
+
+    private function layoutExamplesForTemplate(?string $template = null): array
+    {
+        $template ??= $this->currentTemplate();
+        $examples = FrontendPageSectionController::layoutExamples();
+
+        foreach (self::defaultBlocks($template) as $block) {
+            $examples[$block['type']] = [
+                'extra' => $block['extra'] ?? [],
+                'settings' => $block['settings'] ?? [],
+            ];
+        }
+
+        if ($template === 'template_2') {
+            $examples['cards'] = [
+                'extra' => ['items' => [
+                    ['title' => 'Creative Studios', 'description' => 'A glowing glass card for a custom highlight.', 'icon' => 'sparkles'],
+                    ['title' => 'Mentorship', 'description' => 'Show unique support systems or learning pathways.', 'icon' => 'heart'],
+                    ['title' => 'Innovation Lab', 'description' => 'Use this for premium features with Aurora styling.', 'icon' => 'compass'],
+                ]],
+                'settings' => ['background' => 'aurora', 'accent' => '#22d3ee', 'animation' => 'float'],
+            ];
+        }
+
+        return $examples;
+    }
+
+    private function validatedBlock(Request $request, ?string $template = null): array
+    {
+        $types = implode(',', array_keys($this->layoutsForTemplate($template)));
+
+        return $request->validate([
+            'type' => ['required', 'string', 'max:80', 'in:'.$types],
+            'title' => ['nullable', 'string', 'max:255'],
+            'subtitle' => ['nullable', 'string', 'max:500'],
+            'content' => ['nullable', 'string'],
+            'button_text' => ['nullable', 'string', 'max:100'],
+            'button_url' => ['nullable', 'string', 'max:500'],
+            'order' => ['nullable', 'integer', 'min:0'],
+            'is_visible' => ['nullable', 'boolean'],
+            'extra_json' => ['nullable', 'string'],
+            'settings_json' => ['nullable', 'string'],
+        ]);
+    }
+
+    private function decodeJson(Request $request, string $field, string $label): array
+    {
+        if (! $request->filled($field)) {
+            return [];
+        }
+
+        $decoded = json_decode($request->input($field), true);
+        if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+            throw ValidationException::withMessages([$field => "{$label} is not valid."]);
+        }
+
+        return $decoded;
+    }
+
+    private function abortUnlessHomepageBlock(PageBlock $block): void
+    {
+        abort_unless($block->page_id === null, 404);
+        abort_unless((string) $block->tenant_id === (string) tenant('id'), 404);
+        abort_unless(($block->template_key ?: 'template_1') === $this->currentTemplate(), 404);
     }
 
     private function currentTemplate(): string

@@ -14,6 +14,7 @@ class StudentFee extends Model
 
     protected $fillable = [
         'tenant_id', 'student_id', 'class_id', 'fee_type_id',
+        'recurring_billing_schedule_id', 'source_type', 'source_id', 'billing_period',
         'amount', 'discount_type', 'discount_value', 'discount_reason', 'final_amount',
         'due_date', 'paid_amount', 'status',
         'payment_date', 'payment_method', 'transaction_id',
@@ -25,6 +26,7 @@ class StudentFee extends Model
         return [
             'due_date'      => 'date',
             'payment_date'  => 'date',
+            'billing_period'=> 'date',
         ];
     }
 
@@ -48,6 +50,11 @@ class StudentFee extends Model
     public function payments()
     {
         return $this->hasMany(FeePayment::class, 'student_fee_id');
+    }
+
+    public function recurringSchedule()
+    {
+        return $this->belongsTo(RecurringBillingSchedule::class, 'recurring_billing_schedule_id');
     }
 
     // ── Accessors ──────────────────────────────────────────────────────────

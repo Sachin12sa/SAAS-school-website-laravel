@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Auth;
  */
 class CheckEmployeePermission
 {
-    public function handle(Request $request, Closure $next, string $permission): mixed
+    public function handle(Request $request, Closure $next, string ...$permissions): mixed
     {
         $user = Auth::user();
 
@@ -30,8 +30,14 @@ class CheckEmployeePermission
             return $next($request);
         }
 
-        // Check permission via User model helper
-        if ($user->canAccess($permission)) {
+        $permissions = collect($permissions)
+            ->flatMap(fn ($permission) => explode(',', $permission))
+            ->map(fn ($permission) => trim($permission))
+            ->filter()
+            ->values();
+
+        // Check permission via User model helper. Multiple permissions are OR'd.
+        if ($permissions->contains(fn ($permission) => $user->canAccess($permission))) {
             return $next($request);
         }
 

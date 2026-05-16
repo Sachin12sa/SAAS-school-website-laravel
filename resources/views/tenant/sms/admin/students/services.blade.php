@@ -1,0 +1,158 @@
+@extends('tenant.sms.layouts.app')
+@php $header_title = 'Student Service Allocation'; @endphp
+
+@section('content')
+<div class="container-fluid py-3">
+
+    {{-- Page Header --}}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Student Service Allocation</h4>
+            <p class="text-muted small mb-0">Set transport mode and accommodation type for each student</p>
+        </div>
+        <button class="btn btn-success btn-sm" id="btnSaveAll">
+            <span id="saveSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+            <i class="bi bi-floppy-fill me-1"></i>Save All
+        </button>
+    </div>
+
+    {{-- Filter --}}
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-2">
+            <form method="GET" action="{{ route('admin.students.services') }}" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Filter by Class</label>
+                    <select name="class_id" class="form-select form-select-sm">
+                        <option value="">All Classes</option>
+                        @foreach($getClass as $class)
+                            <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>
+                                {{ $class->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-primary btn-sm me-2">
+                        <i class="bi bi-funnel-fill me-1"></i>Filter
+                    </button>
+                    <a href="{{ route('admin.students.services') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Table --}}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle" id="servicesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">#</th>
+                            <th>Student</th>
+                            <th>Adm. No.</th>
+                            <th>Class</th>
+                            <th>Transport Mode</th>
+                            <th>Accommodation Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($students as $student)
+                        <tr data-student-id="{{ $student->id }}">
+                            <td class="ps-4 text-muted small">{{ $loop->iteration }}</td>
+                            <td class="fw-semibold">
+                                {{ trim($student->name . ' ' . $student->last_name) }}
+                            </td>
+                            <td class="text-muted small">{{ $student->admission_number ?? '—' }}</td>
+                            <td>{{ $classMap[$student->class_id] ?? '—' }}</td>
+                            <td style="min-width:170px;">
+                                <select class="form-select form-select-sm transport-select" data-id="{{ $student->id }}">
+                                    <option value="">— Not set —</option>
+                                    <option value="bus"               {{ $student->transport_mode === 'bus'               ? 'selected' : '' }}>Bus</option>
+                                    <option value="walking"           {{ $student->transport_mode === 'walking'           ? 'selected' : '' }}>Walking</option>
+                                    <option value="dropped_by_parent" {{ $student->transport_mode === 'dropped_by_parent' ? 'selected' : '' }}>Dropped by Parent</option>
+                                    <option value="personal_vehicle"  {{ $student->transport_mode === 'personal_vehicle'  ? 'selected' : '' }}>Personal Vehicle</option>
+                                    <option value="other"             {{ $student->transport_mode === 'other'             ? 'selected' : '' }}>Other</option>
+                                </select>
+                            </td>
+                            <td style="min-width:170px;">
+                                <select class="form-select form-select-sm accommodation-select" data-id="{{ $student->id }}">
+                                    <option value="">— Not set —</option>
+                                    <option value="hostel"      {{ $student->accommodation_type === 'hostel'      ? 'selected' : '' }}>Hostel</option>
+                                    <option value="day_scholar" {{ $student->accommodation_type === 'day_scholar' ? 'selected' : '' }}>Day Scholar</option>
+                                    <option value="boarding"    {{ $student->accommodation_type === 'boarding'    ? 'selected' : '' }}>Boarding</option>
+                                    <option value="other"       {{ $student->accommodation_type === 'other'       ? 'selected' : '' }}>Other</option>
+                                </select>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-3 d-block mb-2"></i>
+                                No students found.
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Toast --}}
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index:1100">
+    <div id="toastMsg" class="toast align-items-center border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body fw-semibold" id="toastText"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+const CSRF = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
+function showToast(message, type = 'success') {
+    const toast = document.getElementById('toastMsg');
+    const text  = document.getElementById('toastText');
+    text.textContent = message;
+    toast.className = `toast align-items-center border-0 text-white bg-${type === 'success' ? 'success' : 'danger'}`;
+    new bootstrap.Toast(toast, { delay: 4000 }).show();
+}
+
+document.getElementById('btnSaveAll').addEventListener('click', async () => {
+    const rows    = document.querySelectorAll('#servicesTable tbody tr[data-student-id]');
+    if (!rows.length) { showToast('No students to save.', 'danger'); return; }
+
+    const services = Array.from(rows).map(row => ({
+        id:                 parseInt(row.dataset.studentId),
+        transport_mode:     row.querySelector('.transport-select').value || null,
+        accommodation_type: row.querySelector('.accommodation-select').value || null,
+    }));
+
+    const spinner = document.getElementById('saveSpinner');
+    spinner.classList.remove('d-none');
+
+    try {
+        const res  = await fetch('{{ route("admin.students.services.save") }}', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+            body:    JSON.stringify({ services }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast(data.message);
+        } else {
+            showToast(data.message || 'Save failed.', 'danger');
+        }
+    } catch (e) {
+        showToast('Network error.', 'danger');
+    } finally {
+        spinner.classList.add('d-none');
+    }
+});
+</script>
+@endpush

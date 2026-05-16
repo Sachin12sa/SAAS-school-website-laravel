@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel as ClassSection;
 use App\Models\FeeType;
+use App\Models\HigherEd\Batch as HEBatch;
+use App\Models\HigherEd\Program as HEProgram;
 use App\Models\StudentFee;
 use App\Models\User;
 use App\Services\FeeService;
@@ -20,23 +22,37 @@ class FeeController extends Controller
 
     public function index(Request $request)
     {
-        $filters = $request->only(['student_id', 'class_id', 'section_id', 'fee_type_id', 'status']);
+        $filters = $request->only(['student_id', 'class_id', 'section_id', 'fee_type_id', 'status', 'program_id', 'batch_id']);
 
-        // Grouped by student — one row per student with aggregated totals
+        // Higher Ed: scope student_id filter to students in that program/batch
+        if ($request->filled('program_id') && ! $request->filled('student_id')) {
+            $heStudentIds = User::where('user_type', 3)
+                ->where('is_delete', 0)
+                ->whereHas('programEnrollments', fn ($q) => $q
+                    ->where('program_id', $request->program_id)
+                    ->where('status', 'active')
+                    ->when($request->filled('batch_id'), fn ($q2) => $q2->where('batch_id', $request->batch_id))
+                )
+                ->pluck('id');
+            $filters['student_ids'] = $heStudentIds->toArray();
+        }
+
         $getRecord   = StudentFee::getGroupedByStudent($filters);
         $getClasses  = ClassModel::where('is_delete', 0)->orderBy('name')->get();
         $getSections = ClassSection::when($request->filled('class_id'),
-            fn($q) => $q->where('class_id', $request->class_id)
+            fn ($q) => $q->where('class_id', $request->class_id)
         )->orderBy('name')->get();
         $getStudents = $request->filled('class_id')
             ? $this->service->studentsInClass((int) $request->class_id)
             : collect();
         $getFeeTypes = FeeType::getActive();
         $summary     = StudentFee::getSummary();
+        $programs    = HEProgram::getActive();
+        $heBatches   = $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect();
 
         return view('tenant.sms.admin.fee.list', compact(
             'getRecord', 'getClasses', 'getSections',
-            'getStudents', 'getFeeTypes', 'summary'
+            'getStudents', 'getFeeTypes', 'summary', 'programs', 'heBatches'
         ));
     }
 
@@ -55,6 +71,8 @@ class FeeController extends Controller
             ? $this->service->studentsInClass((int) $request->class_id)
             : collect();
         $getFeeTypes = FeeType::getActive();
+        $programs    = HEProgram::getActive();
+        $heBatches   = $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect();
 
         // Pre-select student from query string (from ledger "Add Fee" button)
         $preStudent = $request->filled('student')
@@ -62,24 +80,28 @@ class FeeController extends Controller
             : null;
 
         // All active students for client-side JS filtering (single/class/all modes)
+        // Include program enrollment data for Higher Ed filtering
         $studentsJson = User::where('user_type', 3)
             ->where('is_delete', 0)
             ->where('status', 1)
+            ->with('programEnrollments:id,student_id,program_id,batch_id')
             ->orderBy('name')
             ->get(['id', 'name', 'last_name', 'admission_number', 'class_id', 'section_id', 'roll_number'])
-            ->map(fn($s) => [
-                'id'   => $s->id,
-                'name' => trim($s->name . ' ' . $s->last_name),
-                'num'  => $s->admission_number,
-                'cls'  => $s->class_id,
-                'sec'  => $s->section_id,
-                'roll' => $s->roll_number,
+            ->map(fn ($s) => [
+                'id'      => $s->id,
+                'name'    => trim($s->name . ' ' . $s->last_name),
+                'num'     => $s->admission_number,
+                'cls'     => $s->class_id,
+                'sec'     => $s->section_id,
+                'roll'    => $s->roll_number,
+                'prog'    => $s->programEnrollments->first()?->program_id,
+                'batch'   => $s->programEnrollments->first()?->batch_id,
             ])
             ->values()
             ->toArray();
 
         return view('tenant.sms.admin.fee.add', compact(
-            'getClasses', 'getStudents', 'getFeeTypes', 'preStudent', 'studentsJson'
+            'getClasses', 'getStudents', 'getFeeTypes', 'preStudent', 'studentsJson', 'programs', 'heBatches'
         ));
     }
 

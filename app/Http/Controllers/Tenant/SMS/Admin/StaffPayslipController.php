@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Designation;
+use App\Models\PayrollAdjustment;
 use App\Models\StaffAdvanceSalary;
 use App\Models\StaffPayslip;
 use App\Models\StaffSalaryAssignment;
+use App\Models\TeacherWorkloadAdjustment;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -68,7 +70,7 @@ class StaffPayslipController extends Controller
             'salary_to' => $period['to'],
             'status' => 'generated',
         ]);
-        $employeePayrollData = $this->employeePayrollPayload($employees);
+        $employeePayrollData = $this->employeePayrollPayload($employees, $salaryYear, $salaryMonth);
         $selectedAdvance = $selectedEmployee
             ? StaffAdvanceSalary::where('employee_id', $selectedEmployee->id)
                 ->where('deduct_year', $salaryYear)
@@ -82,7 +84,11 @@ class StaffPayslipController extends Controller
             $payslip->basic_salary = $template->basic_salary;
         }
 
-        return view('tenant.sms.admin.staff_payslips.create', compact('payslip', 'employees', 'selectedEmployee', 'departments', 'designations', 'employeePayrollData', 'selectedAdvance'));
+        $workloadItems = $selectedEmployee
+            ? $this->workloadPayrollItems($selectedEmployee->id, $period['from'], $period['to'])
+            : ['earnings' => [], 'deductions' => []];
+
+        return view('tenant.sms.admin.staff_payslips.create', compact('payslip', 'employees', 'selectedEmployee', 'departments', 'designations', 'employeePayrollData', 'selectedAdvance', 'workloadItems'));
     }
 
     public function store(Request $request)
@@ -120,6 +126,7 @@ class StaffPayslipController extends Controller
             ]);
 
             $this->syncItems($payslip, $data);
+            $this->markPayrollAdjustmentsProcessed($payslip, $data);
 
             return $payslip;
         });
@@ -184,6 +191,7 @@ class StaffPayslipController extends Controller
             ]);
 
             $this->syncItems($staffPayslip, $data);
+            $this->markPayrollAdjustmentsProcessed($staffPayslip, $data);
         });
 
         return redirect()->route('admin.staff-payslips.show', $staffPayslip->id)
@@ -224,10 +232,13 @@ class StaffPayslipController extends Controller
         return User::whereIn('user_type', [1, 2])->where('is_delete', 0);
     }
 
-    private function employeePayrollPayload($employees): array
+    private function employeePayrollPayload($employees, int $salaryYear, int $salaryMonth): array
     {
-        return $employees->mapWithKeys(function ($employee) {
+        $period = $this->periodDates($salaryYear, $salaryMonth);
+
+        return $employees->mapWithKeys(function ($employee) use ($period) {
             $template = $employee->salaryAssignment?->template;
+            $workloadItems = $this->workloadPayrollItems($employee->id, $period['from'], $period['to']);
 
             return [$employee->id => [
                 'template_id' => $template?->id,
@@ -237,16 +248,64 @@ class StaffPayslipController extends Controller
                     ? $template->items->where('type', 'allowance')->values()->map(fn ($item) => [
                         'title' => $item->title,
                         'amount' => (float) $item->amount,
-                    ])->all()
-                    : [],
+                    ])->values()->merge($workloadItems['earnings'])->all()
+                    : $workloadItems['earnings'],
                 'deductions' => $template
                     ? $template->items->where('type', 'deduction')->values()->map(fn ($item) => [
                         'title' => $item->title,
                         'amount' => (float) $item->amount,
-                    ])->all()
-                    : [],
+                    ])->values()->merge($workloadItems['deductions'])->all()
+                    : $workloadItems['deductions'],
             ]];
         })->all();
+    }
+
+    private function workloadPayrollItems(int $employeeId, string $from, string $to): array
+    {
+        if (! tenant()?->hasFeature('workload_payroll')) {
+            return ['earnings' => [], 'deductions' => []];
+        }
+
+        $payrollAdjustments = PayrollAdjustment::where('staff_id', $employeeId)
+            ->where('status', 'pending')
+            ->where('approval_status', 'approved')
+            ->where(function ($query) use ($from, $to) {
+                $query->whereBetween('period_start', [$from, $to])
+                    ->orWhereBetween('period_end', [$from, $to])
+                    ->orWhere(function ($inside) use ($from, $to) {
+                        $inside->where('period_start', '<=', $from)->where('period_end', '>=', $to);
+                    });
+            })
+            ->get();
+
+        if ($payrollAdjustments->isNotEmpty()) {
+            return [
+                'earnings' => $payrollAdjustments->where('type', 'earning')->map(fn ($row) => [
+                    'title' => $row->title,
+                    'amount' => (float) $row->amount,
+                ])->values()->all(),
+                'deductions' => $payrollAdjustments->where('type', 'deduction')->map(fn ($row) => [
+                    'title' => $row->title,
+                    'amount' => (float) $row->amount,
+                ])->values()->all(),
+            ];
+        }
+
+        $adjustments = TeacherWorkloadAdjustment::where('teacher_id', $employeeId)
+            ->whereBetween('work_date', [$from, $to])
+            ->get();
+
+        $extra = (float) $adjustments
+            ->whereIn('type', ['substitute_extra', 'manual_adjustment'])
+            ->sum('amount');
+        $deduction = (float) $adjustments
+            ->where('type', 'leave_deduction')
+            ->sum('amount');
+
+        return [
+            'earnings' => $extra > 0 ? [['title' => 'Timetable Extra Classes', 'amount' => $extra]] : [],
+            'deductions' => $deduction > 0 ? [['title' => 'Timetable Leave Deduction', 'amount' => $deduction]] : [],
+        ];
     }
 
     private function validated(Request $request, ?StaffPayslip $payslip = null): array
@@ -334,6 +393,27 @@ class StaffPayslipController extends Controller
         if ($rows) {
             DB::table('staff_payslip_items')->insert($rows);
         }
+    }
+
+    private function markPayrollAdjustmentsProcessed(StaffPayslip $payslip, array $data): void
+    {
+        PayrollAdjustment::where('staff_id', $data['employee_id'])
+            ->where('status', 'pending')
+            ->where('approval_status', 'approved')
+            ->where(function ($query) use ($data) {
+                $from = $data['salary_from'] ?: Carbon::createFromDate((int) $data['salary_year'], (int) $data['salary_month'], 1)->startOfMonth()->toDateString();
+                $to = $data['salary_to'] ?: Carbon::createFromDate((int) $data['salary_year'], (int) $data['salary_month'], 1)->endOfMonth()->toDateString();
+
+                $query->whereBetween('period_start', [$from, $to])
+                    ->orWhereBetween('period_end', [$from, $to])
+                    ->orWhere(function ($inside) use ($from, $to) {
+                        $inside->where('period_start', '<=', $from)->where('period_end', '>=', $to);
+                    });
+            })
+            ->update([
+                'status' => 'processed',
+                'staff_payslip_id' => $payslip->id,
+            ]);
     }
 
     private function periodDates(int $year, int $month): array

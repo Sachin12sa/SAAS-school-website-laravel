@@ -25,7 +25,7 @@
                         <i class="bi {{ $createIcon }}"></i>
                     </div>
                     <div>
-                        <h4 class="mb-0 fw-semibold text-dark">{{ $title }}</h4>
+                        <h4 class="mb-0 fw-semibold vs-page-title">{{ $title }}</h4>
                         @if ($rows && method_exists($rows, 'total'))
                             <span class="text-muted small">
                                 <i class="bi bi-list-ul me-1"></i>
@@ -158,8 +158,7 @@
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead>
-                            <tr class="table-light text-uppercase text-secondary"
-                                style="font-size:.72rem;letter-spacing:.05em;">
+                            <tr class="vs-table-head">
                                 @foreach ($columns as $col)
                                     <th
                                         class="{{ $loop->first ? 'ps-4' : '' }} {{ $loop->last ? 'text-center pe-4' : '' }}">

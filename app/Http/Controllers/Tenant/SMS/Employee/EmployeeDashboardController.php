@@ -5,14 +5,15 @@ namespace App\Http\Controllers\Tenant\SMS\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\BookIssue;
 use App\Models\ClassModel;
-use App\Models\ClassSectionModel;
 use App\Models\HomeworkModel;
 use App\Models\NoticeBoardModel;
 use App\Models\StaffLeaveApplication;
 use App\Models\StudentFee;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -39,7 +40,7 @@ class EmployeeDashboardController extends Controller
         if (in_array($designationKey, ['principal', 'vice_principal', 'teacher'], true)) {
             $data = array_merge($data, $this->academicDashboard($user, $designationKey));
         } elseif ($designationKey === 'accountant') {
-            $data = array_merge($data, $this->accountantDashboard());
+            $data = array_merge($data, $this->accountantDashboard($user));
         } elseif ($designationKey === 'librarian') {
             $data = array_merge($data, $this->librarianDashboard());
         } elseif ($designationKey === 'receptionist') {
@@ -47,6 +48,12 @@ class EmployeeDashboardController extends Controller
         } else {
             $data = array_merge($data, $this->generalStaffDashboard($user));
         }
+
+        $data['employeeActions'] = collect($data['employeeActions'] ?? [])
+            ->merge($this->permissionActions($user))
+            ->unique(fn ($action) => ($action['url'] ?? '').'|'.($action['label'] ?? ''))
+            ->values()
+            ->all();
 
         return view('tenant.sms.employee.dashboard', $data);
     }
@@ -57,19 +64,21 @@ class EmployeeDashboardController extends Controller
         $value = $value ?: optional($user->designation()->first())->name;
 
         if (! $value) {
-            $value = match ((int) $user->user_type) {
-                5 => 'accountant',
-                6 => 'librarian',
-                default => 'teacher',
-            };
+            $value = 'teacher';
         }
 
-        return Str::of($value)
+        $key = Str::of($value)
             ->lower()
             ->replace(['-', ' '], '_')
             ->replaceMatches('/[^a-z0-9_]/', '')
             ->squish()
             ->toString();
+
+        return match ($key) {
+            'principle' => 'principal',
+            'vice_principle' => 'vice_principal',
+            default => $key,
+        };
     }
 
     private function roleMeta(string $designationKey): array
@@ -153,7 +162,7 @@ class EmployeeDashboardController extends Controller
                 ->get()
                 ->map(fn ($task) => [
                     'title' => $task->title,
-                    'meta' => trim(($task->classRoom->name ?? 'Class') . ' · ' . ($task->subject->name ?? 'Subject'), ' ·'),
+                    'meta' => trim(($task->classRoom->name ?? 'Class').' · '.($task->subject->name ?? 'Subject'), ' ·'),
                     'date' => optional($task->submission_date)->format('d M Y') ?? '',
                     'icon' => 'bi-clipboard2-check-fill',
                     'color' => '#f59e0b',
@@ -162,34 +171,35 @@ class EmployeeDashboardController extends Controller
                 ->map(fn ($notice) => [
                     'title' => $notice->title,
                     'meta' => Str::limit(strip_tags($notice->message ?? ''), 54),
-                    'date' => $notice->publish_date ? \Carbon\Carbon::parse($notice->publish_date)->format('d M Y') : '',
+                    'date' => $notice->publish_date ? Carbon::parse($notice->publish_date)->format('d M Y') : '',
                     'icon' => 'bi-megaphone-fill',
                     'color' => '#e11d48',
                 ])->all(),
         ];
     }
 
-    private function accountantDashboard(): array
+    private function accountantDashboard(User $user): array
     {
         $baseFeeQuery = StudentFee::where('is_delete', 0);
         $collected = (clone $baseFeeQuery)->sum('paid_amount');
         $due = (clone $baseFeeQuery)->where('status', '!=', 'paid')->sum(DB::raw('COALESCE(final_amount, amount) - paid_amount'));
+        $actions = [
+            ['fee_collection', 'Fee Collection', 'bi-receipt-cutoff', 'admin.fee.list', '#16a34a'],
+            ['fee_report', 'Fee Report', 'bi-bar-chart-line-fill', 'admin.fee.report', '#2563eb'],
+            ['office_accounting', 'Office Accounts', 'bi-bank', 'admin.office-accounting.accounts', '#0ea5e9'],
+            ['office_accounting', 'Transactions', 'bi-arrow-left-right', 'admin.office-accounting.transactions', '#7c3aed'],
+            ['payroll', 'Payroll', 'bi-wallet2', 'admin.payroll.payments', '#f59e0b'],
+            ['payroll', 'Payslips', 'bi-file-earmark-text-fill', 'admin.staff-payslips.index', '#64748b'],
+        ];
 
         return [
             'employeeStats' => [
-                ['label' => 'Collected', 'value' => 'Rs. ' . number_format($collected, 0), 'icon' => 'bi-cash-coin', 'color' => '#16a34a', 'url' => route('admin.fee.report')],
-                ['label' => 'Today', 'value' => 'Rs. ' . number_format((clone $baseFeeQuery)->whereDate('payment_date', today())->sum('paid_amount'), 0), 'icon' => 'bi-calendar-check-fill', 'color' => '#2563eb', 'url' => route('admin.fee.list')],
+                ['label' => 'Collected', 'value' => 'Rs. '.number_format($collected, 0), 'icon' => 'bi-cash-coin', 'color' => '#16a34a', 'url' => route('admin.fee.report')],
+                ['label' => 'Today', 'value' => 'Rs. '.number_format((clone $baseFeeQuery)->whereDate('payment_date', today())->sum('paid_amount'), 0), 'icon' => 'bi-calendar-check-fill', 'color' => '#2563eb', 'url' => route('admin.fee.list')],
                 ['label' => 'Pending', 'value' => (clone $baseFeeQuery)->where('status', 'pending')->count(), 'icon' => 'bi-hourglass-split', 'color' => '#ef4444', 'url' => route('admin.fee.list', ['status' => 'pending'])],
-                ['label' => 'Due Amount', 'value' => 'Rs. ' . number_format($due, 0), 'icon' => 'bi-exclamation-circle-fill', 'color' => '#f59e0b', 'url' => route('admin.fee.list')],
+                ['label' => 'Due Amount', 'value' => 'Rs. '.number_format($due, 0), 'icon' => 'bi-exclamation-circle-fill', 'color' => '#f59e0b', 'url' => route('admin.fee.list')],
             ],
-            'employeeActions' => array_merge([
-                ['label' => 'Fee Collection', 'icon' => 'bi-receipt-cutoff', 'url' => route('admin.fee.list'), 'color' => '#16a34a'],
-                ['label' => 'Fee Report', 'icon' => 'bi-bar-chart-line-fill', 'url' => route('admin.fee.report'), 'color' => '#2563eb'],
-                ['label' => 'Office Accounts', 'icon' => 'bi-bank', 'url' => route('admin.office-accounting.accounts'), 'color' => '#0ea5e9'],
-                ['label' => 'Transactions', 'icon' => 'bi-arrow-left-right', 'url' => route('admin.office-accounting.transactions'), 'color' => '#7c3aed'],
-                ['label' => 'Payroll', 'icon' => 'bi-wallet2', 'url' => route('admin.payroll.payments'), 'color' => '#f59e0b'],
-                ['label' => 'Payslips', 'icon' => 'bi-file-earmark-text-fill', 'url' => route('admin.staff-payslips.index'), 'color' => '#64748b'],
-            ], $this->commonActions()),
+            'employeeActions' => array_merge($this->actionsForPermissions($user, $actions), $this->commonActions()),
             'employeeOverview' => [
                 ['label' => 'Paid', 'value' => (clone $baseFeeQuery)->where('status', 'paid')->count(), 'max' => max((clone $baseFeeQuery)->count(), 1), 'color' => '#16a34a'],
                 ['label' => 'Partial', 'value' => (clone $baseFeeQuery)->where('status', 'partial')->count(), 'max' => max((clone $baseFeeQuery)->count(), 1), 'color' => '#f59e0b'],
@@ -197,17 +207,17 @@ class EmployeeDashboardController extends Controller
             ],
             'employeePrimaryList' => StudentFee::with(['student', 'feeType'])->where('is_delete', 0)->latest()->take(6)->get()
                 ->map(fn ($fee) => [
-                    'title' => trim(($fee->student->name ?? 'Student') . ' ' . ($fee->student->last_name ?? '')),
-                    'meta' => ($fee->feeType->name ?? 'Fee') . ' · ' . ucfirst($fee->status ?? 'pending'),
-                    'date' => 'Rs. ' . number_format($fee->paid_amount ?? 0, 0),
+                    'title' => trim(($fee->student->name ?? 'Student').' '.($fee->student->last_name ?? '')),
+                    'meta' => ($fee->feeType->name ?? 'Fee').' · '.ucfirst($fee->status ?? 'pending'),
+                    'date' => 'Rs. '.number_format($fee->paid_amount ?? 0, 0),
                     'icon' => 'bi-receipt-cutoff',
                     'color' => ($fee->status ?? '') === 'paid' ? '#16a34a' : '#f59e0b',
                 ])->all(),
             'employeeSecondaryList' => StudentFee::with(['student', 'feeType'])->where('is_delete', 0)->where('status', '!=', 'paid')->where('due_date', '<', now()->toDateString())->orderBy('due_date')->take(6)->get()
                 ->map(fn ($fee) => [
-                    'title' => trim(($fee->student->name ?? 'Student') . ' ' . ($fee->student->last_name ?? '')),
+                    'title' => trim(($fee->student->name ?? 'Student').' '.($fee->student->last_name ?? '')),
                     'meta' => $fee->feeType->name ?? 'Overdue fee',
-                    'date' => $fee->due_date ? \Carbon\Carbon::parse($fee->due_date)->format('d M Y') : '',
+                    'date' => $fee->due_date ? Carbon::parse($fee->due_date)->format('d M Y') : '',
                     'icon' => 'bi-alarm-fill',
                     'color' => '#ef4444',
                 ])->all(),
@@ -240,16 +250,16 @@ class EmployeeDashboardController extends Controller
             'employeePrimaryList' => BookIssue::with(['book', 'member'])->where('is_delete', 0)->latest('issue_date')->take(6)->get()
                 ->map(fn ($issue) => [
                     'title' => $issue->book->title ?? 'Book issue',
-                    'meta' => trim(($issue->member->name ?? 'Member') . ' ' . ($issue->member->last_name ?? '')),
-                    'date' => $issue->due_date ? \Carbon\Carbon::parse($issue->due_date)->format('d M Y') : '',
+                    'meta' => trim(($issue->member->name ?? 'Member').' '.($issue->member->last_name ?? '')),
+                    'date' => $issue->due_date ? Carbon::parse($issue->due_date)->format('d M Y') : '',
                     'icon' => 'bi-journal-arrow-up',
                     'color' => '#7c3aed',
                 ])->all(),
             'employeeSecondaryList' => BookIssue::with(['book', 'member'])->whereIn('status', ['issued', 'overdue'])->where('is_delete', 0)->where('due_date', '<', now()->toDateString())->orderBy('due_date')->take(6)->get()
                 ->map(fn ($issue) => [
                     'title' => $issue->book->title ?? 'Overdue book',
-                    'meta' => trim(($issue->member->name ?? 'Member') . ' ' . ($issue->member->last_name ?? '')),
-                    'date' => $issue->due_date ? \Carbon\Carbon::parse($issue->due_date)->format('d M Y') : '',
+                    'meta' => trim(($issue->member->name ?? 'Member').' '.($issue->member->last_name ?? '')),
+                    'date' => $issue->due_date ? Carbon::parse($issue->due_date)->format('d M Y') : '',
                     'icon' => 'bi-alarm-fill',
                     'color' => '#ef4444',
                 ])->all(),
@@ -284,24 +294,83 @@ class EmployeeDashboardController extends Controller
     private function generalStaffDashboard(User $user): array
     {
         $leaves = StaffLeaveApplication::where('employee_id', $user->id);
+        $permissionActions = $this->permissionActions($user);
 
         return [
             'employeeStats' => [
                 ['label' => 'Leave Requests', 'value' => (clone $leaves)->count(), 'icon' => 'bi-calendar2-check-fill', 'color' => '#2563eb', 'url' => route('sms.employee.leaves')],
                 ['label' => 'Approved', 'value' => (clone $leaves)->where('status', 'approved')->count(), 'icon' => 'bi-check-circle-fill', 'color' => '#16a34a', 'url' => route('sms.employee.leaves')],
                 ['label' => 'Pending', 'value' => (clone $leaves)->where('status', 'pending')->count(), 'icon' => 'bi-hourglass-split', 'color' => '#f59e0b', 'url' => route('sms.employee.leaves')],
-                ['label' => 'Notices', 'value' => NoticeBoardModel::getRecordDashboard()->count(), 'icon' => 'bi-megaphone-fill', 'color' => '#ef4444', 'url' => route('admin.communicate.notice_board')],
+                ['label' => 'Modules', 'value' => count($permissionActions), 'icon' => 'bi-grid-1x2-fill', 'color' => '#0ea5e9', 'url' => $permissionActions[0]['url'] ?? route('sms.employee.dashboard')],
             ],
-            'employeeActions' => $this->commonActions(),
+            'employeeActions' => array_merge($permissionActions, $this->commonActions()),
             'employeeSecondaryList' => NoticeBoardModel::getRecordDashboard()
                 ->map(fn ($notice) => [
                     'title' => $notice->title,
                     'meta' => Str::limit(strip_tags($notice->message ?? ''), 54),
-                    'date' => $notice->publish_date ? \Carbon\Carbon::parse($notice->publish_date)->format('d M Y') : '',
+                    'date' => $notice->publish_date ? Carbon::parse($notice->publish_date)->format('d M Y') : '',
                     'icon' => 'bi-megaphone-fill',
                     'color' => '#ef4444',
                 ])->all(),
         ];
+    }
+
+    private function permissionActions(User $user): array
+    {
+        $items = [
+            ['students_records', 'Students', 'bi-people-fill', 'admin.students.index', '#16a34a'],
+            ['student_add_update', 'Add Student', 'bi-person-plus-fill', 'admin.students.create', '#f59e0b'],
+            ['all_staffs', 'Staff List', 'bi-person-workspace', 'admin.employees.index', '#0d9488'],
+            ['create_user', 'Add Staff', 'bi-person-plus-fill', 'admin.employees.create', '#2563eb'],
+            ['section', 'Classes', 'bi-building-fill', 'admin.sms.classes.index', '#4f46e5'],
+            ['subjects', 'Subjects', 'bi-journal-bookmark-fill', 'admin.sms.subjects.index', '#0ea5e9'],
+            ['routine', 'Timetable', 'bi-calendar3-week-fill', 'admin.class-timetables.index', '#7c3aed'],
+            ['exams', 'Exams', 'bi-clipboard2-check-fill', 'admin.examination.exam.list', '#ef4444'],
+            ['homework', 'Homework', 'bi-journal-text', 'admin.homework.index', '#f59e0b'],
+            ['daily_attendance', 'Attendance', 'bi-person-check-fill', 'admin.attendance.student', '#22c55e'],
+            ['fee_collection', 'Fee Collection', 'bi-receipt-cutoff', 'admin.fee.list', '#16a34a'],
+            ['fee_report', 'Fee Report', 'bi-bar-chart-line-fill', 'admin.fee.report', '#2563eb'],
+            ['fee_type_manage', 'Fee Types', 'bi-tags-fill', 'admin.fee_type.list', '#0ea5e9'],
+            ['fee_group_manage', 'Fee Groups', 'bi-collection-fill', 'admin.fee_group.list', '#7c3aed'],
+            ['library', 'Library', 'bi-book-fill', 'admin.library.book.list', '#7c3aed'],
+            ['reception', 'Reception', 'bi-person-lines-fill', 'admin.reception.dashboard', '#14b8a6'],
+            ['finance_workspace', 'Finance', 'bi-wallet2', 'admin.finance.dashboard', '#22c55e'],
+            ['office_accounting', 'Office Accounting', 'bi-bank', 'admin.office-accounting.accounts', '#0ea5e9'],
+            ['payroll', 'Payroll', 'bi-receipt-cutoff', 'admin.payroll.payments', '#f59e0b'],
+            ['inventory', 'Inventory', 'bi-box-seam-fill', 'admin.inventory.dashboard', '#06b6d4'],
+            ['transport', 'Transport', 'bi-bus-front-fill', 'admin.transport.dashboard', '#f59e0b'],
+            ['hostel', 'Hostel', 'bi-houses-fill', 'admin.hostel.dashboard', '#be185d'],
+            ['website', 'CMS Website', 'bi-globe2', 'admin.frontend.dashboard', '#8b5cf6'],
+            ['health', 'Health', 'bi-heart-pulse-fill', 'admin.health.dashboard', '#f43f5e'],
+            ['certificate_print', 'Certificates', 'bi-patch-check-fill', 'admin.certificate.list', '#64748b'],
+            ['card_print', 'ID Cards', 'bi-person-vcard-fill', 'admin.id-card.list', '#2563eb'],
+            ['notification', 'Notice Board', 'bi-megaphone-fill', 'admin.communicate.notice_board', '#e11d48'],
+        ];
+
+        return collect($items)
+            ->filter(fn ($item) => $user->canAccess($item[0]) && Route::has($item[3]))
+            ->map(fn ($item) => [
+                'label' => $item[1],
+                'icon' => $item[2],
+                'url' => route($item[3]),
+                'color' => $item[4],
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function actionsForPermissions(User $user, array $items): array
+    {
+        return collect($items)
+            ->filter(fn ($item) => ($user->canAccess($item[0]) || $user->canAccess('finance_workspace')) && Route::has($item[3]))
+            ->map(fn ($item) => [
+                'label' => $item[1],
+                'icon' => $item[2],
+                'url' => route($item[3]),
+                'color' => $item[4],
+            ])
+            ->values()
+            ->all();
     }
 
     private function commonActions(): array

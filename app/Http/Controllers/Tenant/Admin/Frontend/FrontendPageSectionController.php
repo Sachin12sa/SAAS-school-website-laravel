@@ -9,8 +9,8 @@ use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PageHero;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class FrontendPageSectionController extends Controller
 {
@@ -68,7 +68,7 @@ class FrontendPageSectionController extends Controller
             [
                 'tenant_id' => tenant('id'),
                 'page_slug' => $currentPage->slug,
-                'page_label' => $currentPage->title . ' Hero',
+                'page_label' => $currentPage->title.' Hero',
                 'heading' => $currentPage->title,
                 'is_active' => true,
             ]
@@ -80,7 +80,7 @@ class FrontendPageSectionController extends Controller
             'hero' => $hero,
             'layouts' => self::LAYOUTS,
             'layoutGuides' => self::LAYOUT_GUIDES,
-            'layoutExamples' => $this->layoutExamples(),
+            'layoutExamples' => self::layoutExamples(),
         ]);
     }
 
@@ -123,9 +123,9 @@ class FrontendPageSectionController extends Controller
             'block' => $block,
             'layouts' => self::LAYOUTS,
             'layoutGuides' => self::LAYOUT_GUIDES,
-            'layoutExamples' => $this->layoutExamples(),
-            'extraJson' => json_encode($block->extra ?? new \stdClass(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
-            'settingsJson' => json_encode($block->settings ?? new \stdClass(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            'layoutExamples' => self::layoutExamples(),
+            'extraJson' => json_encode($block->extra ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+            'settingsJson' => json_encode($block->settings ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
         ]);
     }
 
@@ -225,7 +225,7 @@ class FrontendPageSectionController extends Controller
             [
                 'tenant_id' => tenant('id'),
                 'page_slug' => $slug,
-                'page_label' => $item->title . ' Hero',
+                'page_label' => $item->title.' Hero',
                 'heading' => $item->title,
                 'is_active' => true,
             ]
@@ -248,7 +248,7 @@ class FrontendPageSectionController extends Controller
         return Str::slug($path);
     }
 
-    private function layoutExamples(): array
+    public static function layoutExamples(): array
     {
         return [
             'text' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'max_width' => 'narrow']],

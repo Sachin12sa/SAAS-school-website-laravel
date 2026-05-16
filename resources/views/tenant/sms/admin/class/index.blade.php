@@ -1,8 +1,15 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Class List" :rows="$getRecord" :columns="['#', 'Class Name', 'Sections', 'Status', 'Created By', 'Created Date', 'Actions']"
-        :search-url="route('admin.sms.classes.index')" :create-url="route('admin.sms.classes.create')" create-text="Add New Class"
+    @php
+        $canManageClass = auth()->user()?->canAccess('class_manage') ?? false;
+        $columns = ['#', 'Class Name', 'Sections', 'Status', 'Created By', 'Created Date'];
+        if ($canManageClass) {
+            $columns[] = 'Actions';
+        }
+    @endphp
+    <x-data-table title="Class List" :rows="$getRecord" :columns="$columns"
+        :search-url="route('admin.sms.classes.index')" :create-url="$canManageClass ? route('admin.sms.classes.create') : null" create-text="Add New Class"
         create-icon="bi-building-fill" create-color="primary" :search-fields="[
         ['name' => 'name', 'label' => 'Class Name', 'icon' => 'bi-search', 'placeholder' => 'Search by class name…'],
         ['name' => 'date', 'label' => 'Created Date', 'type' => 'date', 'icon' => 'bi-calendar-event'],
@@ -66,35 +73,26 @@
                     </div>
                 </td>
 
-                {{-- Action Buttons --}}
-                <td class="text-center pe-4">
-                    <div class="d-flex align-items-center justify-content-center gap-1">
-                        {{-- <a href="{{ route('admin.sms.classes.students', $value->id) }}"
-                            class="btn btn-sm btn-outline-info border p-1 px-2 d-flex align-items-center gap-1"
-                            style="border-radius: 6px; font-size: 0.75rem;">
-                            <i class="bi bi-people"></i> Students
-                        </a>
-                        <a href="{{ route('admin.sms.classes.subjects', $value->id) }}"
-                            class="btn btn-sm btn-outline-purple border p-1 px-2 d-flex align-items-center gap-1"
-                            style="border-radius: 6px; font-size: 0.75rem; color: #6f42c1; border-color: #6f42c1;">
-                            <i class="bi bi-book"></i> Subjects
-                        </a> --}}
-                        <a href="{{ route('admin.sms.classes.edit', $value->id) }}"
-                            class="btn btn-sm btn-outline-primary border p-1 px-2" style="border-radius: 6px;">
-                            <i class="bi bi-pencil"></i> Edit
-                        </a>
-                        <x-confirm-modal :action="route('admin.sms.classes.destroy', $value->id)" :message="'Delete ' . $value->name . '?'" method="DELETE">
-                            <button type="button" class="btn btn-sm btn-outline-danger border p-1 px-2"
-                                style="border-radius: 6px;">
-                                <i class="bi bi-trash3"></i>
-                            </button>
-                        </x-confirm-modal>
-                    </div>
-                </td>
+                @if($canManageClass)
+                    <td class="text-center pe-4">
+                        <div class="d-flex align-items-center justify-content-center gap-1">
+                            <a href="{{ route('admin.sms.classes.edit', $value->id) }}"
+                                class="btn btn-sm btn-outline-primary border p-1 px-2" style="border-radius: 6px;">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <x-confirm-modal :action="route('admin.sms.classes.destroy', $value->id)" :message="'Delete ' . $value->name . '?'" method="DELETE">
+                                <button type="button" class="btn btn-sm btn-outline-danger border p-1 px-2"
+                                    style="border-radius: 6px;">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </x-confirm-modal>
+                        </div>
+                    </td>
+                @endif
             </tr>
         @empty
             <tr>
-                <td colspan="7" class="text-center py-4 text-muted">No classes found.</td>
+                <td colspan="{{ count($columns) }}" class="text-center py-4 text-muted">No classes found.</td>
             </tr>
         @endforelse
     </x-data-table>

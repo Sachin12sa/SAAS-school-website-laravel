@@ -3,30 +3,39 @@
 use App\Http\Controllers\Central\Auth\AdminLoginController;
 use App\Http\Controllers\Central\BillingController;
 use App\Http\Controllers\Central\LandingController;
-use App\Http\Controllers\Central\UnifiedLoginController;
+use App\Http\Controllers\Central\RegistrationController;
 use App\Http\Controllers\Central\SuperAdmin\AdminUserController;
+use App\Http\Controllers\Central\SuperAdmin\CustomDomainController;
 use App\Http\Controllers\Central\SuperAdmin\DashboardController;
+use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
+use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
 use App\Http\Controllers\Central\SuperAdmin\PlanController;
+use App\Http\Controllers\Central\SuperAdmin\PlatformSettingController;
+use App\Http\Controllers\Central\SuperAdmin\SchoolRegistrationController;
+use App\Http\Controllers\Central\SuperAdmin\SubscriptionController;
+use App\Http\Controllers\Central\SuperAdmin\SystemHealthController;
 use App\Http\Controllers\Central\SuperAdmin\TenantController;
+use App\Http\Controllers\Central\UnifiedLoginController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminController as TenantAdminController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
-use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
-use App\Http\Controllers\Central\SuperAdmin\SystemHealthController;
 
 // ── Public ────────────────────────────────────────────────────────
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 
+// ── Public registration & demo ────────────────────────────────────
+Route::post('/register-school', [RegistrationController::class, 'store'])->name('central.register.store');
+Route::post('/request-demo', [RegistrationController::class, 'demo'])->name('central.demo.store');
+
 // ── Unified login (used by EVERYONE) ─────────────────────────────
-Route::get( '/login',  [UnifiedLoginController::class, 'show'])  ->name('login');
-Route::post('/login',  [UnifiedLoginController::class, 'login']) ->middleware('throttle:login')->name('login.post');
+Route::get('/login', [UnifiedLoginController::class, 'show'])->name('login');
+Route::post('/login', [UnifiedLoginController::class, 'login'])->middleware('throttle:login')->name('login.post');
 Route::post('/logout', [UnifiedLoginController::class, 'logout'])->name('logout');
 
 // ── Super Admin Auth (kept for direct bookmark access) ────────────
 Route::prefix('superadmin')->name('superadmin.')->group(function () {
-    Route::get( '/login',  [AdminLoginController::class, 'showLogin'])->name('login');
-    Route::post('/login',  [AdminLoginController::class, 'login'])   ->middleware('throttle:login')->name('login.post');
-    Route::post('/logout', [AdminLoginController::class, 'logout'])  ->name('logout');
+    Route::get('/login', [AdminLoginController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AdminLoginController::class, 'login'])->middleware('throttle:login')->name('login.post');
+    Route::post('/logout', [AdminLoginController::class, 'logout'])->name('logout');
 });
 
 // ── Super Admin Panel (central domain only + auth) ────────────────
@@ -34,60 +43,66 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get   ('/schools',               [TenantController::class, 'index'])  ->name('schools.index');
-    Route::get   ('/schools/create',        [TenantController::class, 'create']) ->name('schools.create');
-    Route::post  ('/schools',               [TenantController::class, 'store'])  ->name('schools.store');
-    Route::get   ('/schools/{tenant}',      [TenantController::class, 'show'])   ->name('schools.show');
-    Route::get   ('/schools/{tenant}/edit', [TenantController::class, 'edit'])   ->name('schools.edit');
-    Route::put   ('/schools/{tenant}',      [TenantController::class, 'update']) ->name('schools.update');
-    Route::post  ('/schools/{tenant}/suspend',     [TenantController::class, 'suspend'])     ->name('schools.suspend');
-    Route::post  ('/schools/{tenant}/activate',    [TenantController::class, 'activate'])    ->name('schools.activate');
-    Route::delete('/schools/{tenant}',             [TenantController::class, 'destroy'])     ->name('schools.destroy');
-    Route::get   ('/schools/check-subdomain',      [TenantController::class, 'checkSubdomain'])->name('schools.check-subdomain');
+    Route::get('/schools', [TenantController::class, 'index'])->name('schools.index');
+    Route::get('/schools/create', [TenantController::class, 'create'])->name('schools.create');
+    Route::post('/schools', [TenantController::class, 'store'])->name('schools.store');
+    Route::get('/schools/{tenant}', [TenantController::class, 'show'])->name('schools.show');
+    Route::get('/schools/{tenant}/edit', [TenantController::class, 'edit'])->name('schools.edit');
+    Route::put('/schools/{tenant}', [TenantController::class, 'update'])->name('schools.update');
+    Route::post('/schools/{tenant}/suspend', [TenantController::class, 'suspend'])->name('schools.suspend');
+    Route::post('/schools/{tenant}/activate', [TenantController::class, 'activate'])->name('schools.activate');
+    Route::delete('/schools/{tenant}', [TenantController::class, 'destroy'])->name('schools.destroy');
+    Route::get('/schools/check-subdomain', [TenantController::class, 'checkSubdomain'])->name('schools.check-subdomain');
 
     // ── School Subscriptions ─────────────────────────────────────────────────────
-Route::get ('/subscriptions',                          [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'index'])       ->name('subscriptions.index');
-Route::get ('/subscriptions/transactions',             [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'transactions']) ->name('subscriptions.transactions');
-Route::post('/subscriptions/{transaction}/approve',    [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'approve'])      ->name('subscriptions.approve');
-Route::post('/subscriptions/{transaction}/reject',     [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'reject'])       ->name('subscriptions.reject');
-Route::delete('/subscriptions/{transaction}',          [\App\Http\Controllers\Central\SuperAdmin\SubscriptionController::class, 'destroy'])      ->name('subscriptions.destroy');
+    Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::get('/subscriptions/transactions', [SubscriptionController::class, 'transactions'])->name('subscriptions.transactions');
+    Route::post('/subscriptions/{transaction}/approve', [SubscriptionController::class, 'approve'])->name('subscriptions.approve');
+    Route::post('/subscriptions/{transaction}/reject', [SubscriptionController::class, 'reject'])->name('subscriptions.reject');
+    Route::delete('/subscriptions/{transaction}', [SubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
 
-// ── Custom Domains ────────────────────────────────────────────────────────────
-Route::get ('/custom-domains',                         [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'index'])        ->name('custom-domains.index');
-Route::post('/custom-domains/{domain}/approve',        [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'approve'])      ->name('custom-domains.approve');
-Route::post('/custom-domains/{domain}/reject',         [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'reject'])       ->name('custom-domains.reject');
-Route::delete('/custom-domains/{domain}',              [\App\Http\Controllers\Central\SuperAdmin\CustomDomainController::class, 'destroy'])      ->name('custom-domains.destroy');
+    // ── Custom Domains ────────────────────────────────────────────────────────────
+    Route::get('/custom-domains', [CustomDomainController::class, 'index'])->name('custom-domains.index');
+    Route::post('/custom-domains/{domain}/approve', [CustomDomainController::class, 'approve'])->name('custom-domains.approve');
+    Route::post('/custom-domains/{domain}/reject', [CustomDomainController::class, 'reject'])->name('custom-domains.reject');
+    Route::delete('/custom-domains/{domain}', [CustomDomainController::class, 'destroy'])->name('custom-domains.destroy');
 
-// ── Platform Settings ─────────────────────────────────────────────────────────
-Route::get ('/settings',                               [\App\Http\Controllers\Central\SuperAdmin\PlatformSettingController::class, 'index'])     ->name('settings.index');
-Route::post('/settings',                               [\App\Http\Controllers\Central\SuperAdmin\PlatformSettingController::class, 'update'])    ->name('settings.update');
+    // ── Platform Settings ─────────────────────────────────────────────────────────
+    Route::get('/settings', [PlatformSettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [PlatformSettingController::class, 'update'])->name('settings.update');
 
     // ── Impersonation ──────────────────────────────────────────────────────────
-    Route::post('/schools/{tenant}/impersonate',                          [TenantController::class, 'impersonate'])      ->name('schools.impersonate');
-    Route::get ('/impersonation-logs',                                    [TenantController::class, 'impersonationLogs'])->name('impersonation-logs');
-    Route::post('/impersonation-logs/{log}/close',                        [TenantController::class, 'closeImpersonationLog'])->name('impersonation-logs.close');
+    Route::post('/schools/{tenant}/impersonate', [TenantController::class, 'impersonate'])->name('schools.impersonate');
+    Route::get('/impersonation-logs', [TenantController::class, 'impersonationLogs'])->name('impersonation-logs');
+    Route::post('/impersonation-logs/{log}/close', [TenantController::class, 'closeImpersonationLog'])->name('impersonation-logs.close');
     // Support request queue
-    Route::get ('/support-requests',                                      [TenantController::class, 'supportRequests'])  ->name('support-requests');
-    Route::post('/support-requests/{impersonationRequest}/approve',       [TenantController::class, 'approveRequest'])   ->name('support-requests.approve');
-    Route::post('/support-requests/{impersonationRequest}/reject',        [TenantController::class, 'rejectRequest'])    ->name('support-requests.reject');
+    Route::get('/support-requests', [TenantController::class, 'supportRequests'])->name('support-requests');
+    Route::post('/support-requests/{impersonationRequest}/approve', [TenantController::class, 'approveRequest'])->name('support-requests.approve');
+    Route::post('/support-requests/{impersonationRequest}/reject', [TenantController::class, 'rejectRequest'])->name('support-requests.reject');
 
     Route::resource('plans', PlanController::class);
     Route::patch('plans/{plan}/toggle-active', [PlanController::class, 'toggleActive'])->name('plans.toggle-active');
     Route::resource('admins', AdminUserController::class);
 
     // ── Global Broadcasts ─────────────────────────────────────────────────────
-    Route::get   ('/broadcasts',            [GlobalBroadcastController::class, 'index'])  ->name('broadcasts.index');
-    Route::get   ('/broadcasts/create',     [GlobalBroadcastController::class, 'create']) ->name('broadcasts.create');
-    Route::post  ('/broadcasts',            [GlobalBroadcastController::class, 'store'])  ->name('broadcasts.store');
-    Route::post  ('/broadcasts/{broadcast}/toggle',  [GlobalBroadcastController::class, 'toggle'])  ->name('broadcasts.toggle');
+    Route::get('/broadcasts', [GlobalBroadcastController::class, 'index'])->name('broadcasts.index');
+    Route::get('/broadcasts/create', [GlobalBroadcastController::class, 'create'])->name('broadcasts.create');
+    Route::post('/broadcasts', [GlobalBroadcastController::class, 'store'])->name('broadcasts.store');
+    Route::post('/broadcasts/{broadcast}/toggle', [GlobalBroadcastController::class, 'toggle'])->name('broadcasts.toggle');
     Route::delete('/broadcasts/{broadcast}', [GlobalBroadcastController::class, 'destroy'])->name('broadcasts.destroy');
 
     // ── System Health ─────────────────────────────────────────────────────────
-    Route::get ('/health',                       [SystemHealthController::class, 'index'])     ->name('health');
-    Route::post('/health/retry-all',             [SystemHealthController::class, 'retryAll'])  ->name('health.retry-all');
-    Route::post('/health/flush-all',             [SystemHealthController::class, 'flushAll'])  ->name('health.flush-all');
-    Route::post('/health/retry/{uuid}',          [SystemHealthController::class, 'retryJob'])  ->name('health.retry');
-    Route::post('/health/delete-job/{uuid}',     [SystemHealthController::class, 'deleteJob']) ->name('health.delete-job');
+    Route::get('/health', [SystemHealthController::class, 'index'])->name('health');
+    Route::post('/health/retry-all', [SystemHealthController::class, 'retryAll'])->name('health.retry-all');
+    Route::post('/health/flush-all', [SystemHealthController::class, 'flushAll'])->name('health.flush-all');
+    Route::post('/health/retry/{uuid}', [SystemHealthController::class, 'retryJob'])->name('health.retry');
+    Route::post('/health/delete-job/{uuid}', [SystemHealthController::class, 'deleteJob'])->name('health.delete-job');
+
+    // ── School Registrations (from landing page) ──────────────────────────────
+    Route::get('/registrations', [SchoolRegistrationController::class, 'index'])->name('registrations.index');
+    Route::get('/registrations/{reg}', [SchoolRegistrationController::class, 'show'])->name('registrations.show');
+    Route::post('/registrations/{reg}/approve', [SchoolRegistrationController::class, 'approve'])->name('registrations.approve');
+    Route::post('/registrations/{reg}/reject', [SchoolRegistrationController::class, 'reject'])->name('registrations.reject');
 });
 
 // ── Exit Impersonation (accessible outside superadmin group — user is logged in as tenant user) ──
@@ -104,13 +119,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
 
 // ── Billing ───────────────────────────────────────────────────────
 Route::prefix('billing')->name('billing.')->group(function () {
-    Route::get ('/plans',          [BillingController::class, 'plans'])         ->name('plans');
-    Route::post('/stripe/{plan}',  [BillingController::class, 'stripeCheckout'])->name('stripe.checkout');
-    Route::get ('/stripe/success', [BillingController::class, 'stripeSuccess']) ->name('success');
-    Route::post('/khalti/{plan}',  [BillingController::class, 'khaltiInitiate'])->name('khalti.initiate');
-    Route::get ('/khalti/verify',  [BillingController::class, 'khaltiVerify'])  ->name('khalti.verify');
+    Route::get('/plans', [BillingController::class, 'plans'])->name('plans');
+    Route::post('/stripe/{plan}', [BillingController::class, 'stripeCheckout'])->name('stripe.checkout');
+    Route::get('/stripe/success', [BillingController::class, 'stripeSuccess'])->name('success');
+    Route::post('/khalti/{plan}', [BillingController::class, 'khaltiInitiate'])->name('khalti.initiate');
+    Route::get('/khalti/verify', [BillingController::class, 'khaltiVerify'])->name('khalti.verify');
 });
 
- 
-Route::get('search',          [GlobalSearchController::class, 'index'])   ->name('search.index');
-Route::get('search/schools',  [GlobalSearchController::class, 'schools']) ->name('search.schools');
+Route::get('search', [GlobalSearchController::class, 'index'])->name('search.index');
+Route::get('search/schools', [GlobalSearchController::class, 'schools'])->name('search.schools');

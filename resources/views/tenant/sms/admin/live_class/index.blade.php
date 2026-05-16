@@ -20,8 +20,10 @@
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body">
                 <form class="row g-3 align-items-end" method="GET">
+                    {{-- K-12 Class (shown when no program selected) --}}
+                    @if(!request('program_id'))
                     <div class="col-md-3">
-                        <label class="form-label">Class</label>
+                        <label class="form-label">Class (K-12)</label>
                         <select name="class_id" class="form-select" id="filter-class">
                             <option value="">All classes</option>
                             @foreach ($classes as $class)
@@ -29,7 +31,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <label class="form-label">Section</label>
                         <select name="section_id" class="form-select" id="filter-section">
                             <option value="">All sections</option>
@@ -38,6 +40,30 @@
                             @endforeach
                         </select>
                     </div>
+                    @endif
+                    {{-- Higher Ed Program/Batch --}}
+                    @if($programs->isNotEmpty())
+                    <div class="col-md-3">
+                        <label class="form-label">Program (Higher Ed)</label>
+                        <select name="program_id" class="form-select" id="filter-program">
+                            <option value="">All programs</option>
+                            @foreach ($programs as $prog)
+                                <option value="{{ $prog->id }}" @selected(request('program_id') == $prog->id)>{{ $prog->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @if(request('program_id'))
+                    <div class="col-md-2">
+                        <label class="form-label">Batch</label>
+                        <select name="batch_id" class="form-select">
+                            <option value="">All batches</option>
+                            @foreach ($heBatches as $batch)
+                                <option value="{{ $batch->id }}" @selected(request('batch_id') == $batch->id)>{{ $batch->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @endif
+                    @endif
                     <div class="col-md-2">
                         <label class="form-label">Provider</label>
                         <select name="provider" class="form-select">
@@ -91,8 +117,18 @@
                                     <div class="small text-muted">{{ $liveClass->meeting_id ?: 'Meeting link generated' }}</div>
                                 </td>
                                 <td>
-                                    <div class="text-dark">{{ $liveClass->classModel?->name }}</div>
-                                    <div class="small text-muted">{{ $liveClass->section?->name ?: 'All sections' }}</div>
+                                    @if($liveClass->he_mode === 'higher_ed')
+                                        <div class="text-dark">
+                                            {{ $liveClass->heProgram?->name ?? 'Program' }}
+                                        </div>
+                                        <div class="small text-muted">
+                                            <span class="badge bg-info text-dark me-1">Higher Ed</span>
+                                            {{ $liveClass->heBatch?->name ?? 'All batches' }}
+                                        </div>
+                                    @else
+                                        <div class="text-dark">{{ $liveClass->classModel?->name }}</div>
+                                        <div class="small text-muted">{{ $liveClass->section?->name ?: 'All sections' }}</div>
+                                    @endif
                                 </td>
                                 <td>{{ $liveClass->starts_at->timezone($liveClass->timezone)->format('d M Y') }}</td>
                                 <td>

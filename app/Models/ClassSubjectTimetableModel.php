@@ -30,17 +30,24 @@ class ClassSubjectTimetableModel extends Model
         'section_id',
         'teacher_id',
         'week_id',
+        'time_slot_id',
+        'classroom_id',
         'start_time',
         'end_time',
         'room_number',
         'is_break',
         'title',
+        'schedule_type',
+        'effective_date',
+        'ends_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_break' => 'boolean',
+            'effective_date' => 'date',
+            'ends_at' => 'date',
         ];
     }
 
@@ -66,6 +73,11 @@ class ClassSubjectTimetableModel extends Model
     public function section(): BelongsTo
     {
         return $this->belongsTo(ClassSectionModel::class, 'section_id');
+    }
+
+    public function physicalRoom(): BelongsTo
+    {
+        return $this->belongsTo(Classroom::class, 'classroom_id');
     }
 
     // ══════════════════════════════════════════════════════════════════════

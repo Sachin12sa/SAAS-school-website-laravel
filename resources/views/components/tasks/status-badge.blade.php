@@ -7,8 +7,9 @@
     $daysLeft = $deadline ? $now->diffInDays($deadline, false) : null;
     $label = $status ? ucfirst(str_replace('_', ' ', $status)) : ($isOverdue ? 'Overdue' : (($daysLeft !== null && $daysLeft <= 3) ? 'Due Soon' : 'Active'));
     $class = match (true) {
-        in_array($status, ['reviewed', 'accepted'], true) => 'bg-success',
-        $status === 'needs_revision' => 'bg-warning text-dark',
+        in_array($status, ['reviewed', 'accepted', 'completed'], true) => 'bg-success',
+        in_array($status, ['needs_revision', 'pending'], true) => 'bg-warning text-dark',
+        $status === 'incomplete' => 'bg-danger',
         $isOverdue => 'bg-danger',
         $daysLeft !== null && $daysLeft <= 3 => 'bg-warning text-dark',
         default => 'bg-success',

@@ -75,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands([
         \App\Console\Commands\ClearAll::class,
         \App\Console\Commands\TenantSetup::class,
+        \App\Console\Commands\GenerateRecurringBilling::class,
     ])
     ->withExceptions(function (Exceptions $exceptions) {
         //

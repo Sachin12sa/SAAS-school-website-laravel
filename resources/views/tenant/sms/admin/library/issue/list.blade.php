@@ -94,9 +94,13 @@
                        class="btn btn-sm btn-outline-success rounded-2" title="Return Book">
                         <i class="bi bi-box-arrow-in-left"></i>
                     </a>
+                    <a href="{{ url('admin/library/issue/renew/'.$row->id) }}"
+                       class="btn btn-sm btn-outline-primary rounded-2" title="Renew / Extend Due Date">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </a>
                 @endif
                 <a href="{{ url('admin/library/issue/edit/'.$row->id) }}"
-                   class="btn btn-sm btn-outline-primary rounded-2" title="Edit">
+                   class="btn btn-sm btn-outline-secondary rounded-2" title="Edit">
                     <i class="bi bi-pencil-fill"></i>
                 </a>
                 @if($row->status=='returned')

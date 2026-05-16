@@ -68,21 +68,33 @@
                                     </select>
                                 </div>
 
+                                {{-- K-12 Class / Higher Ed Program toggle ─── --}}
                                 <div class="col-md-3">
-                                    <label class="form-label fw-semibold small text-secondary">
-                                        <i class="bi bi-building me-1"></i>Class <span class="text-danger">*</span>
-                                    </label>
-                                    <select name="class_id" id="mr_class_id" required class="form-select">
-                                        <option value="">— Select Class —</option>
-                                        @foreach ($getClass as $class)
-                                            <option {{ request()->get('class_id') == $class->id ? 'selected' : '' }}
-                                                value="{{ $class->id }}">{{ $class->name }}</option>
-                                        @endforeach
-                                    </select>
+                                    @include('tenant.sms.admin._partials.he_filter', [
+                                        'heClasses'  => $getClass,
+                                        'hePrograms' => $programs ?? collect(),
+                                        'heBatches'  => $heBatches ?? collect(),
+                                    ])
+                                    <script>
+                                    function heOnClassChange(classId) {
+                                        const sec = document.getElementById('mr_section_id');
+                                        if (!sec) return;
+                                        sec.innerHTML = '<option value="">Loading…</option>';
+                                        sec.disabled = !classId;
+                                        if (!classId) { sec.innerHTML = '<option value="">— All Sections —</option>'; return; }
+                                        fetch(`{{ route('admin.examination.ajax.sections') }}?class_id=${classId}`)
+                                            .then(r => r.json())
+                                            .then(data => {
+                                                sec.innerHTML = '<option value="">— All Sections —</option>';
+                                                (data || []).forEach(s => sec.innerHTML += `<option value="${s.id}">Section ${s.name}</option>`);
+                                                sec.disabled = false;
+                                            });
+                                    }
+                                    </script>
                                 </div>
 
-                                {{-- Section Filter — loads via AJAX when class changes --}}
-                                <div class="col-md-3">
+                                {{-- Section Filter (K-12 only) --}}
+                                <div class="col-md-2 he-k12-field {{ request('he_mode') === 'higher_ed' ? 'd-none' : '' }}">
                                     <label class="form-label fw-semibold small text-secondary">
                                         <i class="bi bi-diagram-3 me-1" style="color:#7c3aed;"></i>Section
                                         <span class="text-muted" style="font-size:.7rem;">(optional)</span>
@@ -99,9 +111,7 @@
                                             @endforeach
                                         @endif
                                     </select>
-                                    <div class="form-text small text-muted" id="mr-section-hint">
-                                        Select class first
-                                    </div>
+                                    <div class="form-text small text-muted">Select class first</div>
                                 </div>
 
                                 <div class="col-md-2 d-flex gap-2 align-self-end">

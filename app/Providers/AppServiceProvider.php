@@ -3,20 +3,39 @@
 namespace App\Providers;
 
 use App\Http\ViewComposers\TenantComposer;
+use App\Models\SchoolRegistration;
+use App\Policies\TimetablePolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Blade;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        Paginator::useBootstrapFive();
+
+        Gate::define('manage-substitutions', [TimetablePolicy::class, 'markSubstitution']);
+        Gate::define('approve-payroll', [TimetablePolicy::class, 'approveWorkload']);
+        Gate::define('view-workload', [TimetablePolicy::class, 'viewWorkload']);
+
         $this->configureRateLimiting();
 
         View::composer('tenant.*', TenantComposer::class);
+
+        // Share pending registration count with all super admin views
+        View::composer('central.superadmin.*', function ($view) {
+            try {
+                $view->with('pendingRegistrationCount', SchoolRegistration::where('status', 'pending')->count());
+            } catch (\Throwable) {
+                $view->with('pendingRegistrationCount', 0);
+            }
+        });
 
         Blade::if('canFeature', function (string $feature): bool {
             return tenant()?->hasFeature($feature) ?? false;
@@ -47,14 +66,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             return [
                 Limit::perMinute(5)
-                    ->by(strtolower((string) $request->input('email', '')) . '|' . $request->ip())
+                    ->by(strtolower((string) $request->input('email', '')).'|'.$request->ip())
                     ->response(function () {
                         return back()
                             ->withErrors(['email' => 'Too many login attempts. Please wait 1 minute before trying again.'])
                             ->onlyInput('email');
                     }),
                 Limit::perHour(20)
-                    ->by('login-ip|' . $request->ip())
+                    ->by('login-ip|'.$request->ip())
                     ->response(function () {
                         return back()
                             ->withErrors(['email' => 'Too many login attempts from your IP. Please try again in 1 hour.'])
@@ -69,7 +88,7 @@ class AppServiceProvider extends ServiceProvider
         // 10 attempts/minute per login identifier+IP.
         RateLimiter::for('api-login', function (Request $request) {
             return Limit::perMinute(10)
-                ->by(strtolower((string) $request->input('login', '')) . '|' . $request->ip());
+                ->by(strtolower((string) $request->input('login', '')).'|'.$request->ip());
         });
     }
 }

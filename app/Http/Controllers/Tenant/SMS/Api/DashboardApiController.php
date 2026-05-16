@@ -14,7 +14,7 @@ use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class DashboardApiController extends Controller
 {
@@ -29,12 +29,10 @@ class DashboardApiController extends Controller
         $user = $request->user();
 
         return match ((int) $user->user_type) {
-            1       => $this->adminDashboard($user),
-            2       => $this->teacherDashboard($user),
-            3       => $this->studentDashboard($user),
-            4       => $this->parentDashboard($user),
-            5       => $this->accountantDashboard($user),
-            6       => $this->librarianDashboard($user),
+            1 => $this->adminDashboard($user),
+            2 => $this->staffDashboard($user),
+            3 => $this->studentDashboard($user),
+            4 => $this->parentDashboard($user),
             default => $this->success(['message' => 'Dashboard data not available for this role.']),
         };
     }
@@ -43,11 +41,11 @@ class DashboardApiController extends Controller
     {
         $session = AcademicSessionModel::getCurrent();
 
-        $totalStudents  = User::where('user_type', 3)->where('is_delete', 0)
-            ->when($session, fn($q) => $q->where('session_id', $session->id))
+        $totalStudents = User::where('user_type', 3)->where('is_delete', 0)
+            ->when($session, fn ($q) => $q->where('session_id', $session->id))
             ->count();
-        $totalTeachers  = User::where('user_type', 2)->where('is_delete', 0)->count();
-        $totalClasses   = ClassModel::where('is_delete', 0)->count();
+        $totalTeachers = User::where('user_type', 2)->where('is_delete', 0)->count();
+        $totalClasses = ClassModel::where('is_delete', 0)->count();
 
         // Fee collection this month
         $monthlyCollection = StudentFee::where('status', 'paid')
@@ -67,17 +65,17 @@ class DashboardApiController extends Controller
             ->get(['id', 'title', 'start_date', 'category', 'color']);
 
         return $this->success([
-            'role'    => 'admin',
-            'stats'   => [
-                'total_students'     => $totalStudents,
-                'total_teachers'     => $totalTeachers,
-                'total_classes'      => $totalClasses,
+            'role' => 'admin',
+            'stats' => [
+                'total_students' => $totalStudents,
+                'total_teachers' => $totalTeachers,
+                'total_classes' => $totalClasses,
                 'monthly_collection' => (float) $monthlyCollection,
-                'pending_fees'       => $pendingFees,
+                'pending_fees' => $pendingFees,
             ],
-            'recent_notices'  => $recentNotices,
+            'recent_notices' => $recentNotices,
             'upcoming_events' => $upcomingEvents,
-            'session'         => $session ? ['id' => $session->id, 'name' => $session->name] : null,
+            'session' => $session ? ['id' => $session->id, 'name' => $session->name] : null,
         ]);
     }
 
@@ -86,7 +84,7 @@ class DashboardApiController extends Controller
         $session = AcademicSessionModel::getCurrent();
 
         // Attendance percentage for current session
-        $totalDays   = StudentAttendanceModel::where('student_id', $user->id)->count();
+        $totalDays = StudentAttendanceModel::where('student_id', $user->id)->count();
         $presentDays = StudentAttendanceModel::where('student_id', $user->id)
             ->where('attendance_type', 'present')
             ->count();
@@ -107,17 +105,17 @@ class DashboardApiController extends Controller
             ->get(['id', 'title', 'start_date', 'category', 'color']);
 
         return $this->success([
-            'role'      => 'student',
-            'student'   => new UserResource($user),
-            'stats'     => [
+            'role' => 'student',
+            'student' => new UserResource($user),
+            'stats' => [
                 'attendance_percentage' => $attendancePct,
-                'present_days'          => $presentDays,
-                'total_days'            => $totalDays,
-                'pending_fee_count'     => $pendingFees->count(),
-                'pending_fee_total'     => (float) $pendingFeeTotal,
+                'present_days' => $presentDays,
+                'total_days' => $totalDays,
+                'pending_fee_count' => $pendingFees->count(),
+                'pending_fee_total' => (float) $pendingFeeTotal,
             ],
-            'pending_fees'    => $pendingFees,
-            'recent_notices'  => $recentNotices,
+            'pending_fees' => $pendingFees,
+            'recent_notices' => $recentNotices,
             'upcoming_events' => $upcomingEvents,
         ]);
     }
@@ -127,7 +125,7 @@ class DashboardApiController extends Controller
         $children = User::getMyStudent($user->id);
 
         $childrenData = $children->map(function ($child) {
-            $totalDays   = StudentAttendanceModel::where('student_id', $child->id)->count();
+            $totalDays = StudentAttendanceModel::where('student_id', $child->id)->count();
             $presentDays = StudentAttendanceModel::where('student_id', $child->id)
                 ->where('attendance_type', 'present')->count();
 
@@ -135,31 +133,47 @@ class DashboardApiController extends Controller
                 ->where('is_delete', 0)->where('status', '!=', 'paid')->sum('final_amount');
 
             return [
-                'id'                    => $child->id,
-                'name'                  => trim($child->name . ' ' . ($child->last_name ?? '')),
-                'avatar'                => $child->profileUrl(),
-                'initials'              => $child->initials(),
-                'class_name'            => $child->class_name ?? null,
-                'section_name'          => $child->section_name ?? null,
-                'admission_number'      => $child->admission_number,
+                'id' => $child->id,
+                'name' => trim($child->name.' '.($child->last_name ?? '')),
+                'avatar' => $child->profileUrl(),
+                'initials' => $child->initials(),
+                'class_name' => $child->class_name ?? null,
+                'section_name' => $child->section_name ?? null,
+                'admission_number' => $child->admission_number,
                 'attendance_percentage' => $totalDays > 0 ? round(($presentDays / $totalDays) * 100, 1) : 0,
-                'pending_fee_total'     => (float) $pendingFeeTotal,
+                'pending_fee_total' => (float) $pendingFeeTotal,
             ];
         });
 
         $recentNotices = NoticeBoardModel::latest()->limit(5)->get(['id', 'title', 'notice_date']);
 
         return $this->success([
-            'role'           => 'parent',
-            'children'       => $childrenData,
+            'role' => 'parent',
+            'children' => $childrenData,
             'recent_notices' => $recentNotices,
         ]);
     }
 
+    private function staffDashboard(User $user): JsonResponse
+    {
+        $user->loadMissing('designation');
+        $slug = Str::of((string) ($user->designation?->name ?? ''))
+            ->lower()
+            ->replace(['-', ' '], '_')
+            ->replaceMatches('/[^a-z0-9_]/', '')
+            ->toString();
+
+        return match (true) {
+            str_contains($slug, 'accountant') => $this->accountantDashboard($user),
+            str_contains($slug, 'librarian') => $this->librarianDashboard($user),
+            default => $this->teacherDashboard($user),
+        };
+    }
+
     private function teacherDashboard($user): JsonResponse
     {
-        $scope         = $user->teacherScope();
-        $sectionIds    = $scope->assignedSectionIds();
+        $scope = $user->teacherScope();
+        $sectionIds = $scope->assignedSectionIds();
         $totalStudents = User::getStudent($sectionIds)->total();
 
         $recentNotices = NoticeBoardModel::latest()->limit(5)->get(['id', 'title', 'notice_date']);
@@ -168,13 +182,13 @@ class DashboardApiController extends Controller
             ->limit(5)->get(['id', 'title', 'start_date', 'category', 'color']);
 
         return $this->success([
-            'role'   => 'teacher',
+            'role' => 'teacher',
             'teacher' => new UserResource($user),
-            'stats'  => [
-                'total_students'   => $totalStudents,
+            'stats' => [
+                'total_students' => $totalStudents,
                 'assigned_sections' => count($sectionIds),
             ],
-            'recent_notices'  => $recentNotices,
+            'recent_notices' => $recentNotices,
             'upcoming_events' => $upcomingEvents,
         ]);
     }
@@ -188,10 +202,10 @@ class DashboardApiController extends Controller
             ->where('is_delete', 0)->sum('final_amount');
 
         return $this->success([
-            'role'  => 'accountant',
+            'role' => 'accountant',
             'stats' => [
                 'monthly_collected' => (float) $totalCollected,
-                'total_pending'     => (float) $totalPending,
+                'total_pending' => (float) $totalPending,
             ],
         ]);
     }
@@ -199,7 +213,7 @@ class DashboardApiController extends Controller
     private function librarianDashboard($user): JsonResponse
     {
         return $this->success([
-            'role'    => 'librarian',
+            'role' => 'librarian',
             'message' => 'Library module dashboard.',
         ]);
     }

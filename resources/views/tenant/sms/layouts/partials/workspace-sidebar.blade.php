@@ -90,6 +90,29 @@
             <p>Advanced Report</p>
         </a>
     </li>
+
+    <li class="nav-header">Other Collections</li>
+    <li class="nav-item">
+        <a href="{{ route('admin.hostel.finance') }}"
+            class="nav-link {{ request()->routeIs('admin.hostel.finance') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-building-fill"></i>
+            <p>Hostel Finance</p>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a href="{{ route('admin.transport.finance') }}"
+            class="nav-link {{ request()->routeIs('admin.transport.finance') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-bus-front-fill"></i>
+            <p>Transport Finance</p>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a href="{{ route('admin.library.fine.list') }}"
+            class="nav-link {{ request()->routeIs('admin.library.fine.*') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-book-fill"></i>
+            <p>Library Fines</p>
+        </a>
+    </li>
 @elseif ($workspaceKey === 'website')
     {{-- View Website button — gated by website plan feature --}}
     @php
@@ -144,25 +167,61 @@
     @endforeach
 @elseif ($workspaceKey === 'health')
     <li class="nav-header">Health</li>
-    <li class="nav-item">
-        <a href="{{ route('admin.health.dashboard') }}"
-            class="nav-link {{ request()->routeIs('admin.health.*') ? 'active' : '' }}">
-            <i class="nav-icon bi bi-heart-pulse"></i>
-            <p>Dashboard</p>
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.health.dashboard') }}" class="nav-link">
-            <i class="nav-icon bi bi-person-vcard"></i>
-            <p>Student Health</p>
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.health.dashboard') }}" class="nav-link">
-            <i class="nav-icon bi bi-capsule"></i>
-            <p>Medical Notes</p>
-        </a>
-    </li>
+    @foreach ([
+        ['admin.health.dashboard',    'bi-speedometer2',         'Dashboard'],
+        ['admin.health.clinic',       'bi-clipboard2-pulse',     'Clinic / Sick Bay'],
+        ['admin.health.students',     'bi-person-lines-fill',    'Student Health'],
+        ['admin.health.staff',        'bi-person-badge',         'Staff Health'],
+        ['admin.health.vaccinations', 'bi-shield-plus',          'Vaccinations'],
+    ] as [$routeName, $icon, $label])
+        <li class="nav-item">
+            <a href="{{ route($routeName) }}"
+                class="nav-link {{ request()->routeIs($routeName) || request()->routeIs($routeName . '.*') ? 'active' : '' }}">
+                <i class="nav-icon bi {{ $icon }}"></i>
+                <p>{{ $label }}</p>
+            </a>
+        </li>
+    @endforeach
+@elseif ($workspaceKey === 'hostel')
+    <li class="nav-header">Hostel Management</li>
+    @foreach ([
+        ['admin.hostel.dashboard',    'bi-speedometer2',              'Dashboard'],
+        ['admin.hostel.hostels',      'bi-building',                  'Hostels'],
+        ['admin.hostel.rooms',        'bi-door-open-fill',            'Rooms'],
+        ['admin.hostel.allotments',   'bi-person-fill-check',         'Allotments'],
+        ['admin.hostel.attendance-page',   'bi-calendar-check-fill',       'Attendance'],
+        ['admin.hostel.gate-passes-page',  'bi-pass-fill',                 'Gate Passes'],
+        ['admin.hostel.violations-page',   'bi-exclamation-triangle-fill', 'Violations'],
+        ['admin.hostel.rules-page',        'bi-journal-text',              'Rules'],
+    ] as [$routeName, $icon, $label])
+        <li class="nav-item">
+            <a href="{{ route($routeName) }}"
+                class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
+                <i class="nav-icon bi {{ $icon }}"></i>
+                <p>{{ $label }}</p>
+            </a>
+        </li>
+    @endforeach
+@elseif ($workspaceKey === 'transport')
+    <li class="nav-header">Transport Management</li>
+    @foreach ([
+        ['admin.transport.dashboard',        'bi-speedometer2',      'Dashboard'],
+        ['admin.transport.buses',            'bi-bus-front-fill',    'Buses'],
+        ['admin.transport.routes',           'bi-signpost-2-fill',   'Routes & Stops'],
+        ['admin.transport.allotments',       'bi-people-fill',       'Student Allotments'],
+        ['admin.transport.attendance',       'bi-calendar-check',    'Attendance'],
+        ['admin.transport.maintenance',      'bi-tools',             'Maintenance Log'],
+        ['admin.transport.attendance.report','bi-graph-up',          'Attendance Report'],
+        ['admin.transport.finance',          'bi-cash-stack',        'Finance'],
+    ] as [$routeName, $icon, $label])
+        <li class="nav-item">
+            <a href="{{ route($routeName) }}"
+                class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
+                <i class="nav-icon bi {{ $icon }}"></i>
+                <p>{{ $label }}</p>
+            </a>
+        </li>
+    @endforeach
 @elseif ($workspaceKey === 'live_class')
     <li class="nav-header">Live Class Rooms</li>
     @foreach ([['admin.live-classes.index', 'bi-list-ul', 'Live Class List'], ['admin.live-classes.create', 'bi-plus-square', 'Add Live Class'], ['admin.live-classes.settings.edit', 'bi-shield-lock', 'Providers']] as [$routeName, $icon, $label])

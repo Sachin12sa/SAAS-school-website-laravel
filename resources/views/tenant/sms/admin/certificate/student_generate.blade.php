@@ -121,31 +121,24 @@
                         <form method="POST" action="{{ url('admin/certificate/student-generate') }}" id="filterForm">
                             @csrf
                             <div class="row g-3 align-items-end">
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold small">Class <span
-                                            class="text-danger">*</span></label>
-                                    <select name="class_id" id="classSelect" class="form-select" required>
-                                        <option value="">-- Select Class --</option>
-                                        @foreach ($getClasses as $cl)
-                                            <option value="{{ $cl->id }}"
-                                                {{ isset($selectedClass) && $selectedClass == $cl->id ? 'selected' : '' }}>
-                                                {{ $cl->name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold small">Section <span
-                                            class="text-danger">*</span></label>
-                                    <select name="section_id" id="sectionSelect" class="form-select">
-                                        <option value="">All Sections</option>
-                                        @foreach ($getSections as $sec)
-                                            <option value="{{ $sec->id }}" data-class="{{ $sec->class_id }}"
-                                                {{ isset($selectedSection) && $selectedSection == $sec->id ? 'selected' : '' }}>
-                                                {{ $sec->name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
+                                <div class="col-md-5">
+                                    @include('tenant.sms.admin._partials.he_filter', [
+                                        'heClasses'  => $getClasses,
+                                        'hePrograms' => $programs ?? collect(),
+                                        'heBatches'  => $heBatches ?? collect(),
+                                    ])
+                                    {{-- K-12 section select --}}
+                                    <div class="he-k12-field mt-2 {{ old('he_mode', 'k12') === 'higher_ed' ? 'd-none' : '' }}">
+                                        <select name="section_id" id="sectionSelect" class="form-select">
+                                            <option value="">All Sections</option>
+                                            @foreach ($getSections as $sec)
+                                                <option value="{{ $sec->id }}" data-class="{{ $sec->class_id }}"
+                                                    {{ isset($selectedSection) && $selectedSection == $sec->id ? 'selected' : '' }}>
+                                                    {{ $sec->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold small">Template <span
@@ -160,7 +153,7 @@
                                         @endforeach
                                     </select>
                                 </div>
-                                <div class="col-md-2">
+                                <div class="col-md-3">
                                     <button type="submit" class="btn btn-primary w-100">
                                         <i class="bi bi-funnel me-1"></i> Filter
                                     </button>
@@ -247,7 +240,7 @@
                             </div>
                         </div>
                     </form>
-                @elseif(isset($getStudents) && $getStudents->count() === 0)
+                @elseif(isset($getStudents) && $getStudents->count() === 0 && (request('class_id') || request('program_id') || old('class_id') || old('program_id')))
                     <div class="alert alert-warning">
                         <i class="bi bi-info-circle me-2"></i>No students found for the selected filters.
                     </div>
@@ -260,34 +253,34 @@
 
 @section('script')
     <script>
-        // Section filter by class
-        const classSelect = document.getElementById('classSelect');
+        // Section filter by class — works with he_filter partial (id: he_class_id)
         const sectionSelect = document.getElementById('sectionSelect');
-        const allSections = [...sectionSelect.options].map(o => ({
-            value: o.value,
-            text: o.text,
-            cls: o.dataset.class ?? ''
-        }));
+        const allSections = sectionSelect
+            ? [...sectionSelect.options].map(o => ({ value: o.value, text: o.text, cls: o.dataset.class ?? '' }))
+            : [];
 
-        classSelect.addEventListener('change', function() {
-            const clsId = this.value;
-            const currentSection = sectionSelect.value;
-            sectionSelect.innerHTML = '<option value="">All Sections</option>';
-            allSections.forEach(s => {
-                if (!s.value) return;
-                if (clsId && s.cls !== clsId) return;
-                const opt = document.createElement('option');
-                opt.value = s.value;
-                opt.text = s.text;
-                opt.dataset.class = s.cls;
-                sectionSelect.appendChild(opt);
-            });
-            sectionSelect.value = currentSection;
-        });
+        // Override the heOnClassChange hook from the partial to also filter sections
+        function heOnClassChange(classId) {
+            if (sectionSelect) {
+                const currentSection = sectionSelect.value;
+                sectionSelect.innerHTML = '<option value="">All Sections</option>';
+                allSections.forEach(s => {
+                    if (!s.value) return;
+                    if (classId && s.cls !== classId) return;
+                    const opt = document.createElement('option');
+                    opt.value = s.value;
+                    opt.text = s.text;
+                    opt.dataset.class = s.cls;
+                    sectionSelect.appendChild(opt);
+                });
+                sectionSelect.value = currentSection;
+            }
+        }
 
         // Init on load
         (function() {
-            if (classSelect.value) classSelect.dispatchEvent(new Event('change'));
+            const classEl = document.getElementById('he_class_id');
+            if (classEl && classEl.value) heOnClassChange(classEl.value);
         })();
 
         // Student row toggle

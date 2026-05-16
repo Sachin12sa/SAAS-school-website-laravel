@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Traits\Exportable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -30,9 +29,9 @@ class ParentController extends Controller
     public function create()
     {
         return view('tenant.sms.admin.parents.create', [
-            'header_title'      => 'Add Parent',
+            'header_title' => 'Add Parent',
             'suggestedUsername' => User::generateUsername(tenant('subdomain'), 'p'),
-            'recentUsernames'   => User::where('user_type', 4)
+            'recentUsernames' => User::where('user_type', 4)
                 ->where('is_delete', 0)
                 ->whereNotNull('username')
                 ->orderByDesc('id')
@@ -47,43 +46,43 @@ class ParentController extends Controller
         $tenantId = tenant('id');
 
         $request->validate([
-            'name'          => 'required|string|max:100',
-            'middle_name'   => 'nullable|string|max:100',
-            'last_name'     => 'required|string|max:100',
-            'gender'        => 'required|in:Male,Female,Other',
+            'name' => 'required|string|max:100',
+            'middle_name' => 'nullable|string|max:100',
+            'last_name' => 'required|string|max:100',
+            'gender' => 'required|in:Male,Female,Other',
             'mobile_number' => 'required|string|max:15|min:8',
-            'blood_group'   => 'nullable|string|max:10',
-            'occupation'    => 'nullable|string|max:100',
-            'address'       => 'nullable|string|max:255',
-            'status'        => 'required|in:0,1',
-            'username'      => [
+            'blood_group' => 'nullable|string|max:10',
+            'occupation' => 'nullable|string|max:100',
+            'address' => 'nullable|string|max:255',
+            'status' => 'required|in:0,1',
+            'username' => [
                 'nullable', 'string', 'max:100',
                 Rule::unique('users', 'username')->where('tenant_id', $tenantId),
             ],
-            'password'      => 'required|min:6',
-            'profile_pic'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'password' => 'required|min:6',
+            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'email' => [
                 'nullable', 'email',
                 Rule::unique('users', 'email')->where('tenant_id', $tenantId)->whereNotNull('email'),
             ],
         ]);
 
-        $parent                = new User;
-        $parent->tenant_id     = $tenantId;
-        $parent->user_type     = 4;
-        $parent->name          = trim($request->name);
-        $parent->middle_name   = trim($request->middle_name);
-        $parent->last_name     = trim($request->last_name);
-        $parent->gender        = $request->gender;
+        $parent = new User;
+        $parent->tenant_id = $tenantId;
+        $parent->user_type = 4;
+        $parent->name = trim($request->name);
+        $parent->middle_name = trim($request->middle_name);
+        $parent->last_name = trim($request->last_name);
+        $parent->gender = $request->gender;
         $parent->mobile_number = trim($request->mobile_number);
-        $parent->blood_group   = trim($request->blood_group);
-        $parent->occupation    = trim($request->occupation);
+        $parent->blood_group = trim($request->blood_group);
+        $parent->occupation = trim($request->occupation);
         $parent->current_address = trim($request->address);
-        $parent->status        = $request->status;
-        $parent->email         = $request->filled('email') ? trim($request->email) : null;
-        $parent->username      = trim($request->username) ?: User::generateUsername(tenant('subdomain'), 'p');
-        $parent->password      = Hash::make($request->password);
-        $parent->profile_pic   = $this->uploadPic($request, null, $tenantId);
+        $parent->status = $request->status;
+        $parent->email = $request->filled('email') ? trim($request->email) : null;
+        $parent->username = trim($request->username) ?: User::generateUsername(tenant('subdomain'), 'p');
+        $parent->password = Hash::make($request->password);
+        $parent->profile_pic = $this->uploadPic($request, null, $tenantId);
         $parent->save();
 
         return redirect()->route('admin.parents.index')
@@ -103,42 +102,44 @@ class ParentController extends Controller
     public function update(Request $request, $id)
     {
         $tenantId = tenant('id');
-        $parent   = $this->findOrFail($id);
+        $parent = $this->findOrFail($id);
 
         $request->validate([
-            'name'          => 'required|string|max:100',
-            'middle_name'   => 'nullable|string|max:100',
-            'last_name'     => 'required|string|max:100',
-            'gender'        => 'required|in:Male,Female,Other',
+            'name' => 'required|string|max:100',
+            'middle_name' => 'nullable|string|max:100',
+            'last_name' => 'required|string|max:100',
+            'gender' => 'required|in:Male,Female,Other',
             'mobile_number' => 'required|string|max:15|min:8',
-            'blood_group'   => 'nullable|string|max:10',
-            'occupation'    => 'nullable|string|max:100',
-            'address'       => 'nullable|string|max:255',
-            'status'        => 'required|in:0,1',
-            'profile_pic'   => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'blood_group' => 'nullable|string|max:10',
+            'occupation' => 'nullable|string|max:100',
+            'address' => 'nullable|string|max:255',
+            'status' => 'required|in:0,1',
+            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'email' => [
                 'nullable', 'email',
                 Rule::unique('users', 'email')->where('tenant_id', $tenantId)->ignore($id)->whereNotNull('email'),
             ],
         ]);
 
-        $parent->name          = trim($request->name);
-        $parent->middle_name   = trim($request->middle_name);
-        $parent->last_name     = trim($request->last_name);
-        $parent->gender        = $request->gender;
+        $parent->name = trim($request->name);
+        $parent->middle_name = trim($request->middle_name);
+        $parent->last_name = trim($request->last_name);
+        $parent->gender = $request->gender;
         $parent->mobile_number = trim($request->mobile_number);
-        $parent->blood_group   = trim($request->blood_group);
-        $parent->occupation    = trim($request->occupation);
+        $parent->blood_group = trim($request->blood_group);
+        $parent->occupation = trim($request->occupation);
         $parent->current_address = trim($request->address);
-        $parent->status        = $request->status;
-        $parent->email         = $request->filled('email') ? trim($request->email) : null;
+        $parent->status = $request->status;
+        $parent->email = $request->filled('email') ? trim($request->email) : null;
 
         if ($request->filled('password')) {
             $parent->password = Hash::make($request->password);
         }
 
         $newPic = $this->uploadPic($request, $parent->profile_pic, $tenantId);
-        if ($newPic) $parent->profile_pic = $newPic;
+        if ($newPic) {
+            $parent->profile_pic = $newPic;
+        }
 
         $parent->save();
 
@@ -159,8 +160,8 @@ class ParentController extends Controller
     public function myStudents($id)
     {
         return view('tenant.sms.admin.parents.my-students', [
-            'getParent'        => $this->findOrFail($id),
-            'getRecord'        => User::getMyStudent($id),
+            'getParent' => $this->findOrFail($id),
+            'getRecord' => User::getMyStudent($id),
             'getSearchStudent' => User::getSearchStudent(),
         ]);
     }
@@ -188,19 +189,22 @@ class ParentController extends Controller
     // ── Create parent via AJAX (from student add form) ───────────────
     public function storeAjax(Request $request)
     {
-        $tenantId  = tenant('id');
+        $tenantId = tenant('id');
         $validator = Validator::make($request->all(), [
-            'name'          => 'required|string|max:100',
-            'last_name'     => 'required|string|max:100',
-            'gender'        => 'required|in:Male,Female,Other',
-            'mobile_number' => 'nullable|string|min:8|max:15',
-            'occupation'    => 'nullable|string|max:100',
-            'blood_group'   => 'nullable|string|max:10',
-            'status'        => 'required|in:0,1',
-            'password'      => 'required|min:5',
-            'email'         => [
-                'required', 'email',
-                Rule::unique('users', 'email')->where('tenant_id', $tenantId),
+            'name' => 'required|string|max:100',
+            'middle_name' => 'nullable|string|max:100',
+            'last_name' => 'required|string|max:100',
+            'gender' => 'required|in:Male,Female,Other',
+            'mobile_number' => 'required|string|min:8|max:15',
+            'occupation' => 'nullable|string|max:100',
+            'blood_group' => 'nullable|string|max:10',
+            'address' => 'nullable|string|max:255',
+            'username' => ['nullable', 'string', 'max:100', Rule::unique('users', 'username')->where('tenant_id', $tenantId)],
+            'status' => 'required|in:0,1',
+            'password' => 'required|min:5',
+            'email' => [
+                'nullable', 'email',
+                Rule::unique('users', 'email')->where('tenant_id', $tenantId)->whereNotNull('email'),
             ],
         ]);
 
@@ -208,29 +212,32 @@ class ParentController extends Controller
             return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
         }
 
-        $parent                = new User;
-        $parent->tenant_id     = $tenantId;
-        $parent->user_type     = 4;
-        $parent->name          = trim($request->name);
-        $parent->middle_name   = trim($request->middle_name ?? '');
-        $parent->last_name     = trim($request->last_name);
-        $parent->email         = trim($request->email);
-        $parent->password      = Hash::make($request->password);
-        $parent->gender        = $request->gender;
+        $parent = new User;
+        $parent->tenant_id = $tenantId;
+        $parent->user_type = 4;
+        $parent->name = trim($request->name);
+        $parent->middle_name = trim($request->middle_name ?? '');
+        $parent->last_name = trim($request->last_name);
+        $parent->email = $request->filled('email') ? trim($request->email) : null;
+        $parent->username = trim($request->username) ?: User::generateUsername(tenant('subdomain'), 'p');
+        $parent->password = Hash::make($request->filled('password') ? $request->password : 'parent123');
+        $parent->gender = $request->gender;
         $parent->mobile_number = trim($request->mobile_number ?? '');
-        $parent->occupation    = trim($request->occupation ?? '');
-        $parent->blood_group   = trim($request->blood_group ?? '');
-        $parent->status        = $request->status;
+        $parent->occupation = trim($request->occupation ?? '');
+        $parent->blood_group = trim($request->blood_group ?? '');
+        $parent->current_address = trim($request->address ?? '');
+        $parent->status = $request->status;
         $parent->save();
 
         return response()->json([
             'success' => true,
             'message' => 'Parent created.',
-            'parent'  => [
-                'id'            => $parent->id,
-                'name'          => $parent->name.' '.$parent->last_name,
-                'email'         => $parent->email,
-                'mobile_number' => $parent->mobile_number,
+            'parent' => [
+                'id' => $parent->id,
+                'name' => $parent->name.' '.$parent->last_name,
+                'email' => $parent->email ?? '',
+                'mobile' => $parent->mobile_number,
+                'username' => $parent->username,
             ],
         ]);
     }
@@ -238,7 +245,7 @@ class ParentController extends Controller
     // ── Exportable ───────────────────────────────────────────────────
     protected function getExportData()
     {
-        return User::getUser(4)->map(fn($p) => [
+        return User::getUser(4)->map(fn ($p) => [
             $p->name.' '.$p->last_name,
             $p->email,
             $p->mobile_number ?? '—',
@@ -253,7 +260,10 @@ class ParentController extends Controller
         return ['Name', 'Email', 'Mobile', 'Gender', 'Occupation', 'Status'];
     }
 
-    protected function exportFilename(): string { return 'parents'; }
+    protected function exportFilename(): string
+    {
+        return 'parents';
+    }
 
     // ── Private helpers ──────────────────────────────────────────────
     private function findOrFail($id): User
@@ -267,7 +277,9 @@ class ParentController extends Controller
 
     private function uploadPic(Request $request, ?string $oldPath, string $tenantId): ?string
     {
-        if (! $request->hasFile('profile_pic')) return null;
+        if (! $request->hasFile('profile_pic')) {
+            return null;
+        }
 
         if ($oldPath && Storage::disk('public')->exists($oldPath)) {
             Storage::disk('public')->delete($oldPath);

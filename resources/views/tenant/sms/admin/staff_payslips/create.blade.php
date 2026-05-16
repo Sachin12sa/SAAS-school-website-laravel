@@ -10,9 +10,11 @@
         $templateEarnings = $template
             ? $template->items->where('type', 'allowance')->values()->map(fn ($item) => ['title' => $item->title, 'amount' => $item->amount])->all()
             : [['title' => 'Allowance', 'amount' => '']];
+        $templateEarnings = array_merge($templateEarnings, $workloadItems['earnings'] ?? []);
         $templateDeductions = $template
             ? $template->items->where('type', 'deduction')->values()->map(fn ($item) => ['title' => $item->title, 'amount' => $item->amount])->all()
             : [['title' => 'Tax', 'amount' => '']];
+        $templateDeductions = array_merge($templateDeductions, $workloadItems['deductions'] ?? []);
         if (($selectedAdvance ?? 0) > 0) {
             $templateDeductions[] = ['title' => 'Advance Salary', 'amount' => $selectedAdvance];
         }

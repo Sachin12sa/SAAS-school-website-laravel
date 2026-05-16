@@ -8,16 +8,25 @@
                 <div class="card-header border-bottom py-3"><strong>Select Ground</strong></div>
                 <div class="card-body">
                     <form method="GET" class="row g-3 align-items-end">
-                        <div class="col-md-5">
-                            <label class="form-label small fw-semibold text-secondary">Class <span class="text-danger">*</span></label>
-                            <select name="class_id" id="schedule_class_id" class="form-select" required>
-                                <option value="">Select Class</option>
-                                @foreach ($getClass as $class)
-                                    <option value="{{ $class->id }}" @selected(request('class_id') == $class->id)>{{ $class->name }}</option>
-                                @endforeach
-                            </select>
+                        <div class="col-12">
+                            @include('tenant.sms.admin._partials.he_filter', [
+                                'heClasses'  => $getClass,
+                                'hePrograms' => $programs ?? collect(),
+                                'heBatches'  => $heBatches ?? collect(),
+                            ])
+                            <script>
+                            function heOnClassChange(classId) {
+                                const $section = $('#schedule_section_id').html('<option value="">Loading…</option>');
+                                if (!classId) { $section.html('<option value="">All Sections</option>'); return; }
+                                $.get('{{ route('admin.examination.ajax.sections') }}', { class_id: classId }, function(rows) {
+                                    let html = '<option value="">All Sections</option>';
+                                    rows.forEach(row => html += `<option value="${row.id}">Section ${row.name}</option>`);
+                                    $section.html(html);
+                                });
+                            }
+                            </script>
                         </div>
-                        <div class="col-md-5">
+                        <div class="col-md-4 he-k12-field">
                             <label class="form-label small fw-semibold text-secondary">Section</label>
                             <select name="section_id" id="schedule_section_id" class="form-select"><option value="">All Sections</option></select>
                         </div>

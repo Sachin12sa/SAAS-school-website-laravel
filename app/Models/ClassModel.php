@@ -11,7 +11,7 @@ class ClassModel extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['tenant_id', 'name', 'status', 'is_delete', 'created_by'];
+    protected $fillable = ['tenant_id', 'home_classroom_id', 'name', 'status', 'is_delete', 'created_by'];
 
     /*──────────────────────────────────────────────────────────────────────────
      | RELATIONSHIPS
@@ -32,6 +32,11 @@ class ClassModel extends Model
                     ->where('status', 0)
                     ->where('is_delete', 0)
                     ->orderBy('name', 'asc');
+    }
+
+    public function homeClassroom()
+    {
+        return $this->belongsTo(Classroom::class, 'home_classroom_id');
     }
 
     /*──────────────────────────────────────────────────────────────────────────

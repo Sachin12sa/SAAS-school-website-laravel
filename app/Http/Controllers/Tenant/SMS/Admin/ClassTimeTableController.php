@@ -7,21 +7,33 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ClassSubjectTimetableModel;
+use App\Models\Classroom;
 use App\Models\Subject;
+use App\Models\TimeSlot;
 use App\Models\User;
 use App\Models\WeekModel;
+use App\Services\TimetableConflictService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Auth;
 class ClassTimeTableController extends Controller
 {
+    public function __construct(private TimetableConflictService $conflicts) {}
+
     public function list(Request $request)
 {
     $data['getClass']   = ClassModel::getClass();
     $data['getWeeks']   = WeekModel::getRecord();
-    $data['getTeacher'] = $this->activeTeachers();
+    $data['getTeacher'] = $this->activeTeachers($request->week_id ? (int) $request->week_id : null);
     $data['getSection'] = [];
     $data['slotData']   = [];
     $data['subjectOptions'] = collect();
+    $data['classrooms'] = Classroom::where('is_active', true)->orderBy('type')->orderBy('name')->get();
+    $data['timeSlots'] = TimeSlot::where('is_active', true)
+        ->orderByRaw("FIELD(day_type, 'normal', 'friday', 'exam')")
+        ->orderBy('sort_order')
+        ->orderBy('start_time')
+        ->get();
 
     if (!empty($request->class_id)) {
         $data['getSection'] = ClassSectionModel::getSectionsByClass($request->class_id);
@@ -106,6 +118,29 @@ public function insert_update(Request $request)
         $request->boolean('apply_all_sections')
     );
 
+    if (tenant()?->hasFeature('timetable_conflicts')) {
+        $errors = [];
+        foreach ($sectionIds as $sectionId) {
+            $errors = array_merge($errors, $this->conflicts->validateRows(
+                (int) $request->class_id,
+                $sectionId,
+                (int) $request->week_id,
+                $request->timetable
+            ));
+        }
+
+        if ($errors) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Please fix the timetable conflicts before saving.',
+                    'errors' => ['timetable' => array_values(array_unique($errors))],
+                ], 422);
+            }
+
+            return back()->withInput()->with('error', implode(' ', array_values(array_unique($errors))));
+        }
+    }
+
     $saved = 0;
     foreach ($sectionIds as $sectionId) {
         $saved += $this->replaceScheduleRows(
@@ -119,6 +154,17 @@ public function insert_update(Request $request)
     $message = "Timetable saved — {$saved} period(s) scheduled.";
     if ($request->boolean('apply_all_sections') && count($sectionIds) > 1) {
         $message .= ' Applied to all sections.';
+    }
+
+    if ($request->expectsJson()) {
+        return response()->json([
+            'message' => $message,
+            'redirect' => route('admin.class-timetables.index') . '?' . http_build_query([
+                'class_id'   => $request->class_id,
+                'section_id' => $request->section_id,
+                'week_id'    => $request->week_id,
+            ]),
+        ]);
     }
 
     return redirect(route('admin.class-timetables.index') . '?' . http_build_query([
@@ -150,6 +196,8 @@ public function insert_update(Request $request)
                 'start_time' => $row->start_time,
                 'end_time' => $row->end_time,
                 'room_number' => $row->room_number,
+                'classroom_id' => $row->classroom_id,
+                'time_slot_id' => $row->time_slot_id,
                 'is_break' => (int) $row->is_break,
                 'title' => $row->title ?: ($row->is_break ? 'Break' : ''),
             ])
@@ -180,6 +228,8 @@ public function insert_update(Request $request)
                 'subject_id' => $isBreak ? null : $row['subject_id'],
                 'teacher_id' => $isBreak ? null : ($row['teacher_id'] ?? null),
                 'week_id' => $weekId,
+                'time_slot_id' => $row['time_slot_id'] ?? null,
+                'classroom_id' => $isBreak ? null : ($row['classroom_id'] ?? null),
                 'start_time' => $row['start_time'],
                 'end_time' => $row['end_time'],
                 'room_number' => trim($row['room_number'] ?? ''),
@@ -242,13 +292,37 @@ public function insert_update(Request $request)
         ]);
     }
 
-    private function activeTeachers()
+    private function activeTeachers(?int $weekId = null)
     {
-        return User::where('user_type', 2)
+        $teachers = User::with([
+                'activeStaffContract',
+                'staffAvailabilities' => fn ($q) => $weekId ? $q->where('week_id', $weekId) : $q,
+            ])
+            ->where('user_type', 2)
             ->where('is_delete', 0)
             ->where('status', 1)
             ->orderBy('name')
             ->get();
+
+        $minutes = ClassSubjectTimetableModel::where('is_break', 0)
+            ->whereNotNull('teacher_id')
+            ->select('teacher_id', DB::raw('SUM(TIMESTAMPDIFF(MINUTE, start_time, end_time)) as assigned_minutes'), DB::raw('COUNT(*) as assigned_periods'))
+            ->groupBy('teacher_id')
+            ->get()
+            ->keyBy('teacher_id');
+
+        return $teachers->each(function ($teacher) use ($minutes) {
+            $load = $minutes->get($teacher->id);
+            $availability = $teacher->staffAvailabilities->first();
+
+            $teacher->setAttribute('assigned_minutes', (int) ($load->assigned_minutes ?? 0));
+            $teacher->setAttribute('assigned_periods', (int) ($load->assigned_periods ?? 0));
+            $teacher->setAttribute('availability_is_set', (bool) $availability);
+            $teacher->setAttribute('availability_is_available', $availability ? (bool) $availability->is_available : null);
+            $teacher->setAttribute('availability_start_time', $availability?->start_time ? substr($availability->start_time, 0, 5) : null);
+            $teacher->setAttribute('availability_end_time', $availability?->end_time ? substr($availability->end_time, 0, 5) : null);
+            $teacher->setAttribute('availability_max_periods', $availability?->max_periods_per_day);
+        });
     }
 
     // ================= STUDENT TIMETABLE =================

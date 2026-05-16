@@ -103,25 +103,26 @@
                         <div class="card-body">
                             <div class="row g-4">
 
-                                {{-- ── Step 1: Class ── --}}
+                                {{-- ── Step 1: Class / Program (K-12 or Higher Ed) ── --}}
                                 <div class="col-md-4">
-                                    <label class="form-label fw-semibold small text-secondary">
-                                        Class <span class="text-danger">*</span>
-                                    </label>
-                                    <select name="class_id" id="sel-class"
-                                        class="form-select @error('class_id') is-invalid @enderror" required>
-                                        <option value="">— Select Class —</option>
-                                        @foreach ($getClass as $class)
-                                            <option value="{{ $class->id }}">{{ $class->name }}</option>
-                                        @endforeach
-                                    </select>
+                                    @include('tenant.sms.admin._partials.he_filter', [
+                                        'heClasses'  => $getClass,
+                                        'hePrograms' => $programs ?? collect(),
+                                        'heBatches'  => collect(),
+                                    ])
+                                    <script>
+                                    function heOnClassChange(classId) {
+                                        // Trigger the existing loadSections logic
+                                        if (typeof loadSections === 'function') loadSections(classId);
+                                    }
+                                    </script>
                                     @error('class_id')
-                                        <div class="invalid-feedback">{{ $message }}</div>
+                                        <div class="text-danger small">{{ $message }}</div>
                                     @enderror
                                 </div>
 
-                                {{-- ── Step 2: Section (checkboxes) ── --}}
-                                <div class="col-md-4">
+                                {{-- ── Step 2: Section (checkboxes, K-12 only) ── --}}
+                                <div class="col-md-4 he-k12-field">
                                     <label class="form-label fw-semibold small text-secondary">
                                         Section
                                         <span class="text-muted" style="font-size:.7rem;">(select one or All)</span>

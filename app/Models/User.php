@@ -314,9 +314,17 @@ class User extends Authenticatable
 
     public function canAccess(string $key): bool
     {
-        // School admin (user_type=1) always has full access
         if ($this->user_type == 1) return true;
         return $this->hasPermission($key);
+    }
+
+    public function canAccessAny(array $keys): bool
+    {
+        if ($this->user_type == 1) return true;
+        foreach ($keys as $key) {
+            if ($this->hasPermission($key)) return true;
+        }
+        return false;
     }
 
     // ── Teacher scope helpers ────────────────────────────────────────

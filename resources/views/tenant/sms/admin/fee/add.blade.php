@@ -137,16 +137,51 @@
                             <div class="card border-0 shadow-sm rounded-3 mb-3" id="sec-class">
                                 <div
                                     class="card-header bg-transparent border-bottom small fw-semibold text-muted text-uppercase">
-                                    <i class="bi bi-building me-1"></i> Step 2 — Filter by Class
+                                    <i class="bi bi-building me-1"></i> Step 2 — Filter by Class or Program
                                 </div>
                                 <div class="card-body">
-                                    <select id="classSelect" name="class_id" class="form-select">
-                                        <option value="">-- All classes (no filter) --</option>
-                                        @foreach ($getClasses as $cl)
-                                            <option value="{{ $cl->id }}">{{ $cl->name }}</option>
-                                        @endforeach
-                                    </select>
-                                    <div class="form-text">Pick a class to filter the student list below.</div>
+                                    @include('tenant.sms.admin._partials.he_filter', [
+                                        'heClasses'  => $getClasses,
+                                        'hePrograms' => $programs ?? collect(),
+                                        'heBatches'  => $heBatches ?? collect(),
+                                    ])
+                                    <script>
+                                    function heOnClassChange(classId) {
+                                        filterFeeStudents();
+                                    }
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        document.querySelectorAll('.he-mode-radio').forEach(r =>
+                                            r.addEventListener('change', filterFeeStudents));
+                                        document.getElementById('he_program_id')?.addEventListener('change', filterFeeStudents);
+                                        document.getElementById('he_batch_id')?.addEventListener('change', filterFeeStudents);
+                                    });
+                                    function filterFeeStudents() {
+                                        const isHE    = document.querySelector('.he-mode-radio:checked')?.value === 'higher_ed';
+                                        const classId = document.getElementById('he_class_id')?.value;
+                                        const progId  = document.getElementById('he_program_id')?.value;
+                                        const batchId = document.getElementById('he_batch_id')?.value;
+                                        // Filter STUDENTS array used by the multi/single pickers
+                                        const filtered = STUDENTS.filter(s => {
+                                            if (isHE) {
+                                                return (!progId || s.prog == progId)
+                                                    && (!batchId || s.batch == batchId);
+                                            }
+                                            return !classId || s.cls == classId;
+                                        });
+                                        // Rebuild single pick
+                                        const sp = document.getElementById('singlePick');
+                                        if (sp) {
+                                            const cur = sp.value;
+                                            sp.innerHTML = '<option value="">-- Select a student --</option>';
+                                            filtered.forEach(s => {
+                                                sp.innerHTML += `<option value="${s.id}" data-cls="${s.cls}" ${cur == s.id ? 'selected' : ''}>${s.name} (${s.num})</option>`;
+                                            });
+                                        }
+                                        // Rebuild multi checkboxes if visible
+                                        buildMultiList(filtered);
+                                    }
+                                    </script>
+                                    <div class="form-text mt-1">Pick a class or program to filter the student list below.</div>
                                 </div>
                             </div>
 

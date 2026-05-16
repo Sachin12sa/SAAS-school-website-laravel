@@ -17,7 +17,15 @@ class AccessRole extends Model
 
     public function hasPermission(string $key): bool
     {
-        return in_array($key, $this->permissions ?? []);
+        $permissions = $this->permissions ?? [];
+
+        if (! is_array($permissions)) {
+            return false;
+        }
+
+        return array_is_list($permissions)
+            ? in_array($key, $permissions, true)
+            : (bool) ($permissions[$key] ?? false);
     }
 
     public function employees()

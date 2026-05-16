@@ -39,13 +39,342 @@
             min-height: 190px;
         }
 
+        .built-template-grid {
+            display: grid;
+            gap: 2rem;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        }
+
+        .built-template-card {
+            background: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, .35);
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, .08);
+            padding: 1rem;
+        }
+
+        .built-template-thumb {
+            align-items: center;
+            background: #f1f5f9;
+            border: 1px solid #d8dee8;
+            display: flex;
+            height: 300px;
+            justify-content: center;
+            margin: 0 auto .9rem;
+            padding: 18px;
+            width: 205px;
+        }
+
+        .built-template-paper {
+            background:
+                linear-gradient(#eef2f7 1px, transparent 1px),
+                linear-gradient(90deg, #eef2f7 1px, transparent 1px),
+                #fff;
+            background-size: 9px 9px;
+            border: 2px solid #111827;
+            color: #111827;
+            height: 260px;
+            overflow: hidden;
+            padding: 8px;
+            width: 172px;
+        }
+
+        .preview-school {
+            color: #0f172a;
+            font-size: 10px;
+            font-weight: 900;
+            line-height: 1.1;
+            text-align: center;
+        }
+
+        .preview-sub {
+            color: #334155;
+            font-size: 5px;
+            font-weight: 700;
+            line-height: 1.15;
+            text-align: center;
+        }
+
+        .preview-title {
+            background: #0f3a70;
+            color: #fff;
+            font-size: 8px;
+            font-weight: 900;
+            margin: 5px -8px 5px;
+            padding: 2px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .preview-student-lines {
+            color: #001489;
+            display: grid;
+            font-size: 5px;
+            gap: 2px;
+            grid-template-columns: repeat(3, 1fr);
+            margin-bottom: 6px;
+        }
+
+        .preview-result-table,
+        .preview-small-table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        .preview-result-table th,
+        .preview-result-table td,
+        .preview-small-table th,
+        .preview-small-table td {
+            border: 1px solid #d7dce4;
+            font-size: 5px;
+            line-height: 1.1;
+            padding: 2px;
+            text-align: center;
+        }
+
+        .preview-result-table th {
+            background: #e8f1ff;
+            font-weight: 900;
+        }
+
+        .preview-blue .preview-result-table td,
+        .preview-blue .preview-result-table th {
+            background: #e8f1ff;
+        }
+
+        .preview-note {
+            color: #001489;
+            font-size: 5px;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .preview-bottom-grid {
+            align-items: start;
+            display: grid;
+            gap: 8px;
+            grid-template-columns: 1fr 1.45fr;
+            margin-top: 12px;
+        }
+
+        .preview-signatures {
+            display: flex;
+            font-size: 5px;
+            font-weight: 800;
+            justify-content: space-between;
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .preview-signatures span {
+            border-top: 1px dashed #111827;
+            display: inline-block;
+            min-width: 42px;
+            padding-top: 2px;
+        }
+
+        .builder-shell {
+            background: #fff;
+            display: grid;
+            grid-template-columns: 260px minmax(360px, 1fr) 280px;
+            min-height: 820px;
+        }
+
+        .builder-side,
+        .builder-settings {
+            background: #f4f6f9;
+            border-right: 1px solid #d9dee7;
+            padding: 14px;
+        }
+
+        .builder-settings {
+            border-left: 1px solid #d9dee7;
+            border-right: 0;
+        }
+
+        .component-group {
+            background: #e9edf3;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            padding: 10px;
+        }
+
+        .component-group h6 {
+            color: #0f3a70;
+            font-size: 12px;
+            font-weight: 900;
+            margin-bottom: 8px;
+        }
+
+        .component-pill {
+            align-items: center;
+            background: #fff;
+            border: 1px solid #d8dee8;
+            border-radius: 4px;
+            color: #111827;
+            display: flex;
+            font-size: 11px;
+            font-weight: 700;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            padding: 7px;
+        }
+
+        .builder-canvas-wrap {
+            overflow: auto;
+            padding: 18px 28px 38px;
+        }
+
+        .builder-toolbar {
+            align-items: center;
+            border: 1px solid #d8dee8;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            margin: 0 auto 14px;
+            max-width: 640px;
+            padding: 8px 10px;
+        }
+
+        .builder-paper {
+            background:
+                linear-gradient(#edf2f7 1px, transparent 1px),
+                linear-gradient(90deg, #edf2f7 1px, transparent 1px),
+                #fff;
+            background-size: 13px 13px;
+            border: 3px solid #0f3a70;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .12);
+            color: #111827;
+            margin: 0 auto;
+            min-height: 900px;
+            padding: 18px;
+            width: 620px;
+        }
+
+        .builder-paper .preview-school {
+            color: #0f3a70;
+            font-size: 24px;
+        }
+
+        .builder-paper .preview-sub {
+            font-size: 11px;
+        }
+
+        .builder-paper .preview-title {
+            font-size: 19px;
+            margin-left: -18px;
+            margin-right: -18px;
+        }
+
+        .builder-paper .preview-student-lines {
+            font-size: 11px;
+            margin-bottom: 14px;
+        }
+
+        .builder-paper .preview-result-table th,
+        .builder-paper .preview-result-table td,
+        .builder-paper .preview-small-table th,
+        .builder-paper .preview-small-table td {
+            font-size: 10px;
+            padding: 6px 5px;
+        }
+
+        .builder-paper .preview-note,
+        .builder-paper .preview-signatures {
+            font-size: 11px;
+        }
+
+        .builder-paper table {
+            border-collapse: collapse;
+            margin: 14px 0;
+            width: 100%;
+        }
+
+        .builder-paper th,
+        .builder-paper td {
+            border: 1px solid #d7dce4;
+            font-size: 10px;
+            padding: 6px;
+        }
+
+        .builder-paper .school-line,
+        .builder-paper .signature-row {
+            align-items: center;
+            display: flex;
+            gap: 16px;
+            justify-content: space-between;
+        }
+
+        .builder-paper .school-logo {
+            border: 1px solid #d1d5db;
+            height: 58px;
+            object-fit: contain;
+            width: 58px;
+        }
+
+        .builder-paper h1,
+        .builder-paper h2,
+        .builder-paper p {
+            margin: 0 0 8px;
+            text-align: center;
+        }
+
+        .builder-paper h1 {
+            color: #0f3a70;
+            font-size: 22px;
+        }
+
+        .builder-paper h2 {
+            font-size: 16px;
+        }
+
+        .builder-paper .signature-row {
+            margin-top: 24px;
+        }
+
+        .builder-paper .signature-row div {
+            border-top: 1px solid #111827;
+            padding-top: 5px;
+            text-align: center;
+            width: 30%;
+        }
+
+        .builder-shell .btn-primary,
+        .builder-shell .component-pill .btn-primary {
+            background: #0ea5a4;
+            border-color: #0ea5a4;
+        }
+
+        @media (max-width: 1180px) {
+            .builder-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .builder-side,
+            .builder-settings {
+                border: 0;
+            }
+        }
+
+        .built-template-category {
+            border-top: 1px solid rgba(148, 163, 184, .35);
+            margin-top: 2rem;
+            padding-top: 2rem;
+        }
+
+        .built-template-category:first-child {
+            border-top: 0;
+            margin-top: 0;
+            padding-top: 0;
+        }
+
         .preview-paper {
             background: #fff;
             color: #111827;
             margin: 0 auto;
-            max-width: 760px;
-            min-height: 980px;
-            padding: 24px;
+            max-width: 900px;
+            min-height: auto;
+            padding: 20px;
         }
 
         .preview-paper table {
@@ -121,6 +450,372 @@
             text-align: center;
             width: 30%;
         }
+
+        .exact-sheet {
+            background: #fff;
+            color: #222;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            letter-spacing: .015em;
+            line-height: 1.3;
+            margin: 0 auto;
+            min-height: 1120px;
+            padding: 18px;
+            width: min(840px, 100%);
+        }
+
+        .exact-sheet * {
+            box-sizing: border-box;
+        }
+
+        .exact-frame {
+            border: 4px solid #000;
+            min-height: 1080px;
+            padding: 24px 28px;
+            position: relative;
+        }
+
+        .exact-head {
+            position: relative;
+            text-align: center;
+        }
+
+        .exact-head h1,
+        .exact-head h2,
+        .exact-head h3,
+        .exact-head p {
+            margin: 0;
+        }
+
+        .exact-head h1 {
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .exact-head h2 {
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .exact-head h3 {
+            font-size: 15px;
+            margin-top: 10px;
+        }
+
+        .brand-logo {
+            align-items: center;
+            color: #1f2b52;
+            display: flex;
+            flex-direction: column;
+            font-size: 16px;
+            font-weight: 800;
+            gap: 5px;
+            line-height: 1;
+            max-width: 110px;
+            text-align: center;
+        }
+
+        .brand-logo img {
+            height: 52px;
+            max-width: 100px;
+            object-fit: contain;
+        }
+
+        .brand-logo .mark {
+            align-items: center;
+            border: 2px solid #0f3a70;
+            border-radius: 50%;
+            color: #0f3a70;
+            display: flex;
+            font-size: 13px;
+            height: 46px;
+            justify-content: center;
+            width: 46px;
+        }
+
+        .exact-logo-left {
+            left: 20px;
+            position: absolute;
+            top: 6px;
+        }
+
+        .exact-blue {
+            color: #00068d;
+        }
+
+        .exact-green {
+            color: #0b8a3b;
+        }
+
+        .exact-dotted {
+            border-bottom: 2px dotted #444;
+            color: #333;
+            display: inline-block;
+            font-weight: 700;
+            min-width: 130px;
+            text-align: center;
+        }
+
+        .exact-student-lines {
+            color: #00068d;
+            font-size: 14px;
+            line-height: 1.55;
+            margin: 34px 0 46px;
+            text-transform: uppercase;
+        }
+
+        .exact-student-lines.compact {
+            margin: 18px 0 18px;
+            text-transform: none;
+        }
+
+        .exact-table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        .exact-table th,
+        .exact-table td {
+            border: 2px solid #dfdfdf;
+            font-size: 11px;
+            letter-spacing: .02em;
+            padding: 5px 7px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .exact-table th {
+            font-weight: 800;
+            line-height: 1.05;
+            text-transform: uppercase;
+        }
+
+        .exact-table.left td,
+        .exact-table.left th {
+            text-align: left;
+        }
+
+        .exact-gpa-box {
+            border: 1px solid #111;
+            color: #00068d;
+            font-size: 14px;
+            margin-top: 105px;
+            padding: 4px;
+            text-align: center;
+        }
+
+        .exact-attendance {
+            align-items: center;
+            border-bottom: 1px solid #111;
+            color: #00068d;
+            display: flex;
+            gap: 24px;
+            margin: 18px 8px 8px;
+            padding-bottom: 8px;
+        }
+
+        .exact-note {
+            border-bottom: 2px solid #005aff;
+            color: #0b8a3b;
+            font-size: 13px;
+            font-weight: 800;
+            padding-bottom: 8px;
+            text-align: center;
+        }
+
+        .exact-two-cols {
+            display: grid;
+            align-items: start;
+            gap: 42px;
+            grid-template-columns: 230px 1fr;
+            margin-top: 16px;
+        }
+
+        .exact-signs {
+            align-items: end;
+            color: #00068d;
+            display: grid;
+            font-size: 14px;
+            font-weight: 600;
+            grid-template-columns: repeat(3, 1fr);
+            left: 32px;
+            position: absolute;
+            right: 32px;
+            text-align: center;
+        }
+
+        .exact-signs.bottom {
+            bottom: 10px;
+        }
+
+        .exact-signs .line {
+            border-top: 2px dashed #111;
+            display: inline-block;
+            min-width: 112px;
+            padding-top: 4px;
+        }
+
+        .exact-v2 {
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        .exact-v2 .exact-frame {
+            border-width: 1px;
+            min-height: 1080px;
+            padding: 22px 16px;
+        }
+
+        .exact-v2 .exact-head h1 {
+            font-size: 28px;
+        }
+
+        .exact-v2 .exact-student-lines {
+            color: #222;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 28px 0 18px;
+            text-transform: uppercase;
+        }
+
+        .exact-v2 .exact-footer-note {
+            border-top: 1px solid #111;
+            bottom: 0;
+            font-size: 12px;
+            left: 0;
+            line-height: 1.28;
+            padding: 6px 10px;
+            position: absolute;
+            right: 0;
+        }
+
+        .exact-neb3 .exact-frame {
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 0 4px rgba(15, 23, 42, .1);
+        }
+
+        .exact-neb3 .exact-head h2 {
+            font-size: 19px;
+            font-weight: 500;
+        }
+
+        .exact-neb3 .exact-head p {
+            font-size: 17px;
+            line-height: 1.05;
+        }
+
+        .exact-blue-table th,
+        .exact-blue-table td {
+            background: #e7f1ff;
+        }
+
+        .exact-neb3 .exact-student-lines {
+            color: #111;
+            font-size: 16px;
+            line-height: 1.45;
+            margin-left: 42px;
+            text-transform: uppercase;
+        }
+
+        .exact-grade2 .exact-frame {
+            padding: 0 22px 18px;
+        }
+
+        .exact-grade2 .exact-head {
+            border-bottom: 1px solid #111;
+            margin: 0 -22px 0;
+            padding: 0 22px 10px;
+        }
+
+        .exact-grade2 .exact-head h1 {
+            font-size: 25px;
+        }
+
+        .exact-grade2 .info-grid {
+            color: #00068d;
+            display: grid;
+            font-size: 14px;
+            gap: 20px;
+            grid-template-columns: repeat(3, 1fr);
+            margin: 0 0 24px;
+            padding-top: 0;
+        }
+
+        .exact-box-row {
+            display: grid;
+            gap: 42px;
+            grid-template-columns: 1fr 1.25fr;
+            margin-top: 86px;
+        }
+
+        .builder-code-editor {
+            border-top: 1px solid #d9dee7;
+        }
+
+        .builder-help {
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        .component-pill.filtered-out {
+            display: none;
+        }
+
+        .builder-live-empty {
+            border: 1px dashed #94a3b8;
+            color: #64748b;
+            margin: 12px 0;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .report-preset {
+            border: 2px solid #111827;
+            letter-spacing: .02em;
+            padding: 18px;
+        }
+
+        .report-preset .school-line > div {
+            flex: 1;
+        }
+
+        .report-preset h1 {
+            letter-spacing: .03em;
+        }
+
+        .report-preset .preset-student-line {
+            color: #001489;
+            font-weight: 700;
+            margin-top: 18px;
+            text-transform: uppercase;
+        }
+
+        .report-neb-two {
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        .report-neb-three .marks-grid th,
+        .report-neb-three .marks-grid td {
+            background: #e8f1ff;
+        }
+
+        .report-grade-two {
+            border-width: 3px;
+        }
+
+        .exact-mini-box {
+            border: 1px solid #111;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .exact-mini-box > div {
+            min-height: 104px;
+            padding: 10px 14px;
+        }
+
+        .exact-mini-box > div:first-child {
+            border-right: 1px solid #111;
+        }
     </style>
 @endsection
 
@@ -131,13 +826,32 @@
         $headerContent = old('header_content', $editRecord->header_content ?? $defaultHeaderContent);
         $footerContent = old('footer_content', $editRecord->footer_content ?? $defaultFooterContent);
         $isEditing = (bool) $editRecord;
+        $routeBase = $routeBase ?? 'admin.report-card.templates';
+        $storeRoute = $storeRoute ?? $routeBase . '.store';
+        $deleteRoute = $deleteRoute ?? $routeBase . '.delete';
+        $activeTab = request('tab', $isEditing ? 'template-form' : 'template-gallery');
+        $builtInGroups = collect($builtInTemplates ?? [])->groupBy('category');
+        $schoolName = \App\Models\SiteSetting::get('school_name', tenant('name') ?? 'Your School Name');
+        $schoolAddress = \App\Models\SiteSetting::get('school_address', 'School Address');
+        $schoolPhone = \App\Models\SiteSetting::get('school_phone', '');
+        $schoolEmail = \App\Models\SiteSetting::get('school_email', '');
+        $schoolLogo = \App\Models\SiteSetting::get('logo');
+        $formName = old('name', $editRecord->name ?? 'New Result Card Template');
+        $builderComponents = [
+            'School Information' => ['School Name', 'School Logo', 'School Address', 'School Motto', 'School Phone', 'Established Year'],
+            'Student Information' => ['Student Name', 'Id', 'Class', 'Section', 'Roll No', 'Father Name', 'Mother Name', 'DOB (BS)', 'DOB (AD)'],
+            'Exam Information' => ['Exam Name', 'Symbol No', 'Current Date BS', 'Issue Date BS', 'HSEB Symbol Number'],
+            'Table Information' => ['Marks & Grade Table', 'Grade Table', 'Marks Table', 'NEB V2 Table', 'Secondary Default Table', 'Attendance Table'],
+            'Signature Information' => ['Principal Sign', 'Teacher Name', 'Teacher Signature', 'Prepared By Sign'],
+            'Footer Information' => ['Grading Format Table', 'Present Percentage', 'Absent Percentage', 'Notes'],
+        ];
     @endphp
 
     <main class="app-main">
         <div class="app-content-header">
             <div class="container-fluid">
                 <h4 class="mb-4 fw-semibold text-dark">
-                    <i class="bi bi-file-earmark-richtext text-danger me-2"></i>Marksheet Template
+                    <i class="bi bi-file-earmark-richtext text-danger me-2"></i>Report Card Builder
                 </h4>
             </div>
         </div>
@@ -150,21 +864,31 @@
                     <div class="card-body pb-0">
                         <ul class="nav marksheet-tabs" role="tablist">
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link {{ $isEditing ? '' : 'active' }}" data-bs-toggle="tab" data-bs-target="#template-list" type="button" role="tab">
-                                    <i class="bi bi-list-ul me-1"></i>Template List
+                                <button class="nav-link {{ $activeTab === 'template-list' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#template-list" type="button" role="tab">
+                                    <i class="bi bi-list-ul me-1"></i>My Templates
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link {{ $isEditing ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#template-form" type="button" role="tab">
-                                    <i class="bi bi-pencil-square me-1"></i>{{ $isEditing ? 'Edit Template' : 'Add Template' }}
+                                <button class="nav-link {{ $activeTab === 'template-gallery' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#template-gallery" type="button" role="tab">
+                                    <i class="bi bi-grid-3x3-gap-fill me-1"></i>Explore Templates
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link {{ $activeTab === 'template-form' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#template-form" type="button" role="tab">
+                                    <i class="bi bi-pencil-square me-1"></i>{{ $isEditing ? 'Edit Template' : 'Create Template' }}
                                 </button>
                             </li>
                         </ul>
                     </div>
 
                     <div class="tab-content">
-                        <div class="tab-pane fade {{ $isEditing ? '' : 'show active' }}" id="template-list" role="tabpanel">
+                        <div class="tab-pane fade {{ $activeTab === 'template-list' ? 'show active' : '' }}" id="template-list" role="tabpanel">
                             <div class="card-body pt-3">
+                                <div class="d-flex justify-content-end mb-3">
+                                    <button class="btn btn-danger" data-bs-toggle="tab" data-bs-target="#template-form" type="button">
+                                        <i class="bi bi-plus-circle-fill me-1"></i>Create Result Card
+                                    </button>
+                                </div>
                                 <div class="table-responsive">
                                     <table class="table table-bordered align-middle mb-0" id="marksheet-template-table">
                                         <thead>
@@ -201,10 +925,10 @@
                                                         <button class="btn btn-sm btn-outline-secondary preview-template-btn" type="button" data-template-id="{{ $row->id }}">
                                                             <i class="bi bi-list"></i>
                                                         </button>
-                                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.examination.marksheet-template', ['edit' => $row->id]) }}">
+                                                        <a class="btn btn-sm btn-outline-primary" href="{{ route($routeBase, ['edit' => $row->id, 'tab' => 'template-form']) }}">
                                                             <i class="bi bi-pencil-fill"></i>
                                                         </a>
-                                                        <a class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this template?')" href="{{ route('admin.examination.marksheet-template.delete', $row->id) }}">
+                                                        <a class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this template?')" href="{{ route($deleteRoute, ['id' => $row->id, '_redirect_route' => $routeBase]) }}">
                                                             <i class="bi bi-trash3-fill"></i>
                                                         </a>
                                                     </td>
@@ -220,18 +944,181 @@
                             </div>
                         </div>
 
-                        <div class="tab-pane fade {{ $isEditing ? 'show active' : '' }}" id="template-form" role="tabpanel">
-                            <form method="POST" action="{{ route('admin.examination.marksheet-template.store') }}" enctype="multipart/form-data">
+                        <div class="tab-pane fade {{ $activeTab === 'template-gallery' ? 'show active' : '' }}" id="template-gallery" role="tabpanel">
+                            <div class="card-body pt-3">
+                                <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+                                    <div>
+                                        <h6 class="fw-bold mb-1">Built-in Report Card Templates</h6>
+                                        <p class="text-muted small mb-0">Schools can add a template to their account and customize it anytime.</p>
+                                    </div>
+                                    <button class="btn btn-danger" data-bs-toggle="tab" data-bs-target="#template-form" type="button">
+                                        <i class="bi bi-plus-circle-fill me-1"></i>Create Result Card
+                                    </button>
+                                </div>
+
+                                @foreach ($builtInGroups as $category => $templates)
+                                    <section class="built-template-category">
+                                        <h6 class="text-center fw-bold text-uppercase mb-4">{{ $category }}</h6>
+                                        <div class="built-template-grid">
+                                            @foreach ($templates as $template)
+                                                <article class="built-template-card">
+                                                    <div class="built-template-thumb">
+                                                        <div class="built-template-paper preview-{{ $template['preview'] ?? 'default' }} {{ in_array($template['preview'] ?? '', ['neb-v2', 'neb-3', 'grade-2'], true) ? 'preview-blue' : '' }}">
+                                                            <div class="preview-school">{{ $schoolName }}</div>
+                                                            <div class="preview-sub">{{ $schoolAddress }}<br>{{ $schoolPhone }}</div>
+                                                            <div class="preview-title">Grade Sheet</div>
+                                                            <div class="preview-student-lines">
+                                                                <span>Name: John Doe</span>
+                                                                <span>Roll No: 10</span>
+                                                                <span>Grade: 1</span>
+                                                            </div>
+                                                            <table class="preview-result-table">
+                                                                <thead>
+                                                                    <tr><th>Code</th><th>Subjects</th><th>CH</th><th>GP</th><th>Grade</th><th>FG</th></tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    <tr><td>0001</td><td>Subject 1</td><td>3</td><td>3.6</td><td>A</td><td>A</td></tr>
+                                                                    <tr><td>0002</td><td>Subject 1 PR</td><td>1</td><td>3.6</td><td>A</td><td></td></tr>
+                                                                    <tr><td>0003</td><td>Subject 2</td><td>3</td><td>4</td><td>A+</td><td>A+</td></tr>
+                                                                    <tr><td>0004</td><td>Subject 3</td><td>4</td><td>4</td><td>A+</td><td>A+</td></tr>
+                                                                </tbody>
+                                                            </table>
+                                                            <div class="preview-bottom-grid">
+                                                                <div class="preview-note">Attendance<br>Present Days: 80<br>Absent Days: 10</div>
+                                                                <table class="preview-small-table">
+                                                                    <tr><th colspan="3">Grading / GPA System</th></tr>
+                                                                    <tr><td>A+</td><td>4.0</td><td>Outstanding</td></tr>
+                                                                    <tr><td>A</td><td>3.6</td><td>Excellent</td></tr>
+                                                                    <tr><td>B+</td><td>3.2</td><td>Very Good</td></tr>
+                                                                </table>
+                                                            </div>
+                                                            <div class="preview-signatures">
+                                                                <span>Class Teacher</span>
+                                                                <span>Principal</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <h6 class="fw-bold mb-1">{{ $template['name'] }}</h6>
+                                                    <p class="small text-muted mb-3">{{ $template['description'] }}</p>
+                                                    <script type="application/json" class="built-template-json">
+                                                        {!! json_encode([
+                                                            'title' => $template['name'] . ' Preview',
+                                                            'preview' => $template['preview'] ?? null,
+                                                            'header' => $template['header_content'],
+                                                            'footer' => $template['footer_content'],
+                                                        ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
+                                                    </script>
+                                                    <button class="btn btn-sm btn-outline-secondary w-100 mb-2 preview-built-template" type="button">
+                                                        <i class="bi bi-eye-fill me-1"></i>Preview
+                                                    </button>
+                                                    <form method="POST" action="{{ route($storeRoute) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="_redirect_route" value="{{ $routeBase }}">
+                                                        <input type="hidden" name="open_editor" value="1">
+                                                        <input type="hidden" name="name" value="{{ $template['name'] }}">
+                                                        <input type="hidden" name="page_layout" value="{{ $template['page_layout'] }}">
+                                                        <input type="hidden" name="photo_style" value="{{ $template['photo_style'] }}">
+                                                        <input type="hidden" name="photo_size" value="{{ $template['photo_size'] }}">
+                                                        <input type="hidden" name="top_space" value="20">
+                                                        <input type="hidden" name="bottom_space" value="20">
+                                                        <input type="hidden" name="left_space" value="20">
+                                                        <input type="hidden" name="right_space" value="20">
+                                                        <textarea class="d-none" name="header_content">{{ $template['header_content'] }}</textarea>
+                                                        <textarea class="d-none" name="footer_content">{{ $template['footer_content'] }}</textarea>
+                                                        @foreach ($template['enabled_sections'] as $section)
+                                                            <input type="hidden" name="enabled_sections[]" value="{{ $section }}">
+                                                        @endforeach
+                                                        <button class="btn btn-sm btn-outline-primary w-100">
+                                                            <i class="bi bi-plus-circle me-1"></i>Add and Customize
+                                                        </button>
+                                                    </form>
+                                                </article>
+                                            @endforeach
+                                        </div>
+                                    </section>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade {{ $activeTab === 'template-form' ? 'show active' : '' }}" id="template-form" role="tabpanel">
+                            <form method="POST" action="{{ route($storeRoute) }}" enctype="multipart/form-data">
                                 @csrf
                                 <input type="hidden" name="id" value="{{ $editRecord->id ?? '' }}">
+                                <input type="hidden" name="_redirect_route" value="{{ $routeBase }}">
 
-                                <div class="card-body">
+                                <div class="builder-shell">
+                                    <aside class="builder-side">
+                                        <div class="fw-bold text-center mb-2">Components</div>
+                                        <input class="form-control form-control-sm mb-3" id="component-search" type="search" placeholder="Search components">
+                                        <button class="btn btn-sm btn-primary w-100 mb-2 add-builder-component" data-component="temporary_table" type="button">Add Temporary Table</button>
+                                        <p class="builder-help mb-3">Click Add to place a live field into the report. Every added field is saved with this template.</p>
+                                        @foreach($builderComponents as $group => $items)
+                                            <div class="component-group">
+                                                <h6>{{ $group }} <i class="bi bi-chevron-down float-end"></i></h6>
+                                                @foreach($items as $item)
+                                                    <div class="component-pill">
+                                                        <span>{{ $item }}</span>
+                                                        <button class="btn btn-sm btn-primary py-0 px-2 add-builder-component" data-component="{{ \Illuminate\Support\Str::slug($item, '_') }}" type="button">Add</button>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                    </aside>
+
+                                    <section class="builder-canvas-wrap">
+                                        <div class="builder-toolbar">
+                                            <a href="{{ route($routeBase) }}" class="btn btn-sm btn-link text-decoration-none"><i class="bi bi-chevron-left"></i> Back</a>
+                                            <input class="form-control form-control-sm text-center fw-bold text-primary border-0" style="max-width:320px;" value="{{ $formName }}" data-sync-target="input[name=name]">
+                                            <button class="btn btn-sm btn-primary"><i class="bi bi-cloud-arrow-up-fill me-1"></i>{{ $isEditing ? 'Update' : 'Save' }}</button>
+                                        </div>
+                                        <div class="builder-paper" id="builder-live-paper"></div>
+                                    </section>
+
+                                    <aside class="builder-settings">
+                                        <div class="fw-bold mb-2">Paper Settings:</div>
+                                        <label class="form-label small fw-semibold mb-1">Size</label>
+                                        <select class="form-select form-select-sm mb-3" data-sync-target="select[name=page_layout]">
+                                            <option value="a4_portrait">A4</option>
+                                        </select>
+                                        <label class="form-label small fw-semibold mb-1">Orientation</label>
+                                        <div class="d-flex gap-3 small mb-3">
+                                            <label><input class="builder-layout-radio" type="radio" value="a4_portrait" @checked(old('page_layout', $editRecord->page_layout ?? 'a4_portrait') === 'a4_portrait')> Portrait</label>
+                                            <label><input class="builder-layout-radio" type="radio" value="a4_landscape" @checked(old('page_layout', $editRecord->page_layout ?? '') === 'a4_landscape')> Landscape</label>
+                                        </div>
+                                        <label class="form-label small fw-semibold mb-1">Manual (mm)</label>
+                                        <div class="d-flex gap-2 mb-3">
+                                            <input class="form-control form-control-sm" value="204">
+                                            <input class="form-control form-control-sm" value="297">
+                                        </div>
+                                        <label class="form-label small fw-semibold mb-1">Background Color</label>
+                                        <input class="form-control form-control-sm mb-3" type="color" value="#ffffff">
+                                        <label class="form-label small fw-semibold mb-1">Add Image</label>
+                                        <input class="form-control form-control-sm mb-2" type="file" name="background_image" accept="image/*">
+                                        <label class="small"><input type="checkbox"> Remove Background Image</label>
+                                        <hr>
+                                        <label class="form-label small fw-semibold mb-1">Insert Area</label>
+                                        <div class="d-flex gap-3 small mb-3">
+                                            <label><input type="radio" name="builder_target" value="header" checked> Header</label>
+                                            <label><input type="radio" name="builder_target" value="footer"> Footer</label>
+                                        </div>
+                                        <label class="form-label small fw-semibold mb-1">Custom Text</label>
+                                        <div class="input-group input-group-sm mb-3">
+                                            <input class="form-control" id="builder-custom-text" placeholder="Type text">
+                                            <button class="btn btn-primary" id="add-custom-text" type="button">Add</button>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-secondary w-100" data-bs-toggle="collapse" data-bs-target="#advanced-template-fields" type="button">
+                                            Edit HTML / Advanced Fields
+                                        </button>
+                                    </aside>
+                                </div>
+
+                                <div class="card-body builder-code-editor collapse" id="advanced-template-fields">
                                     <div class="row g-3 align-items-center">
                                         <div class="col-md-3 text-md-end">
                                             <label class="form-label small fw-semibold text-secondary mb-0">Template Name <span class="text-danger">*</span></label>
                                         </div>
                                         <div class="col-md-9">
-                                            <input class="form-control" name="name" value="{{ old('name', $editRecord->name ?? 'NEP Student Assessment Template') }}" required>
+                                            <input class="form-control" name="name" value="{{ $formName }}" required>
                                         </div>
 
                                         <div class="col-md-3 text-md-end">
@@ -270,7 +1157,7 @@
                                             </div>
                                         </div>
 
-                                        @foreach (['left_signature' => 'Left Signature', 'middle_signature' => 'Middle Signature', 'right_signature' => 'Right Signature', 'logo_image' => 'Logo Image', 'background_image' => 'Background Image'] as $field => $label)
+                                        @foreach (['left_signature' => 'Left Signature', 'middle_signature' => 'Middle Signature', 'right_signature' => 'Right Signature', 'logo_image' => 'Logo Image'] as $field => $label)
                                             <div class="col-md-3 text-md-end">
                                                 <label class="form-label small fw-semibold text-secondary mb-0">{{ $label }}</label>
                                             </div>
@@ -344,7 +1231,7 @@
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h6 class="modal-title"><i class="bi bi-list me-1"></i>Template View</h6>
+                    <h6 class="modal-title" id="template-preview-title"><i class="bi bi-list me-1"></i>Template View</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body bg-secondary bg-opacity-25">
@@ -361,6 +1248,14 @@
 @section('script')
     <script>
         $(function() {
+            const schoolProfile = {
+                name: @json($schoolName),
+                address: @json($schoolAddress),
+                phone: @json($schoolPhone),
+                email: @json($schoolEmail),
+                logo: @json($schoolLogo ? url(Storage::url($schoolLogo)) : null),
+            };
+
             $('#marksheet-template-table').DataTable({
                 pageLength: 25,
                 order: [[0, 'asc']]
@@ -377,14 +1272,41 @@
                 input.selectionStart = input.selectionEnd = start + token.length;
             });
 
+            $('[data-sync-target]').on('input change', function() {
+                const target = $(this).data('sync-target');
+                $(target).val($(this).val());
+            });
+
+            function escapeHtml(value) {
+                return $('<div>').text(value || '').html();
+            }
+
+            function schoolLogoMarkup() {
+                if (schoolProfile.logo) {
+                    return `<div class="brand-logo"><img src="${escapeHtml(schoolProfile.logo)}" alt="School logo"></div>`;
+                }
+
+                const initials = (schoolProfile.name || 'School')
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 3)
+                    .map(part => part.charAt(0))
+                    .join('')
+                    .toUpperCase();
+
+                return `<div class="brand-logo"><span class="mark">${escapeHtml(initials)}</span><strong>${escapeHtml(schoolProfile.name)}</strong></div>`;
+            }
+
             function sampleContent(html) {
                 const replacements = {
-                    '{logo}': '<span style="display:inline-block;width:58px;height:58px;border:1px solid #d1d5db;line-height:58px;text-align:center;">Logo</span>',
+                    '{logo}': schoolProfile.logo
+                        ? `<img src="${escapeHtml(schoolProfile.logo)}" alt="Logo" class="school-logo">`
+                        : '<span style="display:inline-block;width:58px;height:58px;border:1px solid #d1d5db;line-height:58px;text-align:center;">Logo</span>',
                     '{student_photo}': '<span style="display:inline-block;width:84px;height:96px;border:1px solid #9ca3af;line-height:96px;text-align:center;">Photo</span>',
-                    '{institute_name}': 'Your Institution Name',
-                    '{institute_address}': 'School Address',
-                    '{institute_mobile_no}': '9800000000',
-                    '{institute_email}': 'info@school.edu.np',
+                    '{institute_name}': escapeHtml(schoolProfile.name),
+                    '{institute_address}': escapeHtml(schoolProfile.address),
+                    '{institute_mobile_no}': escapeHtml(schoolProfile.phone),
+                    '{institute_email}': escapeHtml(schoolProfile.email),
                     '{exam_name}': 'First Terminal Assessment',
                     '{academic_session}': '2082',
                     '{name}': 'Sample Student',
@@ -400,6 +1322,8 @@
                     '{result}': 'Graded',
                     '{attendance_percentage}': '92%',
                     '{position}': '2nd',
+                    '{class_average}': '3.10',
+                    '{subject_position}': '1st',
                     '{principal_comments}': 'Good progress with steady participation.',
                     '{teacher_comments}': 'Keep improving theory and internal work.',
                     '{left_signature}': '',
@@ -415,16 +1339,322 @@
                 return html;
             }
 
-            function showPreview(header, footer) {
-                const marksTable = `
-                    <table class="marks-grid">
-                        <tr><th>Subject</th><th>Theory</th><th>Internal</th><th>Total</th><th>Grade</th><th>GP</th><th>Remark</th></tr>
-                        <tr><td>English</td><td>54/75</td><td>20/25</td><td>74/100</td><td>B+</td><td>3.2</td><td>Very Good</td></tr>
-                        <tr><td>Mathematics</td><td>61/75</td><td>22/25</td><td>83/100</td><td>A</td><td>3.6</td><td>Excellent</td></tr>
-                        <tr><td>Science</td><td>47/75</td><td>19/25</td><td>66/100</td><td>B</td><td>2.8</td><td>Good</td></tr>
-                    </table>`;
+            const componentSnippets = {
+                school_name: { target: 'header', html: '<h1>{institute_name}</h1>' },
+                school_logo: { target: 'header', html: '<div class="school-line">{logo}</div>' },
+                school_address: { target: 'header', html: '<p>{institute_address}</p>' },
+                school_motto: { target: 'header', html: '<p>School Motto</p>' },
+                school_phone: { target: 'header', html: '<p>{institute_mobile_no}</p>' },
+                established_year: { target: 'header', html: '<p>Established Year</p>' },
+                student_name: { target: 'header', html: '<p><strong>Student Name:</strong> {name}</p>' },
+                id: { target: 'header', html: '<p><strong>ID:</strong> {register_no}</p>' },
+                class: { target: 'header', html: '<p><strong>Class:</strong> {class}</p>' },
+                section: { target: 'header', html: '<p><strong>Section:</strong> {section}</p>' },
+                roll_no: { target: 'header', html: '<p><strong>Roll No:</strong> {roll}</p>' },
+                father_name: { target: 'header', html: '<p><strong>Father Name:</strong> {father_name}</p>' },
+                mother_name: { target: 'header', html: '<p><strong>Mother Name:</strong> {mother_name}</p>' },
+                dob_bs: { target: 'header', html: '<p><strong>DOB (BS):</strong> {birthday}</p>' },
+                dob_ad: { target: 'header', html: '<p><strong>DOB (AD):</strong> {birthday}</p>' },
+                exam_name: { target: 'header', html: '<p class="exam-title">{exam_name}</p>' },
+                symbol_no: { target: 'header', html: '<p><strong>Symbol No:</strong> {register_no}</p>' },
+                current_date_bs: { target: 'footer', html: '<p><strong>Current Date:</strong> {print_date}</p>' },
+                issue_date_bs: { target: 'footer', html: '<p><strong>Issue Date:</strong> {print_date}</p>' },
+                hseb_symbol_number: { target: 'header', html: '<p><strong>HSEB Symbol:</strong> {register_no}</p>' },
+                marks_grade_table: { target: 'footer', html: '<p><strong>Marks & Grade table is included automatically in every report card.</strong></p>' },
+                grade_table: { target: 'footer', html: '<table class="grading-scale"><tr><th>Grade</th><th>Range</th><th>Grade Point</th></tr><tr><td>A+</td><td>90-100</td><td>4.0</td></tr></table>' },
+                marks_table: { target: 'footer', html: '<p><strong>Marks table is included automatically in every report card.</strong></p>' },
+                neb_v2_table: { target: 'footer', html: '<table class="nep-summary"><tr><th>GPA</th><td>{cumulative_average}</td><th>Result</th><td>{result}</td></tr></table>' },
+                secondary_default_table: { target: 'footer', html: '<table class="nep-summary"><tr><th>Attendance</th><td>{attendance_percentage}</td><th>Position</th><td>{position}</td></tr></table>' },
+                attendance_table: { target: 'footer', html: '<table class="nep-summary"><tr><th>Attendance</th><td>{attendance_percentage}</td><th>Result</th><td>{result}</td></tr></table>' },
+                principal_sign: { target: 'footer', html: '<div class="signature-row"><div>{right_signature}<span>Principal</span></div></div>' },
+                teacher_name: { target: 'footer', html: '<p><strong>Teacher:</strong> Class Teacher</p>' },
+                teacher_signature: { target: 'footer', html: '<div class="signature-row"><div>{middle_signature}<span>Class Teacher</span></div></div>' },
+                prepared_by_sign: { target: 'footer', html: '<div class="signature-row"><div>{left_signature}<span>Prepared By</span></div></div>' },
+                grading_format_table: { target: 'footer', html: '<table class="grading-scale"><tr><th>Grade</th><th>Range</th><th>Grade Point</th><th>Remark</th></tr><tr><td>A+</td><td>90-100</td><td>4.0</td><td>Outstanding</td></tr></table>' },
+                present_percentage: { target: 'footer', html: '<p><strong>Present:</strong> {attendance_percentage}</p>' },
+                absent_percentage: { target: 'footer', html: '<p><strong>Absent:</strong> 0%</p>' },
+                notes: { target: 'footer', html: '<p class="print-date">Note: One credit hour equals to 32 working hours.</p>' },
+                temporary_table: { target: 'footer', html: '<table><tr><th>Title</th><th>Value</th></tr><tr><td>Custom row</td><td>Custom value</td></tr></table>' },
+            };
 
-                $('#template-preview-paper').html(sampleContent(header) + marksTable + sampleContent(footer));
+            function appendBuilderContent(componentKey, customHtml = null) {
+                const component = componentSnippets[componentKey] || {};
+                const chosenTarget = $('input[name=builder_target]:checked').val();
+                const targetName = customHtml ? chosenTarget : (component.target || chosenTarget || 'footer');
+                const $target = targetName === 'header' ? $('#header_content') : $('#footer_content');
+                const html = customHtml || component.html;
+
+                if (!html) {
+                    return;
+                }
+
+                const spacer = $target.val().trim() ? "\n\n" : '';
+                $target.val($target.val() + spacer + html);
+                renderBuilderPreview();
+            }
+
+            function sampleMarksTable() {
+                return `
+                    <table class="marks-grid">
+                        <tr><th>Subject Code</th><th>Subjects</th><th>Credit Hour</th><th>Grade Point</th><th>Grade</th><th>Final Grade</th><th>Remarks</th></tr>
+                        <tr><td>0001</td><td>Subject 1 (TH)</td><td>3</td><td>3.6</td><td>A</td><td>A</td><td></td></tr>
+                        <tr><td>0002</td><td>Subject 1 (PR)</td><td>1</td><td>3.6</td><td>A</td><td></td><td></td></tr>
+                        <tr><td>0003</td><td>Subject 2 (TH)</td><td>3</td><td>4.0</td><td>A+</td><td>A+</td><td></td></tr>
+                        <tr><td>0004</td><td>Subject 2 (PR)</td><td>1</td><td>4.0</td><td>A+</td><td></td><td></td></tr>
+                        <tr><td>0005</td><td>Subject 3</td><td>4</td><td>4.0</td><td>A+</td><td>A+</td><td></td></tr>
+                    </table>`;
+            }
+
+            function renderBuilderPreview() {
+                const header = $('#header_content').val();
+                const footer = $('#footer_content').val();
+                const content = `${sampleContent(header)}${sampleMarksTable()}${sampleContent(footer)}`;
+                $('#builder-live-paper').html(content || '<div class="builder-live-empty">Add a component to start building.</div>');
+            }
+
+            $('.add-builder-component').on('click', function() {
+                appendBuilderContent($(this).data('component'));
+            });
+
+            $('#add-custom-text').on('click', function() {
+                const text = $('#builder-custom-text').val().trim();
+                if (!text) {
+                    return;
+                }
+
+                appendBuilderContent(null, `<p>${escapeHtml(text)}</p>`);
+                $('#builder-custom-text').val('');
+            });
+
+            $('#component-search').on('input', function() {
+                const query = $(this).val().trim().toLowerCase();
+                $('.component-pill').each(function() {
+                    $(this).toggleClass('filtered-out', query !== '' && !$(this).text().toLowerCase().includes(query));
+                });
+            });
+
+            $('#header_content, #footer_content').on('input', renderBuilderPreview);
+
+            $('.builder-layout-radio').on('change', function() {
+                $('select[name=page_layout]').val($(this).val());
+            });
+
+            function exactMarksTable(extraClass = '') {
+                return `
+                    <table class="exact-table ${extraClass}">
+                        <thead>
+                            <tr>
+                                <th>Subject<br>Code</th>
+                                <th>Subjects</th>
+                                <th>Credit<br>Hour<br>(CH)</th>
+                                <th>Grade<br>Point<br>(GP)</th>
+                                <th>Grade</th>
+                                <th>Final<br>Grade<br>(FG)</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>0001</td><td>SUBJECT 1 ( TH )</td><td>3</td><td>3.6</td><td>A</td><td>A</td><td></td></tr>
+                            <tr><td>0002</td><td>SUBJECT 1 ( PR )</td><td>1</td><td>3.6</td><td>A</td><td></td><td></td></tr>
+                            <tr><td>0003</td><td>SUBJECT 2 ( TH )</td><td>3</td><td>4</td><td>A+</td><td>A+</td><td></td></tr>
+                            <tr><td>0004</td><td>SUBJECT 2 ( PR )</td><td>1</td><td>4</td><td>A+</td><td></td><td></td></tr>
+                            <tr><td>0005</td><td>SUBJECT 3</td><td>4</td><td>4</td><td>A+</td><td>A+</td><td></td></tr>
+                        </tbody>
+                    </table>`;
+            }
+
+            function exactGradingTable() {
+                return `
+                    <table class="exact-table">
+                        <tr><th colspan="4">Grading / GPA System</th></tr>
+                        <tr><th>Interval</th><th>Grade Point</th><th>Grade</th><th>Remarks</th></tr>
+                        <tr><td>90% to 100%</td><td>4.0</td><td>A+</td><td>Outstanding</td></tr>
+                        <tr><td>80% to Below 90%</td><td>3.6</td><td>A+</td><td>Excellent</td></tr>
+                        <tr><td>70% to Below 80%</td><td>3.2</td><td>B+</td><td>Very Good</td></tr>
+                        <tr><td>60% to Below 70%</td><td>2.8</td><td>B</td><td>Good</td></tr>
+                        <tr><td>50% to Below 60%</td><td>2.4</td><td>C+</td><td>Satisfactory</td></tr>
+                        <tr><td>40% to Below 50%</td><td>2.0</td><td>C</td><td>Acceptable</td></tr>
+                        <tr><td>30% to Below 40%</td><td>1.6</td><td>D+</td><td>Partially Acceptable</td></tr>
+                        <tr><td>20% to Below 30%</td><td>1.2</td><td>D</td><td>Insufficient</td></tr>
+                        <tr><td>0 to Below 20%</td><td>0.8</td><td>E</td><td>Very Insufficient</td></tr>
+                    </table>`;
+            }
+
+            function exactExtraTable() {
+                return `
+                    <table class="exact-table">
+                        <tr><th colspan="2">Extra Activities</th></tr>
+                        <tr><td>Handwriting</td><td>A+</td></tr>
+                        <tr><td>Play</td><td>B</td></tr>
+                    </table>`;
+            }
+
+            function exactTemplate(preview) {
+                if (preview === 'neb-v2') {
+                    return `
+                        <div class="exact-sheet exact-v2">
+                            <div class="exact-frame">
+                                <div class="exact-logo-left">${schoolLogoMarkup()}</div>
+                                <div class="exact-head">
+                                    <h1>${escapeHtml(schoolProfile.name)}</h1>
+                                    <p style="font-size:17px;">${escapeHtml(schoolProfile.address)}</p>
+                                    <p style="font-size:15px;">${escapeHtml(schoolProfile.phone)}</p>
+                                    <h3>GRADE - SHEET</h3>
+                                </div>
+                                <div class="exact-student-lines">
+                                    THE GRADE(S) SECURED <u>BY:</u><span class="exact-dotted" style="min-width:500px;">John Doe</span><br>
+                                    DATE OF BIRTH :<span class="exact-dotted" style="min-width:240px;">2080-01-01</span> B.S. (
+                                    <span class="exact-dotted" style="min-width:240px;">2023-01-01</span> A.D.)<br>
+                                    REGISTRATION NO:<span class="exact-dotted">SCHOOL123</span> SYMBOL NO : <span class="exact-dotted">SYMBOL</span>
+                                    GRADE:<span class="exact-dotted" style="min-width:130px;">1</span><br>
+                                    IN THE ANNUAL EXAMINATION CONDUCTED IN <span class="exact-dotted">2080</span> B.S. (
+                                    <span class="exact-dotted">2023</span> A.D.)<br>ARE GIVEN BELOW.
+                                </div>
+                                ${exactMarksTable()}
+                                <div style="height:40px;"></div>
+                                ${exactExtraTable()}
+                                <div style="display:grid;grid-template-columns:1fr 250px;gap:80px;margin-top:88px;align-items:start;">
+                                    <div style="font-size:16px;line-height:2;">
+                                        PREPARED BY: ..............................<br>
+                                        CHECKED BY: ..............................<br>
+                                        DATE OF ISSUE:...........................
+                                    </div>
+                                    <div style="text-align:center;font-size:16px;">
+                                        <div style="font-family:cursive;font-size:54px;">Signature</div>
+                                        <div style="border-top:2px dotted #111;">HEAD TEACHER/CAMPUS CHIEF</div>
+                                    </div>
+                                </div>
+                                <div class="exact-footer-note">
+                                    NOTE : ONE CREDIT HOUR EQUALS TO 32 WORKING HOURS.<br>
+                                    INTERNAL (IN) :THIS COVERS THE PARTICIPATION, PRACTICAL/PROJECT WORKS, COMMUNITY WORKS,<br>
+                                    INTERNSHIP, PRESENTATIONS, TERMINAL EXAMINATIONS<br>
+                                    THEORY (TH) : THIS COVERS WRITTEN EXTERNAL EXAMINATION<br>
+                                    ABS= ABSENT <span style="margin-left:260px;">W= WITHHELD</span>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+
+                if (preview === 'neb-3') {
+                    return `
+                        <div class="exact-sheet exact-neb3">
+                            <div class="exact-frame">
+                                <div class="exact-logo-left" style="top:70px;left:100px;"><div style="border:4px solid #20a38b;border-radius:50%;height:44px;width:44px;"></div></div>
+                                <div class="exact-head">
+                                    <h2>${escapeHtml(schoolProfile.name)}</h2>
+                                    <p>${escapeHtml(schoolProfile.address)}</p>
+                                    <p>Estd Year</p>
+                                    <p>GRADE-SHEET</p>
+                                    <p>SECOND TERMINAL EXAMINATION</p>
+                                </div>
+                                <div class="exact-student-lines">
+                                    THE GRADE(S) BY<strong>John Doe</strong><br>
+                                    DATE OF BIRTH:2080-01-01<br>
+                                    REGISTRATION NOSCHOOL123 &nbsp;&nbsp;&nbsp; SYMBOL NOSYMBOL &nbsp;&nbsp; GRADE:1<br>
+                                    FATHER'S / MOTHER'S NAME<strong>Father Name</strong><br>
+                                    IN THE Exam Name &nbsp;&nbsp;&nbsp;&nbsp; CONDUCTED IN:2080 &nbsp;&nbsp;&nbsp; ARE GIVEN BELOW.
+                                </div>
+                                ${exactMarksTable('exact-blue-table')}
+                                <div style="display:grid;grid-template-columns:1fr 390px;gap:55px;margin:95px 30px 0;align-items:start;">
+                                    <div class="exact-blue" style="font-size:16px;line-height:1.35;">
+                                        1. One credit hour equals to 32 Clock Hours.<br>
+                                        2. IN: Internal Assessment<br>
+                                        3. TH: External Assessment<br>
+                                        4. Ab*: Absent
+                                    </div>
+                                    ${exactGradingTable()}
+                                </div>
+                                <div class="exact-signs bottom">
+                                    <div><span class="line">Date of Issue</span></div>
+                                    <div><span class="line">Class Teacher</span></div>
+                                    <div><span style="font-family:cursive;font-size:26px;color:#111;">Signature</span><br><span class="line">Principal</span></div>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+
+                if (preview === 'grade-2') {
+                    return `
+                        <div class="exact-sheet exact-grade2">
+                            <div class="exact-frame">
+                                <div class="exact-head">
+                                    <h1>${escapeHtml(schoolProfile.name)}</h1>
+                                    <p style="font-size:15px;margin-top:24px;">${escapeHtml(schoolProfile.address)}</p>
+                                    <p style="font-size:19px;margin-top:16px;">Exam Name</p>
+                                </div>
+                                <div class="info-grid">
+                                    <div>Name: <span style="color:#444;margin-left:26px;">JOHN DOE</span></div>
+                                    <div></div><div></div>
+                                    <div>Class: <span style="color:#444;margin-left:26px;">1</span></div>
+                                    <div>Roll No: <span style="color:#444;margin-left:8px;">10</span></div>
+                                    <div>Section: <span style="color:#444;margin-left:8px;">A</span></div>
+                                </div>
+                                ${exactMarksTable('exact-blue-table')}
+                                <div class="exact-box-row">
+                                    <div class="exact-mini-box exact-blue">
+                                        <div>
+                                            <div style="font-size:18px;text-align:center;margin-bottom:12px;">Attendance</div>
+                                            <strong>School Days:</strong> <span style="color:#444;margin-left:10px;">O.D</span><br>
+                                            <strong>Present Days:</strong> <span style="color:#444;margin-left:8px;">P.D</span><br>
+                                            <strong>Absent Days:</strong> <span style="color:#444;margin-left:20px;">10</span>
+                                        </div>
+                                        <div>
+                                            <div style="font-size:18px;text-align:center;margin-bottom:12px;">Physical Status</div>
+                                            <strong>Height:</strong><br><br>
+                                            <strong>Weight:</strong>
+                                        </div>
+                                    </div>
+                                    ${exactExtraTable()}
+                                </div>
+                                <div style="margin-top:20px;">${exactGradingTable()}</div>
+                                <div class="exact-signs bottom">
+                                    <div><span class="line">Issued Date</span></div>
+                                    <div><span class="line">Class Teacher</span></div>
+                                    <div><span class="line">Principal</span></div>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+
+                return `
+                    <div class="exact-sheet exact-neb1">
+                        <div class="exact-frame">
+                            <div class="exact-logo-left">${schoolLogoMarkup()}</div>
+                            <div class="exact-head">
+                                <h2>${escapeHtml(schoolProfile.name)}</h2>
+                                <p style="font-size:14px;">${escapeHtml(schoolProfile.address)}</p>
+                                <p style="font-size:13px;">${escapeHtml(schoolProfile.phone)}</p>
+                                <h3>GRADE-SHEET</h3>
+                            </div>
+                            <div class="exact-student-lines">
+                                THE FOLLOWING ARE THE GRADE(S) OBTAINED BY: <span class="exact-dotted" style="min-width:370px;">John Doe</span><br>
+                                DATE OF BIRTH <span class="exact-dotted">2080-01-01</span> &nbsp; ROLL NO. <span class="exact-dotted" style="min-width:80px;">10</span>
+                                &nbsp; GRADE: <span class="exact-dotted" style="min-width:145px;">1</span><br>
+                                IN THE ANNUAL EXAMINATION CONDUCTED IN <span class="exact-dotted" style="min-width:120px;">2080</span> B.S. &nbsp; ARE GIVEN BELOW.
+                            </div>
+                            ${exactMarksTable()}
+                            <div class="exact-gpa-box">GRADE POINT AVERAGE (GPA): <span style="color:#333;margin-left:48px;">GPA</span></div>
+                            <div class="exact-attendance">
+                                <strong>Attendance:</strong><span style="color:#333;">Attendance</span><strong>Out of</strong><span style="border-bottom:2px dotted #333;min-width:130px;">&nbsp;</span>
+                                <strong>Rank:</strong><span style="border-bottom:2px dotted #333;color:#333;min-width:100px;text-align:center;">1</span>
+                            </div>
+                            <div class="exact-note">NOTE: ONE CREDIT HOUR EQUALS TO 32 WORKING HOURS</div>
+                            <div class="exact-two-cols">
+                                ${exactExtraTable()}
+                                ${exactGradingTable()}
+                            </div>
+                            <div class="exact-signs bottom">
+                                <div><span class="line">PREPARED BY</span></div>
+                                <div><span class="line">CLASS TEACHER</span></div>
+                                <div><span style="font-family:cursive;font-size:24px;color:#111;">Signature</span><br><span class="line">HEAD TEACHER</span></div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
+            function showPreview(header, footer, title = 'Template View') {
+                $('#template-preview-title').html('<i class="bi bi-list me-1"></i>' + title);
+                $('#template-preview-paper').html(sampleContent(header) + sampleMarksTable() + sampleContent(footer));
                 new bootstrap.Modal(document.getElementById('templatePreviewModal')).show();
             }
 
@@ -434,8 +1664,21 @@
 
             $('.preview-template-btn').on('click', function() {
                 const data = JSON.parse(document.getElementById('template-preview-' + $(this).data('template-id')).textContent);
-                showPreview(data.header, data.footer);
+                showPreview(data.header, data.footer, 'Template View');
             });
+
+            $('.preview-built-template').on('click', function() {
+                const data = JSON.parse($(this).siblings('.built-template-json').text());
+                if (data.preview) {
+                    $('#template-preview-title').html('<i class="bi bi-list me-1"></i>' + (data.title || 'Template Preview'));
+                    $('#template-preview-paper').html(exactTemplate(data.preview));
+                    new bootstrap.Modal(document.getElementById('templatePreviewModal')).show();
+                    return;
+                }
+                showPreview(data.header, data.footer, data.title || 'Template Preview');
+            });
+
+            renderBuilderPreview();
         });
     </script>
 @endsection

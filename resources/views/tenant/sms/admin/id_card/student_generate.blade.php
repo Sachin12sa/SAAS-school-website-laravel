@@ -39,30 +39,28 @@
                     </div>
                     <div class="card-body">
                         <form method="GET" class="row g-3 align-items-end">
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold small">Class <span class="text-danger">*</span></label>
-                                <select name="class_id" class="form-select" id="sel-class" required>
-                                    <option value="">— Select Class —</option>
-                                    @foreach ($getClass as $c)
-                                        <option value="{{ $c->id }}" {{ request('class_id') == $c->id ? 'selected' : '' }}>
-                                            {{ $c->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                            <div class="col-md-4">
+                                @include('tenant.sms.admin._partials.he_filter', [
+                                    'heClasses'  => $getClass,
+                                    'hePrograms' => $programs,
+                                    'heBatches'  => $heBatches ?? collect(),
+                                ])
+                                {{-- K-12 section select (shown when a class is selected in K-12 mode) --}}
+                                @if(request('class_id') && request('he_mode', 'k12') !== 'higher_ed')
+                                <div class="mt-2">
+                                    <select name="section_id" class="form-select" id="sel-section">
+                                        <option value="all">All Sections</option>
+                                        @foreach ($getSection as $sec)
+                                            <option value="{{ $sec->id }}"
+                                                {{ request('section_id') == $sec->id ? 'selected' : '' }}>
+                                                Section {{ $sec->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @endif
                             </div>
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold small">Section</label>
-                                <select name="section_id" class="form-select" id="sel-section">
-                                    <option value="all">All Sections</option>
-                                    @foreach ($getSection as $sec)
-                                        <option value="{{ $sec->id }}"
-                                            {{ request('section_id') == $sec->id ? 'selected' : '' }}>
-                                            Section {{ $sec->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="form-label fw-semibold small">Template <span
                                         class="text-danger">*</span></label>
                                 <select name="template_id" class="form-select" required id="sel-template">
@@ -75,7 +73,7 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <button type="submit" class="btn btn-primary w-100">
                                     <i class="bi bi-search me-1"></i>Filter
                                 </button>
@@ -173,14 +171,14 @@
                             </div>
                         </div>
                     </form>
-                @elseif(request('class_id') && !request('template_id'))
+                @elseif((request('class_id') || request('program_id')) && !request('template_id'))
                     <div class="card border-0 shadow-sm rounded-3">
                         <div class="card-body text-center py-5 text-muted">
                             <i class="bi bi-card-heading d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
                             Select an ID card template, then click Filter.
                         </div>
                     </div>
-                @elseif(request('class_id'))
+                @elseif(request('class_id') || request('program_id'))
                     <div class="card border-0 shadow-sm rounded-3">
                         <div class="card-body text-center py-5 text-muted">
                             <i class="bi bi-inbox d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
@@ -219,12 +217,12 @@
                 '<i class="bi bi-printer me-1"></i>Generate Selected';
         }
 
-        // Class change → reload sections
-        document.getElementById('sel-class').addEventListener('change', function() {
+        // K-12 class change → reload sections via GET
+        function heOnClassChange(classId) {
             var url = new URL(window.location.href);
-            url.searchParams.set('class_id', this.value);
+            url.searchParams.set('class_id', classId);
             url.searchParams.delete('section_id');
             window.location.href = url.toString();
-        });
+        }
     </script>
 @endsection

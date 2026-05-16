@@ -25,11 +25,11 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email'    => ['required', 'string'],
+            'email' => ['required', 'string'],
             'password' => ['required'],
         ]);
 
-        $login    = trim($request->input('email'));
+        $login = trim($request->input('email'));
         $password = $request->input('password');
         $remember = $request->boolean('remember');
 
@@ -87,11 +87,11 @@ class LoginController extends Controller
             $base = rtrim(config('app.url', 'http://yoursaas.test'), '/');
 
             if ($data && ! empty($data['tenant_id'])) {
-                return redirect($base . '/superadmin/schools/' . $data['tenant_id'])
+                return redirect($base.'/superadmin/schools/'.$data['tenant_id'])
                     ->with('success', "Exited impersonation for \"{$data['tenant_name']}\".");
             }
 
-            return redirect($base . '/superadmin/dashboard');
+            return redirect($base.'/superadmin/dashboard');
         }
 
         Auth::logout();
@@ -104,10 +104,10 @@ class LoginController extends Controller
     private function dashboardPathFor(int $userType): string
     {
         return match ($userType) {
-            1       => '/admin/dashboard',
-            2, 5, 6 => '/sms/employee/dashboard',
-            3       => '/sms/student/dashboard',
-            4       => '/sms/parent/dashboard',
+            1 => '/admin/dashboard',
+            2 => '/sms/employee/dashboard',
+            3 => '/sms/student/dashboard',
+            4 => '/sms/parent/dashboard',
             default => '/admin/dashboard',
         };
     }

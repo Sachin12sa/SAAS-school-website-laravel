@@ -28,35 +28,35 @@ class PlanSeeder extends Seeder
             Plan::firstOrCreate(['slug' => $plan['slug']], $plan);
         }
 
-        $this->command->info('✓ Plans seeded: ' . implode(', ', array_column(self::plans(), 'name')));
+        $this->command->info('✓ Plans seeded: '.implode(', ', array_column(self::plans(), 'name')));
     }
 
     private static function plans(): array
     {
         $unlimited = [
-            'student_limit'  => 0,
-            'parents_limit'  => 0,
-            'staff_limit'    => 0,
-            'teacher_limit'  => 0,
+            'student_limit' => 0,
+            'parents_limit' => 0,
+            'staff_limit' => 0,
+            'teacher_limit' => 0,
         ];
 
         return [
             // ── Free (trial) ──────────────────────────────────────────────────
             [
-                'name'           => 'Free',
-                'slug'           => 'free',
-                'price'          => 0,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'days',
-                'period_value'   => 14,
-                'is_free_trial'  => true,
+                'name' => 'Free',
+                'slug' => 'free',
+                'price' => 0,
+                'discount' => 0,
+                'currency' => 'NPR',
+                'interval' => 'month',
+                'period_type' => 'days',
+                'period_value' => 14,
+                'is_free_trial' => true,
                 'is_recommended' => false,
-                'show_website'   => false,
-                'is_active'      => true,
-                'stripe_price_id'=> null,
-                'features'       => [
+                'show_website' => false,
+                'is_active' => true,
+                'stripe_price_id' => null,
+                'features' => [
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
                 ],
@@ -65,20 +65,20 @@ class PlanSeeder extends Seeder
 
             // ── Silver ────────────────────────────────────────────────────────
             [
-                'name'           => 'Silver',
-                'slug'           => 'silver',
-                'price'          => 2499,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
+                'name' => 'Silver',
+                'slug' => 'silver',
+                'price' => 2499,
+                'discount' => 0,
+                'currency' => 'NPR',
+                'interval' => 'month',
+                'period_type' => 'months',
+                'period_value' => 1,
+                'is_free_trial' => false,
                 'is_recommended' => false,
-                'show_website'   => false,
-                'is_active'      => true,
-                'stripe_price_id'=> null,
-                'features'       => [
+                'show_website' => false,
+                'is_active' => true,
+                'stripe_price_id' => null,
+                'features' => [
                     // Core SMS — no website; website starts from Gold
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
@@ -89,20 +89,20 @@ class PlanSeeder extends Seeder
 
             // ── Gold (Recommended) ────────────────────────────────────────────
             [
-                'name'           => 'Gold',
-                'slug'           => 'gold',
-                'price'          => 4999,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
+                'name' => 'Gold',
+                'slug' => 'gold',
+                'price' => 4999,
+                'discount' => 0,
+                'currency' => 'NPR',
+                'interval' => 'month',
+                'period_type' => 'months',
+                'period_value' => 1,
+                'is_free_trial' => false,
                 'is_recommended' => true,
-                'show_website'   => true,
-                'is_active'      => true,
-                'stripe_price_id'=> null,
-                'features'       => [
+                'show_website' => true,
+                'is_active' => true,
+                'stripe_price_id' => null,
+                'features' => [
                     // Core
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
@@ -111,6 +111,7 @@ class PlanSeeder extends Seeder
                     // Full Academic
                     'library', 'live_class', 'certificate', 'id_cards',
                     'multi_class', 'advanced_reports',
+                    'smart_timetable', 'timetable_conflicts',
                     // Operations (core ops)
                     'human_resource', 'reception', 'health',
                     // Chat
@@ -121,20 +122,20 @@ class PlanSeeder extends Seeder
 
             // ── Premium ───────────────────────────────────────────────────────
             [
-                'name'           => 'Premium',
-                'slug'           => 'premium',
-                'price'          => 9999,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
+                'name' => 'Premium',
+                'slug' => 'premium',
+                'price' => 9999,
+                'discount' => 0,
+                'currency' => 'NPR',
+                'interval' => 'month',
+                'period_type' => 'months',
+                'period_value' => 1,
+                'is_free_trial' => false,
                 'is_recommended' => false,
-                'show_website'   => true,
-                'is_active'      => true,
-                'stripe_price_id'=> null,
-                'features'       => [
+                'show_website' => true,
+                'is_active' => true,
+                'stripe_price_id' => null,
+                'features' => [
                     // Core
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
@@ -143,9 +144,11 @@ class PlanSeeder extends Seeder
                     // Full Academic
                     'library', 'live_class', 'certificate', 'id_cards',
                     'multi_class', 'advanced_reports',
+                    'smart_timetable', 'timetable_conflicts',
+                    'schedule_substitution', 'schedule_exchange', 'workload_payroll',
                     // Full Finance & Operations
-                    'human_resource', 'office_accounting',
-                    'reception', 'inventory', 'health',
+                    'human_resource', 'staff_contracts', 'office_accounting',
+                    'reception', 'inventory', 'hostel', 'transport', 'health',
                     // Chat
                     'chat',
                     // Upcoming — pre-granted for day-one unlock

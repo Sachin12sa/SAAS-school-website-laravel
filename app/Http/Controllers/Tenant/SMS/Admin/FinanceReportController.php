@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\FeePayment;
+use App\Models\HostelFeeCollection;
 use App\Models\OfficeAccount;
 use App\Models\OfficeTransaction;
 use App\Models\StaffPayslip;
 use App\Models\StudentFee;
+use App\Models\TransportFeeCollection;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -50,28 +52,39 @@ class FinanceReportController extends Controller
             ->sum('amount');
         $officeBalance = (float) OfficeAccount::sum('current_balance');
 
-        $cashIn = $feeCollected + $officeIncome;
+        // ── Hostel fees ──────────────────────────────────────────────────────
+        $hostelBilled = (float) HostelFeeCollection::whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])->sum('amount');
+        $hostelCollected = (float) HostelFeeCollection::whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])->sum('paid_amount');
+        $hostelPending = max(0, $hostelBilled - $hostelCollected);
+        $hostelPaid = (float) HostelFeeCollection::where('status', 'paid')
+            ->whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])->count();
+
+        // ── Transport fees ───────────────────────────────────────────────────
+        $transportBilled = (float) TransportFeeCollection::whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])->sum('amount');
+        $transportCollected = (float) TransportFeeCollection::whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])->sum('paid_amount');
+        $transportPending = max(0, $transportBilled - $transportCollected);
+
+        $cashIn = $feeCollected + $officeIncome + $hostelCollected + $transportCollected;
         $cashOut = $payrollPaid + $officeExpense;
         $netCash = $cashIn - $cashOut;
         $collectionRate = $feeAssigned > 0 ? round(($feeCollected / $feeAssigned) * 100, 1) : 0;
         $payrollCoverage = $cashIn > 0 ? round(($payrollPaid / $cashIn) * 100, 1) : 0;
 
+        // ── P&L ─────────────────────────────────────────────────────────────
+        $totalIncome = $feeCollected + $officeIncome + $hostelCollected + $transportCollected;
+        $totalExpense = $payrollPaid + $officeExpense;
+        $grossProfit = $totalIncome - $totalExpense;
+        $profitMargin = $totalIncome > 0 ? round(($grossProfit / $totalIncome) * 100, 1) : 0;
+
         $summary = compact(
-            'feeCollected',
-            'feeAssigned',
-            'feePending',
-            'feeOverdue',
-            'payrollPaid',
-            'payrollPending',
-            'payrollTotal',
-            'officeIncome',
-            'officeExpense',
-            'officeBalance',
-            'cashIn',
-            'cashOut',
-            'netCash',
-            'collectionRate',
-            'payrollCoverage'
+            'feeCollected', 'feeAssigned', 'feePending', 'feeOverdue',
+            'payrollPaid', 'payrollPending', 'payrollTotal',
+            'officeIncome', 'officeExpense', 'officeBalance',
+            'hostelBilled', 'hostelCollected', 'hostelPending',
+            'transportBilled', 'transportCollected', 'transportPending',
+            'cashIn', 'cashOut', 'netCash',
+            'collectionRate', 'payrollCoverage',
+            'totalIncome', 'totalExpense', 'grossProfit', 'profitMargin'
         );
 
         $trend = $this->monthlyTrend($to);
@@ -119,17 +132,23 @@ class FinanceReportController extends Controller
         return $months->map(function (Carbon $month) {
             $start = $month->copy()->startOfMonth()->toDateString();
             $end = $month->copy()->endOfMonth()->toDateString();
+
             $fee = (float) FeePayment::whereBetween('payment_date', [$start, $end])->sum('amount');
             $officeIn = (float) OfficeTransaction::where('type', 'deposit')->whereBetween('transaction_date', [$start, $end])->sum('amount');
             $officeOut = (float) OfficeTransaction::where('type', 'expense')->whereBetween('transaction_date', [$start, $end])->sum('amount');
             $payroll = (float) StaffPayslip::where('status', 'paid')->whereBetween('salary_from', [$start, $end])->sum('net_salary');
-            $inflow = $fee + $officeIn;
+            $hostelInc = (float) HostelFeeCollection::whereBetween('billing_month', [$start, $end])->sum('paid_amount');
+            $transportInc = (float) TransportFeeCollection::whereBetween('billing_month', [$start, $end])->sum('paid_amount');
+
+            $inflow = $fee + $officeIn + $hostelInc + $transportInc;
             $outflow = $payroll + $officeOut;
 
             return [
                 'label' => $month->format('M Y'),
                 'fee' => $fee,
                 'office_income' => $officeIn,
+                'hostel_income' => $hostelInc,
+                'transport_income' => $transportInc,
                 'payroll' => $payroll,
                 'office_expense' => $officeOut,
                 'inflow' => $inflow,

@@ -8,6 +8,8 @@ use App\Models\ClassSectionModel;
 use App\Models\LiveClassModel;
 use App\Models\LiveClassProviderSetting;
 use App\Models\User;
+use App\Models\HigherEd\Program as HEProgram;
+use App\Models\HigherEd\Batch as HEBatch;
 use App\Services\VideoConferencing\GoogleMeetService;
 use App\Services\VideoConferencing\ZoomService;
 use Carbon\Carbon;
@@ -20,9 +22,12 @@ class LiveClassController extends Controller
     public function index(Request $request)
     {
         $classes = $this->classesForUser($request->user());
+        $programs = HEProgram::orderBy('name')->get();
 
-        $records = LiveClassModel::with(['classModel', 'section', 'teacher', 'creator'])
+        $records = LiveClassModel::with(['classModel', 'section', 'teacher', 'creator', 'heProgram', 'heBatch'])
             ->when($request->filled('provider'), fn ($q) => $q->where('provider', $request->provider))
+            ->when($request->filled('program_id'), fn ($q) => $q->where('program_id', $request->program_id))
+            ->when($request->filled('batch_id'), fn ($q) => $q->where('batch_id', $request->batch_id))
             ->when($request->filled('class_id'), fn ($q) => $q->where('class_id', $request->class_id))
             ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->section_id))
             ->when($request->filled('date'), fn ($q) => $q->whereDate('starts_at', $request->date))
@@ -41,6 +46,8 @@ class LiveClassController extends Controller
         return view('tenant.sms.admin.live_class.index', [
             'records' => $records,
             'classes' => $classes,
+            'programs' => $programs,
+            'heBatches' => $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect(),
             'sections' => $request->filled('class_id') ? ClassSectionModel::getSectionsByClass((int) $request->class_id) : collect(),
         ]);
     }
@@ -49,6 +56,7 @@ class LiveClassController extends Controller
     {
         return view('tenant.sms.admin.live_class.create', [
             'classes' => $this->classesForUser($request->user()),
+            'programs' => HEProgram::orderBy('name')->get(),
             'teachers' => User::where('user_type', 2)->where('status', 1)->where('is_delete', 0)->orderBy('name')->get(),
             'providers' => $this->enabledProviders(),
         ]);
@@ -57,12 +65,16 @@ class LiveClassController extends Controller
     public function store(Request $request, ZoomService $zoom, GoogleMeetService $googleMeet)
     {
         $providers = implode(',', array_keys($this->enabledProviders()));
+        $isHE = $request->input('he_mode') === 'higher_ed';
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:190'],
             'provider' => ['required', Rule::in(array_keys($this->enabledProviders()))],
-            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+            'he_mode' => ['nullable', 'string'],
+            'class_id' => [$isHE ? 'nullable' : 'required', 'nullable', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
             'section_id' => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', tenant('id'))],
+            'program_id' => ['nullable', 'integer'],
+            'batch_id' => ['nullable', 'integer'],
             'teacher_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 2)],
             'date' => ['required', 'date'],
             'start_time' => ['required', 'date_format:H:i'],
@@ -73,19 +85,34 @@ class LiveClassController extends Controller
             'provider.in' => "Enable at least one live class provider first. Available providers: {$providers}.",
         ]);
 
-        $this->authorizeClassAccess($request->user(), (int) $data['class_id'], isset($data['section_id']) ? (int) $data['section_id'] : null);
+        if (! $isHE) {
+            $this->authorizeClassAccess($request->user(), (int) $data['class_id'], isset($data['section_id']) ? (int) $data['section_id'] : null);
+        }
 
         $timezone = config('app.timezone', 'Asia/Kathmandu');
         $startsAt = Carbon::parse($data['date'] . ' ' . $data['start_time'], $timezone);
         $endsAt = $startsAt->copy()->addMinutes((int) $data['duration_minutes']);
         $setting = LiveClassProviderSetting::provider($data['provider']);
-        $students = User::where('user_type', 3)
-            ->where('status', 1)
-            ->where('is_delete', 0)
-            ->where('class_id', $data['class_id'])
-            ->when(! empty($data['section_id']), fn ($q) => $q->where('section_id', $data['section_id']))
-            ->whereNotNull('email')
-            ->get(['email', 'name', 'last_name']);
+
+        if ($isHE && ! empty($data['program_id'])) {
+            $students = User::where('user_type', 3)->where('status', 1)->where('is_delete', 0)
+                ->whereHas('programEnrollments', function ($q) use ($data) {
+                    $q->where('program_id', $data['program_id'])->where('status', 'active');
+                    if (! empty($data['batch_id'])) {
+                        $q->where('batch_id', $data['batch_id']);
+                    }
+                })
+                ->whereNotNull('email')
+                ->get(['email', 'name', 'last_name']);
+        } else {
+            $students = User::where('user_type', 3)
+                ->where('status', 1)
+                ->where('is_delete', 0)
+                ->where('class_id', $data['class_id'])
+                ->when(! empty($data['section_id']), fn ($q) => $q->where('section_id', $data['section_id']))
+                ->whereNotNull('email')
+                ->get(['email', 'name', 'last_name']);
+        }
 
         $invitees = $students->map(fn ($student) => [
             'email' => $student->email,
@@ -108,8 +135,11 @@ class LiveClassController extends Controller
         $liveClass = LiveClassModel::create([
             'provider' => $data['provider'],
             'title' => $data['title'],
-            'class_id' => $data['class_id'],
-            'section_id' => $data['section_id'] ?? null,
+            'class_id' => $isHE ? null : ($data['class_id'] ?? null),
+            'section_id' => $isHE ? null : ($data['section_id'] ?? null),
+            'program_id' => $isHE ? ($data['program_id'] ?? null) : null,
+            'batch_id' => $isHE ? ($data['batch_id'] ?? null) : null,
+            'he_mode' => $isHE ? 'higher_ed' : null,
             'teacher_id' => $data['teacher_id'] ?? ($request->user()->user_type === 2 ? $request->user()->id : null),
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,

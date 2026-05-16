@@ -20,17 +20,21 @@ class AdminDashboardController extends Controller
         $currentSession = AcademicSessionModel::getCurrent();
 
         $stats = [
-            'students'    => User::getTotalUser(3),
-            'teachers'    => User::getTotalUser(2),
-            'parents'     => User::getTotalUser(4),
-            'accountants' => User::getTotalUser(5),
-            'librarians'  => User::getTotalUser(6),
-            'classes'     => ClassModel::getTotalClass(),
-            'sections'    => ClassSectionModel::getTotalSections(),
-            'admins'      => User::getTotalUser(1),
-            'homework'    => HomeworkModel::where('is_delete', 0)->where('task_type', 'homework')->count(),
-            'notices'     => NoticeBoardModel::where('is_delete', 0)->count(),
-            'total_users' => User::whereIn('user_type', [1, 2, 3, 4, 5, 6])->where('is_delete', 0)->count(),
+            'students' => User::getTotalUser(3),
+            'teachers' => User::getTotalUser(2),
+            'parents' => User::getTotalUser(4),
+            'accountants' => User::where('user_type', 2)->where('is_delete', 0)
+                ->whereHas('designation', fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%accountant%']))
+                ->count(),
+            'librarians' => User::where('user_type', 2)->where('is_delete', 0)
+                ->whereHas('designation', fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%librarian%']))
+                ->count(),
+            'classes' => ClassModel::getTotalClass(),
+            'sections' => ClassSectionModel::getTotalSections(),
+            'admins' => User::getTotalUser(1),
+            'homework' => HomeworkModel::where('is_delete', 0)->where('task_type', 'homework')->count(),
+            'notices' => NoticeBoardModel::where('is_delete', 0)->count(),
+            'total_users' => User::whereIn('user_type', [1, 2, 3, 4])->where('is_delete', 0)->count(),
         ];
 
         $feeStats = [

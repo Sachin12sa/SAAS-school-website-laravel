@@ -1,7 +1,7 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-operations.page :title="$meta['plural']" :subtitle="$type === 'assignment' ? 'Assessment tasks with marks, feedback, files, and submissions.' : 'Practice tasks for daily reinforcement and quick submissions.'" :icon="$meta['icon']">
+    <x-operations.page :title="$meta['plural']" :subtitle="$type === 'assignment' ? 'Formal assessment tasks with marks, files, submissions, and gradebook-ready results.' : 'Daily homework diary entries for routine practice and quick teacher checking.'" :icon="$meta['icon']">
         <x-slot:actions>
             <x-tasks.tabs :active="$type" />
             <a href="{{ $type === 'assignment' ? url('admin/assignments/create') : url('admin/homework/homework/add') }}"
@@ -47,7 +47,7 @@
                             <th>Class / Section</th>
                             <th>Subject</th>
                             <th>Dates</th>
-                            <th>Marks</th>
+                            <th>{{ $type === 'assignment' ? 'Marks' : 'Checking' }}</th>
                             <th>Status</th>
                             <th>File</th>
                             <th class="text-end pe-4">Action</th>
@@ -74,7 +74,7 @@
                                         <strong>{{ (int) $task->max_marks }}</strong>
                                         <span class="small text-muted">marks</span>
                                     @else
-                                        <span class="small text-muted">{{ ucfirst($task->grading_mode ?? 'binary') }}</span>
+                                        <span class="small text-muted">Completed / Incomplete</span>
                                     @endif
                                 </td>
                                 <td><x-tasks.status-badge :date="$task->submission_date" /></td>
@@ -83,7 +83,7 @@
                                     <div class="btn-group">
                                         <a href="{{ $type === 'assignment' ? url('admin/assignments/' . $task->id . '/submissions') : url('admin/homework/homework/submitted/' . $task->id) }}"
                                             class="btn btn-sm btn-outline-success">
-                                            <i class="bi bi-check2-circle"></i>
+                                            <i class="bi {{ $type === 'assignment' ? 'bi-check2-circle' : 'bi-ui-checks-grid' }}"></i>
                                         </a>
                                         <a href="{{ $type === 'assignment' ? url('admin/assignments/' . $task->id . '/edit') : url('admin/homework/homework/edit/' . $task->id) }}"
                                             class="btn btn-sm btn-outline-primary">

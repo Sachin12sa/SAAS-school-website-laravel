@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasTenantScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
@@ -38,6 +39,30 @@ class UserLoginLog extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Filter login logs by dashboard role tab (staff are user_type 2; accountant/librarian use designation).
+     */
+    public function scopeRoleTab(Builder $query, string $role): Builder
+    {
+        return match ($role) {
+            'admin' => $query->where('user_type', 1),
+            'staff' => $query->where('user_type', 2),
+            'student' => $query->where('user_type', 3),
+            'parent' => $query->where('user_type', 4),
+            'accountant' => $query->where(function ($q) {
+                $q->where('user_type', 5)
+                    ->orWhere(fn ($q2) => $q2->where('user_type', 2)
+                        ->whereHas('user', fn ($uq) => $uq->whereHas('designation', fn ($dq) => $dq->whereRaw('LOWER(name) LIKE ?', ['%accountant%']))));
+            }),
+            'librarian' => $query->where(function ($q) {
+                $q->where('user_type', 6)
+                    ->orWhere(fn ($q2) => $q2->where('user_type', 2)
+                        ->whereHas('user', fn ($uq) => $uq->whereHas('designation', fn ($dq) => $dq->whereRaw('LOWER(name) LIKE ?', ['%librarian%']))));
+            }),
+            default => $query,
+        };
+    }
+
     public static function record(User $user, Request $request, array $context = []): void
     {
         $agent = (string) $request->userAgent();
@@ -48,13 +73,13 @@ class UserLoginLog extends Model
             'tenant_id' => function_exists('tenant') ? tenant('id') : $user->tenant_id,
             'user_id' => $user->id,
             'user_type' => $user->user_type,
-            'role_label' => static::roleLabel((int) $user->user_type),
-            'user_name' => trim($user->name . ' ' . ($user->last_name ?? '')),
+            'role_label' => static::derivedRoleLabel($user),
+            'user_name' => trim($user->name.' '.($user->last_name ?? '')),
             'email' => $user->email,
             'username' => $user->username,
             'ip_address' => $request->ip(),
             'browser' => $source === 'mobile_app'
-                ? trim('Mobile App' . ($deviceName ? ' - ' . $deviceName : ''))
+                ? trim('Mobile App'.($deviceName ? ' - '.$deviceName : ''))
                 : static::browserName($agent),
             'platform' => $context['platform'] ?? static::platformName($agent),
             'user_agent' => $agent ?: ($source === 'mobile_app' ? 'Mobile App' : ''),
@@ -62,6 +87,9 @@ class UserLoginLog extends Model
         ]);
     }
 
+    /**
+     * Short label from numeric user_type only (e.g. old log rows without designation snapshot).
+     */
     public static function roleLabel(int $type): string
     {
         return match ($type) {
@@ -69,8 +97,21 @@ class UserLoginLog extends Model
             2 => 'Staff',
             3 => 'Student',
             4 => 'Parent',
-            5 => 'Accountant',
-            6 => 'Librarian',
+            5, 6 => 'Staff',
+            default => 'User',
+        };
+    }
+
+    private static function derivedRoleLabel(User $user): string
+    {
+        $user->loadMissing('designation');
+
+        return match ((int) $user->user_type) {
+            1 => 'Admin',
+            3 => 'Student',
+            4 => 'Parent',
+            2 => trim((string) ($user->designation?->name ?? '')) ?: 'Staff',
+            5, 6 => 'Staff',
             default => 'User',
         };
     }
@@ -147,8 +188,9 @@ class UserLoginLog extends Model
 
         foreach ($checks as $needle => $name) {
             if (str_contains($agent, $needle)) {
-                preg_match('/' . preg_quote($needle, '/') . '([0-9.]+)/', $agent, $match);
-                return trim($name . ' ' . ($match[1] ?? ''));
+                preg_match('/'.preg_quote($needle, '/').'([0-9.]+)/', $agent, $match);
+
+                return trim($name.' '.($match[1] ?? ''));
             }
         }
 

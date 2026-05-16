@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\FeePayment;
 use App\Models\StudentFee;
 use App\Models\User;
 use App\Traits\ApiResponse;
@@ -24,12 +23,19 @@ class FeeApiController extends Controller
     {
         $user = $request->user();
 
-        return match ((int) $user->user_type) {
-            3       => $this->studentFees($user->id),
-            4       => $this->parentFees($user),
-            1, 5    => $this->adminFees($request),
-            default => $this->error('Fee data not available for your role.', 403),
-        };
+        $type = (int) $user->user_type;
+
+        if ($type === 3) {
+            return $this->studentFees($user->id);
+        }
+        if ($type === 4) {
+            return $this->parentFees($user);
+        }
+        if ($type === 1 || ($type === 2 && ($user->canAccess('fee_collection') || $user->canAccess('fee_report')))) {
+            return $this->adminFees($request);
+        }
+
+        return $this->error('Fee data not available for your role.', 403);
     }
 
     /**
@@ -38,10 +44,10 @@ class FeeApiController extends Controller
      */
     public function summary(Request $request): JsonResponse
     {
-        $user      = $request->user();
+        $user = $request->user();
         $studentId = match ((int) $user->user_type) {
-            3       => $user->id,
-            4       => (int) $request->input('student_id', 0),
+            3 => $user->id,
+            4 => (int) $request->input('student_id', 0),
             default => (int) $request->input('student_id', 0),
         };
 
@@ -52,21 +58,21 @@ class FeeApiController extends Controller
         $fees = StudentFee::where('student_id', $studentId)->where('is_delete', 0)->get();
 
         $totalAmount = $fees->sum('final_amount');
-        $paidAmount  = $fees->where('status', 'paid')->sum('final_amount');
-        $dueAmount   = $fees->where('status', '!=', 'paid')->sum('final_amount');
+        $paidAmount = $fees->where('status', 'paid')->sum('final_amount');
+        $dueAmount = $fees->where('status', '!=', 'paid')->sum('final_amount');
         $overdueCount = $fees->where('status', '!=', 'paid')
-            ->filter(fn($f) => $f->due_date && $f->due_date->isPast())
+            ->filter(fn ($f) => $f->due_date && $f->due_date->isPast())
             ->count();
 
         return $this->success([
-            'student_id'    => $studentId,
-            'total_amount'  => (float) $totalAmount,
-            'paid_amount'   => (float) $paidAmount,
-            'due_amount'    => (float) $dueAmount,
+            'student_id' => $studentId,
+            'total_amount' => (float) $totalAmount,
+            'paid_amount' => (float) $paidAmount,
+            'due_amount' => (float) $dueAmount,
             'overdue_count' => $overdueCount,
-            'paid_count'    => $fees->where('status', 'paid')->count(),
+            'paid_count' => $fees->where('status', 'paid')->count(),
             'pending_count' => $fees->where('status', '!=', 'paid')->count(),
-            'completion_pct'=> $totalAmount > 0 ? round(($paidAmount / $totalAmount) * 100, 1) : 0,
+            'completion_pct' => $totalAmount > 0 ? round(($paidAmount / $totalAmount) * 100, 1) : 0,
         ]);
     }
 
@@ -79,11 +85,11 @@ class FeeApiController extends Controller
             ->where('is_delete', 0)
             ->orderByDesc('due_date')
             ->get()
-            ->map(fn($fee) => $this->formatFee($fee));
+            ->map(fn ($fee) => $this->formatFee($fee));
 
         return $this->success([
             'student_id' => $studentId,
-            'fees'       => $fees,
+            'fees' => $fees,
         ]);
     }
 
@@ -97,16 +103,16 @@ class FeeApiController extends Controller
                 ->where('is_delete', 0)
                 ->orderByDesc('due_date')
                 ->get()
-                ->map(fn($fee) => $this->formatFee($fee));
+                ->map(fn ($fee) => $this->formatFee($fee));
 
-            $totalDue  = $fees->where('status', '!=', 'paid')->sum('final_amount');
+            $totalDue = $fees->where('status', '!=', 'paid')->sum('final_amount');
 
             return [
-                'student_id'   => $child->id,
-                'student_name' => trim($child->name . ' ' . ($child->last_name ?? '')),
-                'class_name'   => $child->class_name ?? null,
-                'total_due'    => (float) $totalDue,
-                'fees'         => $fees,
+                'student_id' => $child->id,
+                'student_name' => trim($child->name.' '.($child->last_name ?? '')),
+                'class_name' => $child->class_name ?? null,
+                'total_due' => (float) $totalDue,
+                'fees' => $fees,
             ];
         });
 
@@ -122,7 +128,7 @@ class FeeApiController extends Controller
             ->where('is_delete', 0)
             ->orderByDesc('due_date')
             ->get()
-            ->map(fn($fee) => $this->formatFee($fee));
+            ->map(fn ($fee) => $this->formatFee($fee));
 
         return $this->success(['fees' => $fees]);
     }
@@ -130,18 +136,18 @@ class FeeApiController extends Controller
     private function formatFee($fee): array
     {
         return [
-            'id'             => $fee->id,
-            'fee_type'       => $fee->feeType?->name ?? 'Fee',
-            'amount'         => (float) $fee->amount,
+            'id' => $fee->id,
+            'fee_type' => $fee->feeType?->name ?? 'Fee',
+            'amount' => (float) $fee->amount,
             'discount_value' => (float) ($fee->discount_value ?? 0),
-            'final_amount'   => (float) $fee->final_amount,
-            'paid_amount'    => (float) ($fee->paid_amount ?? 0),
-            'balance'        => (float) ($fee->final_amount - ($fee->paid_amount ?? 0)),
-            'status'         => $fee->status,
-            'due_date'       => $fee->due_date?->toDateString(),
-            'payment_date'   => $fee->payment_date?->toDateString(),
+            'final_amount' => (float) $fee->final_amount,
+            'paid_amount' => (float) ($fee->paid_amount ?? 0),
+            'balance' => (float) ($fee->final_amount - ($fee->paid_amount ?? 0)),
+            'status' => $fee->status,
+            'due_date' => $fee->due_date?->toDateString(),
+            'payment_date' => $fee->payment_date?->toDateString(),
             'payment_method' => $fee->payment_method,
-            'is_overdue'     => $fee->status !== 'paid' && $fee->due_date?->isPast(),
+            'is_overdue' => $fee->status !== 'paid' && $fee->due_date?->isPast(),
         ];
     }
 }

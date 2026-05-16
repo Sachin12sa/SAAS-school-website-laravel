@@ -2,6 +2,11 @@
 @section('content')
 @php
     $categoryOptions = $getCategories->mapWithKeys(fn($c) => [$c => $c])->toArray();
+    $canManageLibrary = auth()->user()?->canAccess('library_manage') ?? false;
+    $columns = ['#','Cover','Title / Author','ISBN','Accession No.','Category','Rack','Copies','Avail.','Status'];
+    if ($canManageLibrary) {
+        $columns[] = 'Actions';
+    }
 @endphp
 
 <div class="app-content-header">
@@ -38,13 +43,13 @@
 <x-data-table
     title="Books"
     :rows="$getRecord"
-    createUrl="{{ url('admin/library/book/add') }}"
+    :create-url="$canManageLibrary ? url('admin/library/book/add') : null"
     createText="Add Book"
     createIcon="bi-book-fill"
     createColor="primary"
     searchUrl="{{ url('admin/library/book/list') }}"
     emptyMsg="No books found."
-    :columns="['#','Cover','Title / Author','ISBN','Accession No.','Category','Rack','Copies','Avail.','Status','Actions']"
+    :columns="$columns"
     :searchFields="[
         ['name'=>'title',  'label'=>'Title',  'icon'=>'bi-book',   'placeholder'=>'Search title…'],
         ['name'=>'author', 'label'=>'Author', 'icon'=>'bi-person', 'placeholder'=>'Search author…'],
@@ -84,19 +89,23 @@
             <span class="fw-bold {{ $book->available == 0 ? 'text-danger' : 'text-success' }}">{{ $book->available }}</span>
         </td>
         <td>{!! $book->status_badge !!}</td>
-        <td class="text-center pe-4">
-            <div class="d-flex gap-1 justify-content-center">
-                <a href="{{ url('admin/library/book/edit/'.$book->id) }}" class="btn btn-sm btn-outline-primary rounded-2" title="Edit"><i class="bi bi-pencil-fill"></i></a>
-                <a href="{{ url('admin/library/book/delete/'.$book->id) }}" class="btn btn-sm btn-outline-danger rounded-2" title="Delete" onclick="return confirm('Delete this book?')"><i class="bi bi-trash3-fill"></i></a>
-            </div>
-        </td>
+        @if($canManageLibrary)
+            <td class="text-center pe-4">
+                <div class="d-flex gap-1 justify-content-center">
+                    <a href="{{ url('admin/library/book/edit/'.$book->id) }}" class="btn btn-sm btn-outline-primary rounded-2" title="Edit"><i class="bi bi-pencil-fill"></i></a>
+                    <a href="{{ url('admin/library/book/delete/'.$book->id) }}" class="btn btn-sm btn-outline-danger rounded-2" title="Delete" onclick="return confirm('Delete this book?')"><i class="bi bi-trash3-fill"></i></a>
+                </div>
+            </td>
+        @endif
     </tr>
     @empty
     <tr>
-        <td colspan="11" class="text-center py-5">
+        <td colspan="{{ count($columns) }}" class="text-center py-5">
             <i class="bi bi-book d-block mb-2" style="font-size:2.5rem;opacity:.3"></i>
             <div class="fw-semibold small text-muted">No books found.</div>
-            <a href="{{ url('admin/library/book/add') }}" class="btn btn-sm btn-primary mt-3"><i class="bi bi-plus-circle me-1"></i>Add First Book</a>
+            @if($canManageLibrary)
+                <a href="{{ url('admin/library/book/add') }}" class="btn btn-sm btn-primary mt-3"><i class="bi bi-plus-circle me-1"></i>Add First Book</a>
+            @endif
         </td>
     </tr>
     @endforelse

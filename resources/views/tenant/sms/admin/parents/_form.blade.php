@@ -127,68 +127,31 @@
                 </div>
                 @endif
 
-                {{-- Auto-Generate Options (create only) --}}
+                {{-- Auto-Generated Username (create only) --}}
                 @if(!$record)
                 <div class="mb-4">
                     <div class="small fw-semibold text-secondary mb-2">
-                        <i class="bi bi-magic me-1"></i>Auto-Generated Username Options
+                        <i class="bi bi-magic me-1"></i>Auto-Generated Username
                         <span class="text-muted fw-normal">(click Use to fill the field)</span>
                     </div>
-                    <div class="row g-3">
-                        {{-- Type 1: Code --}}
-                        <div class="col-md-6">
-                            <div class="p-3 rounded-3 h-100" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fde68a;">
-                                <div class="d-flex align-items-start gap-2 mb-2">
-                                    <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
-                                         style="width:32px;height:32px;background:#b45309;">
-                                        <i class="bi bi-hash text-white" style="font-size:.8rem;"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-semibold text-dark" style="font-size:.82rem;">Type 1 — Code Username</div>
-                                        <div class="text-muted" style="font-size:.71rem;">System-generated sequential format</div>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <code class="px-3 py-2 rounded-2 fw-bold"
-                                          style="background:#b45309;color:#fff;font-size:1rem;letter-spacing:.04em;">{{ $parCodeUsername }}</code>
-                                    <button type="button" class="btn btn-warning btn-sm px-3 fw-semibold"
-                                            onclick="parUseUsername('{{ $parCodeUsername }}')">
-                                        <i class="bi bi-check2 me-1"></i>Use
-                                    </button>
-                                </div>
-                                <div class="text-muted mt-2" style="font-size:.7rem;">
-                                    Format: <span class="font-monospace">{{ $parSubdomain }}p001, {{ $parSubdomain }}p002…</span>
-                                </div>
-                            </div>
+                    <div class="p-3 rounded-3 d-inline-flex align-items-center gap-3"
+                         style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fde68a;max-width:360px">
+                        <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:32px;height:32px;background:#b45309;">
+                            <i class="bi bi-hash text-white" style="font-size:.8rem;"></i>
                         </div>
-
-                        {{-- Type 2: Name-based --}}
-                        <div class="col-md-6">
-                            <div class="p-3 rounded-3 h-100" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #bbf7d0;">
-                                <div class="d-flex align-items-start gap-2 mb-2">
-                                    <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
-                                         style="width:32px;height:32px;background:#16a34a;">
-                                        <i class="bi bi-person-fill text-white" style="font-size:.8rem;"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-semibold text-dark" style="font-size:.82rem;">Type 2 — Name Username</div>
-                                        <div class="text-muted" style="font-size:.71rem;">Based on first + last name</div>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center justify-content-between gap-2">
-                                    <code class="px-3 py-2 rounded-2 fw-bold"
-                                          id="parNameUsername"
-                                          style="background:#15803d;color:#fff;font-size:1rem;letter-spacing:.04em;">—</code>
-                                    <button type="button" class="btn btn-success btn-sm px-3 fw-semibold"
-                                            id="parUseNameBtn" onclick="parUseUsernameFromName()" disabled>
-                                        <i class="bi bi-check2 me-1"></i>Use
-                                    </button>
-                                </div>
-                                <div class="text-muted mt-2" style="font-size:.7rem;">
-                                    Fill First &amp; Last Name above to generate
-                                </div>
-                            </div>
+                        <div class="flex-1">
+                            <div class="fw-semibold text-dark" style="font-size:.82rem;">Code Username</div>
+                            <code class="px-2 py-1 rounded-2 fw-bold mt-1 d-inline-block"
+                                  style="background:#b45309;color:#fff;font-size:.9rem;letter-spacing:.04em;">{{ $parCodeUsername }}</code>
                         </div>
+                        <button type="button" class="btn btn-warning btn-sm px-3 fw-semibold"
+                                onclick="parUseUsername('{{ $parCodeUsername }}')">
+                            <i class="bi bi-check2 me-1"></i>Use
+                        </button>
+                    </div>
+                    <div class="text-muted mt-2" style="font-size:.7rem;">
+                        Format: <span class="font-monospace">{{ $parSubdomain }}p001, {{ $parSubdomain }}p002…</span>
                     </div>
                 </div>
                 @endif
@@ -231,6 +194,7 @@
                         </label>
                         <div class="input-group">
                             <input type="password" name="password" id="parentPwd" {{ $record ? '' : 'required' }}
+                                value="{{ $record ? '' : 'parent123' }}"
                                 class="form-control @error('password') is-invalid @enderror"
                                 placeholder="{{ $record ? 'Leave blank to keep current' : 'Min 6 characters' }}">
                             <button type="button" class="btn btn-outline-secondary px-3"
@@ -248,28 +212,6 @@
                 function parUseUsername(val) {
                     document.getElementById('parUsernameField').value = val;
                 }
-                function parUseUsernameFromName() {
-                    const val = document.getElementById('parNameUsername').textContent.trim();
-                    if (val && val !== '—') parUseUsername(val);
-                }
-                (function () {
-                    const nameEl    = document.querySelector('input[name="name"]');
-                    const lastEl    = document.querySelector('input[name="last_name"]');
-                    const displayEl = document.getElementById('parNameUsername');
-                    const useBtn    = document.getElementById('parUseNameBtn');
-                    if (!nameEl || !displayEl) return;
-                    function slugify(s) { return s.toLowerCase().replace(/\s+/g, '').replace(/[^a-z0-9.]/g, ''); }
-                    function update() {
-                        const fn = slugify(nameEl.value);
-                        const ln = lastEl ? slugify(lastEl.value) : '';
-                        const suggested = fn && ln ? fn + '.' + ln : (fn || ln);
-                        displayEl.textContent = suggested || '—';
-                        if (useBtn) useBtn.disabled = !suggested;
-                    }
-                    nameEl.addEventListener('input', update);
-                    if (lastEl) lastEl.addEventListener('input', update);
-                    update();
-                })();
                 </script>
             </div>
         </div>

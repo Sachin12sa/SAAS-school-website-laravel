@@ -16,11 +16,12 @@
                 @endif
 
                 <div class="row g-3">
-                    <div class="col-md-8">
+                    <div class="{{ $type === 'assignment' ? 'col-md-8' : 'col-md-12' }}">
                         <label class="form-label">Title</label>
                         <input type="text" name="title" class="form-control" value="{{ old('title', $task->title) }}"
                             placeholder="{{ $meta['single'] }} title">
                     </div>
+                    @if ($type === 'assignment')
                     <div class="col-md-4">
                         <label class="form-label">Grading Mode</label>
                         <select name="grading_mode" class="form-select">
@@ -29,6 +30,7 @@
                             @endforeach
                         </select>
                     </div>
+                    @endif
 
                     <div class="col-md-4">
                         <label class="form-label">Class <span class="text-danger">*</span></label>
@@ -69,16 +71,17 @@
                         </select>
                     </div>
 
-                    <div class="col-md-3">
+                    <div class="{{ $type === 'assignment' ? 'col-md-3' : 'col-md-6' }}">
                         <label class="form-label">Given Date <span class="text-danger">*</span></label>
                         <input type="date" name="homework_date" class="form-control"
                             value="{{ old('homework_date', $task->homework_date ?: date('Y-m-d')) }}" required>
                     </div>
-                    <div class="col-md-3">
+                    <div class="{{ $type === 'assignment' ? 'col-md-3' : 'col-md-6' }}">
                         <label class="form-label">Due Date <span class="text-danger">*</span></label>
                         <input type="date" name="submission_date" class="form-control"
                             value="{{ old('submission_date', $task->submission_date ?: date('Y-m-d')) }}" required>
                     </div>
+                    @if ($type === 'assignment')
                     <div class="col-md-3">
                         <label class="form-label">Max Marks</label>
                         <input type="number" name="max_marks" class="form-control"
@@ -87,15 +90,21 @@
                     <div class="col-md-3">
                         <label class="form-label">Weightage %</label>
                         <input type="number" name="weightage" class="form-control" step="0.01"
-                            value="{{ old('weightage', $task->weightage ?: ($type === 'assignment' ? 15 : 5)) }}" min="0">
+                            value="{{ old('weightage', $task->weightage ?: 15) }}" min="0">
                     </div>
+                    @endif
 
                     <div class="col-md-12">
-                        <label class="form-label">Instructions <span class="text-danger">*</span></label>
+                        <label class="form-label">{{ $type === 'assignment' ? 'Instructions' : 'Homework Diary Note' }} <span class="text-danger">*</span></label>
                         <textarea name="message" rows="5" class="form-control" required>{{ old('message', $task->description) }}</textarea>
+                        <div class="form-text">
+                            {{ $type === 'assignment'
+                                ? 'Use this for formal instructions, submission rules, and marking expectations.'
+                                : 'Keep this short and practical, like the work students should complete in their notebook tonight.' }}
+                        </div>
                     </div>
                     <div class="col-md-12">
-                        <label class="form-label">Reference File</label>
+                        <label class="form-label">{{ $type === 'assignment' ? 'Reference File' : 'Optional Reference File' }}</label>
                         <input type="file" name="document_file" class="form-control"
                             accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.ppt,.pptx,.zip">
                         @if ($task->document_file)

@@ -37,6 +37,14 @@ use App\Http\Controllers\Tenant\SMS\Admin\SubjectController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionCategoryController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionImportController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionMultiClassController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\FacultyController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\ProgramController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\BatchController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\ProgramEnrollmentController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\LevelEnrollmentController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\GpaReportController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HESectionController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HETimetableController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\ExaminationController;
@@ -47,6 +55,8 @@ use App\Http\Controllers\Tenant\SMS\Admin\ChatController;
 use App\Http\Controllers\Tenant\SMS\Admin\CommunicateController;
 use App\Http\Controllers\Tenant\SMS\Admin\CertificateTemplateController;
 use App\Http\Controllers\Tenant\SMS\Admin\IdCardController;
+use App\Http\Controllers\Tenant\SMS\Admin\HostelDashboardController;
+use App\Http\Controllers\Tenant\SMS\Admin\TransportController;
 use App\Http\Controllers\Tenant\SMS\Admin\InventoryController;
 use App\Http\Controllers\Tenant\SMS\Admin\LibraryController;
 use App\Http\Controllers\Tenant\SMS\Admin\LiveClass\LiveClassController;
@@ -192,14 +202,19 @@ Route::middleware('check_feature:library')->group(function () {
         Route::post('library/book/edit/{id}',     [LibraryController::class, 'bookUpdate']) ->name('library.book.update');
         Route::get ('library/book/delete/{id}',   [LibraryController::class, 'bookDelete']) ->name('library.book.delete');
 
-        Route::get ('library/issue/list',         [LibraryController::class, 'issueList'])   ->name('library.issue.list');
-        Route::get ('library/issue/add',          [LibraryController::class, 'issueAdd'])    ->name('library.issue.add');
-        Route::post('library/issue/add',          [LibraryController::class, 'issueInsert']) ->name('library.issue.insert');
-        Route::get ('library/issue/edit/{id}',    [LibraryController::class, 'issueEdit'])   ->name('library.issue.edit');
-        Route::post('library/issue/edit/{id}',    [LibraryController::class, 'issueUpdate']) ->name('library.issue.update');
-        Route::get ('library/issue/return/{id}',  [LibraryController::class, 'returnForm'])  ->name('library.issue.return.form');
-        Route::post('library/issue/return/{id}',  [LibraryController::class, 'returnBook'])  ->name('library.issue.return');
-        Route::get ('library/issue/delete/{id}',  [LibraryController::class, 'issueDelete']) ->name('library.issue.delete');
+        Route::get ('library',                        [LibraryController::class, 'dashboard'])      ->name('library.dashboard');
+        Route::get ('library/member/history',         [LibraryController::class, 'memberHistory'])  ->name('library.member.history');
+
+        Route::get ('library/issue/list',             [LibraryController::class, 'issueList'])      ->name('library.issue.list');
+        Route::get ('library/issue/add',              [LibraryController::class, 'issueAdd'])       ->name('library.issue.add');
+        Route::post('library/issue/add',              [LibraryController::class, 'issueInsert'])    ->name('library.issue.insert');
+        Route::get ('library/issue/edit/{id}',        [LibraryController::class, 'issueEdit'])      ->name('library.issue.edit');
+        Route::post('library/issue/edit/{id}',        [LibraryController::class, 'issueUpdate'])    ->name('library.issue.update');
+        Route::get ('library/issue/return/{id}',      [LibraryController::class, 'returnForm'])     ->name('library.issue.return.form');
+        Route::post('library/issue/return/{id}',      [LibraryController::class, 'returnBook'])     ->name('library.issue.return');
+        Route::get ('library/issue/renew/{id}',       [LibraryController::class, 'renewForm'])      ->name('library.issue.renew.form');
+        Route::post('library/issue/renew/{id}',       [LibraryController::class, 'renewIssue'])     ->name('library.issue.renew');
+        Route::get ('library/issue/delete/{id}',      [LibraryController::class, 'issueDelete'])    ->name('library.issue.delete');
     });
 
     // ── Library — Fines (admin + librarian + accountant) ──────────────────────────
@@ -620,6 +635,103 @@ Route::post('academic/confirm',     [StudentPromotionController::class, 'confirm
 Route::post('academic/rollback',    [StudentPromotionController::class, 'rollback'])    ->name('academic.rollback');
 
 }); // end check_feature:sms (classes, subjects, timetable, academic)
+
+// ── Higher Education Module ───────────────────────────────────────────────────
+Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:sms')->group(function () {
+
+    // Faculties
+    Route::resource('faculties', FacultyController::class)->except(['show']);
+
+    // Programs
+    Route::resource('programs', ProgramController::class);
+    Route::post   ('programs/{program}/levels',            [ProgramController::class, 'storeLevel'])      ->name('programs.levels.store');
+    Route::delete ('programs/{program}/levels/{level}',   [ProgramController::class, 'destroyLevel'])    ->name('programs.levels.destroy');
+    Route::post   ('programs/{program}/levels/regenerate', [ProgramController::class, 'regenerateLevels'])->name('programs.levels.regenerate');
+
+    // Batches
+    Route::resource('batches', BatchController::class)->except(['show']);
+
+    // Student enrollments in programs
+    Route::resource('enrollments', ProgramEnrollmentController::class)->except(['destroy']);
+    Route::get('enrollments/{enrollment}/levels', [LevelEnrollmentController::class, 'index'])->name('enrollments.levels.index');
+    Route::post('enrollments/{enrollment}/levels', [LevelEnrollmentController::class, 'store'])->name('enrollments.levels.store');
+    Route::patch('enrollments/{enrollment}/levels/{level}', [LevelEnrollmentController::class, 'update'])->name('enrollments.levels.update');
+
+    // Ajax helpers
+    Route::get('api/batches-for-program/{program}', [ProgramEnrollmentController::class, 'getBatches'])->name('api.batches');
+    Route::get('api/sections', [HESectionController::class, 'apiSections'])->name('api.sections');
+    Route::get('api/levels-for-program/{program}', [ProgramController::class, 'getLevels'])->name('api.levels');
+
+    // HE Sections
+    Route::get    ('sections',              [HESectionController::class, 'index'])        ->name('sections.index');
+    Route::post   ('sections',              [HESectionController::class, 'store'])        ->name('sections.store');
+    Route::put    ('sections/{section}',    [HESectionController::class, 'update'])       ->name('sections.update');
+    Route::delete ('sections/{section}',   [HESectionController::class, 'destroy'])      ->name('sections.destroy');
+    Route::post   ('sections/assign-student', [HESectionController::class, 'assignStudent'])->name('sections.assign-student');
+
+    // HE Timetable
+    Route::get    ('timetable',             [HETimetableController::class, 'index'])      ->name('timetable.index');
+    Route::post   ('timetable',             [HETimetableController::class, 'store'])      ->name('timetable.store');
+    Route::delete ('timetable/{entry}',     [HETimetableController::class, 'destroy'])    ->name('timetable.destroy');
+    Route::get    ('timetable/view',        [HETimetableController::class, 'view'])       ->name('timetable.view');
+
+    // GPA Reports
+    Route::get('reports/gpa', [GpaReportController::class, 'index'])->name('reports.gpa');
+    Route::get('reports/transcript/{enrollment}', [GpaReportController::class, 'transcript'])->name('reports.transcript');
+
+}); // end higher-ed (under sms)
+
+// ── Hostel ────────────────────────────────────────────────────────────────────
+Route::middleware('check_feature:hostel')->prefix('hostel')->name('hostel.')->group(function () {
+    Route::get  ('/',                               [HostelDashboardController::class, 'index'])           ->name('dashboard');
+    Route::get  ('/hostels',                        [HostelDashboardController::class, 'hostelsList'])     ->name('hostels');
+    Route::post ('/hostels',                        [HostelDashboardController::class, 'storeHostel'])     ->name('hostels.store');
+    Route::get  ('/rooms',                          [HostelDashboardController::class, 'roomsPage'])       ->name('rooms');
+    Route::post ('/rooms',                          [HostelDashboardController::class, 'storeRoom'])       ->name('rooms.store');
+    Route::get  ('/allotments',                     [HostelDashboardController::class, 'allotmentsPage'])  ->name('allotments');
+    Route::post ('/allotments',                     [HostelDashboardController::class, 'allotRoom'])       ->name('allot');
+    Route::post ('/allotments/{id}/vacate',         [HostelDashboardController::class, 'vacateRoom'])      ->name('vacate');
+    Route::get  ('/attendance',                     [HostelDashboardController::class, 'attendancePage'])  ->name('attendance-page');
+    Route::post ('/attendance',                     [HostelDashboardController::class, 'markAttendance'])  ->name('attendance.store');
+    Route::get  ('/gate-passes',                    [HostelDashboardController::class, 'gatePassesPage'])  ->name('gate-passes-page');
+    Route::post ('/gate-passes',                    [HostelDashboardController::class, 'storeGatePass'])   ->name('gate-passes.store');
+    Route::post ('/gate-passes/{id}/return',        [HostelDashboardController::class, 'returnGatePass'])  ->name('gate-passes.return');
+    Route::get  ('/violations',                     [HostelDashboardController::class, 'violationsPage'])  ->name('violations-page');
+    Route::post ('/violations',                     [HostelDashboardController::class, 'storeViolation'])  ->name('violations.store');
+    Route::get  ('/rules',                          [HostelDashboardController::class, 'rulesPage'])       ->name('rules-page');
+    Route::post ('/rules',                          [HostelDashboardController::class, 'storeRule'])       ->name('rules.store');
+    Route::get  ('/finance',                        [HostelDashboardController::class, 'financePage'])     ->name('finance');
+    Route::post ('/finance/collect/{id}',           [HostelDashboardController::class, 'collectHostelFee'])->name('finance.collect');
+    Route::post ('/finance/generate',               [HostelDashboardController::class, 'generateInvoices'])->name('finance.generate');
+});
+
+// ── Transport ─────────────────────────────────────────────────────────────────
+Route::middleware('check_feature:transport')->prefix('transport')->name('transport.')->group(function () {
+    Route::get  ('/',                               [TransportController::class, 'dashboard'])        ->name('dashboard');
+    Route::get  ('/buses',                          [TransportController::class, 'buses'])            ->name('buses');
+    Route::post ('/bus',                            [TransportController::class, 'storeBus'])         ->name('bus.store');
+    Route::put  ('/bus/{bus}',                      [TransportController::class, 'updateBus'])        ->name('bus.update');
+    Route::delete('/bus/{bus}',                     [TransportController::class, 'destroyBus'])       ->name('bus.destroy');
+    Route::get  ('/routes',                         [TransportController::class, 'busRoutes'])        ->name('routes');
+    Route::post ('/routes',                         [TransportController::class, 'storeBusRoute'])    ->name('routes.store');
+    Route::put  ('/routes/{route}',                 [TransportController::class, 'updateBusRoute'])   ->name('routes.update');
+    Route::delete('/routes/{route}',                [TransportController::class, 'destroyBusRoute'])  ->name('routes.destroy');
+    Route::post ('/routes/{route}/stops',           [TransportController::class, 'storeBusStop'])     ->name('stops.store');
+    Route::delete('/stops/{stop}',                  [TransportController::class, 'destroyBusStop'])   ->name('stops.destroy');
+    Route::get  ('/allotments',                     [TransportController::class, 'allotments'])       ->name('allotments');
+    Route::post ('/allotment',                      [TransportController::class, 'storeAllotment'])   ->name('allotment.store');
+    Route::delete('/allotment/{allotment}',         [TransportController::class, 'destroyAllotment'])->name('allotment.destroy');
+    Route::get  ('/attendance',                     [TransportController::class, 'attendance'])       ->name('attendance');
+    Route::post ('/attendance',                     [TransportController::class, 'storeAttendance'])  ->name('attendance.store');
+    Route::get  ('/finance',                        [TransportController::class, 'finance'])                ->name('finance');
+    Route::post ('/finance/{id}/collect',           [TransportController::class, 'collectTransportFee'])    ->name('finance.collect');
+    Route::post ('/finance/generate',               [TransportController::class, 'generateTransportInvoices'])->name('finance.generate');
+    Route::get  ('/maintenance',                    [TransportController::class, 'maintenance'])             ->name('maintenance');
+    Route::post ('/maintenance',                    [TransportController::class, 'storeMaintenance'])        ->name('maintenance.store');
+    Route::delete('/maintenance/{maintenance}',     [TransportController::class, 'destroyMaintenance'])      ->name('maintenance.destroy');
+    Route::get  ('/pass/{allotment}',               [TransportController::class, 'busPass'])                 ->name('pass');
+    Route::get  ('/attendance/report',              [TransportController::class, 'attendanceReport'])        ->name('attendance.report');
+});
 
 // ── Frontend CMS ──────────────────────────────────────────────────────────────
 Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website')->group(function () {
