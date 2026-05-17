@@ -56,7 +56,7 @@
         </div>
     </div>
     <div class="col-xl-8">
-        @foreach($configs->groupBy(fn($c, $k) => explode('|', $k)[0]) as $fy => $fyGroup)
+        @foreach($configs as $fy => $fyGroup)
         <div class="hr-panel mb-3">
             <div class="panel-head"><h6 class="panel-title"><i class="bi bi-table me-1"></i>FY {{ $fy }} — Tax Slabs</h6></div>
             <div class="panel-body p-0"><div class="table-responsive"><table class="table table-hover mini-table mb-0">

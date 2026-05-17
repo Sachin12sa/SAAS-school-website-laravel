@@ -7,9 +7,11 @@ use App\Mail\SendEmailUserMail;
 use App\Models\NoticeBoardMessageModel;
 use App\Models\NoticeBoardModel;
 use App\Models\User;
+use App\Services\Sms\SmsGateway;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class CommunicateController extends Controller
 {
@@ -172,44 +174,93 @@ class CommunicateController extends Controller
 
             return response()->json($json);
         }
-public function sendEmailUser(Request $request)
+    public function sendEmailUser(Request $request)
     {
-        if (!empty($request->user_id)) {
+        $validated = $request->validate([
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+            'user_id' => ['required_without:message_to', 'array'],
+            'user_id.*' => ['integer'],
+            'message_to' => ['required_without:user_id', 'array'],
+            'message_to.*' => ['integer', Rule::in([1, 2, 3, 4])],
+        ]);
 
-            foreach ($request->user_id as $user_id) {
+        $recipients = $this->recipients(
+            $validated['user_id'] ?? [],
+            $validated['message_to'] ?? [],
+            'email'
+        );
+        $sent = $this->sendEmails($recipients, $validated['subject'], $validated['message']);
 
-                $user = User::getSingle($user_id);
+        return redirect()->back()->with('success', "Email sent to {$sent} recipient(s).");
+    }
 
-                if (!empty($user)) {
+    public function bulkEmail(Request $request)
+    {
+        $validated = $request->validate([
+            'subject' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+            'user_ids' => ['required', 'array', 'min:1'],
+            'user_ids.*' => ['integer'],
+        ]);
 
-                    $user->send_message = $request->message;
-                    $user->send_subject = $request->subject;
+        $recipients = $this->recipients($validated['user_ids'], [], 'email');
+        $sent = $this->sendEmails($recipients, $validated['subject'], $validated['message']);
 
-                    Mail::to($user->email)->send(new SendEmailUserMail($user));
+        return back()->with('success', "Email sent to {$sent} selected recipient(s).");
+    }
 
-                    sleep(2); // prevent Mailtrap rate limit
-                }
-            }
+    public function bulkSms(Request $request, SmsGateway $smsGateway)
+    {
+        abort_unless(auth()->user()?->canAccess('send_sms'), 403);
+
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:1000'],
+            'user_ids' => ['required', 'array', 'min:1'],
+            'user_ids.*' => ['integer'],
+        ]);
+
+        $recipients = $this->recipients($validated['user_ids'], [], 'mobile_number');
+        $sent = 0;
+
+        foreach ($recipients as $recipient) {
+            $smsGateway->send($recipient->mobile_number, $validated['message']);
+            $sent++;
         }
 
-        // Send email based on user type
-        if (!empty($request->message_to)) {
+        return back()->with('success', "SMS sent to {$sent} selected recipient(s).");
+    }
 
-            foreach ($request->message_to as $user_type) {
-
-                $getUser = User::getUser($user_type);
-
-                foreach ($getUser as $value) {
-
-                    $value->send_message = $request->message;
-                    $value->send_subject = $request->subject;
-
-                    Mail::to($value->email)->send(new SendEmailUserMail($value));
-
-                    sleep(2); // prevent Mailtrap rate limit
+    private function recipients(array $ids, array $types, string $requiredColumn)
+    {
+        return User::query()
+            ->where('is_delete', 0)
+            ->where(function ($query) use ($ids, $types) {
+                if ($ids) {
+                    $query->whereIn('id', array_unique($ids));
                 }
-            }
+
+                if ($types) {
+                    $method = $ids ? 'orWhereIn' : 'whereIn';
+                    $query->{$method}('user_type', array_unique($types));
+                }
+            })
+            ->whereNotNull($requiredColumn)
+            ->where($requiredColumn, '!=', '')
+            ->get()
+            ->unique('id')
+            ->values();
+    }
+
+    private function sendEmails($recipients, string $subject, string $message): int
+    {
+        $sent = 0;
+
+        foreach ($recipients as $recipient) {
+            Mail::to($recipient->email)->send(new SendEmailUserMail($recipient, $subject, $message));
+            $sent++;
         }
-    return redirect()->back()->with('success', 'Email Successfully Sent.');
+
+        return $sent;
     }
 }

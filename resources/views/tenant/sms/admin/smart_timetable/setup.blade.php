@@ -24,10 +24,10 @@
 
     <div class="row g-3">
         <div class="col-xl-4">
-            <form method="POST" action="{{ route('admin.smart-timetable.classrooms.store') }}" class="smart-panel">
+            <form method="POST" action="{{ route('admin.smart-timetable.classrooms.store') }}">
                 @csrf
-                <div class="panel-head"><h6 class="panel-title"><i class="bi bi-door-open-fill text-primary me-1"></i>Add Classroom</h6></div>
-                <div class="panel-body">
+                <x-ui.panel title="Add Classroom" icon="bi-door-open-fill">
+                    <div class="panel-body">
                     <div class="mb-3">
                         <label class="form-label">Name *</label>
                         <input name="name" class="form-control" required placeholder="Grade 5 Room / Computer Lab">
@@ -64,13 +64,13 @@
                         </div>
                     </div>
                     <button class="btn btn-primary w-100 mt-3 stable-action"><i class="bi bi-save me-1"></i>Save Classroom</button>
-                </div>
+                    </div>
+                </x-ui.panel>
             </form>
         </div>
 
         <div class="col-xl-8">
-            <div class="smart-panel h-100">
-                <div class="panel-head"><h6 class="panel-title"><i class="bi bi-buildings-fill text-primary me-1"></i>Classrooms</h6></div>
+            <x-ui.panel title="Classrooms" icon="bi-buildings-fill" class="h-100">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light"><tr><th class="ps-3">Room</th><th>Type</th><th>Capacity</th><th>Use</th><th>Status</th><th class="text-end pe-3">Action</th></tr></thead>
@@ -95,14 +95,14 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-ui.panel>
         </div>
 
         <div class="col-xl-6">
-            <form method="POST" action="{{ route('admin.smart-timetable.operating-days.save') }}" class="smart-panel">
+            <form method="POST" action="{{ route('admin.smart-timetable.operating-days.save') }}">
                 @csrf
-                <div class="panel-head"><h6 class="panel-title"><i class="bi bi-calendar-week-fill text-success me-1"></i>Operating Days</h6></div>
-                <div class="table-responsive">
+                <x-ui.panel title="Operating Days" icon="bi-calendar-week-fill" icon-class="text-success">
+                    <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead class="table-light"><tr><th class="ps-3">Day</th><th>Active</th><th>Start</th><th>End</th><th>Label</th></tr></thead>
                         <tbody>
@@ -121,14 +121,14 @@
                         @endforeach
                         </tbody>
                     </table>
-                </div>
-                <div class="panel-body pt-3"><button class="btn btn-success stable-action"><i class="bi bi-save me-1"></i>Save Operating Days</button></div>
+                    </div>
+                    <div class="panel-body pt-3"><button class="btn btn-success stable-action"><i class="bi bi-save me-1"></i>Save Operating Days</button></div>
+                </x-ui.panel>
             </form>
         </div>
 
         <div class="col-xl-6">
-            <div class="smart-panel">
-                <div class="panel-head"><h6 class="panel-title"><i class="bi bi-clock-history text-warning me-1"></i>Time Slots</h6></div>
+            <x-ui.panel title="Time Slots" icon="bi-clock-history" icon-class="text-warning">
                 <div class="panel-body border-bottom">
                     <form method="POST" action="{{ route('admin.smart-timetable.time-slots.store') }}" class="row g-2 align-items-end js-ajax-form">
                         @csrf
@@ -201,7 +201,7 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
+            </x-ui.panel>
         </div>
     </div>
 </div>

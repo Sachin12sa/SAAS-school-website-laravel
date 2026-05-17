@@ -64,31 +64,102 @@
         </ul>
     </li>
 
-    @php $payrollActive = request()->is('admin/payroll*') || request()->is('admin/staff-payslips*'); @endphp
+    @php $payrollActive = request()->is(['admin/payroll*','admin/staff-payslips*','admin/staff/loans*','admin/staff/contracts*']); @endphp
     <li class="nav-item {{ $payrollActive ? 'menu-open' : '' }}">
         <a href="#" class="nav-link {{ $payrollActive ? 'active' : '' }}">
             <i class="nav-icon bi bi-receipt-cutoff"></i>
-            <p>Payroll <i class="nav-arrow bi bi-chevron-right"></i></p>
+            <p>Payroll & HR <i class="nav-arrow bi bi-chevron-right"></i></p>
         </a>
         <ul class="nav nav-treeview">
-            @foreach ([['admin.payroll.templates', 'bi-diagram-3-fill', 'Salary Template'], ['admin.payroll.assignments', 'bi-person-lines-fill', 'Salary Assign'], ['admin.payroll.payments', 'bi-cash-stack', 'Salary Payment'], ['admin.staff-payslips.index', 'bi-receipt-cutoff', 'Payslips'], ['admin.payroll.advances', 'bi-cash-coin', 'Advance Salary'], ['admin.payroll.leaves', 'bi-calendar2-check', 'Leave Applications']] as [$routeName, $icon, $label])
-                <li class="nav-item">
-                    <a href="{{ route($routeName) }}"
-                        class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
-                        <i class="nav-icon bi {{ $icon }}"></i>
-                        <p>{{ $label }}</p>
-                    </a>
-                </li>
-            @endforeach
+            {{-- ── Contracts & Assignments ── --}}
+            <li class="nav-item">
+                <a href="{{ route('admin.staff.contracts.index') }}"
+                    class="nav-link {{ request()->is('admin/staff/contracts*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-file-earmark-text-fill"></i>
+                    <p>Staff Contracts</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.templates') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.templates') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-diagram-3-fill"></i>
+                    <p>Salary Template</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.assignments') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.assignments') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-person-lines-fill"></i>
+                    <p>Salary Assign</p>
+                </a>
+            </li>
+            {{-- ── Payroll Runs ── --}}
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.runs.index') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.runs.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-play-circle-fill"></i>
+                    <p>Payroll Runs</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.payments') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.payments') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-cash-stack"></i>
+                    <p>Salary Payment</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.staff-payslips.index') }}"
+                    class="nav-link {{ request()->routeIs('admin.staff-payslips.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-receipt-cutoff"></i>
+                    <p>Payslips</p>
+                </a>
+            </li>
+            {{-- ── Adjustments & Controls ── --}}
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.adjustments.index') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.adjustments.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-plus-slash-minus"></i>
+                    <p>Adjustments</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.advances') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.advances') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-cash-coin"></i>
+                    <p>Advance Salary</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.staff.loans.index') }}"
+                    class="nav-link {{ request()->routeIs('admin.staff.loans.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-bank"></i>
+                    <p>Staff Loans</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.attendance-locks.index') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.attendance-locks.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-lock-fill"></i>
+                    <p>Attendance Lock</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.tax-config.index') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.tax-config.*') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-percent"></i>
+                    <p>Tax Config</p>
+                </a>
+            </li>
+            {{-- ── Leave ── --}}
+            <li class="nav-item">
+                <a href="{{ route('admin.payroll.leaves') }}"
+                    class="nav-link {{ request()->routeIs('admin.payroll.leaves') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-calendar2-check"></i>
+                    <p>Leave Applications</p>
+                </a>
+            </li>
         </ul>
-    </li>
-
-    <li class="nav-item">
-        <a href="{{ route('admin.finance-report.index') }}"
-            class="nav-link {{ request()->routeIs('admin.finance-report.*') || request()->is('admin/office-accounting/advanced-report*') ? 'active' : '' }}">
-            <i class="nav-icon bi bi-graph-up-arrow"></i>
-            <p>Advanced Report</p>
-        </a>
     </li>
 
     <li class="nav-header">Other Collections</li>
@@ -104,6 +175,19 @@
             class="nav-link {{ request()->routeIs('admin.transport.finance') ? 'active' : '' }}">
             <i class="nav-icon bi bi-bus-front-fill"></i>
             <p>Transport Finance</p>
+        </a>
+    </li>
+    @php $maPending = \App\Models\BusMaintenance::pending()->count(); @endphp
+    <li class="nav-item">
+        <a href="{{ route('admin.transport.maintenance.approvals') }}"
+            class="nav-link {{ request()->routeIs('admin.transport.maintenance.approvals') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-tools"></i>
+            <p>
+                Maintenance Approvals
+                @if($maPending > 0)
+                    <span class="badge bg-warning text-dark ms-auto" style="font-size:.65rem">{{ $maPending }}</span>
+                @endif
+            </p>
         </a>
     </li>
     <li class="nav-item">

@@ -46,6 +46,7 @@ class LevelEnrollmentController extends Controller
         $data = $request->validate([
             'program_level_id'   => ['required', 'exists:program_levels,id'],
             'academic_session_id'=> ['nullable', 'integer'],
+            'symbol_number'      => ['nullable', 'string', 'max:50'],
             'subject_ids'        => ['nullable', 'array'],
             'subject_ids.*'      => ['exists:subjects,id'],
         ]);
@@ -55,6 +56,7 @@ class LevelEnrollmentController extends Controller
                 'program_enrollment_id' => $enrollment->id,
                 'program_level_id'      => $data['program_level_id'],
                 'academic_session_id'   => $data['academic_session_id'] ?? null,
+                'symbol_number'         => $data['symbol_number'] ?? null,
                 'status'                => 'enrolled',
                 'created_by'            => Auth::id(),
             ]);
@@ -82,6 +84,7 @@ class LevelEnrollmentController extends Controller
             'action'             => ['required', 'in:promote,back,fail,update'],
             'failed_subject_ids' => ['nullable', 'array'],
             'failed_subject_ids.*'=> ['exists:subjects,id'],
+            'symbol_number'      => ['nullable', 'string', 'max:50'],
             'gpa'                => ['nullable', 'numeric', 'min:0', 'max:4'],
             'percentage'         => ['nullable', 'numeric', 'min:0', 'max:100'],
             'remarks'            => ['nullable', 'string'],
@@ -108,6 +111,7 @@ class LevelEnrollmentController extends Controller
 
             case 'update':
                 $levelEnrollment->update([
+                    'symbol_number' => $data['symbol_number'] ?? $levelEnrollment->symbol_number,
                     'gpa'        => $data['gpa'] ?? $levelEnrollment->gpa,
                     'percentage' => $data['percentage'] ?? $levelEnrollment->percentage,
                     'remarks'    => $data['remarks'] ?? $levelEnrollment->remarks,

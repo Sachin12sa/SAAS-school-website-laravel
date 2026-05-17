@@ -28,6 +28,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3">Level</th>
+                                    <th>Symbol No.</th>
                                     <th>Status</th>
                                     <th>GPA</th>
                                     <th>CGPA</th>
@@ -39,6 +40,15 @@
                                 @forelse($enrollment->levelEnrollments as $le)
                                     <tr class="align-middle">
                                         <td class="ps-3 fw-medium small">{{ $le->level?->label }}</td>
+                                        <td class="small">
+                                            @if($le->symbol_number)
+                                                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold font-monospace">
+                                                    {{ $le->symbol_number }}
+                                                </span>
+                                            @else
+                                                <span class="text-muted">—</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             @php $lc = ['enrolled'=>['bg-info','text-info'], 'passed'=>['bg-success','text-success'],
                                                         'back'=>['bg-warning','text-warning'], 'failed'=>['bg-danger','text-danger']]; @endphp
@@ -53,8 +63,10 @@
                                             @if($le->status === 'enrolled' || $le->status === 'back')
                                                 <button type="button" class="btn btn-xs btn-outline-primary"
                                                     data-bs-toggle="modal" data-bs-target="#progressModal"
+                                                    data-bs-toggle="modal" data-bs-target="#progressModal"
                                                     data-level-id="{{ $le->id }}"
                                                     data-level-name="{{ $le->level?->label }}"
+                                                    data-symbol="{{ $le->symbol_number ?? '' }}"
                                                     data-subjects="{{ $le->subjectEnrollments->pluck('subject.name', 'subject_id')->toJson() }}">
                                                     <i class="bi bi-arrow-right-circle"></i> Manage
                                                 </button>

@@ -1,7 +1,7 @@
 @component('mail::message')
 # Hello {{ $user->name }},
 
-{!! $user->send_message !!}
+{!! $bodyHtml !!}
 
 Thanks,<br>
 {{ config('app.name') }}

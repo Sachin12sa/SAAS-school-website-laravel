@@ -9,9 +9,14 @@ use App\Models\ClassSectionModel;
 use App\Models\HomeworkModel;
 use App\Models\NoticeBoardModel;
 use App\Models\StudentFee;
+use App\Models\StudentAttendanceModel;
 use App\Models\User;
 use App\Services\Calendar\EventService;
+use App\Support\PlanFeatureCatalog;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class AdminDashboardController extends Controller
 {
@@ -81,6 +86,51 @@ class AdminDashboardController extends Controller
             ->take(6)
             ->values();
 
+        $months = collect(range(5, 0))->map(fn ($offset) => now()->subMonths($offset)->startOfMonth());
+        $monthlyCollections = $months->map(function (Carbon $month) {
+            return [
+                'label' => $month->format('M'),
+                'value' => (float) StudentFee::where('is_delete', 0)
+                    ->whereBetween('payment_date', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])
+                    ->sum('paid_amount'),
+            ];
+        });
+
+        $attendanceMix = collect(StudentAttendanceModel::TYPES)->map(function ($meta, $type) {
+            return [
+                'label' => $meta['label'],
+                'value' => Schema::hasTable('student_attendances')
+                    ? StudentAttendanceModel::where('attendance_date', '>=', now()->subDays(30)->toDateString())
+                        ->where('attendance_type', $type)
+                        ->count()
+                    : 0,
+            ];
+        })->values();
+
+        $classEnrollment = ClassModel::query()
+            ->leftJoin('users', function ($join) {
+                $join->on('users.class_id', '=', 'classes.id')
+                    ->where('users.user_type', 3)
+                    ->where('users.is_delete', 0);
+            })
+            ->select('classes.id', 'classes.name', DB::raw('COUNT(users.id) as students_count'))
+            ->groupBy('classes.id', 'classes.name')
+            ->orderByDesc('students_count')
+            ->take(8)
+            ->get();
+
+        $plan = tenant()?->planModel();
+        $planFeatures = collect($plan?->features ?? [])->map(fn ($feature) => [
+            'key' => $feature,
+            'label' => PlanFeatureCatalog::meta($feature)[0],
+        ])->values();
+        $subscriptionBadge = tenant()?->subscriptionStatusBadge();
+        $planUsage = [
+            ['label' => 'Students', 'used' => (int) ($stats['students'] ?? 0), 'limit' => (int) ($plan?->student_limit ?? 0)],
+            ['label' => 'Parents', 'used' => (int) ($stats['parents'] ?? 0), 'limit' => (int) ($plan?->parents_limit ?? 0)],
+            ['label' => 'Staff', 'used' => (int) ($stats['teachers'] ?? 0), 'limit' => (int) ($plan?->staff_limit ?? 0)],
+        ];
+
         return view('tenant.sms.admin.dashboard', compact(
             'stats',
             'currentSession',
@@ -89,7 +139,14 @@ class AdminDashboardController extends Controller
             'dashboardEvents',
             'recentHomework',
             'recentNotices',
-            'feeStats'
+            'feeStats',
+            'monthlyCollections',
+            'attendanceMix',
+            'classEnrollment',
+            'plan',
+            'planFeatures',
+            'subscriptionBadge',
+            'planUsage',
         ));
     }
 }

@@ -23,7 +23,7 @@
 
     <div class="row g-3">
         <div class="col-xl-5">
-            <form method="POST" action="{{ route('admin.employees.contracts.store') }}" class="smart-panel h-100 js-ajax-form">
+            <form method="POST" action="{{ route('admin.staff.contracts.store') }}" class="smart-panel h-100 js-ajax-form">
                 @csrf
                 <div class="panel-head"><h6 class="panel-title"><i class="bi bi-file-earmark-text-fill text-success me-1"></i>Contract Rules</h6></div>
                 <div class="panel-body">
@@ -40,7 +40,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Type</label>
-                            <select name="employment_type" class="form-select">
+                            <select name="employment_type" class="form-select" onchange="toggleHEFields(this)">
                                 <option value="full_time" @selected(old('employment_type') === 'full_time')>Full-time</option>
                                 <option value="part_time" @selected(old('employment_type') === 'part_time')>Part-time</option>
                                 <option value="hourly" @selected(old('employment_type') === 'hourly')>Hourly</option>
@@ -48,12 +48,23 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">Payroll</label>
+                            <label class="form-label">Payroll Mode</label>
                             <select name="payroll_mode" class="form-select">
                                 <option value="fixed" @selected(old('payroll_mode') === 'fixed')>Fixed</option>
                                 <option value="pro_rata" @selected(old('payroll_mode') === 'pro_rata')>Pro-rata</option>
                                 <option value="hourly" @selected(old('payroll_mode') === 'hourly')>Hourly</option>
                             </select>
+                        </div>
+                        {{-- HE Faculty toggle --}}
+                        <div class="col-md-6">
+                            <label class="form-label d-block">&nbsp;</label>
+                            <div class="form-check form-switch pt-2">
+                                <input class="form-check-input" type="checkbox" name="is_he_faculty" value="1"
+                                       id="isHeFaculty" @checked(old('is_he_faculty')) onchange="toggleHEFacultyFields(this)">
+                                <label class="form-check-label fw-semibold" for="isHeFaculty">
+                                    Higher Education Faculty <span class="badge bg-primary ms-1" style="font-size:.65rem">HE</span>
+                                </label>
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Start</label>
@@ -64,21 +75,73 @@
                             <input type="date" name="contract_end_date" class="form-control" value="{{ old('contract_end_date') }}">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Base Salary</label>
+                            <label class="form-label">Base Salary (Rs.)</label>
                             <input type="number" name="base_salary" class="form-control" min="0" step="0.01" value="{{ old('base_salary', 0) }}">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Target Hours</label>
-                            <input type="number" name="target_hours_per_week" class="form-control" min="0" step="0.25" value="{{ old('target_hours_per_week', 40) }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Hourly Rate</label>
+                            <label class="form-label">Hourly Rate (Rs.)</label>
                             <input type="number" name="hourly_rate" class="form-control" min="0" step="0.01" value="{{ old('hourly_rate', 0) }}">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Work Days</label>
+                            <label class="form-label">Work Days/Week</label>
                             <input type="number" name="working_days_count" class="form-control" min="1" max="7" value="{{ old('working_days_count', 6) }}">
                         </div>
+
+                        {{-- HE Flex Hours: min/max range instead of fixed target --}}
+                        <div class="col-md-4">
+                            <label class="form-label">Min Hours/Week</label>
+                            <input type="number" name="min_hours_per_week" class="form-control" min="0" step="0.5"
+                                   value="{{ old('min_hours_per_week') }}" placeholder="0">
+                            <div class="form-text">Minimum guaranteed</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Target Hours/Week</label>
+                            <input type="number" name="target_hours_per_week" class="form-control" min="0" step="0.25" value="{{ old('target_hours_per_week', 40) }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Max Hours/Week</label>
+                            <input type="number" name="max_hours_per_week" class="form-control" min="0" step="0.5"
+                                   value="{{ old('max_hours_per_week') }}" placeholder="No cap">
+                            <div class="form-text">Leave blank = no cap</div>
+                        </div>
+
+                        {{-- HE Faculty Pay Basis (shown when is_he_faculty checked) --}}
+                        <div id="he-faculty-fields" class="{{ old('is_he_faculty') ? '' : 'd-none' }} col-12">
+                            <div class="p-3 bg-primary bg-opacity-5 rounded-3 border border-primary border-opacity-25">
+                                <div class="fw-semibold small text-primary mb-3">
+                                    <i class="bi bi-mortarboard-fill me-1"></i>Higher Education Pay Configuration
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label fw-semibold small">Pay Basis <span class="text-danger">*</span></label>
+                                        <select name="payment_basis" class="form-select form-select-sm" id="paymentBasis" onchange="togglePayRates(this)">
+                                            <option value="fixed"       @selected(old('payment_basis') === 'fixed')>Fixed Salary</option>
+                                            <option value="per_lecture" @selected(old('payment_basis') === 'per_lecture')>Per Lecture</option>
+                                            <option value="hourly"      @selected(old('payment_basis') === 'hourly')>Hourly</option>
+                                            <option value="credit_hour" @selected(old('payment_basis') === 'credit_hour')>Per Credit Hour</option>
+                                        </select>
+                                        <div class="form-text">How this teacher is paid for HE lectures</div>
+                                    </div>
+                                    <div class="col-md-4" id="per-lecture-rate-col">
+                                        <label class="form-label fw-semibold small">Per Lecture Rate (Rs.)</label>
+                                        <input type="number" name="per_lecture_rate" class="form-control form-control-sm" min="0" step="0.01"
+                                               value="{{ old('per_lecture_rate', 0) }}" placeholder="e.g. 2000">
+                                        <div class="form-text">Paid per conducted lecture</div>
+                                    </div>
+                                    <div class="col-md-4" id="credit-hour-rate-col">
+                                        <label class="form-label fw-semibold small">Per Credit Hour Rate (Rs.)</label>
+                                        <input type="number" name="credit_hour_rate" class="form-control form-control-sm" min="0" step="0.01"
+                                               value="{{ old('credit_hour_rate', 0) }}" placeholder="e.g. 5000">
+                                        <div class="form-text">Paid per credit hour taught</div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 small text-muted">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    The <strong>Workload & Payroll</strong> page will auto-calculate pay from conducted lectures and push to payroll.
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="col-md-4">
                             <label class="form-label">Overtime x</label>
                             <input type="number" name="overtime_multiplier" class="form-control" min="0" step="0.1" value="{{ old('overtime_multiplier', 1) }}">
@@ -91,6 +154,7 @@
                                 <option value="ended" @selected(old('status') === 'ended')>Ended</option>
                             </select>
                         </div>
+                        <div class="col-md-4"></div>
                         <div class="col-12">
                             <label class="form-label">Notes</label>
                             <textarea name="notes" rows="2" class="form-control" placeholder="Optional contract note">{{ old('notes') }}</textarea>
@@ -107,7 +171,7 @@
                     <h6 class="panel-title"><i class="bi bi-calendar-week-fill text-info me-1"></i>Weekly Availability</h6>
                 </div>
                 <div class="panel-body">
-                    <form method="GET" action="{{ route('admin.employees.contracts') }}" class="row g-2 align-items-end mb-3">
+                    <form method="GET" action="{{ route('admin.staff.contracts.index') }}" class="row g-2 align-items-end mb-3">
                         <div class="col-md-8">
                             <label class="form-label">Staff</label>
                             <select name="staff_id" class="form-select">
@@ -122,7 +186,7 @@
                     </form>
 
                     @if($selectedStaff)
-                        <form method="POST" action="{{ route('admin.employees.availability.save', $selectedStaff->id) }}">
+                        <form method="POST" action="{{ route('admin.staff.contracts.availability', $selectedStaff->id) }}">
                             @csrf
                             <div class="table-responsive">
                                 <table class="table align-middle mb-0">
@@ -166,7 +230,7 @@
 
     <div class="row g-3 mt-1">
         <div class="col-xl-4">
-            <form method="POST" action="{{ route('admin.employees.duties.store') }}" class="smart-panel h-100">
+            <form method="POST" action="{{ route('admin.staff.contracts.duty') }}" class="smart-panel h-100">
                 @csrf
                 <div class="panel-head"><h6 class="panel-title"><i class="bi bi-clipboard-check-fill text-warning me-1"></i>Non-Teaching Duty</h6></div>
                 <div class="panel-body">
@@ -220,7 +284,7 @@
                 <div class="panel-head"><h6 class="panel-title"><i class="bi bi-info-circle-fill text-primary me-1"></i>Payroll Flow</h6></div>
                 <div class="panel-body">
                     <p class="text-muted mb-2">This page now keeps only staff rules, availability, and duties. Money approval has moved to Finance so payroll work stays clean.</p>
-                    <a href="{{ route('admin.payroll.adjustments') }}" class="btn btn-outline-primary stable-action">
+                    <a href="{{ route('admin.payroll.adjustments.index') }}" class="btn btn-outline-primary stable-action">
                         <i class="bi bi-cash-coin me-1"></i>Open Payroll Adjustments
                     </a>
                 </div>
@@ -265,7 +329,7 @@
                         </tr>
                         <tr class="collapse" id="contractEdit{{ $contract->id }}">
                             <td colspan="8" class="bg-body-tertiary">
-                                <form method="POST" action="{{ route('admin.employees.contracts.update', $contract) }}" class="row g-2 align-items-end js-ajax-form">
+                                <form method="POST" action="{{ route('admin.staff.contracts.update', $contract) }}" class="row g-2 align-items-end js-ajax-form">
                                     @csrf @method('PUT')
                                     <div class="col-12"><div class="alert alert-danger d-none js-form-errors mb-0"></div></div>
                                     <div class="col-md-3">
@@ -372,6 +436,32 @@ document.querySelectorAll('.js-ajax-form').forEach(form => {
             if (submitButton) submitButton.disabled = false;
         }
     });
+});
+
+// ── HE Faculty contract field visibility ──────────────────────────
+function toggleHEFacultyFields(cb) {
+    const panel = document.getElementById('he-faculty-fields');
+    if (panel) panel.classList.toggle('d-none', !cb.checked);
+    if (cb.checked) {
+        const basis = document.getElementById('paymentBasis');
+        if (basis) togglePayRates(basis);
+    }
+}
+
+function togglePayRates(sel) {
+    const perLecture  = document.getElementById('per-lecture-rate-col');
+    const creditHour  = document.getElementById('credit-hour-rate-col');
+    if (!perLecture || !creditHour) return;
+    perLecture.classList.toggle('d-none',  sel.value !== 'per_lecture');
+    creditHour.classList.toggle('d-none',  sel.value !== 'credit_hour');
+}
+
+// On page load, initialise visibility for any pre-selected values (old() re-render)
+document.addEventListener('DOMContentLoaded', function () {
+    const heCb = document.getElementById('isHeFaculty');
+    if (heCb && heCb.checked) toggleHEFacultyFields(heCb);
+    const pb = document.getElementById('paymentBasis');
+    if (pb) togglePayRates(pb);
 });
 </script>
 @endpush

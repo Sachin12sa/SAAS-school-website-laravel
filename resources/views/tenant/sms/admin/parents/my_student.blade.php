@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
 <main class="app-main">
 
@@ -23,7 +23,7 @@
                     </div>
                 </div>
                 <div class="col-sm-6 text-end">
-                    <a href="{{ url('admin/parent/list') }}" class="btn btn-outline-secondary px-4">
+                    <a href="{{ route('admin.parents.index') }}" class="btn btn-outline-secondary px-4">
                         <i class="bi bi-arrow-left me-2"></i>Back to Parents
                     </a>
                 </div>
@@ -71,7 +71,7 @@
                                 <button type="submit" class="btn btn-danger flex-fill">
                                     <i class="bi bi-search me-1"></i>Search
                                 </button>
-                                <a href="{{ url('admin/parent/my-student/' . $parent_id) }}"
+                                <a href="{{ route('admin.parents.my-students', $parent_id) }}"
                                    class="btn btn-outline-secondary flex-fill">
                                     <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
                                 </a>
@@ -146,10 +146,12 @@
                                                 <div class="text-muted" style="font-size:.72rem;">{{ \Carbon\Carbon::parse($student->created_at)->format('h:i A') }}</div>
                                             </td>
                                             <td class="text-center pe-4">
-                                                <a href="{{ url('admin/parent/assign_student_parent/' . $parent_id . '/' . $student->id) }}"
-                                                   class="btn btn-sm btn-success px-3">
-                                                    <i class="bi bi-person-plus-fill me-1"></i>Assign
-                                                </a>
+                                                <form method="POST" action="{{ route('admin.parents.assign-student', [$parent_id, $student->id]) }}">
+                                                    @csrf
+                                                    <button class="btn btn-sm btn-success px-3">
+                                                        <i class="bi bi-person-plus-fill me-1"></i>Assign
+                                                    </button>
+                                                </form>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -213,11 +215,14 @@
                                             <div class="text-muted" style="font-size:.72rem;">{{ \Carbon\Carbon::parse($student->created_at)->format('h:i A') }}</div>
                                         </td>
                                         <td class="text-center pe-4">
-                                            <a href="{{ url('admin/parent/assign_student_parent_delete/' . $student->id) }}"
-                                               class="btn btn-sm btn-outline-danger px-3"
-                                               onclick="return confirm('Remove this student from {{ $getParent->name }}?')">
-                                                <i class="bi bi-person-dash-fill me-1"></i>Remove
-                                            </a>
+                                            <form method="POST" action="{{ route('admin.parents.remove-student', $student->id) }}"
+                                                onsubmit="return confirm('Remove this student from {{ $getParent->name }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="btn btn-sm btn-outline-danger px-3">
+                                                    <i class="bi bi-person-dash-fill me-1"></i>Remove
+                                                </button>
+                                            </form>
                                         </td>
                                     </tr>
                                 @empty

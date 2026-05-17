@@ -12,7 +12,7 @@
         <div class="hr-panel">
             <div class="panel-head"><h6 class="panel-title"><i class="bi bi-plus-circle me-1"></i>Disburse Loan</h6></div>
             <div class="panel-body">
-                <form method="POST" action="{{ route('admin.payroll.loans.store') }}">@csrf
+                <form method="POST" action="{{ route('admin.staff.loans.store') }}">@csrf
                     <div class="mb-2">
                         <label class="form-label fw-semibold small">Employee *</label>
                         <select name="employee_id" class="form-select" required>
@@ -68,14 +68,14 @@
                         </span>
                     </td>
                     <td class="text-center">
-                        <a href="{{ route('admin.payroll.loans.show', $loan) }}" class="btn btn-xs btn-outline-primary"><i class="bi bi-eye"></i></a>
+                        <a href="{{ route('admin.staff.loans.show', $loan) }}" class="btn btn-xs btn-outline-primary"><i class="bi bi-eye"></i></a>
                         @if($loan->status === 'active')
-                        <form method="POST" action="{{ route('admin.payroll.loans.update', $loan) }}" class="d-inline">@csrf @method('PUT')
+                        <form method="POST" action="{{ route('admin.staff.loans.update', $loan) }}" class="d-inline">@csrf @method('PATCH')
                             <input type="hidden" name="status" value="paused">
                             <button class="btn btn-xs btn-outline-warning" title="Pause EMI"><i class="bi bi-pause-fill"></i></button>
                         </form>
                         @elseif($loan->status === 'paused')
-                        <form method="POST" action="{{ route('admin.payroll.loans.update', $loan) }}" class="d-inline">@csrf @method('PUT')
+                        <form method="POST" action="{{ route('admin.staff.loans.update', $loan) }}" class="d-inline">@csrf @method('PATCH')
                             <input type="hidden" name="status" value="active">
                             <button class="btn btn-xs btn-success" title="Resume EMI"><i class="bi bi-play-fill"></i></button>
                         </form>

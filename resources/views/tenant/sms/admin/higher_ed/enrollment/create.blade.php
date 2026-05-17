@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        fetch(`{{ route('admin.higher-ed.api.batches', '') }}/${programId}`)
+        fetch(`{{ url('admin/higher-ed/api/batches-for-program') }}/${programId}`)
             .then(r => r.json())
             .then(batches => {
                 batchSelect.innerHTML = '<option value="">— Select Batch —</option>';

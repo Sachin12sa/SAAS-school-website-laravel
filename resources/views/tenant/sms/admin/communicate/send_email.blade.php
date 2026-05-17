@@ -39,12 +39,15 @@
 
                         <div class="col-lg-4">
                             <label class="form-label d-block">Groups</label>
-                            @php $groups = [2 => 'Employee / Staff', 3 => 'Student', 4 => 'Parent']; @endphp
+                            @php
+                                $groups = [2 => 'Employee / Staff', 3 => 'Student', 4 => 'Parent'];
+                                $selectedGroups = (array) old('message_to', request()->filled('group') ? [(int) request('group')] : []);
+                            @endphp
                             <div class="d-flex flex-column gap-2">
                                 @foreach ($groups as $value => $label)
                                     <label class="comm-recipient">
                                         <input type="checkbox" name="message_to[]" value="{{ $value }}"
-                                            @checked(in_array($value, (array) old('message_to', []), true))>
+                                            @checked(in_array($value, $selectedGroups, true))>
                                         <span>{{ $label }}</span>
                                     </label>
                                 @endforeach

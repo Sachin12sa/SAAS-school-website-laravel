@@ -60,4 +60,12 @@ return [
         'secret_key' => env('KHALTI_SECRET_KEY'),
     ],
 
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+        'url' => env('SMS_API_URL'),
+        'token' => env('SMS_API_TOKEN'),
+        'to_param' => env('SMS_TO_PARAM', 'to'),
+        'message_param' => env('SMS_MESSAGE_PARAM', 'message'),
+    ],
+
 ];

@@ -3,7 +3,7 @@
 @section('content')
 <div class="app-content-header"><div class="container-fluid">
     <div class="d-flex align-items-center gap-3">
-        <a href="{{ route('admin.payroll.runs') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <a href="{{ route('admin.payroll.runs.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
         <div>
             <h4 class="fw-semibold mb-0"><i class="bi bi-receipt text-danger me-2"></i>Payroll — {{ $period }}</h4>
             <p class="text-muted small mb-0">Review, approve, and post salary to the ledger.</p>
@@ -30,7 +30,7 @@
     </form>
     @endif
     @if($allGenerated && $accounts->count())
-    <form method="POST" action="{{ route('admin.payroll.runs.post-to-ledger', $period) }}" class="d-flex gap-2">@csrf
+    <form method="POST" action="{{ route('admin.payroll.runs.post-ledger', $period) }}" class="d-flex gap-2">@csrf
         <select name="office_account_id" class="form-select" style="width:200px" required>
             <option value="">Select Account</option>
             @foreach($accounts as $acc)<option value="{{ $acc->id }}">{{ $acc->account_name }}</option>@endforeach
@@ -41,7 +41,7 @@
 </div>
 
 @if(!$isLocked)
-<div class="alert alert-warning"><i class="bi bi-lock-fill me-1"></i>Attendance is not locked for this period. Go to <a href="{{ route('admin.payroll.attendance-locks') }}">Attendance Locks</a> first.</div>
+<div class="alert alert-warning"><i class="bi bi-lock-fill me-1"></i>Attendance is not locked for this period. Go to <a href="{{ route('admin.payroll.attendance-locks.index') }}">Attendance Locks</a> first.</div>
 @endif
 
 <div class="hr-panel">

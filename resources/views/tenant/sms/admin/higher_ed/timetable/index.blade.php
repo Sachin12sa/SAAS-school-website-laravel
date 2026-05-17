@@ -92,7 +92,7 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Day <span class="text-danger">*</span></label>
-                            <select name="week_id" class="form-select" required>
+                            <select name="week_id" class="form-select" id="week-sel" required onchange="loadTeacherSchedule()">
                                 <option value="">— Select Day —</option>
                                 @foreach($weeks as $w)
                                     <option value="{{ $w->id }}">{{ $w->name }}</option>
@@ -117,7 +117,7 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Teacher <span class="text-danger">*</span></label>
-                            <select name="teacher_id" class="form-select" required>
+                            <select name="teacher_id" class="form-select" id="teacher-sel" required onchange="loadTeacherSchedule()">
                                 <option value="">— Select Teacher —</option>
                                 @foreach($teachers as $t)
                                     <option value="{{ $t->id }}">{{ $t->name }} {{ $t->last_name }}</option>
@@ -125,7 +125,7 @@
                             </select>
                         </div>
 
-                        <div class="row g-2 mb-3">
+                        <div class="row g-2 mb-2">
                             <div class="col-6">
                                 <label class="form-label fw-semibold small">Start Time <span class="text-danger">*</span></label>
                                 <input type="time" name="start_time" class="form-control" required>
@@ -136,9 +136,52 @@
                             </div>
                         </div>
 
+                        {{-- Teacher schedule preview --}}
+                        <div id="teacher-schedule-preview" class="mt-2 small mb-3"></div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label class="form-label fw-semibold small">Room / Hall</label>
+                                <input type="text" name="room" class="form-control" placeholder="e.g. Room 201, Lab A">
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label fw-semibold small">Session Type</label>
+                                <select name="lecture_type" class="form-select">
+                                    <option value="lecture">Lecture</option>
+                                    <option value="tutorial">Tutorial</option>
+                                    <option value="lab">Lab</option>
+                                    <option value="practical">Practical</option>
+                                    <option value="seminar">Seminar</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        {{-- Combined Class --}}
+                        <div class="mb-3">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="combinedToggle" onchange="toggleCombined(this)">
+                                <label class="form-check-label fw-semibold small" for="combinedToggle">Combined Class (multiple sections)</label>
+                            </div>
+                            <div id="combinedOptions" class="d-none">
+                                <label class="form-label fw-semibold small">Additional Sections</label>
+                                <select name="extra_section_ids[]" class="form-select form-select-sm" multiple id="extraSections" size="4">
+                                    @foreach($allSectionsForCombined as $s)
+                                        @if($s->id != ($filters['section_id'] ?? 0))
+                                            <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                <div class="form-text">Hold Ctrl/Cmd to select multiple</div>
+                                <label class="form-label fw-semibold small mt-2">Label (auto-generated)</label>
+                                <input type="text" name="combine_label" id="combineLabel" class="form-control form-control-sm" placeholder="e.g. All BBS Sem 1 Sections">
+                            </div>
+                        </div>
+
                         <div class="mb-4">
-                            <label class="form-label fw-semibold small">Room / Hall</label>
-                            <input type="text" name="room" class="form-control" placeholder="e.g. Room 201, Lab A">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="skip_conflict" value="1" id="skipConflict">
+                                <label class="form-check-label small text-muted" for="skipConflict">Allow overlap (for visiting/combined)</label>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-success w-100">
@@ -165,19 +208,39 @@
                             <i class="bi bi-calendar-day me-2"></i>{{ $day }}
                         </div>
                         @foreach($entries as $e)
-                        <div class="d-flex align-items-center px-3 py-2 border-bottom gap-3">
+                        <div class="d-flex align-items-start px-3 py-2 border-bottom gap-3">
                             <div class="text-muted small text-center" style="min-width:90px">
                                 <i class="bi bi-clock me-1"></i>
                                 {{ substr($e->start_time,0,5) }} – {{ substr($e->end_time,0,5) }}
                             </div>
                             <div class="flex-grow-1">
-                                <div class="fw-semibold small">{{ $e->subject_name }}</div>
+                                <div class="fw-semibold small d-flex align-items-center gap-2">
+                                    {{ $e->subject_name }}
+                                    @if($e->lecture_type && $e->lecture_type !== 'lecture')
+                                        @php $ltColors = ['tutorial'=>'info','lab'=>'warning','practical'=>'danger','seminar'=>'secondary']; @endphp
+                                        <span class="badge bg-{{ $ltColors[$e->lecture_type] ?? 'secondary' }} bg-opacity-15 text-{{ $ltColors[$e->lecture_type] ?? 'secondary' }}" style="font-size:.65rem;font-weight:600">{{ ucfirst($e->lecture_type) }}</span>
+                                    @endif
+                                </div>
                                 <div class="text-muted" style="font-size:.75rem">
                                     <i class="bi bi-person-video3 me-1"></i>{{ $e->teacher_name }}
                                     @if($e->room)
                                         · <i class="bi bi-geo-alt me-1"></i>{{ $e->room }}
                                     @endif
                                 </div>
+                                {{-- Combined class indicator --}}
+                                @if($e->is_combined)
+                                    <div class="mt-1">
+                                        <span class="badge" style="background:#7c3aed;font-size:.65rem">
+                                            <i class="bi bi-people-fill me-1"></i>Combined · {{ $e->combined_sections_count }} sections
+                                        </span>
+                                        @if($e->combine_label)
+                                            <span class="text-muted ms-1" style="font-size:.7rem">{{ $e->combine_label }}</span>
+                                        @endif
+                                        @if($e->combined_section_names)
+                                            <div class="text-muted" style="font-size:.68rem">{{ $e->combined_section_names }}</div>
+                                        @endif
+                                    </div>
+                                @endif
                             </div>
                             <form action="{{ route('admin.higher-ed.timetable.destroy', $e->id) }}" method="POST"
                                   onsubmit="return confirm('Remove this lecture?')">
@@ -254,6 +317,30 @@ function loadSections() {
             sectS.innerHTML = '<option value="">— Select Section —</option>';
             data.forEach(s => sectS.innerHTML += `<option value="${s.id}">${s.name}</option>`);
         });
+}
+
+function toggleCombined(cb) {
+    document.getElementById('combinedOptions').classList.toggle('d-none', !cb.checked);
+}
+
+function loadTeacherSchedule() {
+    const tid = document.getElementById('teacher-sel').value;
+    const wid = document.getElementById('week-sel').value;
+    const box = document.getElementById('teacher-schedule-preview');
+    if (!tid || !wid) { box.innerHTML = ''; return; }
+    fetch(`/admin/higher-ed/timetable/teacher-schedule?teacher_id=${tid}&week_id=${wid}`)
+        .then(r => r.json())
+        .then(slots => {
+            if (!slots.length) {
+                box.innerHTML = '<span class="text-muted small"><i class="bi bi-check-circle text-success me-1"></i>Teacher is free this day</span>';
+                return;
+            }
+            box.innerHTML = '<div class="text-muted small mb-1"><i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>Existing slots this day:</div>' +
+                slots.map(s =>
+                    `<span class="badge bg-light text-dark border me-1 mb-1">${s.start_time.slice(0,5)}–${s.end_time.slice(0,5)} ${s.subject_name}${s.is_combined ? ' (Combined)' : ''}</span>`
+                ).join('');
+        })
+        .catch(() => { box.innerHTML = ''; });
 }
 </script>
 @endpush

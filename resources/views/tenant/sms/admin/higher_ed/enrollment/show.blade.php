@@ -66,6 +66,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th class="ps-3">Level</th>
+                                    <th>Symbol No.</th>
                                     <th>Status</th>
                                     <th>GPA</th>
                                     <th>CGPA</th>
@@ -77,6 +78,15 @@
                                 @forelse($enrollment->levelEnrollments as $le)
                                     <tr class="align-middle">
                                         <td class="ps-3 fw-medium small">{{ $le->level?->label }}</td>
+                                        <td class="small">
+                                            @if($le->symbol_number)
+                                                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold font-monospace">
+                                                    {{ $le->symbol_number }}
+                                                </span>
+                                            @else
+                                                <span class="text-muted">—</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             @php $ls = ['enrolled'=>'bg-info','passed'=>'bg-success','back'=>'bg-warning','failed'=>'bg-danger']; @endphp
                                             <span class="badge {{ $ls[$le->status] ?? 'bg-secondary' }} bg-opacity-10
@@ -90,7 +100,7 @@
                                         <td class="small">{{ $le->subjectEnrollments->count() }} subjects</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="6" class="text-center py-4 text-muted small">No levels enrolled yet.</td></tr>
+                                    <tr><td colspan="7" class="text-center py-4 text-muted small">No levels enrolled yet.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

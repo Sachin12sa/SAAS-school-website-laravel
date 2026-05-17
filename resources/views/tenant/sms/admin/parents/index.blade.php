@@ -1,76 +1,94 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-    <x-data-table title="Parents" :rows="$getRecord" :columns="['#', 'Parent', 'Contact', 'Occupation', 'Students', 'Status', 'Actions']" :create-url="route('admin.parents.create')" create-text="Add parent"
-        create-icon="bi-people-fill" createColor="danger" :search-url="route('admin.parents.index')" :export-url="route('admin.parents.export')" :search-fields="[
-            ['name' => 'name', 'label' => 'Name', 'icon' => 'bi-person', 'placeholder' => 'Search name…'],
-            [
-                'name' => 'mobile_number',
-                'label' => 'Mobile',
-                'icon' => 'bi-phone',
-                'placeholder' => 'Search mobile…',
-                'col' => 'col-md-2',
-            ],
-            ['name' => 'email', 'label' => 'Email', 'icon' => 'bi-envelope', 'placeholder' => 'Search email…'],
-        ]">
-        @forelse($getRecord as $key => $value)
-            <tr>
-                <td class="ps-4 text-muted small">{{ $getRecord->firstItem() + $key }}</td>
+    @php
+        $pageUser = auth()->user();
+        $canAddParent = $pageUser?->canAccessAny(['student_add_update', 'create_user']) ?? false;
+        $canEditParent = $canAddParent;
+    @endphp
 
+    <x-people.directory
+        title="Parents"
+        mode="parent"
+        :rows="$getRecord"
+        :search-url="route('admin.parents.index')"
+        :export-url="route('admin.parents.export')"
+        :create-url="$canAddParent ? route('admin.parents.create') : null"
+        :create-permission="['student_add_update', 'create_user']"
+        :export-permission="['student_record_report', 'students_records', 'create_user']"
+        create-text="Add Parent"
+        accent="danger">
+
+        <x-slot name="filters">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <input name="mobile_number" value="{{ request('mobile_number') }}" class="form-control" placeholder="Filter by mobile number">
+                </div>
+                <div class="col-md-4">
+                    <input name="email" value="{{ request('email') }}" class="form-control" placeholder="Filter by email">
+                </div>
+                <div class="col-md-2">
+                    <a href="{{ route('admin.parents.index') }}" class="btn btn-outline-secondary w-100">Reset</a>
+                </div>
+            </div>
+        </x-slot>
+
+        <x-slot name="head">
+            <tr>
+                <th style="width:40px;"><input type="checkbox" class="form-check-input people-check people-master-check"></th>
+                <th>Parent Identity</th>
+                <th>Contact</th>
+                <th>Occupation</th>
+                <th>Students</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </x-slot>
+
+        @forelse($getRecord as $parent)
+            <tr>
+                <td><input type="checkbox" value="{{ $parent->id }}" class="form-check-input people-check people-row-check"></td>
                 <td>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="flex-shrink-0">
-                            @if (!empty($value->profile_pic))
-                                <img src="{{ url(Storage::url($value->profile_pic)) }}" class="rounded-circle shadow-sm"
-                                    style="width:42px;height:42px;object-fit:cover">
-                            @else
-                                <div class="rounded-circle d-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger fw-bold shadow-sm"
-                                    style="width:42px;height:42px;font-size:.9rem;flex-shrink:0">
-                                    {{ strtoupper(substr($value->name, 0, 1)) }}{{ strtoupper(substr($value->last_name ?? '', 0, 1)) }}
-                                </div>
-                            @endif
-                        </div>
+                        @if($parent->profile_pic)
+                            <img src="{{ url(Storage::url($parent->profile_pic)) }}" class="people-avatar" alt="{{ $parent->name }}">
+                        @else
+                            <span class="people-avatar-fallback">{{ strtoupper(substr($parent->name, 0, 1)) }}{{ strtoupper(substr($parent->last_name ?? '', 0, 1)) }}</span>
+                        @endif
                         <div>
-                            <div class="fw-semibold text-dark small">{{ $value->name }} {{ $value->last_name }}</div>
-                            <div class="text-muted" style="font-size:.72rem">{{ $value->gender ?? '—' }}</div>
+                            <div class="people-name">{{ $parent->name }} {{ $parent->last_name }}</div>
+                            <div class="people-muted">{{ $parent->gender ?: '—' }}</div>
                         </div>
                     </div>
                 </td>
-
                 <td>
-                    <div class="small text-muted"><i class="bi bi-envelope me-1"></i>{{ $value->email }}</div>
-                    @if ($value->mobile_number)
-                        <div class="small text-muted mt-1"><i class="bi bi-phone me-1"></i>{{ $value->mobile_number }}</div>
-                    @endif
+                    <div>{{ $parent->email ?: '—' }}</div>
+                    <div class="people-muted">{{ $parent->mobile_number ?: '—' }}</div>
                 </td>
-
-                <td class="small text-muted">{{ $value->occupation ?? '—' }}</td>
-
-                {{-- Assigned students count --}}
-                <td class="text-center">
-                    <a href="{{ route('admin.parents.my-students', $value->id) }}"
-                        class="badge bg-success bg-opacity-10 text-success text-decoration-none">
-                        <i class="bi bi-people me-1"></i>View students
+                <td>{{ $parent->occupation ?: '—' }}</td>
+                <td>
+                    <a href="{{ route('admin.parents.my-students', $parent->id) }}" class="people-chip green text-decoration-none">
+                        <i class="bi bi-people me-1"></i>{{ $parent->students_count }} {{ \Illuminate\Support\Str::plural('Student', $parent->students_count) }}
                     </a>
                 </td>
-
-                <td><x-status :value="$value->status ?? 1" /></td>
-
-                <td class="text-center pe-4">
-                    <div class="d-flex align-items-center justify-content-center gap-2">
-                        <a href="{{ route('admin.parents.edit', $value->id) }}"
-                            class="btn btn-sm btn-outline-primary px-3">
-                            <i class="bi bi-pencil-fill me-1"></i>Edit
-                        </a>
-                        <x-confirm-modal :action="route('admin.parents.destroy', $value->id)" :message="'Delete ' . $value->name . ' ' . $value->last_name . '? This cannot be undone.'" method="DELETE">
-                            <button type="button" class="btn btn-sm btn-outline-danger px-2">
-                                <i class="bi bi-trash3-fill"></i>
-                            </button>
-                        </x-confirm-modal>
+                <td>
+                    <span class="people-chip green">{{ ($parent->status ?? 1) ? 'Enabled' : 'Disabled' }}</span>
+                </td>
+                <td>
+                    <div class="people-row-actions">
+                        <a href="{{ route('admin.parents.my-students', $parent->id) }}" class="btn btn-sm btn-outline-success people-mini-btn"><i class="bi bi-people-fill"></i>Students</a>
+                        @if($canEditParent)
+                            <a href="{{ route('admin.parents.edit', $parent->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
+                            <x-confirm-modal :action="route('admin.parents.destroy', $parent->id)" :message="'Delete ' . $parent->name . ' ' . $parent->last_name . '? This cannot be undone.'" method="DELETE">
+                                <button type="button" class="btn btn-sm btn-outline-danger people-mini-btn">
+                                    <i class="bi bi-trash3-fill"></i>Delete
+                                </button>
+                            </x-confirm-modal>
+                        @endif
                     </div>
                 </td>
             </tr>
         @empty
         @endforelse
-    </x-data-table>
+    </x-people.directory>
 @endsection

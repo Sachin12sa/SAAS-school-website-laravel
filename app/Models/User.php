@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Traits\HasTenantScope;
 use App\Traits\HasProfilePic;
+use App\Models\StaffContract;
+use App\Models\StaffAvailability;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -40,7 +42,7 @@ class User extends Authenticatable
         'category_id',
         'perm_province',    'perm_district',    'perm_municipality', 'perm_address',
         'temp_province',    'temp_district',    'temp_municipality', 'temp_address',
-        'access_role_id',
+        'access_role_id',   'permissions',
         // Mobile app fields
         'fcm_token',        'last_api_login_at',
     ];
@@ -55,6 +57,7 @@ class User extends Authenticatable
             'date_of_joining'   => 'date',
             'admission_date'    => 'date',
             'password'          => 'hashed',
+            'permissions'       => 'array',
         ];
     }
 
@@ -82,6 +85,21 @@ class User extends Authenticatable
     public function salaryAssignment()
     {
         return $this->hasOne(StaffSalaryAssignment::class, 'employee_id');
+    }
+
+    public function staffContracts()
+    {
+        return $this->hasMany(StaffContract::class, 'staff_id');
+    }
+
+    public function activeStaffContract()
+    {
+        return $this->hasOne(StaffContract::class, 'staff_id')->where('status', 'active')->latest('id');
+    }
+
+    public function staffAvailabilities()
+    {
+        return $this->hasMany(StaffAvailability::class, 'staff_id');
     }
 
     public function newsPosts()
@@ -113,6 +131,21 @@ class User extends Authenticatable
     public function academicSession()
     {
         return $this->belongsTo(\App\Models\AcademicSessionModel::class, 'session_id');
+    }
+
+    public function programEnrollments()
+    {
+        return $this->hasMany(\App\Models\HigherEd\ProgramEnrollment::class, 'student_id');
+    }
+
+    public function studentHealthRecord()
+    {
+        return $this->hasOne(StudentHealthRecord::class, 'student_id');
+    }
+
+    public function staffHealthRecord()
+    {
+        return $this->hasOne(StaffHealthRecord::class, 'staff_id');
     }
 
     // ── Private session resolver ───────────────────────────────────────
@@ -256,8 +289,10 @@ class User extends Authenticatable
     static public function getParent()
     {
         return self::where('user_type', 4)->where('is_delete', 0)
+            ->withCount('students')
             ->when(request('name'),          fn($q) => $q->where('name',          'like', '%'.request('name').'%'))
             ->when(request('mobile_number'), fn($q) => $q->where('mobile_number', 'like', '%'.request('mobile_number').'%'))
+            ->when(request('email'),         fn($q) => $q->where('email',         'like', '%'.request('email').'%'))
             ->orderByDesc('id')->paginate(10);
     }
 
@@ -303,13 +338,43 @@ class User extends Authenticatable
             ->first();
     }
 
-    /**
-     * Permission check via Designation.
-     * Designation holds the JSON permissions array — employee inherits them.
-     */
+    public function inheritedPermissions(): array
+    {
+        $permissions = $this->designation?->permissions ?? [];
+
+        if (! is_array($permissions)) {
+            return [];
+        }
+
+        return array_is_list($permissions)
+            ? array_values($permissions)
+            : array_keys(array_filter($permissions));
+    }
+
+    public function personalPermissions(): array
+    {
+        $permissions = $this->permissions ?? [];
+
+        if (! is_array($permissions)) {
+            return [];
+        }
+
+        return array_is_list($permissions)
+            ? array_values($permissions)
+            : array_keys(array_filter($permissions));
+    }
+
+    public function effectivePermissions(): array
+    {
+        return array_values(array_unique([
+            ...$this->inheritedPermissions(),
+            ...$this->personalPermissions(),
+        ]));
+    }
+
     public function hasPermission(string $key): bool
     {
-        return $this->designation?->hasPermission($key) ?? false;
+        return in_array($key, $this->effectivePermissions(), true);
     }
 
     public function canAccess(string $key): bool

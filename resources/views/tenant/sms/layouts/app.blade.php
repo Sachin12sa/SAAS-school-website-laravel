@@ -418,6 +418,152 @@
             background-color: transparent !important;
         }
 
+        /* ── Reusable theme-aware surface panel ─────────────────────── */
+        .ui-panel {
+            --ui-panel-surface: rgba(255, 255, 255, .78);
+            --ui-panel-head: rgba(255, 255, 255, .42);
+            --ui-panel-border: rgba(255, 255, 255, .62);
+            --ui-panel-text: #0f172a;
+            --ui-panel-muted: #64748b;
+            --ui-panel-input: rgba(255, 255, 255, .80);
+            --ui-panel-hover: rgba(6, 182, 212, .08);
+            background: var(--ui-panel-surface);
+            border: 1px solid var(--ui-panel-border);
+            border-radius: 16px;
+            box-shadow: var(--vs-glass-shadow);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            color: var(--ui-panel-text);
+            overflow: hidden;
+        }
+
+        html.dark .ui-panel {
+            --ui-panel-surface: rgba(15, 20, 40, .74);
+            --ui-panel-head: rgba(255, 255, 255, .05);
+            --ui-panel-border: rgba(255, 255, 255, .11);
+            --ui-panel-text: #e2e8f0;
+            --ui-panel-muted: rgba(226, 232, 240, .62);
+            --ui-panel-input: rgba(255, 255, 255, .08);
+            --ui-panel-hover: rgba(255, 255, 255, .06);
+        }
+
+        .ui-panel__header {
+            min-height: 54px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--ui-panel-head);
+            border-bottom: 1px solid var(--ui-panel-border);
+        }
+
+        .ui-panel__title,
+        .ui-panel__actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ui-panel__title {
+            color: var(--ui-panel-text);
+            font-size: .98rem;
+            font-weight: 700;
+        }
+
+        .ui-panel__body {
+            color: var(--ui-panel-text);
+        }
+
+        .ui-panel .text-muted,
+        .ui-panel .small.text-muted {
+            color: var(--ui-panel-muted) !important;
+        }
+
+        .ui-panel .form-label,
+        .ui-panel label,
+        .ui-panel .form-check-label {
+            color: var(--ui-panel-text) !important;
+        }
+
+        .ui-panel .form-control,
+        .ui-panel .form-select,
+        .ui-panel .input-group-text {
+            background: var(--ui-panel-input) !important;
+            border-color: rgba(148, 163, 184, .34) !important;
+            color: var(--ui-panel-text) !important;
+            box-shadow: none !important;
+        }
+
+        .ui-panel .form-control::placeholder {
+            color: var(--ui-panel-muted) !important;
+        }
+
+        .ui-panel .form-select option,
+        .ui-panel select option {
+            background: #ffffff;
+            color: #0f172a;
+        }
+
+        html.dark .ui-panel .form-select option,
+        html.dark .ui-panel select option {
+            background: #0f172a;
+            color: #e2e8f0;
+        }
+
+        .ui-panel .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--ui-panel-text);
+            --bs-table-striped-color: var(--ui-panel-text);
+            --bs-table-hover-color: var(--ui-panel-text);
+            --bs-table-border-color: rgba(15, 23, 42, .08);
+            color: var(--ui-panel-text) !important;
+            border-color: rgba(15, 23, 42, .08) !important;
+        }
+
+        html.dark .ui-panel .table {
+            --bs-table-border-color: rgba(255, 255, 255, .08);
+            border-color: rgba(255, 255, 255, .08) !important;
+        }
+
+        .ui-panel .table > :not(caption) > * > * {
+            color: var(--ui-panel-text) !important;
+            background-color: transparent !important;
+            border-color: rgba(15, 23, 42, .08) !important;
+            box-shadow: none !important;
+        }
+
+        html.dark .ui-panel .table > :not(caption) > * > * {
+            border-color: rgba(255, 255, 255, .08) !important;
+        }
+
+        .ui-panel .table thead th,
+        .ui-panel .table-light,
+        .ui-panel .table-light th,
+        .ui-panel thead.table-light,
+        .ui-panel thead.table-light th {
+            background: var(--ui-panel-head) !important;
+            color: var(--ui-panel-muted) !important;
+            border-color: rgba(15, 23, 42, .08) !important;
+        }
+
+        html.dark .ui-panel .table thead th,
+        html.dark .ui-panel .table-light,
+        html.dark .ui-panel .table-light th,
+        html.dark .ui-panel thead.table-light,
+        html.dark .ui-panel thead.table-light th {
+            border-color: rgba(255, 255, 255, .08) !important;
+        }
+
+        .ui-panel .table tbody tr:hover > * {
+            background: var(--ui-panel-hover) !important;
+        }
+
+        .ui-panel .table td .text-muted,
+        .ui-panel .table td .small.text-muted {
+            color: var(--ui-panel-muted) !important;
+        }
+
         /* ── Dark mode: form inputs ──────────────────────────────────── */
         html.dark .card .form-control,
         html.dark .card .form-select,

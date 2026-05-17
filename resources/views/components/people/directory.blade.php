@@ -20,6 +20,22 @@
     $uid = 'people_' . \Illuminate\Support\Str::random(8);
     $total = $rows && method_exists($rows, 'total') ? $rows->total() : (is_countable($rows) ? count($rows) : 0);
     $peopleUser = auth()->user();
+    $peopleLabel = match ($mode) {
+        'student' => 'Student',
+        'parent' => 'Parent',
+        default => 'Employee',
+    };
+    $peopleSearchPlaceholder = match ($mode) {
+        'student' => 'Search students by name, roll number, admission number, or phone',
+        'parent' => 'Search parents by name, email, or phone',
+        default => 'Search employees by name, email, username, or phone',
+    };
+    $emailGroup = match ($mode) {
+        'employee' => 2,
+        'student' => 3,
+        'parent' => 4,
+        default => null,
+    };
     $peopleCanAny = fn ($permissions): bool => ! $permissions
         || ($peopleUser?->user_type == 1)
         || ($peopleUser?->canAccessAny((array) $permissions) ?? false);
@@ -27,12 +43,16 @@
     $canCreatePeople = $peopleCanAny($createPermission);
     $canSendSms = $peopleCanAny('send_sms');
     $canNotify = $peopleCanAny('notification');
-    $canCredentials = $mode === 'student'
-        ? $peopleCanAny(['student_password_view', 'student_reset_password', 'student_add_update'])
-        : $peopleCanAny(['staff_password_view', 'create_user']);
-    $canIdCardPrint = $mode === 'student'
-        ? $peopleCanAny(['card_print', 'students_id_card_builder'])
-        : $peopleCanAny(['card_print', 'staff_id_card_builder']);
+    $canCredentials = match ($mode) {
+        'student' => $peopleCanAny(['student_password_view', 'student_reset_password', 'student_add_update']),
+        'employee' => $peopleCanAny(['staff_password_view', 'create_user']),
+        default => false,
+    };
+    $canIdCardPrint = match ($mode) {
+        'student' => $peopleCanAny(['card_print', 'students_id_card_builder']),
+        'employee' => $peopleCanAny(['card_print', 'staff_id_card_builder']),
+        default => false,
+    };
     $canCertificatePrint = $peopleCanAny('certificate_print');
     $canExamPrint = $peopleCanAny('exams');
     $canResultPrint = $peopleCanAny('result');
@@ -114,7 +134,7 @@
                 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                     <div>
                         <h4 class="mb-1 fw-bold">{{ $title }}</h4>
-                        <div class="people-muted">Total {{ \Illuminate\Support\Str::plural($mode === 'student' ? 'Student' : 'Employee', $total) }}: <span class="text-primary fw-bold">{{ $total }}</span></div>
+                        <div class="people-muted">Total {{ \Illuminate\Support\Str::plural($peopleLabel, $total) }}: <span class="text-primary fw-bold">{{ $total }}</span></div>
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         @if($exportUrl && $canExportPeople)
@@ -139,10 +159,15 @@
 
                 <div class="people-action-row active" data-people-panel="communication">
                     <span class="people-action-label">Communication Actions:</span>
-                    @if($canSendSms)<button type="button" class="people-pill" data-needs-selection>SMS</button>@endif
+                    @if($canSendSms)
+                        <button type="button" class="people-pill" data-bulk-modal-target="#{{ $uid }}_sms_modal"><i class="bi bi-chat-dots"></i>SMS</button>
+                    @endif
+                    @if($emailGroup)
+                        <button type="button" class="people-pill" data-bulk-modal-target="#{{ $uid }}_email_modal"><i class="bi bi-envelope"></i>Email</button>
+                    @endif
                     @if($canCredentials)<button type="button" class="people-pill" data-needs-selection>Credentials SMS</button>@endif
                     @if($canNotify)<button type="button" class="people-pill" data-needs-selection>Notification</button>@endif
-                    @unless($canSendSms || $canCredentials || $canNotify)
+                    @unless($canSendSms || $emailGroup || $canCredentials || $canNotify)
                         <span class="people-muted">No communication permission.</span>
                     @endunless
                 </div>
@@ -208,13 +233,19 @@
                         @unless($canManageStudents || $peopleCanAny('student_add_update'))
                             <span class="people-muted">No manage permission.</span>
                         @endunless
-                    @else
+                    @elseif($mode === 'employee')
                         @if($canManageEmployees)<a class="people-pill" href="{{ url('admin/employees/department') }}">Departments</a>@endif
                         @if($canManageEmployees)<a class="people-pill" href="{{ url('admin/employees/designation') }}">Designations</a>@endif
                         @if($canManageEmployees)<a class="people-pill" href="{{ url('admin/employees/permissions') }}">Permissions</a>@endif
                         @unless($canManageEmployees)
                             <span class="people-muted">No manage permission.</span>
                         @endunless
+                    @else
+                        @if($exportUrl && $canExportPeople)
+                            <a class="people-pill" href="{{ $exportUrl }}"><i class="bi bi-file-earmark-spreadsheet"></i>Parent Report</a>
+                        @else
+                            <span class="people-muted">No manage actions available.</span>
+                        @endif
                     @endif
                 </div>
 
@@ -223,7 +254,7 @@
                         {{ $filters ?? '' }}
                         <div class="people-search mt-3">
                             <i class="bi bi-search"></i>
-                            <input name="name" value="{{ request('name') }}" class="form-control" placeholder="Search {{ $mode === 'student' ? 'students by name, roll number, admission number, or phone' : 'employees by name, email, username, or phone' }}">
+                            <input name="name" value="{{ request('name') }}" class="form-control" placeholder="{{ $peopleSearchPlaceholder }}">
                             <button class="btn btn-primary position-absolute end-0 top-0 h-100 px-4" type="submit" style="border-radius:0 8px 8px 0;">Search</button>
                         </div>
                     </form>
@@ -251,6 +282,53 @@
                 </div>
             @endif
         </div>
+    </div>
+</div>
+
+<div class="modal fade" id="{{ $uid }}_email_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" method="POST" action="{{ route('admin.communicate.bulk_email') }}" data-bulk-form data-bulk-name="user_ids[]">
+            @csrf
+            <div class="modal-header">
+                <h5 class="modal-title">Send Bulk Email</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Subject</label>
+                    <input name="subject" class="form-control" required maxlength="255">
+                </div>
+                <div>
+                    <label class="form-label">Message</label>
+                    <textarea name="message" class="form-control" rows="7" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Send Email</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="{{ $uid }}_sms_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" action="{{ route('admin.communicate.bulk_sms') }}" data-bulk-form data-bulk-name="user_ids[]">
+            @csrf
+            <div class="modal-header">
+                <h5 class="modal-title">Send Bulk SMS</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Message</label>
+                <textarea name="message" class="form-control" rows="6" maxlength="1000" required></textarea>
+                <div class="form-text">Only selected users with a mobile number will receive the SMS.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Send SMS</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -285,7 +363,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     root.querySelectorAll('.people-row-check').forEach(input => input.addEventListener('change', syncMaster));
 
-    root.querySelectorAll('[data-bulk-form]').forEach(form => {
+    document.querySelectorAll(
+        `#${root.id} [data-bulk-form], #{{ $uid }}_email_modal [data-bulk-form], #{{ $uid }}_sms_modal [data-bulk-form]`
+    ).forEach(form => {
         form.addEventListener('submit', event => {
             form.querySelectorAll('input[data-generated-id]').forEach(input => input.remove());
             const ids = checkedIds();
@@ -308,6 +388,16 @@ document.addEventListener('DOMContentLoaded', function () {
     root.querySelectorAll('[data-needs-selection]').forEach(button => {
         button.addEventListener('click', () => {
             if (!checkedIds().length) alert('Please select at least one {{ $mode }} first.');
+        });
+    });
+
+    root.querySelectorAll('[data-bulk-modal-target]').forEach(button => {
+        button.addEventListener('click', () => {
+            if (!checkedIds().length) {
+                alert('Please select at least one {{ $mode }} first.');
+                return;
+            }
+            bootstrap.Modal.getOrCreateInstance(document.querySelector(button.dataset.bulkModalTarget)).show();
         });
     });
 });

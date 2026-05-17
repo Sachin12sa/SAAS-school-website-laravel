@@ -330,18 +330,29 @@ class TransportController extends Controller
     public function maintenance(Request $request)
     {
         $buses = Bus::active()->orderBy('bus_number')->get();
-        $records = BusMaintenance::with('bus')
-            ->when($request->bus_id, fn ($q) => $q->where('bus_id', $request->bus_id))
-            ->when($request->type,   fn ($q) => $q->where('type', $request->type))
+
+        $records = BusMaintenance::with(['bus', 'requester', 'approver'])
+            ->when($request->bus_id,          fn ($q) => $q->where('bus_id', $request->bus_id))
+            ->when($request->type,            fn ($q) => $q->where('type', $request->type))
+            ->when($request->approval_status, fn ($q) => $q->where('approval_status', $request->approval_status))
             ->orderByDesc('date')
             ->paginate(20);
 
-        $totalCost = BusMaintenance::when($request->bus_id, fn ($q) => $q->where('bus_id', $request->bus_id))->sum('cost');
-        $upcoming  = BusMaintenance::where('next_due_date', '>=', now()->toDateString())
-                                   ->where('next_due_date', '<=', now()->addDays(30)->toDateString())
-                                   ->with('bus')->get();
+        // Only count cost of approved records
+        $totalCost = BusMaintenance::approved()
+            ->when($request->bus_id, fn ($q) => $q->where('bus_id', $request->bus_id))
+            ->sum('cost');
 
-        return view('tenant.sms.admin.transport.maintenance', compact('buses', 'records', 'totalCost', 'upcoming'));
+        $pendingCount = BusMaintenance::pending()->count();
+
+        $upcoming = BusMaintenance::where('next_due_date', '>=', now()->toDateString())
+                                  ->where('next_due_date', '<=', now()->addDays(30)->toDateString())
+                                  ->approved()
+                                  ->with('bus')->get();
+
+        return view('tenant.sms.admin.transport.maintenance', compact(
+            'buses', 'records', 'totalCost', 'upcoming', 'pendingCount'
+        ));
     }
 
     public function storeMaintenance(Request $request)
@@ -350,24 +361,97 @@ class TransportController extends Controller
             'bus_id'        => 'required|exists:buses,id',
             'type'          => 'required|in:service,repair,fuel,inspection,tyre,other',
             'date'          => 'required|date',
-            'cost'          => 'nullable|numeric|min:0',
             'description'   => 'nullable|string|max:500',
-            'next_due_date' => 'nullable|date|after:date',
+            'next_due_date' => 'nullable|date|after_or_equal:date',
             'mileage'       => 'nullable|integer|min:0',
             'done_by'       => 'nullable|string|max:100',
-            'status'        => 'required|in:scheduled,completed,cancelled',
+            'priority'      => 'nullable|in:low,normal,urgent',
         ]);
-        $data['created_by'] = Auth::id();
-        BusMaintenance::create($data);
 
-        return back()->with('success', 'Maintenance record added.');
+        BusMaintenance::create(array_merge($data, [
+            'status'          => 'scheduled',
+            'approval_status' => 'pending',
+            'cost'            => 0,
+            'requested_by'    => Auth::id(),
+            'created_by'      => Auth::id(),
+        ]));
+
+        return back()->with('success', 'Maintenance request submitted. Awaiting finance approval.');
+    }
+
+    public function maintenanceApprovals(Request $request)
+    {
+        $buses = Bus::active()->orderBy('bus_number')->get();
+
+        $requests = BusMaintenance::with(['bus', 'requester', 'approver'])
+            ->when($request->approval_status, fn ($q) => $q->where('approval_status', $request->approval_status))
+            ->when($request->bus_id,          fn ($q) => $q->where('bus_id', $request->bus_id))
+            ->orderByRaw("FIELD(approval_status, 'pending', 'approved', 'rejected')")
+            ->orderByDesc('date')
+            ->paginate(15);
+
+        $pendingCount  = BusMaintenance::pending()->count();
+        $approvedCount = BusMaintenance::approved()->count();
+        $rejectedCount = BusMaintenance::where('approval_status', 'rejected')->count();
+        $totalApproved = BusMaintenance::approved()->sum('cost');
+
+        return view('tenant.sms.admin.finance.maintenance_approvals', compact(
+            'buses', 'requests', 'pendingCount', 'approvedCount', 'rejectedCount', 'totalApproved'
+        ));
+    }
+
+    public function approveMaintenance(Request $request, BusMaintenance $maintenance)
+    {
+        if (! $maintenance->isPending()) {
+            return back()->with('error', 'This request has already been processed.');
+        }
+
+        $data = $request->validate([
+            'cost'           => 'required|numeric|min:0',
+            'payment_method' => 'required|in:cash,bank_transfer,cheque,online',
+            'invoice_number' => 'nullable|string|max:80',
+            'done_by'        => 'nullable|string|max:100',
+        ]);
+
+        $maintenance->update(array_merge($data, [
+            'approval_status' => 'approved',
+            'approved_by'     => Auth::id(),
+            'approved_at'     => now(),
+            'status'          => 'completed',
+        ]));
+
+        return back()->with('success', "Maintenance approved. Rs. " . number_format($data['cost'], 0) . " recorded.");
+    }
+
+    public function rejectMaintenance(Request $request, BusMaintenance $maintenance)
+    {
+        if (! $maintenance->isPending()) {
+            return back()->with('error', 'This request has already been processed.');
+        }
+
+        $data = $request->validate([
+            'rejection_reason' => 'required|string|max:300',
+        ]);
+
+        $maintenance->update([
+            'approval_status'  => 'rejected',
+            'rejection_reason' => $data['rejection_reason'],
+            'approved_by'      => Auth::id(),
+            'approved_at'      => now(),
+            'status'           => 'cancelled',
+        ]);
+
+        return back()->with('success', 'Maintenance request rejected.');
     }
 
     public function destroyMaintenance(BusMaintenance $maintenance)
     {
+        if ($maintenance->isApproved()) {
+            return back()->with('error', 'Approved records cannot be deleted — reject first.');
+        }
         $maintenance->delete();
 
-        return back()->with('success', 'Record deleted.');
+        return back()->with('success', 'Request deleted.');
     }
 
     public function busPass(BusAllotment $allotment)

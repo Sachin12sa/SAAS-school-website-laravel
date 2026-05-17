@@ -15,7 +15,7 @@ class PayrollTaxConfigController extends Controller
             ->orderBy('marital_status')
             ->orderBy('slab_min')
             ->get()
-            ->groupBy(fn ($c) => $c->fiscal_year . '|' . $c->gender . '|' . $c->marital_status);
+            ->groupBy('fiscal_year');
 
         $fiscalYears = PayrollTaxConfig::distinct()->orderByDesc('fiscal_year')->pluck('fiscal_year');
 

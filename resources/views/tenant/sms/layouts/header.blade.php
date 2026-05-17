@@ -1582,9 +1582,10 @@
                             'admin/office-accounting*',
                             'admin/finance-report*',
                         ]);
-                        $secOperations = request()->is([
+                        $secBuilders = request()->is([
                             'admin/certificate*',
                             'admin/id_card*',
+                            'admin/report-card*',
                         ]);
                         $secLibrary = request()->is('admin/library*');
                         $secInventory = request()->is('admin/inventory*');
@@ -1676,7 +1677,7 @@
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/students', 'bi-list-ul', 'Student List'], ['admin/students/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
+                            @foreach ([['admin/students', 'bi-list-ul', 'Student List'], ['admin/students/services', 'bi-diagram-3-fill', 'Student Services'], ['admin/students/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
                                         class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
@@ -1739,6 +1740,7 @@
                             'admin/classes*', 'admin/section*', 'admin/subject*',
                             'admin/assign_class_teacher*', 'admin/assign_subject*',
                             'admin/class_timetable*', 'admin/class_timetables*',
+                            'admin/smart-timetable*',
                         ]);
                     @endphp
                     <li class="nav-item nav-section {{ $acaA ? 'menu-open' : '' }}">
@@ -1775,12 +1777,39 @@
                                 ['admin/higher-ed/batches',          'bi-collection-fill',   'Batches'],
                                 ['admin/higher-ed/sections',         'bi-grid-3x3-gap-fill', 'HE Sections'],
                                 ['admin/higher-ed/enrollments',      'bi-person-plus-fill',  'Enrollments'],
-                                ['admin/higher-ed/timetable',        'bi-calendar3-week',    'HE Timetable'],
-                                ['admin/higher-ed/reports/gpa',      'bi-bar-chart-fill',    'GPA Report'],
+                                ['admin/higher-ed/timetable',        'bi-calendar3-week',      'HE Timetable'],
+                                ['admin/higher-ed/adhoc-lectures',   'bi-calendar-plus-fill',  'Ad-hoc Lectures'],
+                                ['admin/higher-ed/workload',         'bi-speedometer',         'Workload & Payroll'],
+                                ['admin/higher-ed/reports/gpa',      'bi-bar-chart-fill',      'GPA Report'],
                             ] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
                                         class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $i }}"></i>
+                                        <p>{{ $l }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+
+                    {{-- ── Smart Timetable ── --}}
+                    @php $stA = request()->is('admin/smart-timetable*'); @endphp
+                    <li class="nav-item nav-section {{ $stA ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $stA ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-calendar2-week-fill"></i>
+                            <p><span class="nav-sec-title">Smart Timetable</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            @foreach ([
+                                ['admin/smart-timetable/setup',         'bi-gear-fill',        'Setup & Rooms'],
+                                ['admin/smart-timetable/substitutions', 'bi-person-fill-gear', 'Substitutions'],
+                                ['admin/smart-timetable/exchanges',     'bi-arrow-left-right', 'Period Exchange'],
+                                ['admin/smart-timetable/workload',      'bi-bar-chart-fill',   'Workload Report'],
+                            ] as [$u, $i, $l])
+                                <li class="nav-item">
+                                    <a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
                                         <i class="nav-icon bi {{ $i }}"></i>
                                         <p>{{ $l }}</p>
                                     </a>
@@ -2032,16 +2061,32 @@
                         </ul>
                     </li>
 
-                    <li class="nav-header nav-group-header"><i class="bi bi-tools"></i> Daily Operations</li>
+                    <li class="nav-header nav-group-header"><i class="bi bi-tools"></i> Builders</li>
 
-                    {{-- ── Operations ── --}}
-                    <li class="nav-item nav-section {{ $secOperations ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secOperations ? 'active' : '' }}">
+                    {{-- ── Builders ── --}}
+                    <li class="nav-item nav-section {{ $secBuilders ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secBuilders ? 'active' : '' }}">
                             <i class="nav-icon bi bi-tools"></i>
-                            <p><span class="nav-sec-title">Operations</span></p>
+                            <p><span class="nav-sec-title">Builders</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="{{ route('admin.certificate.list') }}"
+                                    class="nav-link {{ request()->routeIs('admin.certificate.*') || request()->routeIs('admin.id-card.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-grid-1x2-fill"></i>
+                                    <p>Document Builder</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="{{ route('admin.report-card.templates') }}"
+                                    class="nav-link {{ request()->routeIs('admin.report-card.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-file-earmark-richtext-fill"></i>
+                                    <p>Report Card Builder</p>
+                                </a>
+                            </li>
+
                             @php $certA = request()->is('admin/certificate*'); @endphp
                             <li class="nav-item {{ $certA ? 'menu-open' : '' }}">
                                 <a href="#" class="nav-link {{ $certA ? 'active' : '' }}">
@@ -2081,7 +2126,7 @@
                             </li>
 
                         </ul>
-                    </li>{{-- / Operations master --}}
+                    </li>{{-- / Builders master --}}
 
                     <li class="nav-header nav-group-header"><i class="bi bi-chat-dots-fill"></i> Chat System</li>
 

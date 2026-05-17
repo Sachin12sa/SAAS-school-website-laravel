@@ -13,6 +13,7 @@ class LevelEnrollment extends Model
 
     protected $fillable = [
         'tenant_id', 'program_enrollment_id', 'program_level_id', 'academic_session_id',
+        'symbol_number',
         'status', 'gpa', 'cgpa', 'percentage', 'result_date', 'remarks', 'created_by',
     ];
 

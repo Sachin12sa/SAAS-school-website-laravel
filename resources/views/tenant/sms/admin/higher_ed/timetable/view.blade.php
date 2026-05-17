@@ -83,11 +83,18 @@
                             @endphp
                             <td class="text-center">
                                 @if($match)
+                                    @php
+                                        $ltColors = ['lecture'=>'primary','tutorial'=>'info','lab'=>'warning','practical'=>'danger','seminar'=>'secondary'];
+                                        $lt = $match->lecture_type ?? 'lecture';
+                                    @endphp
                                     <div class="fw-semibold" style="font-size:.82rem">{{ $match->subject_name }}</div>
                                     <div class="text-muted" style="font-size:.72rem">{{ $match->teacher_name }}</div>
-                                    @if($match->room)
-                                        <span class="badge bg-secondary bg-opacity-10 text-secondary" style="font-size:.65rem">{{ $match->room }}</span>
-                                    @endif
+                                    <div class="d-flex justify-content-center gap-1 flex-wrap mt-1">
+                                        <span class="badge bg-{{ $ltColors[$lt] ?? 'secondary' }} bg-opacity-15 text-{{ $ltColors[$lt] ?? 'secondary' }}" style="font-size:.62rem">{{ ucfirst($lt) }}</span>
+                                        @if($match->room)
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary" style="font-size:.62rem">{{ $match->room }}</span>
+                                        @endif
+                                    </div>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif

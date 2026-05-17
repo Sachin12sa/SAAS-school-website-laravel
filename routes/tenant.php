@@ -4,7 +4,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController;
 use App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController;
 use App\Http\Controllers\Tenant\SMS\Admin\FeeController;
-use App\Http\Controllers\Tenant\SMS\Admin\HealthWorkspaceController;
+use App\Http\Controllers\Tenant\SMS\Admin\HealthController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFaqController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFeatureController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendGalleryCategoryController;
@@ -39,14 +39,23 @@ use App\Http\Controllers\Tenant\SMS\Admin\AdmissionImportController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionMultiClassController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\FacultyController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\ProgramController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\ProgramSubjectController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\BatchController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\ProgramEnrollmentController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\LevelEnrollmentController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\GpaReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HESectionController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HEAdhocLectureController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HETimetableController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController;
+use App\Http\Controllers\Tenant\SMS\Admin\SmartTimetableController;
+use App\Http\Controllers\Tenant\SMS\Admin\StaffContractController;
+use App\Http\Controllers\Tenant\SMS\Admin\StaffLoanController;
+use App\Http\Controllers\Tenant\SMS\Admin\PayrollRunController;
+use App\Http\Controllers\Tenant\SMS\Admin\PayrollAdjustmentController;
+use App\Http\Controllers\Tenant\SMS\Admin\PayrollTaxConfigController;
+use App\Http\Controllers\Tenant\SMS\Admin\PayrollAttendanceLockController;
 use App\Http\Controllers\Tenant\SMS\Admin\ExaminationController;
 use App\Http\Controllers\Tenant\SMS\Admin\FinanceWorkspaceController;
 use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
@@ -157,7 +166,12 @@ Route::get('students/sections',      [StudentController::class, 'getSections']) 
 Route::get('students/search-parent',  [StudentController::class, 'searchParent'])  ->name('students.search-parent');
 Route::get('students/search-sibling', [StudentController::class, 'searchSibling']) ->name('students.search-sibling');
 Route::get('students/login-deactivate', [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'students'])->name('students.login-deactivate');
+Route::get('students/services', [StudentController::class, 'servicesPage'])->name('students.services');
+Route::post('students/services', [StudentController::class, 'saveServices'])->name('students.services.save');
 Route::resource('students', StudentController::class)->except(['show']);
+Route::get('students/{id}/identity/qr', [StudentController::class, 'identityQr'])->whereNumber('id')->name('students.identity.qr');
+Route::get('students/{id}/identity/barcode', [StudentController::class, 'identityBarcode'])->whereNumber('id')->name('students.identity.barcode');
+Route::get('students/{student}',      [StudentController::class, 'show'])->whereNumber('student')->name('students.show');
 
 // ── Login Access Toggle (AJAX) ─────────────────────────────────────────────────
 Route::post('login/toggle',      [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'toggle'])     ->name('login.toggle');
@@ -249,6 +263,8 @@ Route::middleware('check_feature:communication')->group(function () {
     Route::get ('communicate/notice_board/delete/{id}', [CommunicateController::class, 'deleteNoticeBoard']) ->name('communicate.notice_board.delete');
     Route::get ('communicate/send_email',               [CommunicateController::class, 'sendEmail'])         ->name('communicate.send_email');
     Route::post('communicate/send_email',               [CommunicateController::class, 'sendEmailUser'])     ->name('communicate.send_email.send');
+    Route::post('communicate/bulk-email',               [CommunicateController::class, 'bulkEmail'])         ->name('communicate.bulk_email');
+    Route::post('communicate/bulk-sms',                 [CommunicateController::class, 'bulkSms'])           ->name('communicate.bulk_sms');
     Route::get ('communicate/search_user',              [CommunicateController::class, 'searchEmail'])       ->name('communicate.search_user');
 });
 
@@ -321,9 +337,18 @@ Route::middleware('check_feature:id_cards')->group(function () {
     Route::post('id_card/print',                 [IdCardController::class, 'print'])           ->name('id-card.print');
 });
 
+Route::prefix('report-card')->name('report-card.')->middleware('check_feature:examination')->group(function () {
+    Route::get ('templates',             [ExaminationController::class, 'marksheetTemplate'])       ->name('templates');
+    Route::post('templates',             [ExaminationController::class, 'marksheetTemplateStore'])  ->name('templates.store');
+    Route::get ('templates/delete/{id}', [ExaminationController::class, 'marksheetTemplateDelete'])->name('templates.delete');
+});
+
 // ── Employee CRUD ──────────────────────────────────────────────────────────────
 Route::get   ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'index'])  ->name('employees.index');
+Route::get   ('employees/export',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'export']) ->name('employees.export');
 Route::get   ('employees/create',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'create']) ->name('employees.create');
+Route::patch ('employees/{id}/personal-permissions', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'updatePersonalPermissions'])->name('employees.personal-permissions.update');
+Route::get   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'show'])   ->name('employees.show');
 Route::post  ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'store'])  ->name('employees.store');
 Route::get   ('employees/{id}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'edit'])   ->name('employees.edit');
 Route::put   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'update']) ->name('employees.update');
@@ -411,6 +436,63 @@ Route::middleware('check_feature:human_resource')->group(function () {
     Route::get('staff-payslips/create', [StaffPayslipController::class, 'create'])->name('staff-payslips.create');
     Route::resource('staff-payslips', StaffPayslipController::class)->except(['create'])->names('staff-payslips');
     Route::get('finance-report', [FinanceReportController::class, 'index'])->name('finance-report.index');
+
+    // ── Payroll Runs (generate + approve + ledger) ─────────────────────────
+    Route::get   ('payroll/runs',                     [PayrollRunController::class, 'index'])        ->name('payroll.runs.index');
+    Route::post  ('payroll/runs/generate',            [PayrollRunController::class, 'generate'])     ->name('payroll.runs.generate');
+    Route::get   ('payroll/runs/{period}',            [PayrollRunController::class, 'show'])         ->name('payroll.runs.show');
+    Route::post  ('payroll/runs/{period}/approve',    [PayrollRunController::class, 'approve'])      ->name('payroll.runs.approve');
+    Route::post  ('payroll/runs/{period}/post-ledger',[PayrollRunController::class, 'postToLedger']) ->name('payroll.runs.post-ledger');
+
+    // ── Payroll Adjustments ────────────────────────────────────────────────
+    Route::get   ('payroll/adjustments',                          [PayrollAdjustmentController::class, 'index'])        ->name('payroll.adjustments.index');
+    Route::post  ('payroll/adjustments',                          [PayrollAdjustmentController::class, 'store'])        ->name('payroll.adjustments.store');
+    Route::patch ('payroll/adjustments/{payrollAdjustment}/status',[PayrollAdjustmentController::class, 'updateStatus'])->name('payroll.adjustments.status');
+    Route::post  ('payroll/adjustments/sync-attendance',          [PayrollAdjustmentController::class, 'syncAttendance'])->name('payroll.adjustments.sync-attendance');
+    Route::post  ('payroll/adjustments/sync-timetable',           [PayrollAdjustmentController::class, 'syncTimetable']) ->name('payroll.adjustments.sync-timetable');
+
+    // ── Payroll Tax Config ────────────────────────────────────────────────
+    Route::get   ('payroll/tax-config',               [PayrollTaxConfigController::class, 'index'])  ->name('payroll.tax-config.index');
+    Route::post  ('payroll/tax-config',               [PayrollTaxConfigController::class, 'store'])  ->name('payroll.tax-config.store');
+    Route::put   ('payroll/tax-config/{payrollTaxConfig}', [PayrollTaxConfigController::class, 'update'])->name('payroll.tax-config.update');
+
+    // ── Payroll Attendance Locks ──────────────────────────────────────────
+    Route::get   ('payroll/attendance-locks',          [PayrollAttendanceLockController::class, 'index'])   ->name('payroll.attendance-locks.index');
+    Route::post  ('payroll/attendance-locks',          [PayrollAttendanceLockController::class, 'store'])   ->name('payroll.attendance-locks.store');
+    Route::delete('payroll/attendance-locks/{payrollAttendanceLock}', [PayrollAttendanceLockController::class, 'destroy'])->name('payroll.attendance-locks.destroy');
+
+    // ── Staff Loans ───────────────────────────────────────────────────────
+    Route::get   ('staff/loans',              [StaffLoanController::class, 'index'])   ->name('staff.loans.index');
+    Route::post  ('staff/loans',              [StaffLoanController::class, 'store'])   ->name('staff.loans.store');
+    Route::get   ('staff/loans/{staffLoan}',  [StaffLoanController::class, 'show'])    ->name('staff.loans.show');
+    Route::patch ('staff/loans/{staffLoan}',  [StaffLoanController::class, 'update'])  ->name('staff.loans.update');
+    Route::delete('staff/loans/{staffLoan}',  [StaffLoanController::class, 'destroy']) ->name('staff.loans.destroy');
+
+    // ── Staff Contracts ───────────────────────────────────────────────────
+    Route::get   ('staff/contracts',                  [StaffContractController::class, 'index'])          ->name('staff.contracts.index');
+    Route::post  ('staff/contracts',                  [StaffContractController::class, 'storeContract'])   ->name('staff.contracts.store');
+    Route::put   ('staff/contracts/{contract}',       [StaffContractController::class, 'updateContract'])  ->name('staff.contracts.update');
+    Route::post  ('staff/contracts/availability/{staff}', [StaffContractController::class, 'saveAvailability'])->name('staff.contracts.availability');
+    Route::post  ('staff/contracts/duty',             [StaffContractController::class, 'storeDuty'])       ->name('staff.contracts.duty');
+});
+
+// ── Smart Timetable ────────────────────────────────────────────────────────
+Route::middleware('check_feature:smart_timetable')->prefix('smart-timetable')->name('smart-timetable.')->group(function () {
+    Route::get   ('setup',                              [SmartTimetableController::class, 'setup'])                ->name('setup');
+    Route::post  ('classrooms',                         [SmartTimetableController::class, 'storeClassroom'])       ->name('classrooms.store');
+    Route::put   ('classrooms/{classroom}',             [SmartTimetableController::class, 'updateClassroom'])      ->name('classrooms.update');
+    Route::delete('classrooms/{classroom}',             [SmartTimetableController::class, 'destroyClassroom'])     ->name('classrooms.destroy');
+    Route::post  ('operating-days',                     [SmartTimetableController::class, 'saveOperatingDays'])    ->name('operating-days.save');
+    Route::post  ('time-slots',                         [SmartTimetableController::class, 'storeTimeSlot'])        ->name('time-slots.store');
+    Route::put   ('time-slots/{timeSlot}',              [SmartTimetableController::class, 'updateTimeSlot'])       ->name('time-slots.update');
+    Route::delete('time-slots/{timeSlot}',              [SmartTimetableController::class, 'destroyTimeSlot'])      ->name('time-slots.destroy');
+    Route::get   ('substitutions',                      [SmartTimetableController::class, 'substitutions'])        ->name('substitutions');
+    Route::get   ('substitutions/free-teachers',        [SmartTimetableController::class, 'freeTeachers'])         ->name('substitutions.free-teachers');
+    Route::post  ('substitutions',                      [SmartTimetableController::class, 'storeSubstitution'])    ->name('substitutions.store');
+    Route::get   ('exchanges',                          [SmartTimetableController::class, 'exchanges'])            ->name('exchanges');
+    Route::post  ('exchanges',                          [SmartTimetableController::class, 'storeExchange'])        ->name('exchanges.store');
+    Route::get   ('workload',                           [SmartTimetableController::class, 'workload'])             ->name('workload');
+    Route::post  ('workload/adjustments',               [SmartTimetableController::class, 'storeWorkloadAdjustment'])->name('workload.adjustments.store');
 });
 
 // ── Homework & Assignments ─────────────────────────────────────────────────
@@ -462,9 +544,23 @@ Route::middleware('check_feature:office_accounting')->group(function () {
     Route::delete('office-accounting/voucher-heads/{head}', [OfficeAccountingController::class, 'destroyVoucherHead'])->name('office-accounting.voucher-heads.destroy');
 });
 
-// ── Health Workspace Placeholder ─────────────────────────────────────────────
+// ── Health Management ────────────────────────────────────────────────────────
 Route::middleware('check_feature:health')->group(function () {
-    Route::get('health', [HealthWorkspaceController::class, 'dashboard'])->name('health.dashboard');
+    Route::get('health', [HealthController::class, 'dashboard'])->name('health.dashboard');
+    Route::get('health/clinic', [HealthController::class, 'clinic'])->name('health.clinic');
+    Route::post('health/clinic', [HealthController::class, 'storeClinicVisit'])->name('health.clinic.store');
+    Route::put('health/clinic/{visit}', [HealthController::class, 'updateClinicVisit'])->name('health.clinic.update');
+    Route::post('health/clinic/{visit}/discharge', [HealthController::class, 'dischargeVisit'])->name('health.clinic.discharge');
+    Route::get('health/students', [HealthController::class, 'studentRecords'])->name('health.students');
+    Route::get('health/students/{studentId}/edit', [HealthController::class, 'editStudentRecord'])->name('health.students.edit');
+    Route::post('health/students/{studentId}', [HealthController::class, 'saveStudentRecord'])->name('health.students.save');
+    Route::get('health/staff', [HealthController::class, 'staffRecords'])->name('health.staff');
+    Route::get('health/staff/{staffId}/edit', [HealthController::class, 'editStaffRecord'])->name('health.staff.edit');
+    Route::post('health/staff/{staffId}', [HealthController::class, 'saveStaffRecord'])->name('health.staff.save');
+    Route::get('health/vaccinations', [HealthController::class, 'vaccinations'])->name('health.vaccinations');
+    Route::post('health/vaccinations', [HealthController::class, 'storeVaccination'])->name('health.vaccinations.store');
+    Route::post('health/vaccinations/{record}/given', [HealthController::class, 'markVaccineGiven'])->name('health.vaccinations.given');
+    Route::post('health/vaccinations/{record}/skip', [HealthController::class, 'skipVaccine'])->name('health.vaccinations.skip');
 });
 
 // ── Inventory ────────────────────────────────────────────────────────────────
@@ -511,6 +607,13 @@ Route::middleware('check_feature:multi_class')->group(function () {
 Route::get ('admission/import',         [AdmissionImportController::class, 'index'])    ->name('admission.import');
 Route::post('admission/import',         [AdmissionImportController::class, 'store'])    ->name('admission.import.store');
 Route::get ('admission/import/sample',  [AdmissionImportController::class, 'sampleCsv'])->name('admission.import.sample');
+Route::get ('admission/import/template', [AdmissionImportController::class, 'downloadTemplate'])->name('admission.import.template');
+Route::get ('admission/import/sections', [AdmissionImportController::class, 'getSectionsForMapping'])->name('admission.import.sections');
+Route::get ('admission/import/{id}', [AdmissionImportController::class, 'show'])->name('admission.import.show');
+Route::get ('admission/import/{id}/mapping', [AdmissionImportController::class, 'mapping'])->name('admission.import.mapping');
+Route::post('admission/import/{id}/mapping', [AdmissionImportController::class, 'applyMapping'])->name('admission.import.apply-mapping');
+Route::post('admission/import/{id}/rollback', [AdmissionImportController::class, 'rollback'])->name('admission.import.rollback');
+Route::post('admission/import/{id}/cancel', [AdmissionImportController::class, 'cancel'])->name('admission.import.cancel');
 
 // ══════════════════════════════════════════════════════════════════════════════
 // FEE MANAGEMENT  (gated: feature:fee_management)
@@ -644,6 +747,9 @@ Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:sms')-
 
     // Programs
     Route::resource('programs', ProgramController::class);
+    Route::get    ('programs/{program}/subjects', [ProgramSubjectController::class, 'index'])->name('programs.subjects.index');
+    Route::post   ('programs/{program}/subjects', [ProgramSubjectController::class, 'store'])->name('programs.subjects.store');
+    Route::delete ('programs/{program}/subjects/{subject}', [ProgramSubjectController::class, 'destroy'])->name('programs.subjects.destroy');
     Route::post   ('programs/{program}/levels',            [ProgramController::class, 'storeLevel'])      ->name('programs.levels.store');
     Route::delete ('programs/{program}/levels/{level}',   [ProgramController::class, 'destroyLevel'])    ->name('programs.levels.destroy');
     Route::post   ('programs/{program}/levels/regenerate', [ProgramController::class, 'regenerateLevels'])->name('programs.levels.regenerate');
@@ -669,11 +775,23 @@ Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:sms')-
     Route::delete ('sections/{section}',   [HESectionController::class, 'destroy'])      ->name('sections.destroy');
     Route::post   ('sections/assign-student', [HESectionController::class, 'assignStudent'])->name('sections.assign-student');
 
-    // HE Timetable
-    Route::get    ('timetable',             [HETimetableController::class, 'index'])      ->name('timetable.index');
-    Route::post   ('timetable',             [HETimetableController::class, 'store'])      ->name('timetable.store');
-    Route::delete ('timetable/{entry}',     [HETimetableController::class, 'destroy'])    ->name('timetable.destroy');
-    Route::get    ('timetable/view',        [HETimetableController::class, 'view'])       ->name('timetable.view');
+    // HE Timetable (regular + combined classes)
+    Route::get    ('timetable',                          [HETimetableController::class, 'index'])          ->name('timetable.index');
+    Route::post   ('timetable',                          [HETimetableController::class, 'store'])          ->name('timetable.store');
+    Route::delete ('timetable/{entry}',                  [HETimetableController::class, 'destroy'])        ->name('timetable.destroy');
+    Route::get    ('timetable/view',                     [HETimetableController::class, 'view'])           ->name('timetable.view');
+    Route::get    ('timetable/teacher-schedule',         [HETimetableController::class, 'teacherSchedule'])->name('timetable.teacher-schedule');
+
+    // HE Ad-hoc / One-off Lectures
+    Route::get    ('adhoc-lectures',                     [HEAdhocLectureController::class, 'index'])       ->name('adhoc.index');
+    Route::post   ('adhoc-lectures',                     [HEAdhocLectureController::class, 'store'])       ->name('adhoc.store');
+    Route::post   ('adhoc-lectures/{adhocLecture}/conducted', [HEAdhocLectureController::class, 'markConducted'])->name('adhoc.conducted');
+    Route::post   ('adhoc-lectures/{adhocLecture}/cancel',   [HEAdhocLectureController::class, 'cancel'])  ->name('adhoc.cancel');
+    Route::delete ('adhoc-lectures/{adhocLecture}',      [HEAdhocLectureController::class, 'destroy'])     ->name('adhoc.destroy');
+
+    // HE Workload & Payroll
+    Route::get    ('workload',                           [HEAdhocLectureController::class, 'workload'])    ->name('workload.index');
+    Route::post   ('workload/push-payroll',              [HEAdhocLectureController::class, 'pushToPayroll'])->name('workload.push-payroll');
 
     // GPA Reports
     Route::get('reports/gpa', [GpaReportController::class, 'index'])->name('reports.gpa');
@@ -727,8 +845,11 @@ Route::middleware('check_feature:transport')->prefix('transport')->name('transpo
     Route::post ('/finance/{id}/collect',           [TransportController::class, 'collectTransportFee'])    ->name('finance.collect');
     Route::post ('/finance/generate',               [TransportController::class, 'generateTransportInvoices'])->name('finance.generate');
     Route::get  ('/maintenance',                    [TransportController::class, 'maintenance'])             ->name('maintenance');
-    Route::post ('/maintenance',                    [TransportController::class, 'storeMaintenance'])        ->name('maintenance.store');
-    Route::delete('/maintenance/{maintenance}',     [TransportController::class, 'destroyMaintenance'])      ->name('maintenance.destroy');
+    Route::post ('/maintenance',                         [TransportController::class, 'storeMaintenance'])      ->name('maintenance.store');
+    Route::get  ('/maintenance/approvals',              [TransportController::class, 'maintenanceApprovals'])  ->name('maintenance.approvals');
+    Route::post ('/maintenance/{maintenance}/approve',  [TransportController::class, 'approveMaintenance'])    ->name('maintenance.approve');
+    Route::post ('/maintenance/{maintenance}/reject',   [TransportController::class, 'rejectMaintenance'])     ->name('maintenance.reject');
+    Route::delete('/maintenance/{maintenance}',         [TransportController::class, 'destroyMaintenance'])    ->name('maintenance.destroy');
     Route::get  ('/pass/{allotment}',               [TransportController::class, 'busPass'])                 ->name('pass');
     Route::get  ('/attendance/report',              [TransportController::class, 'attendanceReport'])        ->name('attendance.report');
 });

@@ -8,28 +8,30 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h4 class="fw-bold mb-0"><i class="bi bi-tools me-2 text-primary"></i>Vehicle Maintenance Log</h4>
-            <p class="text-muted small mb-0">Track servicing, repairs, fuel, and inspection history for all buses</p>
+            <p class="text-muted small mb-0">Submit maintenance requests — Finance approves and records payment</p>
         </div>
-        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addMaintenanceModal">
-            <i class="bi bi-plus-lg me-1"></i>Add Record
+        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#requestMaintenanceModal">
+            <i class="bi bi-plus-lg me-1"></i>Request Maintenance
         </button>
     </div>
 
-    {{-- Flash Messages --}}
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            {{ session('error') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    <x-alert />
 
     {{-- Stats Row --}}
     <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-warning bg-opacity-10 p-3 flex-shrink-0">
+                        <i class="bi bi-hourglass-split text-warning fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="fs-3 fw-bold text-warning">{{ $pendingCount }}</div>
+                        <div class="text-muted small">Pending Approval</div>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="col-6 col-md-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
@@ -38,7 +40,7 @@
                     </div>
                     <div>
                         <div class="fs-3 fw-bold text-primary">{{ $records->total() }}</div>
-                        <div class="text-muted small">Total Records</div>
+                        <div class="text-muted small">Total Requests</div>
                     </div>
                 </div>
             </div>
@@ -51,7 +53,7 @@
                     </div>
                     <div>
                         <div class="fs-3 fw-bold text-success">Rs. {{ number_format($totalCost, 0) }}</div>
-                        <div class="text-muted small">Total Cost</div>
+                        <div class="text-muted small">Approved Spend</div>
                     </div>
                 </div>
             </div>
@@ -59,39 +61,34 @@
         <div class="col-6 col-md-3">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div class="rounded-3 bg-warning bg-opacity-10 p-3 flex-shrink-0">
-                        <i class="bi bi-calendar-event text-warning fs-4"></i>
+                    <div class="rounded-3 bg-info bg-opacity-10 p-3 flex-shrink-0">
+                        <i class="bi bi-calendar-event text-info fs-4"></i>
                     </div>
                     <div>
-                        <div class="fs-3 fw-bold text-warning">{{ $upcoming->count() }}</div>
+                        <div class="fs-3 fw-bold text-info">{{ $upcoming->count() }}</div>
                         <div class="text-muted small">Upcoming (30 days)</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body d-flex align-items-center gap-3">
-                    <div class="rounded-3 bg-danger bg-opacity-10 p-3 flex-shrink-0">
-                        <i class="bi bi-exclamation-triangle text-danger fs-4"></i>
-                    </div>
-                    @php
-                        $overdueCount = \App\Models\BusMaintenance::where('next_due_date', '<', now()->toDateString())
-                            ->where('status', '!=', 'cancelled')->count();
-                    @endphp
-                    <div>
-                        <div class="fs-3 fw-bold text-danger">{{ $overdueCount }}</div>
-                        <div class="text-muted small">Overdue</div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Upcoming Alert --}}
+    {{-- Pending approval alert --}}
+    @if($pendingCount > 0)
+    <div class="alert alert-warning border-0 shadow-sm mb-4 d-flex align-items-center gap-3">
+        <i class="bi bi-hourglass-split fs-4 flex-shrink-0"></i>
+        <div>
+            <strong>{{ $pendingCount }} request{{ $pendingCount > 1 ? 's' : '' }} awaiting finance approval.</strong>
+            The Finance team can approve and record payment from the
+            <strong>Finance workspace → Maintenance Approvals</strong> section.
+        </div>
+    </div>
+    @endif
+
+    {{-- Upcoming Due --}}
     @if($upcoming->isNotEmpty())
-    <div class="alert alert-warning border-0 shadow-sm mb-4">
-        <h6 class="fw-bold mb-2"><i class="bi bi-calendar-check me-2"></i>Upcoming Maintenance (next 30 days)</h6>
+    <div class="alert alert-info border-0 shadow-sm mb-4">
+        <h6 class="fw-bold mb-2"><i class="bi bi-calendar-check me-2"></i>Upcoming Service Due (next 30 days)</h6>
         <div class="row g-2">
             @foreach($upcoming as $item)
             <div class="col-md-4">
@@ -112,18 +109,16 @@
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body py-2">
             <form method="GET" action="{{ route('admin.transport.maintenance') }}" class="row g-2 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-semibold mb-1">Bus</label>
                     <select name="bus_id" class="form-select form-select-sm">
                         <option value="">All Buses</option>
                         @foreach($buses as $bus)
-                            <option value="{{ $bus->id }}" {{ request('bus_id') == $bus->id ? 'selected' : '' }}>
-                                {{ $bus->bus_number }}
-                            </option>
+                            <option value="{{ $bus->id }}" {{ request('bus_id') == $bus->id ? 'selected' : '' }}>{{ $bus->bus_number }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-semibold mb-1">Type</label>
                     <select name="type" class="form-select form-select-sm">
                         <option value="">All Types</option>
@@ -132,10 +127,17 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-primary">
-                        <i class="bi bi-search me-1"></i>Filter
-                    </button>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Approval Status</label>
+                    <select name="approval_status" class="form-select form-select-sm">
+                        <option value="">All</option>
+                        <option value="pending"  {{ request('approval_status') === 'pending'  ? 'selected' : '' }}>Pending</option>
+                        <option value="approved" {{ request('approval_status') === 'approved' ? 'selected' : '' }}>Approved</option>
+                        <option value="rejected" {{ request('approval_status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
                     <a href="{{ route('admin.transport.maintenance') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
                 </div>
             </form>
@@ -153,47 +155,52 @@
                             <th>Bus</th>
                             <th>Type</th>
                             <th>Description</th>
-                            <th>Mileage</th>
+                            <th>Requested By</th>
                             <th>Cost</th>
-                            <th>Done By</th>
+                            <th>Approval</th>
                             <th>Next Due</th>
-                            <th>Status</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($records as $record)
                         @php
-                            $typeColors = [
-                                'service'    => 'primary',
-                                'repair'     => 'danger',
-                                'fuel'       => 'success',
-                                'inspection' => 'purple',
-                                'tyre'       => 'orange',
-                                'other'      => 'secondary',
-                            ];
-                            $typeColor = $typeColors[$record->type] ?? 'secondary';
-                            $isOverdue = $record->next_due_date && $record->next_due_date->isPast() && $record->status !== 'cancelled';
+                            $typeColors = ['service'=>'primary','repair'=>'danger','fuel'=>'success','inspection'=>'purple','tyre'=>'orange','other'=>'secondary'];
+                            $isOverdue  = $record->next_due_date && $record->next_due_date->isPast() && $record->isApproved();
                         @endphp
                         <tr>
-                            <td class="text-nowrap">{{ $record->date->format('d M Y') }}</td>
-                            <td>
-                                <span class="badge bg-primary">{{ $record->bus->bus_number ?? '—' }}</span>
-                            </td>
+                            <td class="text-nowrap small">{{ $record->date->format('d M Y') }}</td>
+                            <td><span class="badge bg-primary">{{ $record->bus->bus_number ?? '—' }}</span></td>
                             <td>
                                 @if(in_array($record->type, ['inspection','tyre']))
-                                    <span class="badge" style="background-color:{{ $record->type === 'inspection' ? '#7c3aed' : '#ea580c' }}">
-                                        {{ ucfirst($record->type) }}
-                                    </span>
+                                    <span class="badge" style="background-color:{{ $record->type==='inspection'?'#7c3aed':'#ea580c' }}">{{ ucfirst($record->type) }}</span>
                                 @else
-                                    <span class="badge bg-{{ $typeColor }}">{{ ucfirst($record->type) }}</span>
+                                    <span class="badge bg-{{ $typeColors[$record->type] ?? 'secondary' }}">{{ ucfirst($record->type) }}</span>
                                 @endif
                             </td>
-                            <td>{{ $record->description ?: '—' }}</td>
-                            <td>{{ $record->mileage ? number_format($record->mileage) . ' km' : '—' }}</td>
-                            <td class="fw-semibold">Rs. {{ number_format($record->cost, 0) }}</td>
-                            <td>{{ $record->done_by ?: '—' }}</td>
-                            <td class="{{ $isOverdue ? 'text-danger fw-semibold' : '' }}">
+                            <td class="small">{{ $record->description ?: '—' }}</td>
+                            <td class="small text-muted">{{ $record->requester?->name ?? '—' }}</td>
+                            <td class="fw-semibold">
+                                @if($record->isApproved())
+                                    Rs. {{ number_format($record->cost, 0) }}
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ $record->approvalStatusColor() }}">
+                                    {{ ucfirst($record->approval_status) }}
+                                </span>
+                                @if($record->isRejected() && $record->rejection_reason)
+                                    <i class="bi bi-info-circle ms-1 text-danger"
+                                       data-bs-toggle="tooltip"
+                                       title="{{ $record->rejection_reason }}"></i>
+                                @endif
+                                @if($record->isApproved() && $record->approver)
+                                    <div class="text-muted" style="font-size:.7rem">by {{ $record->approver->name }}</div>
+                                @endif
+                            </td>
+                            <td class="{{ $isOverdue ? 'text-danger fw-semibold' : '' }} small">
                                 @if($record->next_due_date)
                                     {{ $record->next_due_date->format('d M Y') }}
                                     @if($isOverdue)<i class="bi bi-exclamation-circle-fill ms-1"></i>@endif
@@ -202,28 +209,22 @@
                                 @endif
                             </td>
                             <td>
-                                @php
-                                    $statusColors = ['scheduled' => 'info', 'completed' => 'success', 'cancelled' => 'secondary'];
-                                @endphp
-                                <span class="badge bg-{{ $statusColors[$record->status] ?? 'secondary' }}">
-                                    {{ ucfirst($record->status) }}
-                                </span>
-                            </td>
-                            <td>
-                                <form method="POST" action="{{ route('admin.transport.maintenance.destroy', $record) }}"
-                                      onsubmit="return confirm('Delete this record?')">
-                                    @csrf @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
+                                @if($record->isPending())
+                                    <form method="POST" action="{{ route('admin.transport.maintenance.destroy', $record) }}"
+                                          onsubmit="return confirm('Cancel this request?')">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-sm btn-outline-secondary" title="Cancel request">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="10" class="text-center text-muted py-5">
+                            <td colspan="9" class="text-center text-muted py-5">
                                 <i class="bi bi-tools fs-2 d-block mb-2 opacity-25"></i>
-                                No maintenance records found. Add one to get started.
+                                No maintenance records yet. Click "Request Maintenance" to submit one.
                             </td>
                         </tr>
                         @endforelse
@@ -232,25 +233,27 @@
             </div>
         </div>
         @if($records->hasPages())
-        <div class="card-footer bg-white border-0">
-            {{ $records->withQueryString()->links() }}
-        </div>
+        <div class="card-footer bg-white border-0">{{ $records->withQueryString()->links() }}</div>
         @endif
     </div>
 
 </div>
 
-{{-- Add Maintenance Modal --}}
-<div class="modal fade" id="addMaintenanceModal" tabindex="-1">
+{{-- Request Maintenance Modal --}}
+<div class="modal fade" id="requestMaintenanceModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <form method="POST" action="{{ route('admin.transport.maintenance.store') }}">
             @csrf
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2 text-primary"></i>Add Maintenance Record</h5>
+                    <h5 class="modal-title fw-bold"><i class="bi bi-tools me-2 text-primary"></i>Request Maintenance</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-info border-0 py-2 small mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Your request will be sent to Finance for cost approval before work is authorized.
+                    </div>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Bus <span class="text-danger">*</span></label>
@@ -262,53 +265,51 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Type <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">Maintenance Type <span class="text-danger">*</span></label>
                             <select name="type" class="form-select" required>
-                                @foreach(['service' => 'Service', 'repair' => 'Repair', 'fuel' => 'Fuel', 'inspection' => 'Inspection', 'tyre' => 'Tyre', 'other' => 'Other'] as $val => $label)
+                                @foreach(['service'=>'Service','repair'=>'Repair','fuel'=>'Fuel','inspection'=>'Inspection','tyre'=>'Tyre','other'=>'Other'] as $val=>$label)
                                     <option value="{{ $val }}">{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">Date Needed <span class="text-danger">*</span></label>
                             <input type="date" name="date" class="form-control" value="{{ date('Y-m-d') }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Cost (Rs.)</label>
-                            <input type="number" name="cost" class="form-control" min="0" step="0.01" placeholder="0.00">
-                        </div>
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold">Description</label>
-                            <textarea name="description" class="form-control" rows="2" maxlength="500" placeholder="Brief description of work done..."></textarea>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Next Due Date</label>
+                            <label class="form-label fw-semibold">Next Service Due</label>
                             <input type="date" name="next_due_date" class="form-control">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Mileage (km)</label>
-                            <input type="number" name="mileage" class="form-control" min="0" placeholder="Current odometer reading">
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Description / Reason <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="3"
+                                      placeholder="Describe what needs to be done, symptoms, urgency..." required></textarea>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Done By</label>
-                            <input type="text" name="done_by" class="form-control" maxlength="100" placeholder="Mechanic / garage name">
+                            <label class="form-label fw-semibold">Current Mileage (km)</label>
+                            <input type="number" name="mileage" class="form-control" min="0" placeholder="Odometer reading">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
-                            <select name="status" class="form-select" required>
-                                <option value="completed" selected>Completed</option>
-                                <option value="scheduled">Scheduled</option>
-                                <option value="cancelled">Cancelled</option>
-                            </select>
+                            <label class="form-label fw-semibold">Preferred Service Provider</label>
+                            <input type="text" name="done_by" class="form-control" placeholder="Garage / mechanic name (optional)">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Record</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Submit Request</button>
                 </div>
             </div>
         </form>
     </div>
 </div>
+
+@push('scripts')
+<script>
+// Enable tooltips
+document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
+    new bootstrap.Tooltip(el);
+});
+</script>
+@endpush
 @endsection

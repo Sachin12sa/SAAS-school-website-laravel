@@ -159,7 +159,9 @@ class ParentController extends Controller
     // ── Assign student to parent ─────────────────────────────────────
     public function myStudents($id)
     {
-        return view('tenant.sms.admin.parents.my-students', [
+        return view('tenant.sms.admin.parents.my_student', [
+            'header_title' => 'Parent Students',
+            'parent_id' => $id,
             'getParent' => $this->findOrFail($id),
             'getRecord' => User::getMyStudent($id),
             'getSearchStudent' => User::getSearchStudent(),

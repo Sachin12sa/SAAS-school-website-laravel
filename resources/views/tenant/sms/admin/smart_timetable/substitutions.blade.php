@@ -134,7 +134,7 @@ document.querySelectorAll('.sub-btn').forEach(button => {
             subject_id: button.dataset.subject || ''
         });
 
-        const response = await fetch(`{{ route('admin.smart-timetable.free-teachers') }}?${params.toString()}`);
+        const response = await fetch(`{{ route('admin.smart-timetable.substitutions.free-teachers') }}?${params.toString()}`);
         const data = await response.json();
         select.innerHTML = '<option value="">Select teacher</option>';
         (data.teachers || []).forEach(teacher => {
