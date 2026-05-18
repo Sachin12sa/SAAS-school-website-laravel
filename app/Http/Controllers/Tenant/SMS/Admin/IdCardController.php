@@ -207,8 +207,10 @@ class IdCardController extends Controller
             $getStudents = $query->orderBy('users.roll_number')->get();
         }
 
+        $heEnabled = tenant()->hasFeature('higher_education');
+
         return view('tenant.sms.admin.id_card.student_generate', compact(
-            'getClass', 'getSection', 'getStudents', 'templates', 'programs', 'heBatches'
+            'getClass', 'getSection', 'getStudents', 'templates', 'programs', 'heBatches', 'heEnabled'
         ) + ['header_title' => 'Generate Student ID Cards']);
     }
 

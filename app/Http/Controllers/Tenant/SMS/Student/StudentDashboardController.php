@@ -173,10 +173,44 @@ class StudentDashboardController extends Controller
 
     public function attendance()
     {
+        $studentId = Auth::id();
+        $filters   = request()->only(['class_id', 'attendance_date', 'attendance_type']);
+
+        // All records (unfiltered) for summary calculations
+        $allRecords = StudentAttendanceModel::where('student_id', $studentId)->get();
+
+        $present  = (int) $allRecords->where('attendance_type', 1)->count();
+        $absent   = (int) $allRecords->where('attendance_type', 2)->count();
+        $late     = (int) $allRecords->where('attendance_type', 3)->count();
+        $halfDay  = (int) $allRecords->where('attendance_type', 4)->count();
+        $total    = $present + $absent + $late + $halfDay;
+
+        // Monthly breakdown — last 6 months
+        $monthlySummary = $allRecords
+            ->groupBy(fn ($r) => \Carbon\Carbon::parse($r->attendance_date)->format('Y-m'))
+            ->map(fn ($group, $key) => [
+                'label'    => \Carbon\Carbon::createFromFormat('Y-m', $key)->format('M Y'),
+                'present'  => $group->where('attendance_type', 1)->count(),
+                'absent'   => $group->where('attendance_type', 2)->count(),
+                'late'     => $group->where('attendance_type', 3)->count(),
+                'half_day' => $group->where('attendance_type', 4)->count(),
+                'total'    => $group->count(),
+            ])
+            ->sortKeysDesc()
+            ->take(6)
+            ->values();
+
         return view('tenant.sms.student.my_attendance', [
-            'header_title' => 'My Attendance',
-            'getRecord' => StudentAttendanceModel::getRecordStudent(Auth::id()),
-            'getClass' => StudentAttendanceModel::getMyClassStudent(Auth::id()),
+            'header_title'      => 'My Attendance',
+            'getRecord'         => StudentAttendanceModel::getRecordStudent($studentId, $filters),
+            'getClass'          => StudentAttendanceModel::getMyClassStudent($studentId),
+            'monthlySummary'    => $monthlySummary,
+            'overallPresent'    => $present,
+            'overallAbsent'     => $absent,
+            'overallLate'       => $late,
+            'overallHalfDay'    => $halfDay,
+            'overallTotal'      => $total,
+            'attendancePercent' => $total > 0 ? round(($present / $total) * 100) : 0,
         ]);
     }
 

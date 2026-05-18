@@ -39,17 +39,7 @@ class StudentApiController extends Controller
 
         $students = User::getStudent($sectionIds, $classIds);
 
-        return response()->json([
-            'success'    => true,
-            'data'       => StudentResource::collection($students->getCollection()),
-            'pagination' => [
-                'current_page' => $students->currentPage(),
-                'last_page'    => $students->lastPage(),
-                'per_page'     => $students->perPage(),
-                'total'        => $students->total(),
-                'has_more'     => $students->hasMorePages(),
-            ],
-        ]);
+        return $this->paginated($students->through(fn ($s) => new StudentResource($s)));
     }
 
     /**

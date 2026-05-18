@@ -120,7 +120,7 @@
                                 <label class="img-upload-box" style="cursor:pointer;max-width:200px;height:90px;" onclick="this.querySelector('input').click()">
                                     <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                     <span class="upload-text">Upload thumbnail</span>
-                                    <input type="file" name="thumb_image" accept="image/*" onchange="previewInBox(this)">
+                                    <input type="file" name="thumb_image" accept="image/*" data-optimize-image onchange="previewInBox(this)">
                                 </label>
                             </div>
                         </div>
@@ -160,7 +160,7 @@
                 <i class="fas fa-cloud-arrow-up" style="font-size:30px;color:var(--fe-primary);margin-bottom:10px;display:block;"></i>
                 <div style="font-size:13px;font-weight:600;color:var(--fe-text);">Click or drag images here</div>
                 <div style="font-size:11px;color:var(--fe-text-d);margin-top:4px;">JPG, PNG, WEBP — multiple files supported</div>
-                <input id="modalFileInput" type="file" name="images[]" multiple accept="image/*" style="display:none;" onchange="previewFiles(this.files)">
+                <input id="modalFileInput" type="file" name="images[]" multiple accept="image/*" data-optimize-image style="display:none;" onchange="previewFiles(this.files)">
             </div>
 
             {{-- Preview grid --}}

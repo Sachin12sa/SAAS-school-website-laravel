@@ -8,7 +8,7 @@
             <form class="plus-form" method="GET" action="{{ route('admit-card') }}">
                 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
                     <div><label class="plus-label">Class</label><select class="plus-field" name="class_id" required><option value="">Select...</option>@foreach($classes as $class)<option value="{{ $class->id }}" @selected(request('class_id') == $class->id)>{{ $class->name }}</option>@endforeach</select></div>
-                    <div><label class="plus-label">Roll Number</label><input class="plus-field" name="roll_number" value="{{ request('roll_number') }}" required></div>
+                    <div><label class="plus-label">Roll / Admission Number</label><input class="plus-field" name="roll_number" value="{{ request('roll_number') }}" required></div>
                     <div><label class="plus-label">Exam</label><select class="plus-field" name="exam_id"><option value="">Select after search...</option>@foreach($exams as $examItem)<option value="{{ $examItem->id }}" @selected(request('exam_id') == $examItem->id)>{{ $examItem->name }}</option>@endforeach</select></div>
                 </div>
                 <button class="plus-btn" type="submit">Search Admit Card →</button>

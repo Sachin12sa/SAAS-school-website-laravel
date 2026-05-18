@@ -38,30 +38,39 @@
                     <form method="GET" action="{{ route('admin.attendance.employee.report') }}">
                         <div class="row g-3 align-items-end">
 
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label class="form-label fw-semibold small text-secondary">Employee Name</label>
                                 <input type="text" class="form-control" name="teacher_name"
                                        value="{{ request('teacher_name') }}"
                                        placeholder="Search employee…">
                             </div>
 
-                            <div class="col-md-3">
-                                <label class="form-label fw-semibold small text-secondary">Date</label>
-                                <div class="input-group">
-                                    <input type="date" class="form-control" name="attendance_date"
-                                           id="attendance_date"
-                                           value="{{ request('attendance_date') }}">
-                                    <span class="input-group-text"
-                                          onclick="document.getElementById('attendance_date').showPicker()">
-                                        <i class="bi bi-calendar3"></i>
-                                    </span>
-                                </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold small text-secondary">Department</label>
+                                <select name="department_id" class="form-select">
+                                    <option value="">All Departments</option>
+                                    @foreach($departments ?? [] as $dept)
+                                        <option value="{{ $dept->id }}" {{ request('department_id') == $dept->id ? 'selected' : '' }}>
+                                            {{ $dept->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
                             </div>
 
                             <div class="col-md-2">
+                                <label class="form-label fw-semibold small text-secondary">From</label>
+                                <input type="date" class="form-control" name="start_date" value="{{ request('start_date') }}">
+                            </div>
+
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold small text-secondary">To</label>
+                                <input type="date" class="form-control" name="end_date" value="{{ request('end_date') }}">
+                            </div>
+
+                            <div class="col-md-1">
                                 <label class="form-label fw-semibold small text-secondary">Type</label>
                                 <select name="attendance_type" class="form-select">
-                                    <option value="">All Types</option>
+                                    <option value="">All</option>
                                     <option value="1" {{ request('attendance_type') == 1 ? 'selected' : '' }}>Present</option>
                                     <option value="2" {{ request('attendance_type') == 2 ? 'selected' : '' }}>Absent</option>
                                     <option value="3" {{ request('attendance_type') == 3 ? 'selected' : '' }}>Late</option>
@@ -69,7 +78,7 @@
                                 </select>
                             </div>
 
-                            <div class="col-md-3 d-flex gap-2">
+                            <div class="col-md-2 d-flex gap-2">
                                 <button type="submit" class="btn btn-info text-white flex-fill fw-semibold">
                                     <i class="bi bi-search me-1"></i>Search
                                 </button>
@@ -105,11 +114,12 @@
                                    style="font-size:.72rem;letter-spacing:.04em;">
                                 <tr>
                                     <th class="ps-4">#</th>
-                                    <th style="min-width:220px;">Employee</th>
+                                    <th style="min-width:200px;">Employee</th>
+                                    <th>Department</th>
                                     <th>Status</th>
+                                    <th>Remarks</th>
                                     <th>Attendance Date</th>
                                     <th>Marked By</th>
-                                    <th>Recorded On</th>
                                     <th class="text-center">Action</th>
                                 </tr>
                             </thead>
@@ -131,8 +141,19 @@
                                                 </div>
                                             </div>
                                         </td>
+                                        <td class="text-muted small">{{ $value->dept_name ?? '—' }}</td>
                                         <td>
                                             <x-attendance.status-badge :type="$value->attendance_type" />
+                                        </td>
+                                        <td class="small text-muted" style="max-width:180px;">
+                                            @if($value->remarks)
+                                                <span data-bs-toggle="tooltip" title="{{ $value->remarks }}">
+                                                    <i class="bi bi-chat-left-text-fill me-1 text-info"></i>
+                                                    {{ Str::limit($value->remarks, 40) }}
+                                                </span>
+                                            @else
+                                                <span class="text-secondary">—</span>
+                                            @endif
                                         </td>
                                         <td class="small">
                                             {{ \Carbon\Carbon::parse($value->attendance_date)->format('d M Y') }}
@@ -143,11 +164,7 @@
                                         <td class="small text-muted">
                                             {{ $value->created_name }} {{ $value->created_last_name }}
                                         </td>
-                                        <td class="small text-muted">
-                                            {{ \Carbon\Carbon::parse($value->created_at)->format('d-m-Y H:i') }}
-                                        </td>
                                         <td class="text-center">
-                                            {{-- Quick-edit: re-open take-attendance for that date --}}
                                             <a href="{{ route('admin.attendance.employee', ['attendance_date' => $value->attendance_date->format('Y-m-d')]) }}"
                                                class="btn btn-sm btn-outline-primary fw-semibold"
                                                title="Edit attendance for this date">
@@ -157,7 +174,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center py-5">
+                                        <td colspan="8" class="text-center py-5">
                                             <i class="bi bi-bar-chart d-block mb-2 text-muted" style="font-size:2rem;opacity:.3;"></i>
                                             <div class="fw-semibold small text-muted">No attendance records found</div>
                                             <div class="text-muted" style="font-size:.78rem;">Try adjusting your search filters</div>
@@ -179,4 +196,10 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('script')
+<script>
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el, { trigger: 'hover' }));
+</script>
 @endsection

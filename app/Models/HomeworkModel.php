@@ -33,6 +33,9 @@ class HomeworkModel extends Model
         'title',
         'class_id',
         'section_id',
+        'he_program_id',
+        'he_batch_id',
+        'he_level_id',
         'subject_id',
         'homework_date',
         'submission_date',
@@ -118,31 +121,51 @@ class HomeworkModel extends Model
     }
 
     /**
-     * Admin homework list with filters.
+     * Admin homework list with filters (K-12 + HE).
      *
-     * FIX: Accepts explicit $filters array instead of reading from Request.
-     *
-     * @param  array{class_name?: string, subject_name?: string, homework_date?: string, submission_date?: string} $filters
+     * @param  array{class_name?: string, subject_name?: string, homework_date?: string,
+     *               submission_date?: string, he_mode?: string, program_name?: string, batch_name?: string} $filters
      */
     public static function getRecord(array $filters = [], int $perPage = 10)
     {
+        $isHE = ($filters['he_mode'] ?? '') === 'higher_ed';
+
         $query = self::select(
             'homeworks.*',
-            'classes.name           as class_name',
-            'class_sections.name    as class_section_name',
-            'subjects.name          as subject_name',
-            'users.name             as created_by_name',
-            'users.last_name        as created_by_last_name',
+            'classes.name               as class_name',
+            'class_sections.name        as class_section_name',
+            'subjects.name              as subject_name',
+            'users.name                 as created_by_name',
+            'users.last_name            as created_by_last_name',
+            'programs.name              as program_name',
+            'batches.name               as batch_name',
+            'program_levels.label       as level_label',
         )
-        ->join('users',          'users.id',          '=', 'homeworks.created_by')
-        ->join('classes',        'classes.id',        '=', 'homeworks.class_id')
+        ->leftJoin('users',          'users.id',          '=', 'homeworks.created_by')
+        ->leftJoin('classes',        'classes.id',        '=', 'homeworks.class_id')
         ->leftJoin('class_sections', 'class_sections.id', '=', 'homeworks.section_id')
-        ->join('subjects',       'subjects.id',       '=', 'homeworks.subject_id')
+        ->leftJoin('subjects',       'subjects.id',       '=', 'homeworks.subject_id')
+        ->leftJoin('programs',       'programs.id',       '=', 'homeworks.he_program_id')
+        ->leftJoin('batches',        'batches.id',        '=', 'homeworks.he_batch_id')
+        ->leftJoin('program_levels', 'program_levels.id', '=', 'homeworks.he_level_id')
         ->notDeleted()
         ->homeworkType();
 
+        // Scope to HE or K-12
+        if ($isHE) {
+            $query->whereNotNull('homeworks.he_program_id');
+        } else {
+            $query->whereNotNull('homeworks.class_id');
+        }
+
         if (! empty($filters['class_name'])) {
             $query->where('classes.name', 'like', '%' . $filters['class_name'] . '%');
+        }
+        if (! empty($filters['program_name'])) {
+            $query->where('programs.name', 'like', '%' . $filters['program_name'] . '%');
+        }
+        if (! empty($filters['batch_name'])) {
+            $query->where('batches.name', 'like', '%' . $filters['batch_name'] . '%');
         }
         if (! empty($filters['subject_name'])) {
             $query->where('subjects.name', 'like', '%' . $filters['subject_name'] . '%');

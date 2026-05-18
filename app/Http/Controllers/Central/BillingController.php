@@ -5,19 +5,26 @@ namespace App\Http\Controllers\Central;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Services\KhaltiService;
+use App\Services\StripeService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class BillingController extends Controller
 {
+    public function __construct(
+        private readonly StripeService $stripe,
+        private readonly KhaltiService $khalti,
+    ) {}
+
+    // ── Plans page ────────────────────────────────────────────────
     public function plans()
     {
         $plans = Plan::where('is_active', true)->get();
         return view('central.billing.plans', compact('plans'));
     }
 
-    // ── Stripe Checkout Session (no laravel/cashier dependency) ───
+    // ── Stripe: initiate checkout ─────────────────────────────────
     public function stripeCheckout(Request $request, Plan $plan)
     {
         $request->validate([
@@ -30,82 +37,139 @@ class BillingController extends Controller
             return back()->with('error', 'This plan is not configured for Stripe payments.');
         }
 
-        $response = Http::withBasicAuth(config('services.stripe.secret'), '')
-            ->asForm()
-            ->post('https://api.stripe.com/v1/checkout/sessions', [
-                'mode'                                 => 'subscription',
-                'line_items[0][price]'                 => $plan->stripe_price_id,
-                'line_items[0][quantity]'              => 1,
-                'success_url'                          => route('billing.success') . '?session_id={CHECKOUT_SESSION_ID}',
-                'cancel_url'                           => route('billing.plans'),
-                'metadata[tenant_id]'                  => $tenant->id,
-                'metadata[plan_id]'                    => $plan->id,
-                'subscription_data[trial_period_days]' => 14,
-                'client_reference_id'                  => $tenant->id,
-            ]);
+        $result = $this->stripe->createCheckoutSession(
+            stripePriceId: $plan->stripe_price_id,
+            tenantId:      $tenant->id,
+            planId:        $plan->id,
+            successUrl:    route('billing.success'),
+            cancelUrl:     route('billing.plans'),
+            trialDays:     14,
+        );
 
-        if ($response->successful()) {
-            return redirect($response->json('url'));
+        if ($result['ok']) {
+            return redirect($result['url']);
         }
-
-        Log::error('Stripe checkout failed', [
-            'tenant_id' => $tenant->id,
-            'plan_id'   => $plan->id,
-            'error'     => $response->json('error.message'),
-        ]);
 
         return back()->with('error', 'Could not initiate Stripe payment. Please try again.');
     }
 
+    /**
+     * Stripe redirects here after successful checkout.
+     * We retrieve the session from Stripe to confirm payment
+     * and activate the subscription.
+     *
+     * NOTE: This is the backup activation path for cases when the webhook
+     *       fires before the browser redirect. The webhook is the primary path.
+     *       Using firstOrCreate in activateSubscription() keeps it idempotent.
+     */
     public function stripeSuccess(Request $request)
     {
-        return view('central.billing.success');
+        $sessionId = $request->input('session_id');
+
+        if (! $sessionId) {
+            return view('central.billing.success', ['activated' => false]);
+        }
+
+        $result = $this->stripe->retrieveSession($sessionId);
+
+        if (! $result['ok']) {
+            Log::warning('[Billing] stripeSuccess: could not retrieve session', ['session_id' => $sessionId]);
+            return view('central.billing.success', ['activated' => false]);
+        }
+
+        $session = $result['data'];
+
+        // Only activate for paid or trialing subscriptions
+        if (! in_array($session['payment_status'] ?? '', ['paid', 'no_payment_required'])) {
+            return view('central.billing.success', ['activated' => false]);
+        }
+
+        $tenantId = $session['metadata']['tenant_id'] ?? null;
+        $planId   = $session['metadata']['plan_id']   ?? null;
+
+        if (! $tenantId || ! $planId) {
+            Log::error('[Billing] stripeSuccess: missing metadata', ['session' => $session]);
+            return view('central.billing.success', ['activated' => false]);
+        }
+
+        $tenant = Tenant::find($tenantId);
+        $plan   = Plan::find($planId);
+
+        if (! $tenant || ! $plan) {
+            Log::error('[Billing] stripeSuccess: tenant or plan not found', ['tenant_id' => $tenantId, 'plan_id' => $planId]);
+            return view('central.billing.success', ['activated' => false]);
+        }
+
+        $tenant->activateSubscription(
+            plan:        $plan,
+            method:      'stripe',
+            amount:      ($session['amount_total'] ?? 0) / 100,
+            referenceNo: $sessionId,
+        );
+
+        return view('central.billing.success', ['activated' => true, 'plan' => $plan, 'tenant' => $tenant]);
     }
 
-    // ── Khalti initiate ───────────────────────────────────────────
+    // ── Khalti: initiate payment ──────────────────────────────────
     public function khaltiInitiate(Request $request, Plan $plan)
     {
-        $tenant = Tenant::findOrFail($request->tenant_id);
-
-        $response = \Illuminate\Support\Facades\Http::withHeaders([
-            'Authorization' => 'Key ' . config('services.khalti.secret_key'),
-        ])->post('https://a.khalti.com/api/v2/epayment/initiate/', [
-            'return_url'        => route('billing.khalti.verify'),
-            'website_url'       => config('app.url'),
-            'amount'            => $plan->price * 100, // paisa
-            'purchase_order_id' => 'PLAN-' . $plan->id . '-TENANT-' . $tenant->id,
-            'purchase_order_name'=> $plan->name . ' Plan',
-            'customer_info'     => [
-                'name'  => $tenant->name,
-                'email' => $tenant->email,
-            ],
+        $request->validate([
+            'tenant_id' => ['required', 'string', 'exists:tenants,id'],
         ]);
 
-        if ($response->successful()) {
-            return redirect($response->json('payment_url'));
+        $tenant = Tenant::findOrFail($request->tenant_id);
+
+        $result = $this->khalti->initiatePayment(
+            tenantId:    $tenant->id,
+            planId:      $plan->id,
+            planName:    $plan->name,
+            priceNpr:    (float) $plan->price,
+            returnUrl:   route('billing.khalti.verify'),
+            tenantName:  $tenant->name  ?? '',
+            tenantEmail: $tenant->email ?? '',
+        );
+
+        if ($result['ok']) {
+            return redirect($result['payment_url']);
         }
 
         return back()->with('error', 'Could not initiate Khalti payment. Please try again.');
     }
 
-    // ── Khalti verify callback ────────────────────────────────────
+    /**
+     * Khalti redirects here after payment.
+     * We look up the payment to confirm completion and activate.
+     */
     public function khaltiVerify(Request $request)
     {
-        $response = \Illuminate\Support\Facades\Http::withHeaders([
-            'Authorization' => 'Key ' . config('services.khalti.secret_key'),
-        ])->post('https://a.khalti.com/api/v2/epayment/lookup/', [
-            'pidx' => $request->pidx,
-        ]);
+        $pidx = $request->input('pidx');
 
-        if ($response->successful() && $response->json('status') === 'Completed') {
-            // Parse tenant and plan from purchase_order_id
-            preg_match('/PLAN-(\d+)-TENANT-(.+)/', $response->json('transaction_id'), $m);
-            if (isset($m[2])) {
-                Tenant::find($m[2])?->update(['plan' => 'active']);
-            }
-            return view('central.billing.success');
+        if (! $pidx) {
+            return redirect()->route('billing.plans')->with('error', 'Invalid payment reference.');
         }
 
-        return redirect()->route('billing.plans')->with('error', 'Payment verification failed.');
+        $result = $this->khalti->verifyPayment($pidx);
+
+        if (! $result['ok'] || ! $result['completed']) {
+            Log::warning('[Billing] Khalti payment not completed', ['pidx' => $pidx, 'error' => $result['error']]);
+            return redirect()->route('billing.plans')->with('error', 'Payment verification failed: ' . $result['error']);
+        }
+
+        $tenant = Tenant::find($result['tenant_id']);
+        $plan   = Plan::find($result['plan_id']);
+
+        if (! $tenant || ! $plan) {
+            Log::error('[Billing] khaltiVerify: tenant or plan not found', $result);
+            return redirect()->route('billing.plans')->with('error', 'Could not find your school account. Please contact support.');
+        }
+
+        $tenant->activateSubscription(
+            plan:        $plan,
+            method:      'khalti',
+            amount:      $result['amount_npr'],
+            referenceNo: $pidx,
+        );
+
+        return view('central.billing.success', ['activated' => true, 'plan' => $plan, 'tenant' => $tenant]);
     }
 }

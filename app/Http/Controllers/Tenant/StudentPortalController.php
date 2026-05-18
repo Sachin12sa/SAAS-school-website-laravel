@@ -32,7 +32,10 @@ class StudentPortalController extends Controller
         if ($request->filled('roll_number') && $request->filled('class_id')) {
             $student = User::where('user_type', 3)
                 ->where('tenant_id', tenant('id'))
-                ->where('roll_number', $request->roll_number)
+                ->where(function ($q) use ($request) {
+                    $q->where('roll_number', $request->roll_number)
+                      ->orWhere('admission_number', $request->roll_number);
+                })
                 ->where('class_id', $request->class_id)
                 ->where('is_delete', 0)
                 ->with(['myClass', 'mySection'])
@@ -77,7 +80,10 @@ class StudentPortalController extends Controller
         if ($request->filled('roll_number') && $request->filled('class_id')) {
             $student = User::where('user_type', 3)
                 ->where('tenant_id', tenant('id'))
-                ->where('roll_number', $request->roll_number)
+                ->where(function ($q) use ($request) {
+                    $q->where('roll_number', $request->roll_number)
+                      ->orWhere('admission_number', $request->roll_number);
+                })
                 ->where('class_id', $request->class_id)
                 ->where('is_delete', 0)
                 ->with(['myClass', 'mySection'])

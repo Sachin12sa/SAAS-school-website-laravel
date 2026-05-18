@@ -187,6 +187,50 @@
             padding: 14px;
         }
 
+        .builder-guide {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            color: #1e3a8a;
+            font-size: 12px;
+            line-height: 1.55;
+            margin-bottom: 12px;
+            padding: 10px;
+        }
+
+        .quick-layout-grid {
+            display: grid;
+            gap: 7px;
+            margin-bottom: 14px;
+        }
+
+        .builder-outline {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .builder-outline-item {
+            align-items: center;
+            background: #fff;
+            border: 1px solid #d8dee8;
+            border-radius: 8px;
+            display: flex;
+            gap: 6px;
+            justify-content: space-between;
+            padding: 7px 8px;
+        }
+
+        .builder-outline-item span {
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .builder-outline-actions {
+            display: flex;
+            gap: 4px;
+        }
+
         .builder-settings {
             border-left: 1px solid #d9dee7;
             border-right: 0;
@@ -829,7 +873,7 @@
         $routeBase = $routeBase ?? 'admin.report-card.templates';
         $storeRoute = $storeRoute ?? $routeBase . '.store';
         $deleteRoute = $deleteRoute ?? $routeBase . '.delete';
-        $activeTab = request('tab', $isEditing ? 'template-form' : 'template-gallery');
+        $activeTab = request('tab', $isEditing ? 'template-form' : ($getRecord->isNotEmpty() ? 'template-list' : 'template-gallery'));
         $builtInGroups = collect($builtInTemplates ?? [])->groupBy('category');
         $schoolName = \App\Models\SiteSetting::get('school_name', tenant('name') ?? 'Your School Name');
         $schoolAddress = \App\Models\SiteSetting::get('school_address', 'School Address');
@@ -837,6 +881,9 @@
         $schoolEmail = \App\Models\SiteSetting::get('school_email', '');
         $schoolLogo = \App\Models\SiteSetting::get('logo');
         $formName = old('name', $editRecord->name ?? 'New Result Card Template');
+        $templateCount = $getRecord->count();
+        $withBackgroundCount = $getRecord->filter(fn ($template) => filled($template->background_image))->count();
+        $withLogoCount = $getRecord->filter(fn ($template) => filled($template->logo_image))->count();
         $builderComponents = [
             'School Information' => ['School Name', 'School Logo', 'School Address', 'School Motto', 'School Phone', 'Established Year'],
             'Student Information' => ['Student Name', 'Id', 'Class', 'Section', 'Roll No', 'Father Name', 'Mother Name', 'DOB (BS)', 'DOB (AD)'],
@@ -859,6 +906,33 @@
         <div class="app-content">
             <div class="container-fluid">
                 <x-alert />
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small">Saved templates</div>
+                                <div class="fs-4 fw-bold">{{ $templateCount }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small">With school logo</div>
+                                <div class="fs-4 fw-bold">{{ $withLogoCount }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-body">
+                                <div class="text-muted small">With background asset</div>
+                                <div class="fs-4 fw-bold">{{ $withBackgroundCount }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="card border-0 shadow-sm">
                     <div class="card-body pb-0">
@@ -886,7 +960,7 @@
                             <div class="card-body pt-3">
                                 <div class="d-flex justify-content-end mb-3">
                                     <button class="btn btn-danger" data-bs-toggle="tab" data-bs-target="#template-form" type="button">
-                                        <i class="bi bi-plus-circle-fill me-1"></i>Create Result Card
+                                        <i class="bi bi-plus-circle-fill me-1"></i>Create Template
                                     </button>
                                 </div>
                                 <div class="table-responsive">
@@ -935,7 +1009,12 @@
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="6" class="text-center text-muted py-4">No marksheet templates created yet.</td>
+                                                    <td class="text-center text-muted py-4">—</td>
+                                                    <td class="text-center text-muted py-4">No templates yet</td>
+                                                    <td class="text-center text-muted py-4">—</td>
+                                                    <td class="text-center text-muted py-4">—</td>
+                                                    <td class="text-center text-muted py-4">—</td>
+                                                    <td class="text-center text-muted py-4">Create one to begin</td>
                                                 </tr>
                                             @endforelse
                                         </tbody>
@@ -952,7 +1031,7 @@
                                         <p class="text-muted small mb-0">Schools can add a template to their account and customize it anytime.</p>
                                     </div>
                                     <button class="btn btn-danger" data-bs-toggle="tab" data-bs-target="#template-form" type="button">
-                                        <i class="bi bi-plus-circle-fill me-1"></i>Create Result Card
+                                        <i class="bi bi-plus-circle-fill me-1"></i>Create Template
                                     </button>
                                 </div>
 
@@ -1049,6 +1128,16 @@
                                 <div class="builder-shell">
                                     <aside class="builder-side">
                                         <div class="fw-bold text-center mb-2">Components</div>
+                                        <div class="builder-guide">
+                                            <strong>Easy path:</strong> choose a quick layout, add components, then use the outline on the right to reorder or remove sections.
+                                        </div>
+                                        <div class="small fw-bold mb-2">Quick layouts</div>
+                                        <div class="quick-layout-grid">
+                                            <button class="btn btn-sm btn-outline-primary quick-layout" data-layout="school_header" type="button">School Header</button>
+                                            <button class="btn btn-sm btn-outline-primary quick-layout" data-layout="student_summary" type="button">Student Summary</button>
+                                            <button class="btn btn-sm btn-outline-primary quick-layout" data-layout="result_footer" type="button">Result Footer</button>
+                                            <button class="btn btn-sm btn-outline-danger quick-layout" data-layout="clear_all" type="button">Start Blank</button>
+                                        </div>
                                         <input class="form-control form-control-sm mb-3" id="component-search" type="search" placeholder="Search components">
                                         <button class="btn btn-sm btn-primary w-100 mb-2 add-builder-component" data-component="temporary_table" type="button">Add Temporary Table</button>
                                         <p class="builder-help mb-3">Click Add to place a live field into the report. Every added field is saved with this template.</p>
@@ -1109,6 +1198,13 @@
                                         <button class="btn btn-sm btn-outline-secondary w-100" data-bs-toggle="collapse" data-bs-target="#advanced-template-fields" type="button">
                                             Edit HTML / Advanced Fields
                                         </button>
+                                        <hr>
+                                        <div class="fw-bold mb-2">Structure Outline</div>
+                                        <div class="small text-muted mb-2">Move or remove blocks without touching code.</div>
+                                        <div class="small fw-semibold mb-1">Header</div>
+                                        <div id="header-outline" class="builder-outline"></div>
+                                        <div class="small fw-semibold mb-1">Footer</div>
+                                        <div id="footer-outline" class="builder-outline"></div>
                                     </aside>
                                 </div>
 
@@ -1256,10 +1352,18 @@
                 logo: @json($schoolLogo ? url(Storage::url($schoolLogo)) : null),
             };
 
-            $('#marksheet-template-table').DataTable({
-                pageLength: 25,
-                order: [[0, 'asc']]
-            });
+            const marksheetTable = $('#marksheet-template-table');
+            if (marksheetTable.find('tbody tr').length > 0) {
+                marksheetTable.DataTable({
+                    pageLength: 25,
+                    order: [[0, 'asc']],
+                    columnDefs: [{ orderable: false, targets: [3, 5] }],
+                    language: {
+                        search: 'Search templates:',
+                        emptyTable: 'No report card templates created yet.'
+                    }
+                });
+            }
 
             $('.template-token').on('click', function() {
                 const target = $(this).closest('.token-bank').data('target');
@@ -1340,24 +1444,24 @@
             }
 
             const componentSnippets = {
-                school_name: { target: 'header', html: '<h1>{institute_name}</h1>' },
-                school_logo: { target: 'header', html: '<div class="school-line">{logo}</div>' },
-                school_address: { target: 'header', html: '<p>{institute_address}</p>' },
-                school_motto: { target: 'header', html: '<p>School Motto</p>' },
-                school_phone: { target: 'header', html: '<p>{institute_mobile_no}</p>' },
-                established_year: { target: 'header', html: '<p>Established Year</p>' },
-                student_name: { target: 'header', html: '<p><strong>Student Name:</strong> {name}</p>' },
-                id: { target: 'header', html: '<p><strong>ID:</strong> {register_no}</p>' },
-                class: { target: 'header', html: '<p><strong>Class:</strong> {class}</p>' },
-                section: { target: 'header', html: '<p><strong>Section:</strong> {section}</p>' },
-                roll_no: { target: 'header', html: '<p><strong>Roll No:</strong> {roll}</p>' },
-                father_name: { target: 'header', html: '<p><strong>Father Name:</strong> {father_name}</p>' },
-                mother_name: { target: 'header', html: '<p><strong>Mother Name:</strong> {mother_name}</p>' },
-                dob_bs: { target: 'header', html: '<p><strong>DOB (BS):</strong> {birthday}</p>' },
-                dob_ad: { target: 'header', html: '<p><strong>DOB (AD):</strong> {birthday}</p>' },
-                exam_name: { target: 'header', html: '<p class="exam-title">{exam_name}</p>' },
+                school_name: { label:'School Name', target: 'header', html: '<h1>{institute_name}</h1>' },
+                school_logo: { label:'School Logo', target: 'header', html: '<div class="school-line">{logo}</div>' },
+                school_address: { label:'School Address', target: 'header', html: '<p>{institute_address}</p>' },
+                school_motto: { label:'School Motto', target: 'header', html: '<p>School Motto</p>' },
+                school_phone: { label:'School Phone', target: 'header', html: '<p>{institute_mobile_no}</p>' },
+                established_year: { label:'Established Year', target: 'header', html: '<p>Established Year</p>' },
+                student_name: { label:'Student Name', target: 'header', html: '<p><strong>Student Name:</strong> {name}</p>' },
+                id: { label:'Student ID', target: 'header', html: '<p><strong>ID:</strong> {register_no}</p>' },
+                class: { label:'Class', target: 'header', html: '<p><strong>Class:</strong> {class}</p>' },
+                section: { label:'Section', target: 'header', html: '<p><strong>Section:</strong> {section}</p>' },
+                roll_no: { label:'Roll Number', target: 'header', html: '<p><strong>Roll No:</strong> {roll}</p>' },
+                father_name: { label:'Father Name', target: 'header', html: '<p><strong>Father Name:</strong> {father_name}</p>' },
+                mother_name: { label:'Mother Name', target: 'header', html: '<p><strong>Mother Name:</strong> {mother_name}</p>' },
+                dob_bs: { label:'DOB BS', target: 'header', html: '<p><strong>DOB (BS):</strong> {birthday}</p>' },
+                dob_ad: { label:'DOB AD', target: 'header', html: '<p><strong>DOB (AD):</strong> {birthday}</p>' },
+                exam_name: { label:'Exam Name', target: 'header', html: '<p class="exam-title">{exam_name}</p>' },
                 symbol_no: { target: 'header', html: '<p><strong>Symbol No:</strong> {register_no}</p>' },
-                current_date_bs: { target: 'footer', html: '<p><strong>Current Date:</strong> {print_date}</p>' },
+                current_date_bs: { label:'Current Date', target: 'footer', html: '<p><strong>Current Date:</strong> {print_date}</p>' },
                 issue_date_bs: { target: 'footer', html: '<p><strong>Issue Date:</strong> {print_date}</p>' },
                 hseb_symbol_number: { target: 'header', html: '<p><strong>HSEB Symbol:</strong> {register_no}</p>' },
                 marks_grade_table: { target: 'footer', html: '<p><strong>Marks & Grade table is included automatically in every report card.</strong></p>' },
@@ -1373,9 +1477,61 @@
                 grading_format_table: { target: 'footer', html: '<table class="grading-scale"><tr><th>Grade</th><th>Range</th><th>Grade Point</th><th>Remark</th></tr><tr><td>A+</td><td>90-100</td><td>4.0</td><td>Outstanding</td></tr></table>' },
                 present_percentage: { target: 'footer', html: '<p><strong>Present:</strong> {attendance_percentage}</p>' },
                 absent_percentage: { target: 'footer', html: '<p><strong>Absent:</strong> 0%</p>' },
-                notes: { target: 'footer', html: '<p class="print-date">Note: One credit hour equals to 32 working hours.</p>' },
-                temporary_table: { target: 'footer', html: '<table><tr><th>Title</th><th>Value</th></tr><tr><td>Custom row</td><td>Custom value</td></tr></table>' },
+                notes: { label:'Notes', target: 'footer', html: '<p class="print-date">Note: One credit hour equals to 32 working hours.</p>' },
+                temporary_table: { label:'Temporary Table', target: 'footer', html: '<table><tr><th>Title</th><th>Value</th></tr><tr><td>Custom row</td><td>Custom value</td></tr></table>' },
             };
+
+            const quickLayouts = {
+                school_header: {
+                    target:'header',
+                    blocks:['school_logo','school_name','school_address','school_phone','exam_name']
+                },
+                student_summary: {
+                    target:'header',
+                    blocks:['student_name','roll_no','class','section','father_name']
+                },
+                result_footer: {
+                    target:'footer',
+                    blocks:['neb_v2_table','grading_format_table','principal_sign','notes']
+                }
+            };
+
+            function splitBlocks(value) {
+                return (value || '').split(/\n{2,}/).map(item => item.trim()).filter(Boolean);
+            }
+
+            function joinBlocks(blocks) {
+                return blocks.join("\n\n");
+            }
+
+            function blockLabel(html, index) {
+                const match = Object.values(componentSnippets).find(component => component.html === html);
+                if (match?.label) return match.label;
+                if (html.includes('<table')) return 'Table Block';
+                if (html.includes('signature-row')) return 'Signature Block';
+                if (html.includes('<h1')) return 'Heading Block';
+                return 'Custom Block ' + (index + 1);
+            }
+
+            function renderOutline() {
+                [['header', '#header_content', '#header-outline'], ['footer', '#footer_content', '#footer-outline']].forEach(([area, source, target]) => {
+                    const blocks = splitBlocks($(source).val());
+                    const $target = $(target).empty();
+                    blocks.forEach((html, index) => {
+                        $target.append(`
+                            <div class="builder-outline-item">
+                                <span>${escapeHtml(blockLabel(html, index))}</span>
+                                <div class="builder-outline-actions">
+                                    <button type="button" class="btn btn-sm btn-light outline-move" data-area="${area}" data-index="${index}" data-dir="-1">↑</button>
+                                    <button type="button" class="btn btn-sm btn-light outline-move" data-area="${area}" data-index="${index}" data-dir="1">↓</button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger outline-remove" data-area="${area}" data-index="${index}">×</button>
+                                </div>
+                            </div>
+                        `);
+                    });
+                    if (!blocks.length) $target.html('<div class="small text-muted">No blocks yet.</div>');
+                });
+            }
 
             function appendBuilderContent(componentKey, customHtml = null) {
                 const component = componentSnippets[componentKey] || {};
@@ -1391,6 +1547,7 @@
                 const spacer = $target.val().trim() ? "\n\n" : '';
                 $target.val($target.val() + spacer + html);
                 renderBuilderPreview();
+                renderOutline();
             }
 
             function sampleMarksTable() {
@@ -1426,6 +1583,20 @@
                 $('#builder-custom-text').val('');
             });
 
+            $('.quick-layout').on('click', function() {
+                const layout = $(this).data('layout');
+                if (layout === 'clear_all') {
+                    if (!confirm('Start from a blank template?')) return;
+                    $('#header_content, #footer_content').val('');
+                    renderBuilderPreview();
+                    renderOutline();
+                    return;
+                }
+                const preset = quickLayouts[layout];
+                if (!preset) return;
+                preset.blocks.forEach(block => appendBuilderContent(block));
+            });
+
             $('#component-search').on('input', function() {
                 const query = $(this).val().trim().toLowerCase();
                 $('.component-pill').each(function() {
@@ -1433,7 +1604,33 @@
                 });
             });
 
-            $('#header_content, #footer_content').on('input', renderBuilderPreview);
+            $('#header_content, #footer_content').on('input', function() {
+                renderBuilderPreview();
+                renderOutline();
+            });
+
+            $(document).on('click', '.outline-remove', function() {
+                const area = $(this).data('area');
+                const source = area === 'header' ? '#header_content' : '#footer_content';
+                const blocks = splitBlocks($(source).val());
+                blocks.splice($(this).data('index'), 1);
+                $(source).val(joinBlocks(blocks));
+                renderBuilderPreview();
+                renderOutline();
+            });
+
+            $(document).on('click', '.outline-move', function() {
+                const area = $(this).data('area');
+                const source = area === 'header' ? '#header_content' : '#footer_content';
+                const blocks = splitBlocks($(source).val());
+                const index = Number($(this).data('index'));
+                const next = index + Number($(this).data('dir'));
+                if (next < 0 || next >= blocks.length) return;
+                [blocks[index], blocks[next]] = [blocks[next], blocks[index]];
+                $(source).val(joinBlocks(blocks));
+                renderBuilderPreview();
+                renderOutline();
+            });
 
             $('.builder-layout-radio').on('change', function() {
                 $('select[name=page_layout]').val($(this).val());
@@ -1679,6 +1876,7 @@
             });
 
             renderBuilderPreview();
+            renderOutline();
         });
     </script>
 @endsection

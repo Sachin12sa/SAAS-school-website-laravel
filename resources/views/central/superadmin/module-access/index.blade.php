@@ -1,0 +1,336 @@
+@extends('central.superadmin.layouts.app')
+@section('heading', 'Module Access')
+@section('subheading', 'Grant or revoke optional modules per school — independent of their subscription plan.')
+
+@section('content')
+
+{{-- ── Toast notification ──────────────────────────────────────────── --}}
+<div id="toast" style="
+    position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;
+    min-width:260px;max-width:380px;padding:.85rem 1.1rem;
+    background:#111118;border:1px solid rgba(0,212,160,.3);
+    border-radius:12px;color:#e8e8f0;font-size:.82rem;font-family:inherit;
+    display:flex;align-items:center;gap:.6rem;
+    transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.22,1,.36,1);
+    box-shadow:0 8px 32px rgba(0,0,0,.5);
+    pointer-events:none;">
+    <svg id="toast-icon" class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+    </svg>
+    <span id="toast-msg">Done.</span>
+</div>
+
+{{-- ── Header actions ───────────────────────────────────────────────── --}}
+<div class="flex items-center justify-between mb-5 gap-4">
+    {{-- Search + filter --}}
+    <form method="GET" action="{{ route('superadmin.module-access.index') }}"
+          class="flex items-center gap-2 flex-1">
+        <input type="text" name="search" value="{{ $search }}"
+            placeholder="Search school name or email…"
+            class="flex-1 px-3 py-1.5 rounded-lg text-xs outline-none"
+            style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0;max-width:280px"
+            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+            onblur="this.style.borderColor='rgba(255,255,255,.08)'">
+        <select name="filter"
+            class="px-3 py-1.5 rounded-lg text-xs outline-none"
+            style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0"
+            onchange="this.form.submit()">
+            <option value="" {{ ! $filter ? 'selected' : '' }}>All Status</option>
+            <option value="active"    {{ $filter === 'active'    ? 'selected' : '' }}>Active</option>
+            <option value="suspended" {{ $filter === 'suspended' ? 'selected' : '' }}>Suspended</option>
+        </select>
+        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium"
+            style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+            Filter
+        </button>
+        @if($search || $filter)
+        <a href="{{ route('superadmin.module-access.index') }}"
+           class="px-3 py-1.5 rounded-lg text-xs" style="color:#6b6b80">
+            Clear
+        </a>
+        @endif
+    </form>
+
+    <div class="font-mono text-[10px]" style="color:#6b6b80">
+        {{ $tenants->count() }} school{{ $tenants->count() !== 1 ? 's' : '' }}
+    </div>
+</div>
+
+{{-- ── Legend ───────────────────────────────────────────────────────── --}}
+<div class="flex items-center gap-4 mb-4">
+    <div class="flex items-center gap-1.5">
+        <div class="w-4 h-4 rounded flex items-center justify-center" style="background:rgba(0,212,160,.15);border:1px solid rgba(0,212,160,.3)">
+            <svg class="w-2.5 h-2.5" fill="none" stroke="#00d4a0" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <span class="font-mono text-[9px]" style="color:#6b6b80">via plan (locked)</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+        <div class="w-4 h-4 rounded" style="background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3)">
+            <div class="w-full h-full flex items-center justify-center">
+                <svg class="w-2.5 h-2.5" fill="none" stroke="#8b5cf6" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            </div>
+        </div>
+        <span class="font-mono text-[9px]" style="color:#6b6b80">override (click to revoke)</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+        <div class="w-4 h-4 rounded" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)"></div>
+        <span class="font-mono text-[9px]" style="color:#6b6b80">not enabled (click to grant)</span>
+    </div>
+</div>
+
+{{-- ── Main grid ────────────────────────────────────────────────────── --}}
+@if($tenants->isEmpty())
+<div class="rounded-xl p-12 text-center" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+    <p class="font-mono text-xs" style="color:#6b6b80">No schools found.</p>
+</div>
+@else
+<div class="rounded-xl overflow-hidden" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+    <div class="overflow-x-auto">
+        <table style="width:100%;border-collapse:collapse;min-width:800px">
+            <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,.07)">
+                    <th style="padding:.75rem 1.25rem;text-align:left;font-family:monospace;font-size:.65rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.08em;font-weight:600;min-width:220px">
+                        School
+                    </th>
+                    @foreach($modules as $slug => [$label])
+                    <th style="padding:.75rem .75rem;text-align:center;font-family:monospace;font-size:.6rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.06em;font-weight:600;white-space:nowrap">
+                        <div class="flex flex-col items-center gap-1">
+                            <span>{{ $label }}</span>
+                            {{-- Bulk actions --}}
+                            <div class="flex gap-1 mt-0.5">
+                                <button onclick="bulkAction('{{ $slug }}','grant')"
+                                    title="Grant to all schools"
+                                    class="px-1.5 py-0.5 rounded text-[8px] font-mono transition-all"
+                                    style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.15);color:#00d4a0"
+                                    onmouseover="this.style.background='rgba(0,212,160,.18)'"
+                                    onmouseout="this.style.background='rgba(0,212,160,.08)'">
+                                    all ↓
+                                </button>
+                                <button onclick="bulkAction('{{ $slug }}','revoke')"
+                                    title="Revoke override from all"
+                                    class="px-1.5 py-0.5 rounded text-[8px] font-mono transition-all"
+                                    style="background:rgba(255,77,77,.06);border:1px solid rgba(255,77,77,.15);color:#ff6b6b"
+                                    onmouseover="this.style.background='rgba(255,77,77,.15)'"
+                                    onmouseout="this.style.background='rgba(255,77,77,.06)'">
+                                    revoke
+                                </button>
+                            </div>
+                        </div>
+                    </th>
+                    @endforeach
+                    <th style="padding:.75rem 1rem;text-align:center;font-family:monospace;font-size:.6rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.06em">
+                        Actions
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($tenants as $i => $tenant)
+                @php
+                    $tenantPlanFeatures = $planFeatureCache[$tenant->plan] ?? [];
+                    $tenantOverrides    = $allOverrides->get($tenant->id, collect())->pluck('feature')->toArray();
+                    $rowBg = $i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,.015)';
+                @endphp
+                <tr style="background:{{ $rowBg }};border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s"
+                    onmouseover="this.style.background='rgba(0,212,160,.03)'"
+                    onmouseout="this.style.background='{{ $rowBg }}'">
+
+                    {{-- School Info --}}
+                    <td style="padding:.75rem 1.25rem">
+                        <div class="flex items-center gap-2.5">
+                            @if($tenant->system_logo)
+                                <img src="{{ $tenant->system_logo }}" alt=""
+                                    class="w-7 h-7 rounded-lg object-cover flex-shrink-0"
+                                    style="border:1px solid rgba(255,255,255,.08)">
+                            @else
+                                <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                                    style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.15)">
+                                    <span class="font-mono font-bold text-[9px]" style="color:#00d4a0">
+                                        {{ strtoupper(substr($tenant->name, 0, 2)) }}
+                                    </span>
+                                </div>
+                            @endif
+                            <div>
+                                <a href="{{ route('superadmin.schools.show', $tenant) }}"
+                                   class="text-xs font-semibold hover:underline"
+                                   style="color:#e8e8f0;text-decoration:none"
+                                   onmouseover="this.style.color='#00d4a0'"
+                                   onmouseout="this.style.color='#e8e8f0'">
+                                    {{ $tenant->name }}
+                                </a>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="font-mono text-[9px]" style="color:#6b6b80">
+                                        {{ $tenant->subdomain }}
+                                    </span>
+                                    <span class="font-mono text-[8px] px-1.5 py-0.5 rounded-full"
+                                        style="background:{{ $tenant->status === 'active' ? 'rgba(0,212,160,.1)' : 'rgba(255,77,77,.1)' }};
+                                               color:{{ $tenant->status === 'active' ? '#00d4a0' : '#ff6b6b' }};
+                                               border:1px solid {{ $tenant->status === 'active' ? 'rgba(0,212,160,.2)' : 'rgba(255,77,77,.2)' }}">
+                                        {{ $tenant->status }}
+                                    </span>
+                                    <span class="font-mono text-[8px] px-1.5 py-0.5 rounded-full"
+                                        style="background:rgba(255,255,255,.05);color:#475569;border:1px solid rgba(255,255,255,.06)">
+                                        {{ $tenant->plan ?? 'no plan' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+
+                    {{-- Module toggle cells --}}
+                    @foreach($modules as $slug => [$label])
+                    @php
+                        $inPlan   = in_array($slug, $tenantPlanFeatures, true);
+                        $override = in_array($slug, $tenantOverrides, true);
+                        $enabled  = $inPlan || $override;
+                    @endphp
+                    <td style="padding:.5rem .75rem;text-align:center">
+                        <button
+                            data-tenant="{{ $tenant->id }}"
+                            data-feature="{{ $slug }}"
+                            data-in-plan="{{ $inPlan ? 'true' : 'false' }}"
+                            onclick="toggleModule(this)"
+                            title="{{ $inPlan ? 'Included in plan — change plan to remove' : ($override ? 'Click to revoke override' : 'Click to grant access') }}"
+                            class="module-toggle w-7 h-7 rounded-lg flex items-center justify-center mx-auto transition-all"
+                            style="
+                                {{ $inPlan
+                                    ? 'background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);cursor:default'
+                                    : ($override
+                                        ? 'background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);cursor:pointer'
+                                        : 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);cursor:pointer')
+                                }}
+                            "
+                            {{ $inPlan ? 'disabled' : '' }}>
+
+                            @if($enabled)
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="{{ $inPlan ? '#00d4a0' : '#8b5cf6' }}"
+                                viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            @else
+                            <svg class="w-3 h-3" fill="none" stroke="#374151" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            @endif
+                        </button>
+                    </td>
+                    @endforeach
+
+                    {{-- Edit link --}}
+                    <td style="padding:.5rem 1rem;text-align:center">
+                        <a href="{{ route('superadmin.schools.edit', $tenant) }}"
+                           title="Edit school"
+                           class="inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all"
+                           style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#6b6b80"
+                           onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
+                           onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </a>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
+<script>
+const TOGGLE_URL = @json(route('superadmin.module-access.toggle'));
+const BULK_URL   = @json(route('superadmin.module-access.bulk'));
+const CSRF       = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
+// ── Toggle a single module for a school ──────────────────────────────────
+function toggleModule(btn) {
+    if (btn.dataset.inPlan === 'true') return; // locked
+
+    const tenantId = btn.dataset.tenant;
+    const feature  = btn.dataset.feature;
+
+    btn.disabled = true;
+    btn.style.opacity = '.5';
+
+    fetch(TOGGLE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+        body: JSON.stringify({ tenant_id: tenantId, feature }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.source === 'plan') {
+            showToast(data.message, 'warn');
+        } else {
+            updateToggleUI(btn, data.enabled, data.source);
+            showToast(data.message);
+        }
+    })
+    .catch(() => showToast('Request failed. Please try again.', 'error'))
+    .finally(() => { btn.disabled = (btn.dataset.inPlan === 'true'); btn.style.opacity = '1'; });
+}
+
+function updateToggleUI(btn, enabled, source) {
+    if (enabled && source === 'override') {
+        btn.style.cssText = 'background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);cursor:pointer;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin:0 auto;transition:all .15s';
+        btn.innerHTML = `<svg style="width:14px;height:14px" fill="none" stroke="#8b5cf6" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+    } else {
+        btn.style.cssText = 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);cursor:pointer;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin:0 auto;transition:all .15s';
+        btn.innerHTML = `<svg style="width:12px;height:12px" fill="none" stroke="#374151" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>`;
+    }
+}
+
+// ── Bulk action (grant / revoke entire column) ────────────────────────────
+function bulkAction(feature, action) {
+    const label     = feature.replace(/_/g, ' ');
+    const confirmMsg = action === 'grant'
+        ? `Grant "${label}" access to ALL schools? (Schools with this in their plan are unchanged.)`
+        : `Revoke the "${label}" override from all schools? (Plan-included access is unchanged.)`;
+
+    if (! confirm(confirmMsg)) return;
+
+    fetch(BULK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+        body: JSON.stringify({ feature, action }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        showToast(data.message);
+        // Reload to reflect changes across all rows
+        setTimeout(() => window.location.reload(), 1200);
+    })
+    .catch(() => showToast('Bulk action failed.', 'error'));
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    const icon  = document.getElementById('toast-icon');
+    const text  = document.getElementById('toast-msg');
+
+    text.textContent = msg;
+
+    const colors = {
+        success: { border: 'rgba(0,212,160,.3)', icon: '#00d4a0', path: 'M5 13l4 4L19 7' },
+        warn:    { border: 'rgba(249,115,22,.3)', icon: '#f97316', path: 'M12 9v2m0 4h.01M4.93 19h14.14a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.19 16a2 2 0 001.74 3z' },
+        error:   { border: 'rgba(255,77,77,.3)',  icon: '#ff4d4d', path: 'M6 18L18 6M6 6l12 12' },
+    };
+    const c = colors[type] || colors.success;
+    toast.style.borderColor = c.border;
+    icon.setAttribute('stroke', c.icon);
+    icon.querySelector('path').setAttribute('d', c.path);
+
+    toast.style.transform = 'translateY(0)';
+    toast.style.opacity   = '1';
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.style.transform = 'translateY(80px)';
+        toast.style.opacity   = '0';
+    }, 3000);
+}
+</script>
+
+@endsection

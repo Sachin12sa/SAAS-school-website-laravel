@@ -2,6 +2,7 @@
 
 namespace App\Models\HigherEd;
 
+use App\Models\Subject;
 use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,6 +24,14 @@ class ProgramLevel extends Model
     public function levelEnrollments()
     {
         return $this->hasMany(LevelEnrollment::class, 'program_level_id');
+    }
+
+    /** Subjects assigned to this level/semester. */
+    public function subjects()
+    {
+        return $this->hasMany(Subject::class, 'program_level_id')
+                    ->where('is_delete', 0)
+                    ->orderBy('name');
     }
 
     public static function forProgram(int $programId)

@@ -34,18 +34,25 @@ class HomeworkController extends Controller
     }
     public function homework(Request $request)
     {
+        $heEnabled = tenant()->hasFeature('higher_education');
         $data['getRecord'] = HomeworkModel::getRecord([
+            'he_mode'         => $request->he_mode,
             'class_name'      => $request->class_name,
+            'program_name'    => $request->program_name,
+            'batch_name'      => $request->batch_name,
             'subject_name'    => $request->subject_name,
             'homework_date'   => $request->homework_date,
             'submission_date' => $request->submission_date,
         ]);
+        $data['heEnabled']    = $heEnabled;
+        $data['hePrograms']   = $heEnabled ? HEProgram::getActive() : collect();
         $data['header_title'] = 'Home Work';
         return view('tenant.sms.admin.homework.list', $data);
     }
     public function add() {
+        $heEnabled = tenant()->hasFeature('higher_education');
         $data['getClass']     = ClassModel::getClass();
-        $data['programs']     = HEProgram::getActive();
+        $data['programs']     = $heEnabled ? HEProgram::getActive() : collect();
         $data['header_title'] = 'Add New Home Work';
         return view('tenant.sms.admin.homework.add', $data);
     }
@@ -100,29 +107,34 @@ class HomeworkController extends Controller
         'message'         => 'required',
     ]);
 
-    $sectionIds   = json_decode($request->section_ids ?? '[]', true);
-    $isAllSection = empty($sectionIds) || in_array('all', $sectionIds);
-
     // Handle file upload once
     $filename = null;
     if ($request->hasFile('document_file')) {
         $file        = $request->file('document_file');
         $ext         = $file->getClientOriginalExtension();
-        $className   = ClassModel::find($request->class_id)->name;
-        $subjectName = Subject::find($request->subject_id)->name;
-        $dateStr     = date('d-m-Y', strtotime($request->homework_date));
-        $filename    = Str::slug($subjectName) . '-' . Str::slug($className)
-                     . '-' . $dateStr . '-' . Str::random(5) . '.' . $ext;
+        $subjectName = Subject::find($request->subject_id)?->name ?? 'subject';
+        $contextName = $isHE
+            ? (\App\Models\HigherEd\Program::find($request->program_id)?->name ?? 'program')
+            : (ClassModel::find($request->class_id)?->name ?? 'class');
+        $dateStr  = date('d-m-Y', strtotime($request->homework_date));
+        $filename = Str::slug($subjectName) . '-' . Str::slug($contextName)
+                  . '-' . $dateStr . '-' . Str::random(5) . '.' . $ext;
         $file->move('upload/homework/', $filename);
     }
 
-    if ($isAllSection) {
-        // null section_id = applies to all sections
-        $this->saveHomework($request, null, $filename);
+    if ($isHE) {
+        // Higher Education: one record for program+batch+level
+        $this->saveHomework($request, null, $filename, true);
     } else {
-        // One record per selected section
-        foreach ($sectionIds as $secId) {
-            $this->saveHomework($request, (int)$secId, $filename);
+        $sectionIds   = json_decode($request->section_ids ?? '[]', true);
+        $isAllSection = empty($sectionIds) || in_array('all', $sectionIds);
+
+        if ($isAllSection) {
+            $this->saveHomework($request, null, $filename);
+        } else {
+            foreach ($sectionIds as $secId) {
+                $this->saveHomework($request, (int)$secId, $filename);
+            }
         }
     }
 
@@ -130,17 +142,25 @@ class HomeworkController extends Controller
         ->with('success', 'Homework successfully assigned');
 }
 
-private function saveHomework(Request $request, $sectionId, $filename)
+private function saveHomework(Request $request, $sectionId, $filename, bool $isHE = false)
 {
     $homework                  = new HomeworkModel;
-    $homework->class_id        = $request->class_id;
-    $homework->section_id      = $sectionId; // null = all sections
     $homework->subject_id      = $request->subject_id;
     $homework->homework_date   = $request->homework_date;
     $homework->submission_date = $request->submission_date;
     $homework->description     = trim($request->message);
     $homework->created_by      = Auth::user()->id;
     $homework->document_file   = $filename;
+
+    if ($isHE) {
+        $homework->he_program_id = $request->program_id ?: null;
+        $homework->he_batch_id   = $request->batch_id ?: null;
+        $homework->he_level_id   = $request->level_id ?: null;
+    } else {
+        $homework->class_id   = $request->class_id;
+        $homework->section_id = $sectionId;
+    }
+
     $homework->save();
 }
 

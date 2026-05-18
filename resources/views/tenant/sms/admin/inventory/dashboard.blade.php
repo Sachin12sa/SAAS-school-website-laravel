@@ -3,7 +3,7 @@
 @section('content')
 <x-inventory.page title="Inventory Dashboard" subtitle="Live stock value, sales, purchases, issues, and replenishment signals." icon="bi-boxes" active="dashboard">
     <x-slot:actions>
-        <a href="{{ route('admin.inventory.purchases') }}" class="btn btn-success"><i class="bi bi-cart-plus me-1"></i>Purchase</a>
+        <a href="{{ route('admin.inventory.purchases') }}" class="btn btn-success"><i class="bi bi-cart-plus me-1"></i>Request Purchase</a>
         <a href="{{ route('admin.inventory.sales') }}" class="btn btn-outline-light"><i class="bi bi-receipt me-1"></i>Sale</a>
     </x-slot:actions>
 
@@ -11,7 +11,7 @@
         <div class="inventory-stat"><i class="bi bi-box-seam"></i><div><span>Products</span><strong>{{ number_format($summary['products']) }}</strong></div></div>
         <div class="inventory-stat"><i class="bi bi-archive"></i><div><span>Stock Value</span><strong>Rs. {{ number_format($summary['stockValue'], 2) }}</strong></div></div>
         <div class="inventory-stat"><i class="bi bi-cart-check"></i><div><span>Sales</span><strong>Rs. {{ number_format($summary['sales'], 2) }}</strong></div></div>
-        <div class="inventory-stat"><i class="bi bi-truck"></i><div><span>Purchases</span><strong>Rs. {{ number_format($summary['purchases'], 2) }}</strong></div></div>
+        <div class="inventory-stat"><i class="bi bi-truck"></i><div><span>Purchase Requests</span><strong>Rs. {{ number_format($summary['purchases'], 2) }}</strong></div></div>
     </div>
     <div class="inventory-grid">
         <div class="inventory-stat"><i class="bi bi-tags"></i><div><span>Categories</span><strong>{{ number_format($summary['categories']) }}</strong></div></div>
@@ -76,7 +76,7 @@
             </x-inventory.panel>
         </div>
         <div class="col-xl-6">
-            <x-inventory.panel title="Recent Purchases" icon="bi-cart-plus" padding="p-0">
+            <x-inventory.panel title="Recent Purchase Requests" icon="bi-cart-plus" padding="p-0">
                 <div class="table-responsive"><table class="table inventory-table"><thead><tr><th class="ps-3">Bill</th><th>Supplier</th><th>Status</th><th class="text-end pe-3">Amount</th></tr></thead><tbody>
                     @forelse($recentPurchases as $purchase)
                         <tr><td class="ps-3 fw-bold">{{ $purchase->bill_no }}</td><td>{{ $purchase->supplier?->name ?? '-' }}<div class="small text-muted">{{ $purchase->store?->name }}</div></td><td><span class="badge bg-{{ $purchase->payment_status === 'paid' ? 'success' : ($purchase->payment_status === 'partial' ? 'warning' : 'info') }}">{{ ucfirst($purchase->payment_status) }}</span></td><td class="text-end pe-3 fw-bold">Rs. {{ number_format($purchase->net_payable, 2) }}</td></tr>

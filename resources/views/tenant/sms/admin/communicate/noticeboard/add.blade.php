@@ -46,19 +46,45 @@
                             @enderror
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="{{ ($heEnabled ?? false) && ($hePrograms ?? collect())->isNotEmpty() ? 'col-md-3' : 'col-md-4' }}">
                             <label class="form-label d-block">Recipients <span class="text-danger">*</span></label>
                             @php $groups = [2 => 'Employee', 3 => 'Student', 4 => 'Parent']; @endphp
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach ($groups as $value => $label)
                                     <label class="comm-recipient">
                                         <input type="checkbox" name="message_to[]" value="{{ $value }}"
+                                            id="recipient-{{ $value }}"
                                             @checked(in_array($value, (array) old('message_to', []), true))>
                                         <span>{{ $label }}</span>
                                     </label>
                                 @endforeach
                             </div>
                         </div>
+
+                        @if(($heEnabled ?? false) && ($hePrograms ?? collect())->isNotEmpty())
+                        <div class="col-md-5">
+                            <label class="form-label d-block">
+                                <i class="bi bi-mortarboard-fill me-1" style="color:#8b5cf6"></i>HE Program Targeting
+                                <span class="text-muted" style="font-size:.75rem;">(optional — limits to these programs)</span>
+                            </label>
+                            <div class="d-flex flex-wrap gap-2" id="he-program-checks">
+                                @foreach($hePrograms as $prog)
+                                    <label class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill border"
+                                           style="cursor:pointer;font-size:.8rem;background:#f9f5ff;border-color:rgba(139,92,246,.25)!important;color:#6b21a8"
+                                           id="he-prog-pill-{{ $prog->id }}">
+                                        <input type="checkbox" name="target_programs[]" value="{{ $prog->id }}"
+                                               class="he-prog-check d-none"
+                                               @checked(in_array($prog->id, (array) old('target_programs', []), true))>
+                                        <i class="bi bi-mortarboard-fill" style="font-size:.7rem;color:#8b5cf6"></i>
+                                        {{ $prog->name }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            <div class="text-muted mt-1" style="font-size:.72rem;">
+                                <i class="bi bi-info-circle me-1"></i>Leave unchecked to send to all students. Check programs to target HE students only.
+                            </div>
+                        </div>
+                        @endif
 
                         <div class="col-12">
                             <label class="form-label">Message <span class="text-danger">*</span></label>
@@ -95,6 +121,23 @@
                 syncRecipient(this);
             }).on('change', function() {
                 syncRecipient(this);
+            });
+
+            // HE Program pill toggle
+            $('#he-program-checks label').each(function() {
+                const cb = $(this).find('input');
+                if (cb.prop('checked')) {
+                    $(this).css({'background': '#ede9fe', 'border-color': '#8b5cf6', 'font-weight': '600'});
+                }
+            }).on('click', function () {
+                const cb = $(this).find('input');
+                cb.prop('checked', !cb.prop('checked'));
+                if (cb.prop('checked')) {
+                    $(this).css({'background': '#ede9fe', 'border-color': '#8b5cf6', 'font-weight': '600'});
+                } else {
+                    $(this).css({'background': '#f9f5ff', 'border-color': 'rgba(139,92,246,.25)', 'font-weight': 'normal'});
+                }
+                return false; // prevent double-toggle
             });
 
             $('#compose_textarea').summernote({

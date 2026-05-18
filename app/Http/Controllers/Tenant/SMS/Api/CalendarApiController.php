@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CalendarEventResource;
 use App\Models\CalendarEvent;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -28,25 +29,12 @@ class CalendarApiController extends Controller
             $query->where('category', $request->input('category'));
         }
 
-        $events = $query->get()->map(fn($event) => [
-            'id'          => $event->id,
-            'title'       => $event->title,
-            'description' => $event->description ?? null,
-            'start_date'  => $event->start_date instanceof \Carbon\Carbon
-                ? $event->start_date->toDateString()
-                : $event->start_date,
-            'end_date'    => $event->end_date instanceof \Carbon\Carbon
-                ? $event->end_date->toDateString()
-                : ($event->end_date ?? $event->start_date),
-            'category'    => $event->category,
-            'color'       => $event->color ?? CalendarEvent::CATEGORIES[$event->category]['color'] ?? '#64748b',
-            'all_day'     => true,
-        ]);
+        $events = $query->get();
 
         return $this->success([
             'from'       => $from,
             'to'         => $to,
-            'events'     => $events,
+            'events'     => CalendarEventResource::collection($events),
             'categories' => array_keys(CalendarEvent::CATEGORIES),
         ]);
     }

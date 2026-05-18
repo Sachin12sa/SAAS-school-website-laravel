@@ -10,7 +10,7 @@ class InventoryPurchase extends Model
     use HasTenantScope;
 
     protected $fillable = [
-        'tenant_id', 'inventory_supplier_id', 'inventory_store_id', 'office_account_id',
+        'tenant_id', 'inventory_purchase_request_id', 'inventory_supplier_id', 'inventory_store_id', 'office_account_id',
         'bill_no', 'purchase_status', 'payment_status', 'purchase_date', 'pay_via',
         'net_payable', 'paid_amount', 'due_amount', 'remarks', 'created_by',
     ];
@@ -38,5 +38,15 @@ class InventoryPurchase extends Model
     public function items()
     {
         return $this->hasMany(InventoryPurchaseItem::class);
+    }
+
+    public function financeApproval()
+    {
+        return $this->morphOne(FinanceApprovalRequest::class, 'source');
+    }
+
+    public function request()
+    {
+        return $this->belongsTo(InventoryPurchaseRequest::class, 'inventory_purchase_request_id');
     }
 }

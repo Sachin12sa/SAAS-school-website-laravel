@@ -46,8 +46,8 @@
             </div>
 
             <div class="col-md-3">
-                <x-form-select name="type" label="Subject Type" :required="true" :selected="$v('type')" :options="[['id' => '0', 'name' => 'Theory'], ['id' => '1', 'name' => 'Practical']]"
-                    placeholder="-- Select Type --" />
+                <x-form-select name="type" label="Teaching Mode" :required="true" :selected="$v('type')" :options="[['id' => '0', 'name' => 'Theory'], ['id' => '1', 'name' => 'Practical']]"
+                    placeholder="-- Select Mode --" />
             </div>
             <div class="col-md-3">
                 <x-form-input name="theory_credit_hour" label="Theory Credit Hour" type="number" :value="$v('theory_credit_hour', 0)"

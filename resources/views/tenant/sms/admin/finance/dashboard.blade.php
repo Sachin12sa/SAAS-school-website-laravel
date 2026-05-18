@@ -280,6 +280,7 @@
                     <div class="finance-stat"><span>Payslips</span><strong>{{ number_format($officeStats['payslips'] ?? 0) }}</strong></div>
                 </div>
                 <div class="finance-actions">
+                    <a class="finance-action" href="{{ route('admin.finance.approvals.index') }}"><i class="bi bi-shield-check"></i>Approvals</a>
                     <a class="finance-action" href="{{ route('admin.office-accounting.dashboard') }}"><i class="bi bi-speedometer2"></i>Accounting</a>
                     <a class="finance-action" href="{{ route('admin.office-accounting.deposits') }}"><i class="bi bi-arrow-down-circle"></i>Deposit</a>
                     <a class="finance-action" href="{{ route('admin.office-accounting.expenses') }}"><i class="bi bi-arrow-up-circle"></i>Expense</a>

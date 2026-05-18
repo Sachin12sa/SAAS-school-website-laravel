@@ -124,7 +124,7 @@
                                 <label class="img-upload-box" style="cursor:pointer;max-width:380px;height:100px;" onclick="this.querySelector('input').click()">
                                     <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                     <span class="upload-text">Upload photo</span>
-                                    <input type="file" name="photo" accept="image/*" onchange="previewInBox(this)">
+                                    <input type="file" name="photo" accept="image/*" data-optimize-image onchange="previewInBox(this)">
                                 </label>
                             </div>
                         </div>
@@ -169,7 +169,7 @@
                     <label class="img-upload-box" style="cursor:pointer;max-width:340px;height:80px;" onclick="this.querySelector('input').click()">
                         <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                         <span class="upload-text">Change photo</span>
-                        <input type="file" name="photo" accept="image/*" onchange="previewInBox(this)">
+                        <input type="file" name="photo" accept="image/*" data-optimize-image onchange="previewInBox(this)">
                     </label>
                 </div>
             </div>

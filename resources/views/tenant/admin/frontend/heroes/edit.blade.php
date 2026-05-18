@@ -192,10 +192,11 @@
                                 <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                 <span class="upload-text">Click to upload background image</span>
                                 <span style="font-size:11px;color:var(--fe-text-d);margin-top:2px;">Recommended: 1920×1080px or wider</span>
-                                <input type="file" name="bg_image" accept="image/jpeg,image/png,image/webp"
+                                <input type="file" name="bg_image" accept="image/jpeg,image/png,image/webp" data-optimize-image data-optimize-max-dimension="2200"
                                        onchange="previewBgImage(this)">
                             </label>
                             <img id="bgPreview" src="" alt="" style="max-height:80px;margin-top:8px;border-radius:6px;display:none;">
+                            <small data-image-opt-note class="text-muted" style="display:block;margin-top:6px;">Large images are automatically resized and compressed before upload.</small>
                         </div>
 
                         {{-- Opacity --}}
@@ -325,6 +326,7 @@
                 <div class="card" style="margin-top:12px;">
                     <div class="card-body">
                         <div class="hero-section-title" style="margin-top:0;"><i class="fas fa-palette"></i> Appearance</div>
+                        <p style="font-size:12px;color:var(--fe-text-m);line-height:1.65;margin:0 0 16px;">Choose the visual personality for this page. Template 2 uses the scene and motion choices directly; uploading a background image lets the same hero become photo-led when a school needs it.</p>
 
                         <div class="form-row-label">
                             <label>Badge Style</label>
@@ -367,6 +369,10 @@
                                     'float' => 'Floating — gentle motion',
                                     'drift' => 'Cosmic Drift — slow background movement',
                                     'pulse' => 'Pulse Glow — stronger premium glow',
+                                    'zoom' => 'Slow Zoom — cinematic image movement',
+                                    'shimmer' => 'Shimmer — glowing light sweep',
+                                    'parallax' => 'Parallax — layered depth feel',
+                                    'orbit' => 'Orbit — stronger ring movement',
                                     'still' => 'Still — no motion',
                                 ] as $val => $lbl)
                                     <option value="{{ $val }}" {{ old('animation_style', $hero->animation_style ?? 'reveal') === $val ? 'selected' : '' }}>

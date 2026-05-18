@@ -177,6 +177,7 @@ class CertificateTemplateController extends Controller
         $data['heBatches']    = $request->filled('batch_id')
             ? Batch::forProgram((int) $request->program_id)
             : collect();
+        $data['heEnabled']    = tenant()->hasFeature('higher_education');
 
         if ($request->isMethod('post')) {
             if ($request->input('he_mode') === 'higher_ed' && $request->filled('program_id')) {

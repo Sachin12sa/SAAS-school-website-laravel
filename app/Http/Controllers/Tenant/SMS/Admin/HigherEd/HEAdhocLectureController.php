@@ -254,6 +254,7 @@ class HEAdhocLectureController extends Controller
             'period_start'     => $data['date_from'],
             'period_end'       => $data['date_to'],
             'status'           => 'pending',
+            'approval_status'  => 'pending',
             'remarks'          => $payInfo['breakdown'],
             'created_by'       => Auth::id(),
             'created_at'       => now(),

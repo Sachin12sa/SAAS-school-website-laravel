@@ -61,6 +61,8 @@ class StudentController extends Controller
             $getClass = ClassModel::getClass();
         }
 
+        $heEnabled = tenant()->hasFeature('higher_education');
+
         return view('tenant.sms.admin.students.index', [
             'getRecord'           => $getRecord,
             'getClass'            => $getClass,
@@ -68,8 +70,9 @@ class StudentController extends Controller
             'getSessions'         => AcademicSessionModel::getAll(),
             'idCardTemplates'     => IdCardTemplate::getForUser('student'),
             'certificateTemplates'=> CertificateTemplate::getActive('student'),
-            'programs'            => Program::getActive(),
-            'batches'             => request('program_id')
+            // HE data — only when feature is enabled for this school
+            'programs'            => $heEnabled ? Program::getActive() : collect(),
+            'batches'             => ($heEnabled && request('program_id'))
                 ? Batch::forProgram(request('program_id'))
                 : collect(),
         ]);
@@ -202,6 +205,8 @@ class StudentController extends Controller
     // ── Create form ─────────────────────────────────────────────────
     public function create()
     {
+        $heEnabled = tenant()->hasFeature('higher_education');
+
         return view('tenant.sms.admin.students.create', [
             'suggestedId'              => AdmissionNumber::generateAdmissionNumber(tenant('id')),
             'getClass'                 => ClassModel::getClass(),
@@ -217,7 +222,9 @@ class StudentController extends Controller
                 ->orderByDesc('id')
                 ->limit(6)
                 ->pluck('username'),
-            'programs'                 => Program::getActive(),
+            // Pass HE flag + programs when module is enabled for this school
+            'heEnabled'                => $heEnabled,
+            'programs'                 => $heEnabled ? Program::getActive() : collect(),
         ]);
     }
 

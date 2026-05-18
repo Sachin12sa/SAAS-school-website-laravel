@@ -128,6 +128,7 @@
                                         <th class="ps-4">#</th>
                                         <th style="min-width:220px;">Employee</th>
                                         <th>Attendance</th>
+                                        <th style="width:200px;">Remarks</th>
                                         <th class="text-center">Save</th>
                                     </tr>
                                 </thead>
@@ -138,7 +139,8 @@
                                                 $teacher->id,
                                                 request('attendance_date')
                                             );
-                                            $current = $existing?->attendance_type;
+                                            $current         = $existing?->attendance_type;
+                                            $existingRemark  = $existing?->remarks ?? '';
                                         @endphp
                                         <tr id="row-{{ $teacher->id }}">
                                             <td class="ps-4 text-muted small">{{ $loop->iteration }}</td>
@@ -180,6 +182,14 @@
                                                         </div>
                                                     @endforeach
                                                 </div>
+                                            </td>
+                                            <td>
+                                                <input type="text"
+                                                       class="form-control form-control-sm emp-remark"
+                                                       data-teacher-id="{{ $teacher->id }}"
+                                                       value="{{ $existingRemark }}"
+                                                       placeholder="Optional note…"
+                                                       maxlength="200">
                                             </td>
                                             <td class="text-center">
                                                 <button type="button"
@@ -252,19 +262,20 @@ function showToast(msg, type = 'success') {
 
 // ── Save single row ────────────────────────────────────────────────────────
 async function saveRow(teacherId) {
-    const radio = document.querySelector(`input[name="attendance_${teacherId}"]:checked`);
+    const radio   = document.querySelector(`input[name="attendance_${teacherId}"]:checked`);
     if (!radio) { showToast('Please select attendance for this teacher first.', 'warning'); return; }
 
-    const btn    = document.querySelector(`.save-row-btn[data-teacher-id="${teacherId}"]`);
-    const status = btn.closest('td').querySelector('.row-status');
-    btn.disabled = true;
+    const remark  = document.querySelector(`.emp-remark[data-teacher-id="${teacherId}"]`)?.value || '';
+    const btn     = document.querySelector(`.save-row-btn[data-teacher-id="${teacherId}"]`);
+    const status  = btn.closest('td').querySelector('.row-status');
+    btn.disabled  = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving…';
 
     try {
         const res  = await fetch(SAVE_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
-            body: JSON.stringify({ teacher_id: teacherId, attendance_date: ATT_DATE, attendance_type: radio.value })
+            body: JSON.stringify({ teacher_id: teacherId, attendance_date: ATT_DATE, attendance_type: radio.value, remarks: remark })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Save failed.');
@@ -286,17 +297,19 @@ async function saveAll() {
     const radios = document.querySelectorAll('.attendance-radio:checked');
     if (!radios.length) { showToast('No attendance selected.', 'warning'); return; }
 
-    const btn = document.getElementById('saveAllBtn');
+    const btn  = document.getElementById('saveAllBtn');
     const btn2 = document.getElementById('saveAllBtnBottom');
     [btn, btn2].forEach(b => { if(b) { b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving…'; } });
 
     let saved = 0, failed = 0;
     for (const radio of radios) {
+        const tId   = radio.dataset.teacherId;
+        const remark = document.querySelector(`.emp-remark[data-teacher-id="${tId}"]`)?.value || '';
         try {
             const res = await fetch(SAVE_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
-                body: JSON.stringify({ teacher_id: radio.dataset.teacherId, attendance_date: ATT_DATE, attendance_type: radio.value })
+                body: JSON.stringify({ teacher_id: tId, attendance_date: ATT_DATE, attendance_type: radio.value, remarks: remark })
             });
             if (!res.ok) throw new Error('Save failed.');
             const data = await res.json();
@@ -308,7 +321,6 @@ async function saveAll() {
     const msg = failed ? `${saved} saved, ${failed} failed.` : `All ${saved} records saved successfully.`;
     showToast(msg, failed ? 'warning' : 'success');
     document.getElementById('save-summary') && (document.getElementById('save-summary').textContent = `${saved} saved`);
-
     [btn, btn2].forEach(b => { if(b) { b.disabled = false; b.innerHTML = '<i class="bi bi-cloud-upload-fill me-2"></i>Save All'; } });
 }
 

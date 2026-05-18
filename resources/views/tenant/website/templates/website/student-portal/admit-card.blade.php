@@ -24,9 +24,9 @@
         <h2 class="font-display text-xl font-semibold text-navy mb-6">Find Your Admit Card</h2>
         <form method="GET" action="{{ route('admit-card') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-                <label class="block text-sm font-medium text-gray-600 mb-1">Roll Number <span class="text-red-500">*</span></label>
+                <label class="block text-sm font-medium text-gray-600 mb-1">Roll / Admission Number <span class="text-red-500">*</span></label>
                 <input type="text" name="roll_number" value="{{ request('roll_number') }}"
-                       placeholder="e.g. 101"
+                       placeholder="e.g. 101 or ADM-2026-001"
                        class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition">
             </div>
             <div>

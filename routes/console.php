@@ -9,3 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('billing:generate-recurring')->dailyAt('00:10');
+
+// Send fee reminders to students/parents for overdue or soon-due fees.
+// Window configured per-school via SiteSetting: fee_due_reminder_days (default: 3).
+Schedule::command('fees:send-reminders')->dailyAt('09:00');

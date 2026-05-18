@@ -63,8 +63,9 @@ class HealthController extends Controller
         $getClass  = ClassModel::getClass();
         $programs  = Program::getActive();
         $heBatches = collect();
+        $heEnabled = tenant()->hasFeature('higher_education');
 
-        return view('tenant.sms.admin.health.students', compact('students', 'getClass', 'programs', 'heBatches'));
+        return view('tenant.sms.admin.health.students', compact('students', 'getClass', 'programs', 'heBatches', 'heEnabled'));
     }
 
     public function editStudentRecord(int $studentId)

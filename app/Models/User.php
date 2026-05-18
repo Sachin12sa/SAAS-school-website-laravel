@@ -127,6 +127,18 @@ class User extends Authenticatable
         return $this->belongsTo(\App\Models\ClassSectionModel::class, 'section_id');
     }
 
+    /** Student → Class (public website aliases used by portal templates) */
+    public function myClass()
+    {
+        return $this->belongsTo(\App\Models\ClassModel::class, 'class_id');
+    }
+
+    /** Student → Section alias kept for the public website templates */
+    public function mySection()
+    {
+        return $this->belongsTo(\App\Models\ClassSectionModel::class, 'section_id');
+    }
+
     /** Any user → Academic Session */
     public function academicSession()
     {
@@ -285,6 +297,20 @@ class User extends Authenticatable
             ->orderByDesc('users.id')->limit(50)->get();
     }
 
+    /**
+     * All active students available to assign to a parent.
+     * Used by ParentController when adding / searching students.
+     */
+    static public function getSearchStudent()
+    {
+        return self::select('id', 'name', 'last_name', 'admission_number', 'class_id', 'section_id', 'profile_pic')
+            ->where('user_type', 3)
+            ->where('is_delete', 0)
+            ->where('status', 1)
+            ->orderBy('name')
+            ->get();
+    }
+
     // ── Parent ─────────────────────────────────────────────────────────
     static public function getParent()
     {
@@ -432,6 +458,16 @@ class User extends Authenticatable
      *  - The tenancy middleware initialises the correct tenant context
      *  - The session is on the right domain
      */
+    /**
+     * Route FCM push notifications to this user's device token.
+     * Laravel's notification system calls routeNotificationFor('fcm') automatically.
+     * FcmChannel::send() silently skips when this returns null/empty.
+     */
+    public function routeNotificationForFcm(mixed $notification = null): ?string
+    {
+        return ! empty($this->fcm_token) ? $this->fcm_token : null;
+    }
+
     public function sendPasswordResetNotification($token): void
     {
         $subdomain    = tenant('subdomain');

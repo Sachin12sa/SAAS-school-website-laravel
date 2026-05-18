@@ -2,12 +2,11 @@
 
 namespace App\Models;
 
-use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class InventorySaleItem extends Model
 {
-    use HasTenantScope;
+    // No HasTenantScope — items are scoped through their parent inventory_sale (which has tenant_id)
 
     protected $fillable = [
         'inventory_sale_id', 'inventory_category_id', 'inventory_product_id',

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\FinanceApprovalRequest;
 use App\Models\StaffLoan;
 use App\Models\User;
 use App\Services\PayrollService;
@@ -43,9 +44,27 @@ class StaffLoanController extends Controller
         }
         $data['total_amount'] = $totalAmount;
 
-        $this->service->createLoan($data);
+        FinanceApprovalRequest::create([
+            'request_type' => 'staff_loan',
+            'title' => 'Staff loan request',
+            'amount' => $data['loan_amount'],
+            'requested_by' => auth()->id(),
+            'metadata' => [
+                'employee_id' => $data['employee_id'],
+                'loan_amount' => $data['loan_amount'],
+                'interest_rate' => $data['interest_rate'] ?? 0,
+                'total_amount' => $data['total_amount'],
+                'emi_amount' => $data['emi_amount'],
+                'disbursed_date' => $data['disbursed_date'],
+                'purpose' => $data['purpose'] ?? null,
+                'remaining_balance' => $data['total_amount'],
+                'total_paid' => 0,
+                'status' => 'active',
+                'created_by' => auth()->id(),
+            ],
+        ]);
 
-        return back()->with('success', 'Loan disbursed successfully.');
+        return back()->with('success', 'Loan request sent to Finance for approval.');
     }
 
     public function show(StaffLoan $staffLoan)

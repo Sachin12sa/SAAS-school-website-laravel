@@ -185,7 +185,7 @@
                             <i class="bi bi-calendar3 me-1"></i>{{ now()->format('l, d F Y') }}
                         </div>
                         <div class="d-flex justify-content-end gap-2">
-                            <a href="{{ url('student/my_homework') }}" class="btn btn-sm fw-semibold text-dark px-3"
+                            <a href="{{ route('student.homework.index') }}" class="btn btn-sm fw-semibold text-dark px-3"
                                 style="background:rgba(255,193,7,.2);border:1px solid rgba(255,193,7,.4);font-size:.75rem;">
                                 <i class="bi bi-clipboard2-fill me-1"></i>My Homework
                             </a>
@@ -238,7 +238,7 @@
                     </div>
                     <div class="col-xl-3 col-md-6">
                         <x-sms.stat-card icon="bi-clipboard2-fill" :value="$TotalHomework ?? '0'" label="Assigned Homework"
-                            color="success" :href="url('student/my_homework')" link-label="My Homework" />
+                            color="success" :href="route('student.homework.index')" link-label="My Homework" />
                     </div>
                     <div class="col-xl-3 col-md-6">
                         <x-sms.stat-card icon="bi-award-fill" :value="$TotalExam ?? '0'" label="Exams" color="danger"
@@ -328,7 +328,7 @@
                                 <h6 class="mb-0 fw-semibold">
                                     <i class="bi bi-clipboard2-fill me-2 text-success"></i>Pending Homework
                                 </h6>
-                                <a href="{{ url('student/my_homework') }}" class="btn btn-sm btn-outline-success px-2"
+                                <a href="{{ route('student.homework.index') }}" class="btn btn-sm btn-outline-success px-2"
                                     style="font-size:.72rem;">
                                     All <i class="bi bi-arrow-right ms-1"></i>
                                 </a>
@@ -364,7 +364,7 @@
                                                     <i class="bi bi-calendar3 me-1"></i>Due
                                                     {{ date('d M Y', strtotime($hw->submission_date)) }}
                                                 </div>
-                                                <a href="{{ url('student/my_homework/submit_homework/' . $hw->id) }}"
+                                                <a href="{{ route('student.homework.submit', $hw->id) }}"
                                                     class="btn btn-outline-success mt-1 px-2"
                                                     style="font-size:.65rem;padding:2px 8px;">
                                                     <i class="bi bi-upload me-1"></i>Submit
@@ -578,13 +578,13 @@
                                         'label' => 'My Attendance',
                                     ],
                                     [
-                                        'url' => url('student/my_homework'),
+                                        'url' => route('student.homework.index'),
                                         'icon' => 'bi-clipboard2-fill',
                                         'color' => 'success',
                                         'label' => 'My Homework',
                                     ],
                                     [
-                                        'url' => url('student/my_assignments'),
+                                        'url' => route('student.assignments.index'),
                                         'icon' => 'bi-clipboard2-check-fill',
                                         'color' => 'success',
                                         'label' => 'My Assignments',
@@ -600,6 +600,24 @@
                                         'icon' => 'bi-calendar-event-fill',
                                         'color' => 'primary',
                                         'label' => 'My Calendar',
+                                    ],
+                                    [
+                                        'url' => route('sms.student.fees'),
+                                        'icon' => 'bi-cash-coin',
+                                        'color' => 'danger',
+                                        'label' => 'My Fees',
+                                    ],
+                                    [
+                                        'url' => route('sms.student.library.books'),
+                                        'icon' => 'bi-book-fill',
+                                        'color' => 'info',
+                                        'label' => 'My Books',
+                                    ],
+                                    [
+                                        'url' => route('sms.student.library.fines'),
+                                        'icon' => 'bi-cash-stack',
+                                        'color' => 'warning',
+                                        'label' => 'Library Fines',
                                     ],
                                     [
                                         'url' => route('sms.student.account'),

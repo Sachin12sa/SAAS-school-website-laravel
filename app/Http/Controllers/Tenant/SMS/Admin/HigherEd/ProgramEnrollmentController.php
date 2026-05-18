@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin\HigherEd;
 
 use App\Http\Controllers\Controller;
 use App\Models\HigherEd\Batch;
+use App\Models\HigherEd\HESection;
 use App\Models\HigherEd\LevelEnrollment;
 use App\Models\HigherEd\Program;
 use App\Models\HigherEd\ProgramEnrollment;
@@ -27,7 +28,12 @@ class ProgramEnrollmentController extends Controller
     {
         return view('tenant.sms.admin.higher_ed.enrollment.create', [
             'programs' => Program::with('batches')->where('is_delete', 0)->where('status', 1)->get(),
-            'students' => User::where('user_type', 3)->where('is_delete', 0)->orderBy('name')->get(),
+            // Only HE students: user_type=3, no K-12 class assigned (class_id IS NULL)
+            'students' => User::where('user_type', 3)
+                              ->where('is_delete', 0)
+                              ->whereNull('class_id')
+                              ->orderBy('name')
+                              ->get(),
         ]);
     }
 
@@ -37,7 +43,9 @@ class ProgramEnrollmentController extends Controller
             'student_id'        => ['required', 'exists:users,id'],
             'program_id'        => ['required', 'exists:programs,id'],
             'batch_id'          => ['required', 'exists:batches,id'],
+            'he_section_id'     => ['nullable', 'exists:he_sections,id'],
             'enrollment_number' => ['nullable', 'string', 'max:50'],
+            'symbol_number'     => ['nullable', 'string', 'max:50'],
             'enrollment_date'   => ['nullable', 'date'],
             'status'            => ['required', 'in:active,completed,dropped,transferred'],
         ]);
@@ -54,11 +62,14 @@ class ProgramEnrollmentController extends Controller
                 ->with('error', 'This student is already enrolled in that program and batch.');
         }
 
-        DB::transaction(function () use ($data) {
+        $symbolNumber = $data['symbol_number'] ?? null;
+
+        DB::transaction(function () use ($data, $symbolNumber) {
             $enrollment = ProgramEnrollment::create([
                 'student_id'        => $data['student_id'],
                 'program_id'        => $data['program_id'],
                 'batch_id'          => $data['batch_id'],
+                'he_section_id'     => $data['he_section_id'] ?? null,
                 'enrollment_number' => $data['enrollment_number'] ?? null,
                 'enrollment_date'   => $data['enrollment_date'] ?? now()->toDateString(),
                 'status'            => $data['status'],
@@ -74,6 +85,7 @@ class ProgramEnrollmentController extends Controller
                 LevelEnrollment::create([
                     'program_enrollment_id' => $enrollment->id,
                     'program_level_id'      => $firstLevel->id,
+                    'symbol_number'         => $symbolNumber,
                     'status'                => 'enrolled',
                     'created_by'            => Auth::id(),
                 ]);
@@ -87,7 +99,7 @@ class ProgramEnrollmentController extends Controller
     public function show(int $id)
     {
         $enrollment = ProgramEnrollment::with([
-            'student', 'program', 'batch',
+            'student', 'program', 'batch', 'heSection',
             'levelEnrollments.level',
             'levelEnrollments.subjectEnrollments.subject',
         ])->findOrFail($id);
@@ -97,10 +109,24 @@ class ProgramEnrollmentController extends Controller
 
     public function edit(int $id)
     {
-        $enrollment = ProgramEnrollment::findOrFail($id);
+        $enrollment = ProgramEnrollment::with(['program', 'batch', 'heSection'])->findOrFail($id);
         $batches    = Batch::forProgram($enrollment->program_id);
 
-        return view('tenant.sms.admin.higher_ed.enrollment.edit', compact('enrollment', 'batches'));
+        // Sections available for the same program + first level + batch
+        $firstLevel = ProgramLevel::where('program_id', $enrollment->program_id)
+            ->orderBy('level_number')
+            ->first();
+
+        $sections = $firstLevel
+            ? HESection::where('program_id', $enrollment->program_id)
+                ->where('program_level_id', $firstLevel->id)
+                ->where('batch_id', $enrollment->batch_id)
+                ->where('is_delete', 0)
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        return view('tenant.sms.admin.higher_ed.enrollment.edit', compact('enrollment', 'batches', 'sections'));
     }
 
     public function update(Request $request, int $id)
@@ -110,6 +136,7 @@ class ProgramEnrollmentController extends Controller
         $data = $request->validate([
             'enrollment_number' => ['nullable', 'string', 'max:50'],
             'enrollment_date'   => ['nullable', 'date'],
+            'he_section_id'     => ['nullable', 'exists:he_sections,id'],
             'status'            => ['required', 'in:active,completed,dropped,transferred'],
             'remarks'           => ['nullable', 'string'],
         ]);

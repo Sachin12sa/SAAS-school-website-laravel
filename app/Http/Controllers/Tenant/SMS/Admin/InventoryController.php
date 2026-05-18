@@ -8,10 +8,12 @@ use App\Models\InventoryCategory;
 use App\Models\InventoryIssue;
 use App\Models\InventoryProduct;
 use App\Models\InventoryPurchase;
+use App\Models\InventoryPurchaseRequest;
 use App\Models\InventorySale;
 use App\Models\InventoryStore;
 use App\Models\InventorySupplier;
 use App\Models\InventoryUnit;
+use App\Models\FinanceApprovalRequest;
 use App\Models\OfficeAccount;
 use App\Models\OfficeTransaction;
 use App\Models\OfficeVoucherHead;
@@ -189,7 +191,7 @@ class InventoryController extends Controller
 
     public function storeProduct(Request $request)
     {
-        InventoryProduct::create($request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:150',
             'code' => ['required', 'string', 'max:80', Rule::unique('inventory_products', 'code')->where('tenant_id', tenant('id'))],
             'inventory_category_id' => ['required', Rule::exists('inventory_categories', 'id')->where('tenant_id', tenant('id'))],
@@ -199,7 +201,12 @@ class InventoryController extends Controller
             'purchase_price' => 'nullable|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
             'remarks' => 'nullable|string|max:1000',
-        ]));
+        ]);
+
+        $data['purchase_price'] = $data['purchase_price'] ?? 0;
+        $data['sale_price']     = $data['sale_price'] ?? 0;
+
+        InventoryProduct::create($data);
         return back()->with('success', 'Product saved.');
     }
 
@@ -211,39 +218,107 @@ class InventoryController extends Controller
 
     public function purchases()
     {
-        $purchases = InventoryPurchase::with(['supplier', 'store', 'officeAccount'])->latest('purchase_date')->latest('id')->paginate(25);
-        return view('tenant.sms.admin.inventory.purchases', $this->catalogData() + $this->accountingData('expense') + compact('purchases'));
+        $requests = InventoryPurchaseRequest::with(['supplier', 'store', 'requester', 'items.product', 'financeApproval'])
+            ->latest()
+            ->paginate(15, ['*'], 'requests_page');
+        $approvedRequests = InventoryPurchaseRequest::with(['supplier', 'store', 'items.product', 'financeApproval'])
+            ->where('status', 'approved')
+            ->latest('approved_at')
+            ->get();
+        $purchases = InventoryPurchase::with(['supplier', 'store', 'officeAccount', 'request'])
+            ->latest('purchase_date')
+            ->latest('id')
+            ->paginate(15, ['*'], 'purchases_page');
+
+        return view('tenant.sms.admin.inventory.purchases', $this->catalogData() + $this->accountingData('expense') + compact('requests', 'approvedRequests', 'purchases'));
     }
 
-    public function storePurchase(Request $request)
+    public function storePurchaseRequest(Request $request)
     {
+        $data = $request->validate([
+            'inventory_supplier_id' => ['nullable', Rule::exists('inventory_suppliers', 'id')->where('tenant_id', tenant('id'))],
+            'inventory_store_id' => ['nullable', Rule::exists('inventory_stores', 'id')->where('tenant_id', tenant('id'))],
+            'needed_by' => 'required|date',
+            'urgency' => 'required|in:normal,urgent',
+            'reason' => 'required|string|max:1000',
+            'items' => 'required|array|min:1',
+            'items.*.inventory_product_id' => ['required', Rule::exists('inventory_products', 'id')->where('tenant_id', tenant('id'))],
+            'items.*.quantity' => 'required|numeric|min:0.01',
+            'items.*.estimated_unit_price' => 'required|numeric|min:0',
+            'items.*.notes' => 'nullable|string|max:500',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $purchaseRequest = InventoryPurchaseRequest::create([
+                'inventory_supplier_id' => $data['inventory_supplier_id'],
+                'inventory_store_id' => $data['inventory_store_id'] ?? null,
+                'needed_by' => $data['needed_by'],
+                'urgency' => $data['urgency'],
+                'reason' => $data['reason'],
+                'estimated_amount' => collect($data['items'])->sum(fn ($item) => (float) $item['quantity'] * (float) $item['estimated_unit_price']),
+                'requested_by' => auth()->id(),
+            ]);
+
+            foreach ($data['items'] as $item) {
+                $purchaseRequest->items()->create($item);
+            }
+
+            FinanceApprovalRequest::create([
+                'request_type' => 'inventory_purchase_request',
+                'source_type' => InventoryPurchaseRequest::class,
+                'source_id' => $purchaseRequest->id,
+                'title' => 'Inventory purchase request #'.$purchaseRequest->id,
+                'amount' => $purchaseRequest->estimated_amount,
+                'requested_by' => auth()->id(),
+                'metadata' => [
+                    'urgency' => $purchaseRequest->urgency,
+                    'needed_by' => $purchaseRequest->needed_by?->toDateString(),
+                ],
+            ]);
+        });
+
+        return back()->with('success', 'Purchase request submitted for finance approval.');
+    }
+
+    public function receivePurchase(Request $request, InventoryPurchaseRequest $purchaseRequest)
+    {
+        abort_unless($purchaseRequest->status === 'approved', 422, 'Finance must approve this request before a bill can be recorded.');
+
         $data = $request->validate($this->billRules('purchase') + [
             'inventory_supplier_id' => ['required', Rule::exists('inventory_suppliers', 'id')->where('tenant_id', tenant('id'))],
             'inventory_store_id' => ['nullable', Rule::exists('inventory_stores', 'id')->where('tenant_id', tenant('id'))],
-            'purchase_status' => 'required|in:ordered,received,cancelled',
             'purchase_date' => 'required|date',
         ]);
-        $this->requireAccountWhenPaid($data);
 
-        DB::transaction(function () use ($data) {
+        $finalAmount = collect($this->normalizedItems($data))->sum('total_price');
+        abort_if($finalAmount > (float) $purchaseRequest->approved_amount, 422, 'Final bill exceeds the approved amount. Send it back for additional finance approval first.');
+
+        DB::transaction(function () use ($purchaseRequest, $data) {
+            $approval = $purchaseRequest->financeApproval;
+            $items = $this->normalizedItems($data);
             $purchase = InventoryPurchase::create($this->billPayload($data, 'purchase') + [
+                'inventory_purchase_request_id' => $purchaseRequest->id,
                 'inventory_supplier_id' => $data['inventory_supplier_id'],
                 'inventory_store_id' => $data['inventory_store_id'] ?? null,
-                'purchase_status' => $data['purchase_status'],
+                'office_account_id' => $approval?->office_account_id,
+                'purchase_status' => 'received',
                 'purchase_date' => $data['purchase_date'],
+                'paid_amount' => collect($items)->sum('total_price'),
+                'due_amount' => 0,
+                'payment_status' => 'paid',
+                'pay_via' => $approval?->metadata['payment_method'] ?? ($data['pay_via'] ?? 'Cash'),
             ]);
 
-            foreach ($this->normalizedItems($data) as $item) {
+            foreach ($items as $item) {
                 $purchase->items()->create($item);
-                if ($purchase->purchase_status === 'received') {
-                    InventoryProduct::whereKey($item['inventory_product_id'])->increment('stock_qty', $item['quantity']);
-                }
+                InventoryProduct::whereKey($item['inventory_product_id'])->increment('stock_qty', $item['quantity']);
             }
 
-            $this->recordOfficeTransaction('expense', $purchase->paid_amount, $purchase->office_account_id, 'Inventory Purchase', $purchase->bill_no, $purchase->purchase_date, $purchase->pay_via, $purchase->remarks);
+            $this->recordOfficeTransaction('expense', $purchase->net_payable, $approval?->office_account_id, 'Inventory Purchase', $purchase->bill_no, $purchase->purchase_date, $purchase->pay_via, $purchase->remarks);
+            $purchaseRequest->update(['status' => 'purchased']);
         });
 
-        return back()->with('success', 'Purchase bill saved and stock updated.');
+        return back()->with('success', 'Final bill recorded, stock updated, and expense posted to Office Accounting.');
     }
 
     public function sales()

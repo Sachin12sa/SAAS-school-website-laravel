@@ -48,6 +48,7 @@
             ['Allotments',   route('admin.hostel.allotments'),       'bi-person-lines-fill',        'info',    $occupied,                 'Student allotments'],
             ['Attendance',   route('admin.hostel.attendance-page'),  'bi-calendar-check-fill',      'warning', 'Daily',                   'Mark attendance'],
             ['Gate Passes',  route('admin.hostel.gate-passes-page'), 'bi-door-open',                'secondary',0,                       'Out/in tracking'],
+            ['Maintenance',  route('admin.hostel.maintenance'),      'bi-tools',                    'primary', 0,                        'Repair requests'],
             ['Violations',   route('admin.hostel.violations-page'),  'bi-exclamation-triangle-fill','danger',  0,                        'Violation records'],
             ['Rules',        route('admin.hostel.rules-page'),       'bi-book-fill',                'dark',    0,                        'Hostel rules'],
         ] as [$label, $url, $icon, $color, $count, $desc])

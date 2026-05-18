@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ImpersonationLog;
 use App\Models\ImpersonationRequest;
 use App\Models\Tenant;
+use App\Models\TenantFeature;
 use App\Models\Plan;
 use App\Models\User;
 use App\Mail\SchoolWelcomeMail;
@@ -241,6 +242,16 @@ class TenantController extends Controller
         return view('central.superadmin.schools.show', compact('tenant', 'tenantStats', 'recentAdmissions'));
     }
 
+    /** All per-tenant toggleable features (slug => label). */
+    public const TOGGLEABLE_FEATURES = [
+        'higher_education' => 'Higher Education (Bachelors / Masters)',
+        'hostel'           => 'Hostel Management',
+        'library'          => 'Library Management',
+        'transport'        => 'Transport / Bus Management',
+        'health'           => 'Health Records',
+        'inventory'        => 'Inventory Management',
+    ];
+
     public function edit(Tenant $tenant)
     {
         $plans = Plan::where('is_active', true)->get();
@@ -248,7 +259,20 @@ class TenantController extends Controller
         foreach ($plans as $p) {
             $planHasWebsite[$p->slug] = in_array('website', $p->features ?? []);
         }
-        return view('central.superadmin.schools.edit', compact('tenant', 'plans', 'planHasWebsite'));
+
+        // Features already granted via plan (non-editable here — managed at plan level)
+        $selectedPlan     = Plan::where('slug', $tenant->plan)->first();
+        $planFeatures     = $selectedPlan?->features ?? [];
+
+        // Per-tenant overrides from tenant_features table
+        $grantedFeatures  = TenantFeature::where('tenant_id', $tenant->id)
+            ->active()
+            ->pluck('feature')
+            ->toArray();
+
+        return view('central.superadmin.schools.edit', compact(
+            'tenant', 'plans', 'planHasWebsite', 'planFeatures', 'grantedFeatures'
+        ));
     }
 
     public function update(Request $request, Tenant $tenant)
@@ -262,6 +286,8 @@ class TenantController extends Controller
             'plan'             => ['required', 'string'],
             'status'           => ['required', 'in:active,suspended'],
             'website_template' => ['nullable', 'in:template_1,template_2'],
+            'extra_features'   => ['nullable', 'array'],
+            'extra_features.*' => ['string', 'in:' . implode(',', array_keys(self::TOGGLEABLE_FEATURES))],
         ]);
 
         // Upload new logo if provided
@@ -288,6 +314,24 @@ class TenantController extends Controller
         }
 
         $tenant->update($updateData);
+
+        // ── Sync per-tenant features ──────────────────────────────────────────
+        $requested = $data['extra_features'] ?? [];
+
+        // Remove features that were unchecked
+        TenantFeature::where('tenant_id', $tenant->id)
+            ->whereIn('feature', array_keys(self::TOGGLEABLE_FEATURES))
+            ->whereNotIn('feature', $requested)
+            ->delete();
+
+        // Add newly checked features
+        foreach ($requested as $feature) {
+            TenantFeature::updateOrCreate(
+                ['tenant_id' => $tenant->id, 'feature' => $feature],
+                ['granted_by' => Auth::id(), 'expires_at' => null, 'note' => 'Enabled by super admin']
+            );
+        }
+        // ─────────────────────────────────────────────────────────────────────
 
         tenancy()->initialize($tenant);
         \App\Models\SiteSetting::set('website_template', $websiteTemplate);

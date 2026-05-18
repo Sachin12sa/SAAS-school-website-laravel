@@ -23,6 +23,7 @@ return [
         ],
     ],
 
+
     'inventory' => [
         'label' => 'Inventory',
         'short_label' => 'Inventory',

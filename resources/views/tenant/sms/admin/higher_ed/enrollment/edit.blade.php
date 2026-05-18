@@ -31,6 +31,20 @@
                             :value="old('enrollment_date', $enrollment->enrollment_date?->toDateString())" />
                     </div>
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold small text-secondary mb-1">Section</label>
+                        <select name="he_section_id" class="form-select shadow-sm">
+                            <option value="">— No Section / General —</option>
+                            @foreach($sections as $sec)
+                                <option value="{{ $sec->id }}" {{ old('he_section_id', $enrollment->he_section_id) == $sec->id ? 'selected' : '' }}>
+                                    {{ $sec->name }}{{ $sec->capacity ? ' (max '.$sec->capacity.')' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if($sections->isEmpty())
+                            <div class="form-text text-muted">No sections set up for this program's first level + batch.</div>
+                        @endif
+                    </div>
+                    <div class="col-md-6">
                         <x-form-select name="status" label="Status" :required="true" :selected="old('status', $enrollment->status)"
                             :options="[
                                 ['id' => 'active',       'name' => 'Active'],

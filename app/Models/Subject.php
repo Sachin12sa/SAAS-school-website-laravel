@@ -24,6 +24,9 @@ class Subject extends Model
         'code',
         'author',
         'type',
+        'subject_type',
+        'program_id',
+        'program_level_id',
         'credit_hour',
         'theory_full_marks',
         'theory_pass_marks',
@@ -57,6 +60,12 @@ class Subject extends Model
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** HE: the program level this subject is assigned to. */
+    public function programLevel()
+    {
+        return $this->belongsTo(\App\Models\HigherEd\ProgramLevel::class, 'program_level_id');
     }
 
     /** Class-subject assignments that include this subject. */

@@ -17,6 +17,7 @@ class NoticeBoardModel extends Model
         'notice_date',
         'publish_date',
         'message',
+        'target_programs',
         'is_delete',
         'created_by',
     ];

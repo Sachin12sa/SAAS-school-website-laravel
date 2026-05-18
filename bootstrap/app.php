@@ -67,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'admin/live-classes/zoom/webhook',
+            'webhooks/stripe',
         ]);
 
         // Removed prependToPriorityList — not needed, TenancyServiceProvider handles routing
@@ -76,6 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Console\Commands\ClearAll::class,
         \App\Console\Commands\TenantSetup::class,
         \App\Console\Commands\GenerateRecurringBilling::class,
+        \App\Console\Commands\SendFeeReminders::class,
     ])
     ->withExceptions(function (Exceptions $exceptions) {
         //

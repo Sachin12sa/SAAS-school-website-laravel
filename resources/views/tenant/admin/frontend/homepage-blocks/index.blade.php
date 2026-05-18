@@ -27,9 +27,28 @@
     .hb-preview small { color:#d9b43b; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
     .hb-preview h4 { color:white; font-size:24px; font-weight:800; margin:10px 0 6px; }
     .hb-preview p { color:rgba(255,255,255,.76); margin:0; }
+    .hb-add { margin:16px 0; }
+    .hb-layout-help { color:var(--fe-text-m); font-size:12px; line-height:1.55; margin-top:6px; }
+    .hb-friendly { grid-column:1/-1; border:1px solid var(--fe-border); border-radius:10px; padding:14px; background:var(--fe-input-bg); }
+    .hb-friendly-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; color:var(--fe-text); }
+    .hb-item { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) 32px; gap:10px; align-items:end; border-top:1px solid var(--fe-border); padding-top:12px; margin-top:12px; }
+    .hb-item span { display:block; font-size:11px; color:var(--fe-text-m); margin-bottom:4px; }
+    .hb-item-remove { width:32px;height:32px;border:0;border-radius:8px;background:var(--fe-danger-s);color:var(--fe-danger);font-size:20px; }
+    .hb-style-grid { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; border:1px solid var(--fe-border); border-radius:10px; padding:14px; }
+    .hb-advanced { grid-column:1/-1; display:none; }.hb-advanced.open { display:grid; gap:12px; }
+    .hb-muted { color:var(--fe-text-m); margin:0; font-size:12px; }
+    .hb-preview-meta { margin-top:10px; color:rgba(255,255,255,.55); font-size:12px; }
     @media(max-width:900px){ .hb-head{grid-template-columns:38px 1fr auto;} .hb-head .hb-order{display:none;} .hb-grid{grid-template-columns:1fr;} }
 </style>
 @endsection
+
+
+@push('scripts')
+<script>
+window.homepageLayoutExamples = @json($layoutExamples);
+window.homepageLayoutGuides = @json($layoutGuides);
+</script>
+@endpush
 
 @section('content')
 <div class="hb-shell">
@@ -59,6 +78,50 @@
         <div class="alert alert-danger">{{ $errors->first() }}</div>
     @endif
 
+    <div class="hb-card hb-add open">
+        <div class="hb-head">
+            <div class="hb-icon"><i class="bi bi-plus-circle"></i></div>
+            <div>
+                <div class="hb-name">Add Homepage Section</div>
+                <div class="hb-note">Choose from page-builder layouts, then customize content, image, cards, colors, and motion.</div>
+            </div>
+            <span class="hb-pill">Builder</span>
+            <button class="hb-toggle" type="button" onclick="this.closest('.hb-card').classList.toggle('open')"><i class="bi bi-chevron-down"></i></button>
+        </div>
+        <div class="hb-body">
+            <form method="POST" action="{{ route('admin.frontend.homepage-blocks.store') }}" enctype="multipart/form-data" class="js-homepage-builder-form js-homepage-form">
+                @csrf
+                <div class="hb-grid">
+                    <div>
+                        <label class="form-label">Layout</label>
+                        <select class="form-control js-hb-layout" name="type" required>
+                            @foreach($layouts as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+                        </select>
+                        <div class="hb-layout-help js-hb-guide">{{ $layoutGuides[array_key_first($layouts)] ?? 'Choose a layout.' }}</div>
+                    </div>
+                    <div><label class="form-label">Order</label><input class="form-control" type="number" min="0" name="order" value="{{ ($blocks->max('order') ?? 0) + 1 }}"></div>
+                    <div><label class="form-label">Title</label><input class="form-control" name="title" placeholder="Section heading"></div>
+                    <div><label class="form-label">Subtitle / Badge</label><input class="form-control" name="subtitle" placeholder="Short supporting text"></div>
+                    <div style="grid-column:1/-1"><label class="form-label">Content</label><textarea class="form-control" name="content" rows="4" placeholder="Main section content. HTML is allowed."></textarea></div>
+                    <div><label class="form-label">Button Text</label><input class="form-control" name="button_text" placeholder="Learn More"></div>
+                    <div><label class="form-label">Button URL</label><input class="form-control" name="button_url" placeholder="/admissions"></div>
+                    <div><label class="form-label">Image</label><input class="form-control" type="file" name="image_path" accept="image/*" data-optimize-image></div>
+                    <div><label class="form-label">Visibility</label><div class="toggle-wrap"><label class="toggle"><input type="checkbox" name="is_visible" value="1" checked><span class="toggle-slider"></span></label><span class="text-muted">Show on homepage</span></div></div>
+                    <div class="hb-friendly"><div class="js-friendly-wrap"></div></div>
+                    <div class="hb-style-grid">
+                        <div><label class="form-label">Background</label><select class="form-control" data-setting="background"><option value="white">White</option><option value="cream">Cream</option><option value="navy">Navy / Dark</option><option value="aurora">Aurora</option></select></div>
+                        <div><label class="form-label">Accent Color</label><input class="form-control" data-setting="accent" type="color" value="#C9A227"></div>
+                        <div><label class="form-label">Animation</label><select class="form-control" data-setting="animation"><option value="reveal">Reveal</option><option value="float">Float</option><option value="drift">Drift</option><option value="pulse">Pulse</option><option value="zoom">Zoom</option><option value="shimmer">Shimmer</option><option value="still">Still</option></select></div>
+                    </div>
+                    <div style="grid-column:1/-1"><button class="btn btn-outline btn-sm js-toggle-advanced" type="button">Advanced JSON</button></div>
+                    <div class="hb-advanced js-advanced"><div><label class="form-label">Structured Items JSON</label><textarea class="form-control hb-json js-hb-extra" name="extra_json">{}</textarea></div><div><label class="form-label">Section Settings JSON</label><textarea class="form-control hb-json js-hb-settings" name="settings_json">{}</textarea></div></div>
+                    <div class="hb-preview" style="grid-column:1/-1"><small>Live Preview</small><h4 class="js-preview-title">Section Title</h4><p class="js-preview-subtitle">Short supporting text</p><div class="hb-preview-meta js-preview-count">content section</div></div>
+                </div>
+                <div class="save-row"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-circle"></i> Add Section</button><button class="btn btn-outline js-hb-preset" type="button"><i class="bi bi-magic"></i> Fill Layout Example</button></div>
+            </form>
+        </div>
+    </div>
+
     <div class="hb-list" id="homepageBlocks">
         @forelse($blocks as $block)
             @php
@@ -78,10 +141,16 @@
                 </div>
                 <div class="hb-body">
                     <div class="hb-guide"><strong>Section setup guide:</strong> {{ $meta['guide'] }}</div>
-                    <form method="POST" action="{{ route('admin.frontend.homepage-blocks.update', $block) }}" enctype="multipart/form-data">
+                    <form method="POST" action="{{ route('admin.frontend.homepage-blocks.update', $block) }}" enctype="multipart/form-data" class="js-homepage-form" data-layout="{{ $block->type }}">
                         @csrf
                         @method('PUT')
                         <div class="hb-grid">
+                            <div>
+                                <label class="form-label">Layout</label>
+                                <select class="form-control" name="type">
+                                    @foreach($layouts as $key => $label)<option value="{{ $key }}" @selected($block->type === $key)>{{ $label }}</option>@endforeach
+                                </select>
+                            </div>
                             <div>
                                 <label class="form-label">Title</label>
                                 <input class="form-control" name="title" value="{{ old('title', $block->title) }}" placeholder="Section heading">
@@ -108,7 +177,7 @@
                             </div>
                             <div>
                                 <label class="form-label">Image</label>
-                                <input class="form-control" type="file" name="image_path" accept="image/*">
+                                <input class="form-control" type="file" name="image_path" accept="image/*" data-optimize-image>
                                 @if($block->image_url)
                                     <div class="mt-2"><img src="{{ $block->image_url }}" alt="" style="max-height:70px;border-radius:6px;"></div>
                                 @endif
@@ -120,31 +189,26 @@
                                     <span class="text-muted">Show on homepage</span>
                                 </div>
                             </div>
-                            <div style="grid-column:1/-1">
-                                <label class="form-label">Structured Items JSON</label>
-                                <textarea class="form-control hb-json" name="extra_json">{{ old('extra_json', $extraJson) }}</textarea>
-                                <small class="text-muted">Use this for cards, stats, values, timelines, tags, and section-specific items.</small>
+                            <div class="hb-friendly"><div class="js-friendly-wrap"></div></div>
+                            <div class="hb-style-grid">
+                                <div><label class="form-label">Background</label><select class="form-control" data-setting="background"><option value="white">White</option><option value="cream">Cream</option><option value="navy">Navy / Dark</option><option value="aurora">Aurora</option></select></div>
+                                <div><label class="form-label">Accent Color</label><input class="form-control" data-setting="accent" type="color" value="#C9A227"></div>
+                                <div><label class="form-label">Animation</label><select class="form-control" data-setting="animation"><option value="reveal">Reveal</option><option value="float">Float</option><option value="drift">Drift</option><option value="pulse">Pulse</option><option value="zoom">Zoom</option><option value="shimmer">Shimmer</option><option value="still">Still</option></select></div>
                             </div>
-                            <div style="grid-column:1/-1">
-                                <label class="form-label">Section Settings JSON</label>
-                                <textarea class="form-control hb-json" name="settings_json">{{ old('settings_json', $settingsJson) }}</textarea>
-                                <small class="text-muted">
-                                    @if($template === 'template_2')
-                                        Common options: scene, accent, animation, image_alt. Animation values: reveal, float, drift, pulse, still.
-                                    @else
-                                        Common options: background, accent, text_color, card_color, particle_style, layout, image_alt.
-                                    @endif
-                                </small>
+                            <div style="grid-column:1/-1"><button class="btn btn-outline btn-sm js-toggle-advanced" type="button">Advanced JSON</button></div>
+                            <div class="hb-advanced js-advanced">
+                                <div><label class="form-label">Structured Items JSON</label><textarea class="form-control hb-json" name="extra_json">{{ old('extra_json', $extraJson) }}</textarea></div>
+                                <div><label class="form-label">Section Settings JSON</label><textarea class="form-control hb-json" name="settings_json">{{ old('settings_json', $settingsJson) }}</textarea></div>
                             </div>
-                            <div class="hb-preview" style="grid-column:1/-1">
-                                <small>{{ Str::headline($block->type) }}</small>
-                                <h4>{{ $block->title ?: 'Section Title' }}</h4>
-                                <p>{{ $block->subtitle ?: 'Live-style preview updates after saving this block.' }}</p>
-                            </div>
+                            <div class="hb-preview" style="grid-column:1/-1"><small>{{ Str::headline($block->type) }}</small><h4 class="js-preview-title">{{ $block->title ?: 'Section Title' }}</h4><p class="js-preview-subtitle">{{ $block->subtitle ?: 'Live-style preview updates after saving this block.' }}</p><div class="hb-preview-meta js-preview-count">content section</div></div>
                         </div>
                         <div class="save-row">
                             <button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Save Block</button>
                         </div>
+                    </form>
+                    <form method="POST" action="{{ route('admin.frontend.homepage-blocks.destroy', $block) }}" onsubmit="return confirm('Delete this homepage section?')" style="margin-top:10px;">
+                        @csrf @method('DELETE')
+                        <button class="btn btn-outline" type="submit"><i class="bi bi-trash"></i> Delete Section</button>
                     </form>
                 </div>
             </div>

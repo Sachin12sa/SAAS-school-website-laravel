@@ -1,24 +1,10 @@
 @extends('tenant.website.templates.website2.layout')
 @section('title', 'Certificates — ' . ($settings['school_name'] ?? tenant('name')))
-
 @section('content')
-    @include('tenant.website.templates.website2.partials.page-hero', ['hero' => $hero ?? null, 'title' => 'Certificates', 'subtitle' => 'Find student certificates from the school records.', 'badge' => 'Student Portal'])
-    <section class="plus-section">
-        <div class="plus-container plus-panel reveal" style="max-width:900px">
-            <form class="plus-form" method="GET" action="{{ route('certificates') }}">
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px">
-                    <div><label class="plus-label">Roll Number</label><input class="plus-field" name="roll_number" value="{{ request('roll_number') }}"></div>
-                    <div><label class="plus-label">Admission Number</label><input class="plus-field" name="admission_number" value="{{ request('admission_number') }}"></div>
-                </div>
-                <button class="plus-btn" type="submit">Search Certificate →</button>
-            </form>
-            @if($student)
-                <div class="plus-panel" style="margin-top:30px">
-                    <p class="plus-kicker">Student Found</p>
-                    <h2 class="plus-heading" style="font-size:48px">{{ $student->name }} {{ $student->last_name }}</h2>
-                    <p class="plus-copy">{{ $student->myClass->name ?? '' }} {{ $student->mySection->name ?? '' }}</p>
-                </div>
-            @endif
-        </div>
-    </section>
+@include('tenant.website.templates.website2.partials.page-hero', ['hero' => $hero ?? null, 'title' => 'Certificates', 'subtitle' => 'Find available student certificates from the school records.', 'badge' => 'Student Portal'])
+<section class="plus-section"><div class="plus-container" style="max-width:1040px"><div class="plus-panel reveal"><form class="plus-form" method="GET" action="{{ route('certificates') }}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px"><div><label class="plus-label">Roll Number</label><input class="plus-field" name="roll_number" value="{{ request('roll_number') }}"></div><div><label class="plus-label">Admission Number</label><input class="plus-field" name="admission_number" value="{{ request('admission_number') }}"></div><div style="display:flex;align-items:end"><button class="plus-btn" style="width:100%">Find Record →</button></div></div></form></div>
+@if((request('roll_number') || request('admission_number')) && !$student)<div class="plus-panel" style="margin-top:24px"><p class="plus-copy">No matching student record was found.</p></div>@endif
+@if($student)<div class="plus-panel" style="margin-top:30px"><p class="plus-kicker">Student Found</p><h2 class="plus-heading" style="font-size:48px">{{ $student->name }} {{ $student->last_name }}</h2><p class="plus-copy">Roll / Admission {{ $student->roll_number ?: $student->admission_number ?: '—' }} · {{ $student->myClass?->name }} {{ $student->mySection?->name }}</p></div>@endif
+<div style="margin-top:30px"><div style="text-align:center"><p class="plus-kicker">Available Certificates</p><h2 class="plus-heading" style="font-size:48px">School-issued records</h2></div>@if($templates->count())<div class="plus-card-grid">@foreach($templates as $template)<article class="plus-card"><h3>{{ $template->name }}</h3><p>{{ $template->page_layout_label }} · {{ $template->applicable_user_label }}</p>@if($student)<p style="color:hsl(var(--plus-emerald-glow));margin-top:18px">Eligible — login to the student portal or contact the office to collect.</p>@endif</article>@endforeach</div>@else<div class="plus-panel" style="margin-top:24px"><p class="plus-copy">Certificate templates have not been configured yet.</p></div>@endif</div>
+</div></section>
 @endsection

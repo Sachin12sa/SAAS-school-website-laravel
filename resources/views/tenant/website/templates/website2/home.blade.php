@@ -28,14 +28,28 @@
     }
     $galleryItems = $galleryItems->take(4)->values();
     $aboutImage = $about?->image_url ?: ($galleryItems[1]['image'] ?? null);
+    $heroScene = $hero?->template_style ?: 'aurora';
+    $heroMotion = $hero?->animation_style ?: 'reveal';
+    $heroAlign = $hero?->text_align ?: 'center';
+    $heroHeight = $hero?->min_height ?: '100vh';
+    $heroImage = $hero?->bgImageUrl();
+    $showHeroCanvas = ! $heroImage && in_array($heroScene, ['aurora', 'orbital', 'stellar'], true);
 @endphp
 @section('title', $hero?->meta_title ?? ($settings['school_name'] ?? tenant('name')))
 @section('meta_description', $hero?->meta_description ?? $settings['meta_description'] ?? '')
 
 @section('content')
-<section class="plus-hero" id="home">
+<section class="plus-hero plus-hero-scene-{{ $heroScene }} plus-hero-motion-{{ $heroMotion }} plus-hero-align-{{ $heroAlign }}" id="home" style="min-height:{{ $heroHeight }}">
+    @if($heroImage)
+        <div class="plus-hero-image" style="background-image:url('{{ $heroImage }}');opacity:{{ $hero->safe_opacity }}"></div>
+    @endif
     <div class="plus-hero-fallback"></div>
-    <canvas class="plus-hero-canvas" id="plus-scene" aria-hidden="true"></canvas>
+    @if($showHeroCanvas)
+        <canvas class="plus-hero-canvas" id="plus-scene" aria-hidden="true"></canvas>
+    @endif
+    @if(in_array($heroScene, ['orbital', 'stellar'], true))
+        <div class="plus-hero-orbits" aria-hidden="true"><span></span><span></span><span></span></div>
+    @endif
     <div class="plus-hero-content">
         <div class="plus-sanskrit reveal">सत्यं शिवं सुन्दरम्</div>
         <div class="plus-pill reveal"><span class="plus-dot"></span>{{ $hero?->badge_text ?: 'Premium Plus · Immersive Edition' }}</div>
@@ -45,7 +59,7 @@
                 <span @class(['plus-gradient' => $i === 1])>{{ $word }}</span>@if(!$loop->last)<br class="{{ $i === 0 ? '' : 'hidden' }}"> @endif
             @endforeach
         </h1>
-        <p class="plus-copy reveal" style="max-width:680px;margin:0 auto">{{ $hero?->subheading ?: 'A sacred space where children grow in knowledge, character and inner light — guided by timeless human values.' }}</p>
+        <p class="plus-copy reveal" style="max-width:680px;{{ $heroAlign === 'center' ? 'margin:0 auto' : 'margin:0' }}">{{ $hero?->subheading ?: 'A sacred space where children grow in knowledge, character and inner light — guided by timeless human values.' }}</p>
         <div class="plus-actions reveal">
             <a class="plus-btn" href="{{ $hero?->primary_button_url ?: route('admissions') }}">{{ $hero?->primary_button_text ?: 'Begin the Journey' }} →</a>
             <a class="plus-btn-secondary" href="{{ $hero?->secondary_button_url ?: '#about' }}">{{ $hero?->secondary_button_text ?: 'Virtual Tour' }}</a>
@@ -54,111 +68,52 @@
     <div class="plus-scroll">Scroll</div>
 </section>
 
-@if(!$managedBlocks || $about)
-<section class="plus-section" id="about">
-    <div class="plus-container plus-about-grid">
-        <div class="reveal">
-            <div class="plus-kicker">About</div>
-            <h2 class="plus-heading">{!! $about?->title ? e($about->title) : 'An institution where <em class="plus-gradient">light</em> meets learning.' !!}</h2>
-            <div class="plus-copy" style="margin-top:34px">{!! $about?->content ?: '<p>For three decades we have nurtured young minds in an environment where academic rigour walks hand in hand with character, compassion and culture.</p><p>Each child is honoured as a unique flame — kindled, never molded.</p>' !!}</div>
-        </div>
-        <div class="plus-frame reveal">
-            @if($aboutImage)<img src="{{ $aboutImage }}" alt="{{ $about?->title ?: 'School campus' }}">@endif
-        </div>
-    </div>
-</section>
+@if(!$managedBlocks)
+    @php
+        $renderBlocks = collect([
+            (object)['type'=>'about_intro'], (object)['type'=>'programs'], (object)['type'=>'legacy'],
+            (object)['type'=>'gallery_preview'], (object)['type'=>'values'], (object)['type'=>'cta_banner'],
+        ]);
+    @endphp
+@else
+    @php
+        $renderBlocks = $blocks;
+    @endphp
 @endif
 
-@if(!$managedBlocks || $programBlock)
-<section class="plus-section" id="programs">
-    <div class="plus-container">
-        <div class="reveal" style="text-align:center">
-            <div class="plus-kicker">Programmes</div>
-            <h2 class="plus-heading">{!! $programBlock?->title ?: 'A path for every <em class="plus-gradient">stage</em>' !!}</h2>
-        </div>
-        <div class="plus-card-grid">
-            @foreach($programItems as $item)
-                <article class="plus-card reveal" data-tilt>
-                    <div class="plus-icon">@include('tenant.website.templates.website2.partials.icon', ['name' => $loop->iteration === 1 ? 'book' : ($loop->iteration === 2 ? 'compass' : 'award')])</div>
-                    <div class="plus-kicker" style="font-size:10px">{{ $item['badge'] ?? $item['grades'] ?? 'Program' }}</div>
-                    <h3>{{ $item['title'] ?? '' }}</h3>
-                    <p>{{ $item['description'] ?? $item['desc'] ?? '' }}</p>
-                </article>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
-@if(!$managedBlocks || $legacyBlock)
-<section class="plus-section" id="timeline">
-    <div class="plus-container">
-        <div class="reveal" style="text-align:center">
-            <div class="plus-kicker">{{ $legacyBlock?->subtitle ?: 'Our Journey' }}</div>
-            <h2 class="plus-heading">{!! $legacyBlock?->title ?: 'Three decades of <em class="plus-gradient">light</em>' !!}</h2>
-        </div>
-        <div class="plus-timeline">
-            @foreach($timelineItems as $item)
-                <div class="plus-milestone reveal">
-                    <div class="plus-milestone-body">
-                        <div class="plus-year">{{ $item['year'] ?? '' }}</div>
-                        <h3>{{ $item['title'] ?? ($loop->first ? 'Founded' : 'Milestone') }}</h3>
-                        <p>{{ $item['description'] ?? $item['text'] ?? '' }}</p>
+@foreach($renderBlocks as $homeBlock)
+    @switch($homeBlock->type)
+        @case('about_intro')
+            <section class="plus-section" id="about">
+                <div class="plus-container plus-about-grid">
+                    <div class="reveal">
+                        <div class="plus-kicker">{{ $about?->subtitle ?: 'About' }}</div>
+                        <h2 class="plus-heading">{!! $about?->title ? e($about->title) : 'An institution where <em class="plus-gradient">light</em> meets learning.' !!}</h2>
+                        <div class="plus-copy" style="margin-top:34px">{!! $about?->content ?: '<p>For three decades we have nurtured young minds in an environment where academic rigour walks hand in hand with character, compassion and culture.</p><p>Each child is honoured as a unique flame — kindled, never molded.</p>' !!}</div>
                     </div>
-                    <div class="plus-node">@include('tenant.website.templates.website2.partials.icon', ['name' => 'sparkles'])</div>
-                    <div class="plus-milestone-spacer"></div>
+                    <div class="plus-frame reveal">@if($aboutImage)<img src="{{ $aboutImage }}" alt="{{ $about?->title ?: 'School campus' }}">@endif</div>
                 </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
-@if((!$managedBlocks || $blocks->firstWhere('type', 'gallery_preview')) && $galleryItems->count())
-<section class="plus-section" id="gallery">
-    <div class="plus-container">
-        <div class="reveal" style="text-align:center">
-            <div class="plus-kicker">{{ $blocks->firstWhere('type', 'gallery_preview')?->subtitle ?: 'Moments' }}</div>
-            <h2 class="plus-heading">{!! $blocks->firstWhere('type', 'gallery_preview')?->title ?: 'Life at <em class="plus-gradient">Sadan</em>' !!}</h2>
-        </div>
-        <div class="plus-gallery-grid">
-            @foreach($galleryItems as $item)
-                <a href="{{ route('gallery.index') }}" class="plus-gallery-item reveal {{ $loop->first || $loop->last ? 'tall' : '' }}">
-                    <img src="{{ $item['image'] }}" alt="{{ $item['caption'] }}">
-                    <div class="plus-gallery-caption"><small>Sadan</small><h3>{{ $item['caption'] }}</h3></div>
-                </a>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
-@if(!$managedBlocks || $valuesBlock)
-<section class="plus-section">
-    <div class="plus-container">
-        <div class="reveal" style="text-align:center">
-            <div class="plus-kicker">{{ $valuesBlock?->subtitle ?: 'Five Human Values' }}</div>
-            <h2 class="plus-heading">{!! $valuesBlock?->title ?: 'The <em class="plus-gradient">lotus</em> of character' !!}</h2>
-        </div>
-        <div class="plus-values-orbit">
-            <div class="plus-values-center"><div>@include('tenant.website.templates.website2.partials.icon', ['name' => 'heart'])</div></div>
-            @foreach($valueItems as $item)
-                @php $angle = ($loop->index / max($valueItems->count(),1)) * 6.28318 - 1.5708; $r = 222; @endphp
-                <div class="plus-value reveal" style="transform:translate(calc({{ cos($angle) * $r }}px - 50%), calc({{ sin($angle) * $r }}px - 50%))">{{ $item['title'] ?? $item['name'] ?? '' }}</div>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
-@if(!$managedBlocks || $ctaBlock)
-<section class="plus-cta reveal">
-    <div class="font-sanskrit" style="color:hsl(var(--plus-cyan));font-size:20px">{{ $ctaBlock?->merged_extra['sanskrit'] ?? 'विद्यां ददाति विनयम्' }}</div>
-    <h2>{{ $ctaBlock?->title ?: 'Begin your child’s journey' }}</h2>
-    <p class="plus-copy" style="max-width:620px;margin:0 auto 38px">{{ $ctaBlock?->subtitle ?: 'Admissions are open. Visit our campus and feel the difference.' }}</p>
-    <a class="plus-btn" href="{{ $ctaBlock?->button_url ?: route('admissions') }}">☷ {{ $ctaBlock?->button_text ?: 'Schedule a Visit' }} →</a>
-</section>
-@endif
+            </section>
+            @break
+        @case('programs')
+            <section class="plus-section" id="programs"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">Programmes</div><h2 class="plus-heading">{!! $programBlock?->title ?: 'A path for every <em class="plus-gradient">stage</em>' !!}</h2></div><div class="plus-card-grid">@foreach($programItems as $item)<article class="plus-card reveal" data-tilt><div class="plus-icon">@include('tenant.website.templates.website2.partials.icon', ['name' => $loop->iteration === 1 ? 'book' : ($loop->iteration === 2 ? 'compass' : 'award')])</div><div class="plus-kicker" style="font-size:10px">{{ $item['badge'] ?? $item['grades'] ?? 'Program' }}</div><h3>{{ $item['title'] ?? '' }}</h3><p>{{ $item['description'] ?? $item['desc'] ?? '' }}</p></article>@endforeach</div></div></section>
+            @break
+        @case('legacy')
+            <section class="plus-section" id="timeline"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">{{ $legacyBlock?->subtitle ?: 'Our Journey' }}</div><h2 class="plus-heading">{!! $legacyBlock?->title ?: 'Three decades of <em class="plus-gradient">light</em>' !!}</h2></div><div class="plus-timeline">@foreach($timelineItems as $item)<div class="plus-milestone reveal"><div class="plus-milestone-body"><div class="plus-year">{{ $item['year'] ?? '' }}</div><h3>{{ $item['title'] ?? ($loop->first ? 'Founded' : 'Milestone') }}</h3><p>{{ $item['description'] ?? $item['text'] ?? '' }}</p></div><div class="plus-node">@include('tenant.website.templates.website2.partials.icon', ['name' => 'sparkles'])</div><div class="plus-milestone-spacer"></div></div>@endforeach</div></div></section>
+            @break
+        @case('gallery_preview')
+            @if($galleryItems->count())<section class="plus-section" id="gallery"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">{{ $blocks->firstWhere('type', 'gallery_preview')?->subtitle ?: 'Moments' }}</div><h2 class="plus-heading">{!! $blocks->firstWhere('type', 'gallery_preview')?->title ?: 'Life at <em class="plus-gradient">Sadan</em>' !!}</h2></div><div class="plus-gallery-grid">@foreach($galleryItems as $item)<a href="{{ route('gallery.index') }}" class="plus-gallery-item reveal {{ $loop->first || $loop->last ? 'tall' : '' }}"><img src="{{ $item['image'] }}" alt="{{ $item['caption'] }}"><div class="plus-gallery-caption"><small>Sadan</small><h3>{{ $item['caption'] }}</h3></div></a>@endforeach</div></div></section>@endif
+            @break
+        @case('values')
+            <section class="plus-section"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">{{ $valuesBlock?->subtitle ?: 'Five Human Values' }}</div><h2 class="plus-heading">{!! $valuesBlock?->title ?: 'The <em class="plus-gradient">lotus</em> of character' !!}</h2></div><div class="plus-values-orbit"><div class="plus-values-center"><div>@include('tenant.website.templates.website2.partials.icon', ['name' => 'heart'])</div></div>@foreach($valueItems as $item)@php $angle = ($loop->index / max($valueItems->count(),1)) * 6.28318 - 1.5708; $r = 222; @endphp<div class="plus-value reveal" style="transform:translate(calc({{ cos($angle) * $r }}px - 50%), calc({{ sin($angle) * $r }}px - 50%))">{{ $item['title'] ?? $item['name'] ?? '' }}</div>@endforeach</div></div></section>
+            @break
+        @case('cta_banner')
+            <section class="plus-cta reveal"><div class="font-sanskrit" style="color:hsl(var(--plus-cyan));font-size:20px">{{ $ctaBlock?->merged_extra['sanskrit'] ?? 'विद्यां ददाति विनयम्' }}</div><h2>{{ $ctaBlock?->title ?: 'Begin your child’s journey' }}</h2><p class="plus-copy" style="max-width:620px;margin:0 auto 38px">{{ $ctaBlock?->subtitle ?: 'Admissions are open. Visit our campus and feel the difference.' }}</p><a class="plus-btn" href="{{ $ctaBlock?->button_url ?: route('admissions') }}">☷ {{ $ctaBlock?->button_text ?: 'Schedule a Visit' }} →</a></section>
+            @break
+        @default
+            @include('tenant.website.templates.website2.partials.section-block', ['block' => $homeBlock])
+    @endswitch
+@endforeach
 @endsection
 
 @push('scripts')

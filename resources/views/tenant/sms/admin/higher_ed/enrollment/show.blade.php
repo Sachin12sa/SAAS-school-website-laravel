@@ -38,6 +38,7 @@
                         <tr><td class="text-muted small">Program</td><td class="fw-medium small">{{ $enrollment->program?->name }}</td></tr>
                         <tr><td class="text-muted small">Affiliation</td><td class="fw-medium small">{{ $enrollment->program?->affiliation }}</td></tr>
                         <tr><td class="text-muted small">Batch</td><td class="fw-medium small">{{ $enrollment->batch?->name }}</td></tr>
+                        <tr><td class="text-muted small">Section</td><td class="fw-medium small">{{ $enrollment->heSection?->name ?? '—' }}</td></tr>
                         <tr><td class="text-muted small">Status</td><td>
                             @php $sc = ['active'=>['#E1F5EE','#085041'],'completed'=>['#EEF0F2','#495057'],'dropped'=>['#FCEBEB','#A32D2D'],'transferred'=>['#FFF8E1','#7B6100']]; @endphp
                             <span class="badge fw-normal px-2 py-1"

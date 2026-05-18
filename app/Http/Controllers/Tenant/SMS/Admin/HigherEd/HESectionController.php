@@ -46,29 +46,52 @@ class HESectionController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'program_id'       => 'required|exists:programs,id',
-            'program_level_id' => 'required|exists:program_levels,id',
-            'batch_id'         => 'required|exists:batches,id',
-            'name'             => 'required|string|max:80',
-            'capacity'         => 'nullable|integer|min:1',
-            'description'      => 'nullable|string|max:255',
+        $request->validate([
+            'program_id'             => 'required|exists:programs,id',
+            'program_level_id'       => 'required|exists:program_levels,id',
+            'batch_id'               => 'required|exists:batches,id',
+            'sections'               => 'required|array|min:1',
+            'sections.*.name'        => 'required|string|max:80',
+            'sections.*.capacity'    => 'nullable|integer|min:1',
+            'sections.*.description' => 'nullable|string|max:255',
         ]);
 
-        $exists = HESection::where('program_id', $data['program_id'])
-            ->where('program_level_id', $data['program_level_id'])
-            ->where('batch_id', $data['batch_id'])
-            ->where('name', $data['name'])
-            ->where('is_delete', 0)
-            ->exists();
+        $programId = $request->program_id;
+        $levelId   = $request->program_level_id;
+        $batchId   = $request->batch_id;
+        $tenantId  = tenant('id');
+        $created   = 0;
+        $skipped   = 0;
 
-        if ($exists) {
-            return back()->withInput()->with('error', 'A section with this name already exists for that program level & batch.');
+        foreach ($request->sections as $row) {
+            $name = trim($row['name'] ?? '');
+            if ($name === '') continue;
+
+            $exists = HESection::where('program_id', $programId)
+                ->where('program_level_id', $levelId)
+                ->where('batch_id', $batchId)
+                ->where('name', $name)
+                ->where('is_delete', 0)
+                ->exists();
+
+            if ($exists) { $skipped++; continue; }
+
+            HESection::create([
+                'tenant_id'        => $tenantId,
+                'program_id'       => $programId,
+                'program_level_id' => $levelId,
+                'batch_id'         => $batchId,
+                'name'             => $name,
+                'capacity'         => $row['capacity'] ?? null,
+                'description'      => $row['description'] ?? null,
+            ]);
+            $created++;
         }
 
-        HESection::create(array_merge($data, ['tenant_id' => tenant('id')]));
+        $msg = "{$created} section(s) created.";
+        if ($skipped) $msg .= " {$skipped} skipped (already exist).";
 
-        return back()->with('success', 'Section "' . $data['name'] . '" created.');
+        return back()->with($created > 0 ? 'success' : 'error', $msg);
     }
 
     public function update(Request $request, HESection $section)
@@ -108,6 +131,31 @@ class HESectionController extends Controller
     {
         $sections = HESection::where('program_id', $request->program_id)
             ->where('program_level_id', $request->level_id)
+            ->where('batch_id', $request->batch_id)
+            ->where('is_delete', 0)
+            ->orderBy('name')
+            ->get(['id', 'name', 'capacity']);
+
+        return response()->json($sections);
+    }
+
+    /**
+     * API: sections for the FIRST level of a program + batch.
+     * Used on the enrollment form — student is auto-placed in the first level,
+     * so we load sections for that first level based on program + batch.
+     */
+    public function apiSectionsForBatch(Request $request)
+    {
+        $firstLevel = ProgramLevel::where('program_id', $request->program_id)
+            ->orderBy('level_number')
+            ->first();
+
+        if (!$firstLevel) {
+            return response()->json([]);
+        }
+
+        $sections = HESection::where('program_id', $request->program_id)
+            ->where('program_level_id', $firstLevel->id)
             ->where('batch_id', $request->batch_id)
             ->where('is_delete', 0)
             ->orderBy('name')

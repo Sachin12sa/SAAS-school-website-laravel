@@ -60,15 +60,27 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public function hasFeature(string $feature): bool
     {
+        // 1. Check plan-level features first
         $plan = $this->planModel();
-
-        if (! $plan) {
-            return false;
+        if ($plan && in_array($feature, $plan->features ?? [], strict: true)) {
+            return true;
         }
 
-        $features = $plan->features ?? [];
+        // 2. Check per-tenant granted features (super admin override)
+        //    These are stored in the central `tenant_features` table.
+        return \App\Models\TenantFeature::where('tenant_id', $this->id)
+            ->where('feature', $feature)
+            ->active()
+            ->exists();
+    }
 
-        return in_array($feature, $features, strict: true);
+    /** All per-tenant granted features (active only). */
+    public function grantedFeatures()
+    {
+        return \App\Models\TenantFeature::where('tenant_id', $this->id)
+            ->active()
+            ->pluck('feature')
+            ->toArray();
     }
 
     public function hasPlan(): bool
@@ -145,5 +157,57 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         if ($candidateDomains) {
             $this->domains()->whereIn('domain', $candidateDomains)->delete();
         }
+    }
+
+    /**
+     * Activate subscription after a confirmed payment.
+     * Called by both the Stripe webhook and the Khalti verify callback.
+     *
+     * Records a subscription_transaction and updates the tenant's
+     * subscription_start, subscription_expiry and payment_status.
+     *
+     * @param  \App\Models\Plan  $plan
+     * @param  string  $method        'stripe' | 'khalti' | 'offline'
+     * @param  float   $amount        Amount in the plan's currency
+     * @param  string  $referenceNo   Stripe session ID or Khalti transaction ID
+     */
+    public function activateSubscription(
+        Plan   $plan,
+        string $method,
+        float  $amount,
+        string $referenceNo,
+    ): void {
+        $expiry = $plan->calculateExpiry();
+
+        // Update the tenant's subscription fields
+        $this->update([
+            'plan'                => $plan->slug,
+            'payment_status'      => 'paid',
+            'subscription_start'  => now()->toDateString(),
+            'subscription_expiry' => $expiry?->toDateString(),
+        ]);
+
+        // Record the transaction (idempotent — skip if reference already recorded)
+        \App\Models\SubscriptionTransaction::firstOrCreate(
+            ['reference_no' => $referenceNo],
+            [
+                'tenant_id'      => $this->id,
+                'plan_id'        => $plan->id,
+                'amount'         => $amount,
+                'status'         => 'approved',
+                'payment_status' => 'paid',
+                'payment_method' => $method,
+                'approved_at'    => now(),
+                'notes'          => "Activated via {$method} payment.",
+            ]
+        );
+
+        \Illuminate\Support\Facades\Log::info('[Subscription] Activated', [
+            'tenant_id'  => $this->id,
+            'plan'       => $plan->slug,
+            'method'     => $method,
+            'expiry'     => $expiry?->toDateString() ?? 'lifetime',
+            'ref'        => $referenceNo,
+        ]);
     }
 }

@@ -26,7 +26,7 @@ class HeroRequest extends FormRequest
             'bg_overlay_style'       => ['required', 'in:dark,light,gold'],
             'badge_style'            => ['required', 'in:white,gold'],
             'template_style'          => ['nullable', 'in:aurora,glass,orbital,stellar,image'],
-            'animation_style'         => ['nullable', 'in:reveal,float,drift,pulse,still'],
+            'animation_style'         => ['nullable', 'in:reveal,float,drift,pulse,still,zoom,shimmer,parallax,orbit'],
             'min_height'             => ['required', 'string', 'max:20'],
             'text_align'             => ['required', 'in:center,left'],
             'show_rings'             => ['nullable', 'boolean'],

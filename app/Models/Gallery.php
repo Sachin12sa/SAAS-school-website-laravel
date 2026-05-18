@@ -22,4 +22,15 @@ class Gallery extends Model
     {
         return $this->hasMany(GalleryImage::class)->orderBy('sort_order');
     }
+
+    // Public website templates historically read title/thumb_image.
+    public function getTitleAttribute(): ?string
+    {
+        return $this->name;
+    }
+
+    public function getThumbImageAttribute(): ?string
+    {
+        return $this->cover_image;
+    }
 }

@@ -1,0 +1,3 @@
+@extends('tenant.sms.layouts.app')
+@section('page-title','Edit Form')
+@section('content')<div class="container-fluid py-4"><div class="card"><div class="card-header"><h4 class="mb-0">Edit {{ $form->name }}</h4></div><div class="card-body"><form method="POST" action="{{ route('admin.form-builder.update',$form) }}">@csrf @method('PUT') @include('tenant.sms.admin.form_builder._form')<div class="pt-3 d-flex gap-2"><button class="btn btn-primary">Save Changes</button><a href="{{ route('admin.form-builder.index') }}" class="btn btn-outline-secondary">Back</a></div></form></div></div></div>@endsection

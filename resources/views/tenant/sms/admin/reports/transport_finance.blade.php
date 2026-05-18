@@ -1,0 +1,8 @@
+@extends('tenant.sms.layouts.app')
+@section('page-title','Transport Finance Report')
+@section('content')
+<div class="container-fluid p-4"><x-page-header title="Transport Finance Report"/>
+<div class="row g-3 mb-3">@foreach([['Billed','Rs. '.number_format($summary['billed'],2)],['Collected','Rs. '.number_format($summary['collected'],2)],['Pending','Rs. '.number_format($summary['pending'],2)],['Students',$summary['students']]] as [$l,$v])<div class="col-md-3"><div class="card p-3"><small class="text-muted">{{ $l }}</small><strong class="fs-4">{{ $v }}</strong></div></div>@endforeach</div>
+<div class="card mb-3"><div class="card-body"><form class="row g-2"><div class="col-md-3"><input type="month" name="month" value="{{ $month }}" class="form-control"></div><div class="col-md-4"><select name="bus_id" class="form-select"><option value="">All buses</option>@foreach($buses as $b)<option value="{{ $b->id }}" @selected(request('bus_id')==$b->id)>{{ $b->bus_number }}</option>@endforeach</select></div><div class="col-auto"><button class="btn btn-primary">Run</button></div></form></div></div>
+<div class="card"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Route</th><th>Students</th><th>Billed</th><th>Collected</th><th>Pending</th></tr></thead><tbody>@forelse($byRoute as $row)<tr><td>{{ $row['route'] }}</td><td>{{ $row['students'] }}</td><td>Rs. {{ number_format($row['billed'],2) }}</td><td>Rs. {{ number_format($row['collected'],2) }}</td><td>Rs. {{ number_format($row['pending'],2) }}</td></tr>@empty<tr><td colspan="5" class="text-center text-muted">No transport billing records found.</td></tr>@endforelse</tbody></table></div></div></div>
+@endsection

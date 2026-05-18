@@ -66,21 +66,38 @@
         <div class="app-content-header">
             <div class="container-fluid">
 
-                <div class="row align-items-center mb-4">
-                    <div class="col-sm-6">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                style="width:46px;height:46px;font-size:1.4rem;background:rgba(13,110,253,.1);color:#0d6efd;">
-                                <i class="bi bi-calendar3-week-fill"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-0 fw-semibold text-dark">Exam Schedule</h4>
-                                <span class="text-muted small">Select an exam &amp; class to view or edit the
-                                    schedule</span>
-                            </div>
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width:46px;height:46px;font-size:1.4rem;background:rgba(13,110,253,.1);color:#0d6efd;">
+                            <i class="bi bi-calendar3-week-fill"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold text-dark">Exam Schedule</h4>
+                            <span class="text-muted small">Select an exam &amp; class to view or edit the schedule</span>
                         </div>
                     </div>
                 </div>
+
+                {{-- K-12 / HE Tab Switch --}}
+                @if($heEnabled ?? false)
+                <ul class="nav nav-tabs border-0 mb-0" style="gap:.25rem">
+                    <li class="nav-item">
+                        <a href="{{ url('admin/examination/exam_schedule') }}"
+                           class="nav-link fw-semibold px-4 active"
+                           style="background:#fff;border-color:#dee2e6 #dee2e6 #fff;color:#dc3545">
+                            <i class="bi bi-building me-1"></i>K-12 Classes
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url('admin/examination/he_exam_schedule') }}"
+                           class="nav-link fw-semibold px-4"
+                           style="color:#6c757d">
+                            <i class="bi bi-mortarboard me-1"></i>Higher Education
+                        </a>
+                    </li>
+                </ul>
+                @endif
 
                 {{-- Filter --}}
                 <div class="card border-0 shadow-sm mb-4">

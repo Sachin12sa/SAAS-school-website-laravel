@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\NoticeResource;
 use App\Models\NoticeBoardModel;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class NoticeApiController extends Controller
         $perPage = min((int) $request->input('per_page', 15), 50);
         $notices = $query->paginate($perPage);
 
-        return $this->paginated($notices);
+        return $this->paginated($notices->through(fn ($n) => new NoticeResource($n)));
     }
 
     /**
@@ -56,6 +57,6 @@ class NoticeApiController extends Controller
             return $this->error('Notice not found.', 404);
         }
 
-        return $this->success($notice);
+        return $this->success(new NoticeResource($notice));
     }
 }

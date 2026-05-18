@@ -15,6 +15,7 @@ class BusMaintenance extends Model
         'type',
         'date',
         'cost',
+        'estimated_cost',
         'description',
         'next_due_date',
         'mileage',
@@ -36,6 +37,7 @@ class BusMaintenance extends Model
         'next_due_date' => 'date',
         'approved_at'   => 'datetime',
         'cost'          => 'float',
+        'estimated_cost' => 'float',
     ];
 
     // ── Relationships ──────────────────────────────────────────────
@@ -53,6 +55,11 @@ class BusMaintenance extends Model
     public function approver()
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function financeApproval()
+    {
+        return $this->morphOne(FinanceApprovalRequest::class, 'source');
     }
 
     // ── Scopes ────────────────────────────────────────────────────

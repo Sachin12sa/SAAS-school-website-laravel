@@ -3,8 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VidyaSetu — The Complete School Management Platform</title>
-    <meta name="description" content="VidyaSetu is Nepal's leading school management SaaS. Manage students, fees, exams, hostel, transport and more — all in one place.">
+    @php
+    $brandName = $landingSettings['landing_brand_name'] ?? 'VidyaSetu';
+    $brandAccent = $landingSettings['landing_brand_accent'] ?? 'Setu';
+    $hero = $sections['hero'] ?? null;
+    $stats = $sections['stats'] ?? null;
+    $features = $sections['features'] ?? null;
+    $steps = $sections['steps'] ?? null;
+    $modules = $sections['modules'] ?? null;
+    $pricing = $sections['pricing'] ?? null;
+    $demo = $sections['demo'] ?? null;
+    $register = $sections['register'] ?? null;
+    $footer = $sections['footer'] ?? null;
+@endphp
+    <title>{{ $landingSettings['landing_meta_title'] ?? 'VidyaSetu — The Complete School Management Platform' }}</title>
+    <meta name="description" content="{{ $landingSettings['landing_meta_description'] ?? "VidyaSetu is Nepal's leading school management SaaS." }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
@@ -303,11 +316,11 @@
 {{-- ── Utility Top Bar ─────────────────────────────── --}}
 <div class="util-bar">
     <div class="container">
-        <span>📚 VidyaSetu — Bridge of Education, Built for Nepal</span>
+        <span>{{ $landingSettings['landing_topbar_text'] ?? '📚 VidyaSetu — Bridge of Education, Built for Nepal' }}</span>
         <div>
             <a href="#demo">Request a Demo</a>
             <span class="util-sep">|</span>
-            <a href="#">Contact Sales</a>
+            <a href="{{ $landingSettings['landing_sales_url'] ?? '#' }}">{{ $landingSettings['landing_sales_label'] ?? 'Contact Sales' }}</a>
             <span class="util-sep">|</span>
             <a href="{{ url('/superadmin/login') }}">Super Admin</a>
         </div>
@@ -319,7 +332,7 @@
     <div class="nav-wrap">
         <a href="#" class="nav-logo">
             <div class="nav-logo-box"><i class="bi bi-mortarboard-fill"></i></div>
-            <span class="nav-logo-name">Vidya<em>Setu</em></span>
+            <span class="nav-logo-name">{{ str_replace($brandAccent, '', $brandName) }}<em>{{ $brandAccent }}</em></span>
         </a>
         <ul class="nav-links">
             <li><a href="#features">Features</a></li>
@@ -335,6 +348,7 @@
 </nav>
 
 {{-- ── Hero ─────────────────────────────────────────── --}}
+@if($hero)
 <section class="hero">
     <div class="hero-bg-l"></div>
     <div class="hero-bg-r"></div>
@@ -347,26 +361,20 @@
         <div>
             <div class="hero-badge">
                 <i class="bi bi-patch-check-fill"></i>
-                Trusted by Schools Across Nepal
+                {{ $hero?->eyebrow ?? 'Trusted by Schools Across Nepal' }}
             </div>
-            <h1 class="hero-h1">
-                Run Your School<br><em>The Smart Way</em>
-            </h1>
-            <p class="hero-p">
-                VidyaSetu is a complete cloud-based school management platform. From admissions to exams, fees to hostel — everything your school needs, all in one place.
-            </p>
+            @php [$heroLine1, $heroLine2] = array_pad(explode('|', $hero?->title ?? 'Run Your School|The Smart Way', 2), 2, null); @endphp
+            <h1 class="hero-h1">{{ $heroLine1 }}<br><em>{{ $heroLine2 }}</em></h1>
+            <p class="hero-p">{{ $hero?->subtitle }}</p>
             <div class="hero-ctas">
-                <a href="#register" class="btn-hero-p">
-                    <i class="bi bi-rocket-takeoff-fill"></i> Register Your School
-                </a>
-                <a href="#demo" class="btn-hero-s">
-                    <i class="bi bi-play-circle-fill"></i> See a Demo
-                </a>
+                @foreach(collect($hero?->items ?? [])->take(2) as $item)
+                    <a href="{{ $item['url'] ?? '#' }}" class="{{ ($item['style'] ?? 'primary') === 'primary' ? 'btn-hero-p' : 'btn-hero-s' }}">
+                        @if(!empty($item['icon']))<i class="bi {{ $item['icon'] }}"></i>@endif {{ $item['label'] ?? '' }}
+                    </a>
+                @endforeach
             </div>
             <div class="trust-row">
-                <div class="trust-item"><i class="bi bi-check-circle-fill"></i>14-day free trial</div>
-                <div class="trust-item"><i class="bi bi-check-circle-fill"></i>No credit card needed</div>
-                <div class="trust-item"><i class="bi bi-check-circle-fill"></i>Setup in minutes</div>
+                @foreach(collect($hero?->items ?? [])->slice(2) as $item)<div class="trust-item"><i class="bi bi-check-circle-fill"></i>{{ $item['label'] ?? '' }}</div>@endforeach
             </div>
         </div>
 
@@ -374,7 +382,7 @@
         <div class="hero-right">
             <div class="dash-mock">
                 <div class="dash-side">
-                    <div class="dash-side-logo">🎓 VidyaSetu</div>
+                    <div class="dash-side-logo">🎓 {{ $brandName }}</div>
                     <div class="dash-menu">
                         @foreach([['Dashboard',true],['Students',false],['Attendance',false],['Fee Management',false],['Examinations',false],['Transport',false],['Hostel',false]] as [$lbl,$on])
                         <div class="dm {{ $on ? 'on' : '' }}"><div class="dm-dot"></div>{{ $lbl }}</div>
@@ -405,45 +413,31 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── Stats Bar ─────────────────────────────────────── --}}
+@if($stats)
 <div class="stats-bar">
     <div class="stats-grid">
-        <div class="stat-it">
-            <div class="stat-n">{{ $schoolCount }}<em>+</em></div>
-            <div class="stat-l">Active Schools</div>
-        </div>
-        <div class="stat-it">
-            <div class="stat-n">21<em>+</em></div>
-            <div class="stat-l">Modules Included</div>
-        </div>
-        <div class="stat-it">
-            <div class="stat-n">99<em>.9%</em></div>
-            <div class="stat-l">Uptime Guarantee</div>
-        </div>
-        <div class="stat-it">
-            <div class="stat-n">24<em>/7</em></div>
-            <div class="stat-l">Support Available</div>
-        </div>
+        @foreach($stats?->items ?? [] as $item)
+        @php $value = str_replace('{school_count}', (string) $schoolCount, $item['value'] ?? ''); @endphp
+        <div class="stat-it"><div class="stat-n">{!! preg_replace('/(\+|\.9%|\/7)$/', '<em>$1</em>', e($value)) !!}</div><div class="stat-l">{{ $item['label'] ?? '' }}</div></div>
+        @endforeach
     </div>
 </div>
+@endif
 
 {{-- ── Features ─────────────────────────────────────── --}}
+@if($features)
 <section class="section" id="features">
     <div class="container">
-        <div class="sec-label">WHAT'S INCLUDED</div>
-        <h2 class="sec-title">Everything Your School Needs</h2>
-        <p class="sec-sub">One platform to manage students, staff, academics, finances, and communication — designed for schools of all sizes.</p>
+        <div class="sec-label">{{ $features?->eyebrow }}</div>
+        <h2 class="sec-title">{{ $features?->title }}</h2>
+        <p class="sec-sub">{{ $features?->subtitle }}</p>
 
         <div class="feat-grid">
-            @foreach([
-                ['bi-people-fill','ico-b','Student Management','Complete student lifecycle — admissions, profiles, attendance, records, documents, and parent communication.'],
-                ['bi-cash-coin','ico-o','Fee Management','Automated fee collection, invoicing, discounts, fine tracking, and detailed financial reporting.'],
-                ['bi-journal-check','ico-g','Examinations & Results','Full exam management — scheduling, mark entry, report cards, merit lists, and online result publishing.'],
-                ['bi-building','ico-b','Hostel Management','Room allotments, attendance, gate passes, violation tracking, and hostel fee billing in one place.'],
-                ['bi-bus-front-fill','ico-o','Transport Management','Bus route management, student allotments, attendance tracking, and transport fee collection.'],
-                ['bi-calendar3','ico-g','Academic Planning','Class timetables, lesson plans, homework assignments, and full curriculum management tools.'],
-            ] as [$ico,$cls,$ttl,$desc])
+            @foreach($features?->items ?? [] as $item)
+            @php $ico=$item['icon'] ?? 'bi-stars'; $cls=match($item['tone'] ?? 'blue'){ 'orange'=>'ico-o','green'=>'ico-g', default=>'ico-b' }; $ttl=$item['title'] ?? ''; $desc=$item['description'] ?? ''; @endphp
             <div class="feat-card">
                 <div class="feat-ico {{ $cls }}"><i class="bi {{ $ico }}"></i></div>
                 <div>
@@ -455,20 +449,19 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── How It Works ─────────────────────────────────── --}}
+@if($steps)
 <section class="section section-alt" id="how-it-works">
     <div class="container">
-        <div class="sec-label">THE PROCESS</div>
-        <h2 class="sec-title">Up and Running in 3 Steps</h2>
-        <p class="sec-sub">Getting started with VidyaSetu is simple. We handle all the technical setup so you can focus on your school.</p>
+        <div class="sec-label">{{ $steps?->eyebrow }}</div>
+        <h2 class="sec-title">{{ $steps?->title }}</h2>
+        <p class="sec-sub">{{ $steps?->subtitle }}</p>
 
         <div class="steps-wrap">
-            @foreach([
-                ['1','Register Your School','Fill in your school details, choose a plan, and submit. Applications are reviewed by our team within 24 hours.'],
-                ['2','We Set Up Your Portal','Our team approves your request, creates your dedicated school portal, and emails you your login credentials.'],
-                ['3','Start Managing Your School','Log in to your own portal and start adding students, setting up classes, collecting fees, and running your school.'],
-            ] as [$n,$t,$d])
+            @foreach($steps?->items ?? [] as $item)
+            @php $n=$item['number'] ?? $loop->iteration; $t=$item['title'] ?? ''; $d=$item['description'] ?? ''; @endphp
             <div class="step-box">
                 <div class="step-n">{{ $n }}</div>
                 <div class="step-ttl">{{ $t }}</div>
@@ -478,23 +471,19 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── Modules Grid ─────────────────────────────────── --}}
+@if($modules)
 <section class="section" id="modules">
     <div class="container">
-        <div class="sec-label">21+ MODULES</div>
-        <h2 class="sec-title">Complete School Coverage</h2>
-        <p class="sec-sub">Every module your school needs — included in every plan with no hidden extras or surprise charges.</p>
+        <div class="sec-label">{{ $modules?->eyebrow }}</div>
+        <h2 class="sec-title">{{ $modules?->title }}</h2>
+        <p class="sec-sub">{{ $modules?->subtitle }}</p>
 
         <div class="mod-grid">
-            @foreach([
-                ['🎓','Student Management'],['💰','Fee Collection'],['📝','Examinations'],
-                ['📊','Results & Reports'],['📅','Attendance'],['🚌','Transport'],
-                ['🏠','Hostel'],['📚','Library'],['🖥️','E-Classroom'],['📋','Lesson Plans'],
-                ['👨‍🏫','Staff Management'],['🔔','Notifications'],['📸','Gallery'],
-                ['📰','News & Events'],['🌐','School Website'],['📱','Parent Portal'],
-                ['🆔','ID Cards'],['📜','Certificates'],['⚖️','Payroll'],['🩺','Health Records'],['📊','Analytics'],
-            ] as [$em,$nm])
+            @foreach($modules?->items ?? [] as $item)
+            @php $em=$item['emoji'] ?? '•'; $nm=$item['title'] ?? ''; @endphp
             <div class="mod-tile">
                 <span class="mod-em">{{ $em }}</span>
                 <span class="mod-nm">{{ $nm }}</span>
@@ -503,13 +492,15 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── Pricing ─────────────────────────────────────── --}}
+@if($pricing)
 <section class="section section-alt" id="pricing">
     <div class="container">
-        <div class="sec-label">TRANSPARENT PRICING</div>
-        <h2 class="sec-title">Simple, Honest Plans</h2>
-        <p class="sec-sub">No hidden fees. No long-term contracts. Choose the plan that works for your school and upgrade anytime.</p>
+        <div class="sec-label">{{ $pricing?->eyebrow }}</div>
+        <h2 class="sec-title">{{ $pricing?->title }}</h2>
+        <p class="sec-sub">{{ $pricing?->subtitle }}</p>
 
         <div class="price-grid">
             @foreach($plans as $i => $plan)
@@ -531,31 +522,30 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── Demo Section ─────────────────────────────────── --}}
+@if($demo)
 <section class="split-sec" id="demo">
     <div class="split-r-bg"></div>
     <div class="split-wrap">
 
         {{-- Left --}}
         <div>
-            <div class="sp-label">TRY BEFORE YOU BUY</div>
-            <h2 class="sp-title">See VidyaSetu<br>in Action</h2>
-            <p class="sp-sub">Request a personalized demo. Our team will set up a live environment tailored to your school and walk you through every feature.</p>
+            @php [$demoLine1,$demoLine2]=array_pad(explode('|',$demo?->title ?? 'See VidyaSetu|in Action',2),2,null); @endphp
+            <div class="sp-label">{{ $demo?->eyebrow }}</div>
+            <h2 class="sp-title">{{ $demoLine1 }}<br>{{ $demoLine2 }}</h2>
+            <p class="sp-sub">{{ $demo?->subtitle }}</p>
 
             <ul class="benefit-ul">
-                <li><i class="bi bi-check-circle-fill"></i>Live walkthrough of the full admin dashboard</li>
-                <li><i class="bi bi-check-circle-fill"></i>See all modules relevant to your school type</li>
-                <li><i class="bi bi-check-circle-fill"></i>Q&amp;A session with our product team</li>
-                <li><i class="bi bi-check-circle-fill"></i>No obligations — completely free</li>
-                <li><i class="bi bi-check-circle-fill"></i>Demo environment ready within 24 hours</li>
+@foreach($demo?->items ?? [] as $item)<li><i class="bi bi-check-circle-fill"></i>{{ $item['label'] ?? '' }}</li>@endforeach
             </ul>
 
             <div class="testimonial">
                 <div class="test-q">"</div>
-                <div class="test-txt">The demo helped us understand exactly how VidyaSetu would work for our school. The setup was faster than expected and the support team has been outstanding.</div>
-                <div class="test-name">Ram Prasad Shrestha</div>
-                <div class="test-role">Principal, Shree Secondary School, Kathmandu</div>
+                <div class="test-txt">{{ $demo?->settings['quote'] ?? '' }}</div>
+                <div class="test-name">{{ $demo?->settings['quote_author'] ?? '' }}</div>
+                <div class="test-role">{{ $demo?->settings['quote_role'] ?? '' }}</div>
             </div>
         </div>
 
@@ -626,34 +616,28 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── Register Section ─────────────────────────────── --}}
+@if($register)
 <section class="split-sec" id="register" style="background:#F4F7FF;">
     <div class="split-wrap" style="align-items:start;">
 
         {{-- Left --}}
         <div style="padding-top:4px;">
-            <div class="sp-label">GET STARTED FREE</div>
-            <h2 class="sp-title">Register Your<br>School Today</h2>
-            <p class="sp-sub">Submit your details and our team will review your application within 24 hours. You'll receive your login credentials once approved.</p>
+            @php [$regLine1,$regLine2]=array_pad(explode('|',$register?->title ?? 'Register Your|School Today',2),2,null); @endphp
+            <div class="sp-label">{{ $register?->eyebrow }}</div>
+            <h2 class="sp-title">{{ $regLine1 }}<br>{{ $regLine2 }}</h2>
+            <p class="sp-sub">{{ $register?->subtitle }}</p>
 
             <ul class="benefit-ul">
-                <li><i class="bi bi-check-circle-fill"></i><div><strong>14-day free trial</strong> — no credit card required to start</div></li>
-                <li><i class="bi bi-check-circle-fill"></i><div><strong>Your own subdomain</strong> — a dedicated URL just for your school</div></li>
-                <li><i class="bi bi-check-circle-fill"></i><div><strong>All 21+ modules included</strong> — no feature lock-outs on any plan</div></li>
-                <li><i class="bi bi-check-circle-fill"></i><div><strong>Data migration support</strong> — we help you import your existing records</div></li>
-                <li><i class="bi bi-check-circle-fill"></i><div><strong>Free onboarding session</strong> — personalized training for your team</div></li>
-                <li><i class="bi bi-check-circle-fill"></i><div><strong>24/7 support</strong> — we're always available when you need help</div></li>
+@foreach($register?->items ?? [] as $item)<li><i class="bi bi-check-circle-fill"></i><div>{{ $item['label'] ?? '' }}</div></li>@endforeach
             </ul>
 
             <div class="info-box">
                 <div class="info-box-title"><i class="bi bi-info-circle-fill me-1"></i>What happens after you register?</div>
                 <ol>
-                    <li>You submit this registration form</li>
-                    <li>Our team reviews your application (within 24 hours)</li>
-                    <li>We provision your school portal on our servers</li>
-                    <li>We email you your login credentials and subdomain</li>
-                    <li>You log in and your free trial begins</li>
+@foreach($register?->settings['next_steps'] ?? [] as $step)<li>{{ $step }}</li>@endforeach
                 </ol>
             </div>
         </div>
@@ -817,54 +801,32 @@
         </div>
     </div>
 </section>
+@endif
 
 {{-- ── Footer ───────────────────────────────────────── --}}
+@if($footer)
 <footer class="footer">
     <div class="container">
         <div class="ft-grid">
             <div>
-                <div class="ft-brand">Vidya<em>Setu</em></div>
-                <div class="ft-tagline">Bridge of Education — the complete school management platform built for schools across Nepal and beyond.</div>
+                <div class="ft-brand">{{ str_replace($brandAccent, '', $brandName) }}<em>{{ $brandAccent }}</em></div>
+                <div class="ft-tagline">{{ $footer?->subtitle ?? '' }}</div>
                 <div class="ft-socials">
                     @foreach(['facebook','twitter-x','linkedin','youtube'] as $s)
                     <a href="#" class="ft-soc"><i class="bi bi-{{ $s }}"></i></a>
                     @endforeach
                 </div>
             </div>
+            @foreach($footer?->items ?? [] as $group)
             <div>
-                <div class="ft-col-ttl">Product</div>
+                <div class="ft-col-ttl">{{ $group['group'] ?? '' }}</div>
                 <ul class="ft-links">
-                    <li><a href="#features">Features</a></li>
-                    <li><a href="#modules">All Modules</a></li>
-                    <li><a href="#pricing">Pricing</a></li>
-                    <li><a href="#demo">Request Demo</a></li>
-                    <li><a href="#register">Register Free</a></li>
+                    @foreach($group['links'] ?? [] as $link)
+                        <li><a href="{{ $link['url'] ?? '#' }}">{{ $link['label'] ?? '' }}</a></li>
+                    @endforeach
                 </ul>
             </div>
-            <div>
-                <div class="ft-col-ttl">Company</div>
-                <ul class="ft-links">
-                    <li><a href="#">About VidyaSetu</a></li>
-                    <li><a href="#">Blog</a></li>
-                    <li><a href="#">Careers</a></li>
-                    <li><a href="#">Privacy Policy</a></li>
-                    <li><a href="#">Terms of Service</a></li>
-                </ul>
-            </div>
-            <div>
-                <div class="ft-col-ttl">Contact</div>
-                <ul class="ft-links">
-                    <li><a href="mailto:hello@vidyasetu.com"><i class="bi bi-envelope me-2"></i>hello@vidyasetu.com</a></li>
-                    <li><a href="#"><i class="bi bi-telephone me-2"></i>+977-1-XXXXXXX</a></li>
-                    <li><a href="#"><i class="bi bi-geo-alt me-2"></i>Kathmandu, Nepal</a></li>
-                </ul>
-                <div style="margin-top:18px;">
-                    <a href="#register" style="display:inline-flex;align-items:center;gap:7px;background:var(--orange);color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:700;transition:background .15s;"
-                       onmouseover="this.style.background='#EA6C00'" onmouseout="this.style.background='var(--orange)'">
-                        <i class="bi bi-rocket-takeoff-fill"></i> Register Free
-                    </a>
-                </div>
-            </div>
+            @endforeach
         </div>
         <hr class="ft-divider">
         <div class="ft-bottom">
@@ -873,6 +835,7 @@
         </div>
     </div>
 </footer>
+@endif
 
 <script>
 // ── Password toggle

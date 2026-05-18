@@ -64,15 +64,17 @@ class FinanceReportController extends Controller
         $transportCollected = (float) TransportFeeCollection::whereBetween('billing_month', [$from->toDateString(), $to->toDateString()])->sum('paid_amount');
         $transportPending = max(0, $transportBilled - $transportCollected);
 
-        $cashIn = $feeCollected + $officeIncome + $hostelCollected + $transportCollected;
-        $cashOut = $payrollPaid + $officeExpense;
+        // Ledger is the source of truth for realized cash movement.
+        // Module totals below remain useful operational KPIs, but must not be added again.
+        $cashIn = $officeIncome;
+        $cashOut = $officeExpense;
         $netCash = $cashIn - $cashOut;
         $collectionRate = $feeAssigned > 0 ? round(($feeCollected / $feeAssigned) * 100, 1) : 0;
         $payrollCoverage = $cashIn > 0 ? round(($payrollPaid / $cashIn) * 100, 1) : 0;
 
         // ── P&L ─────────────────────────────────────────────────────────────
-        $totalIncome = $feeCollected + $officeIncome + $hostelCollected + $transportCollected;
-        $totalExpense = $payrollPaid + $officeExpense;
+        $totalIncome = $officeIncome;
+        $totalExpense = $officeExpense;
         $grossProfit = $totalIncome - $totalExpense;
         $profitMargin = $totalIncome > 0 ? round(($grossProfit / $totalIncome) * 100, 1) : 0;
 
@@ -140,8 +142,8 @@ class FinanceReportController extends Controller
             $hostelInc = (float) HostelFeeCollection::whereBetween('billing_month', [$start, $end])->sum('paid_amount');
             $transportInc = (float) TransportFeeCollection::whereBetween('billing_month', [$start, $end])->sum('paid_amount');
 
-            $inflow = $fee + $officeIn + $hostelInc + $transportInc;
-            $outflow = $payroll + $officeOut;
+            $inflow = $officeIn;
+            $outflow = $officeOut;
 
             return [
                 'label' => $month->format('M Y'),

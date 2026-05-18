@@ -10,6 +10,10 @@ use App\Models\BusAttendance;
 use App\Models\BusMaintenance;
 use App\Models\BusRoute;
 use App\Models\BusStop;
+use App\Models\FinanceApprovalRequest;
+use App\Models\OfficeAccount;
+use App\Models\OfficeTransaction;
+use App\Models\OfficeVoucherHead;
 use App\Models\TransportFeeCollection;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -311,20 +315,54 @@ class TransportController extends Controller
             'payment_date' => ['required', 'date'],
             'receipt_no' => ['nullable', 'string', 'max:100'],
             'remarks' => ['nullable', 'string'],
+            'office_account_id' => ['nullable', 'exists:office_accounts,id'],
         ]);
 
-        $paid = min((float) $collection->amount, (float) $collection->paid_amount + (float) $data['payment_amount']);
-        $collection->update([
-            'paid_amount' => $paid,
-            'status' => $paid >= (float) $collection->amount ? 'paid' : 'partial',
-            'payment_date' => $data['payment_date'],
-            'payment_method' => $data['payment_method'],
-            'receipt_no' => $data['receipt_no'] ?? null,
-            'remarks' => $data['remarks'] ?? null,
-            'collected_by' => Auth::id(),
-        ]);
+        DB::transaction(function () use ($collection, $data) {
+            $paid = min((float) $collection->amount, (float) $collection->paid_amount + (float) $data['payment_amount']);
+            $collection->update([
+                'paid_amount' => $paid,
+                'status' => $paid >= (float) $collection->amount ? 'paid' : 'partial',
+                'payment_date' => $data['payment_date'],
+                'payment_method' => $data['payment_method'],
+                'receipt_no' => $data['receipt_no'] ?? null,
+                'remarks' => $data['remarks'] ?? null,
+                'collected_by' => Auth::id(),
+            ]);
 
-        return response()->json(['success' => true, 'message' => 'Payment recorded.']);
+            $account = ! empty($data['office_account_id'])
+                ? OfficeAccount::find($data['office_account_id'])
+                : OfficeAccount::first();
+
+            if ($account) {
+                $amount = (float) $data['payment_amount'];
+                $newBalance = (float) $account->current_balance + $amount;
+                $head = OfficeVoucherHead::firstOrCreate(
+                    ['name' => 'Transport Fee', 'type' => 'income'],
+                    ['status' => true]
+                );
+
+                OfficeTransaction::create([
+                    'tenant_id' => tenant('id'),
+                    'office_account_id' => $account->id,
+                    'office_voucher_head_id' => $head->id,
+                    'type' => 'deposit',
+                    'amount' => $amount,
+                    'credit' => $amount,
+                    'debit' => 0,
+                    'balance_after' => $newBalance,
+                    'ref_no' => $data['receipt_no'] ?? null,
+                    'pay_via' => $data['payment_method'],
+                    'description' => 'Transport fee – '.($collection->student->name ?? 'Student').' – '.$data['payment_date'],
+                    'transaction_date' => $data['payment_date'],
+                    'created_by' => Auth::id(),
+                ]);
+
+                $account->update(['current_balance' => $newBalance]);
+            }
+        });
+
+        return response()->json(['success' => true, 'message' => 'Payment recorded and posted to ledger.']);
     }
 
     public function maintenance(Request $request)
@@ -362,13 +400,14 @@ class TransportController extends Controller
             'type'          => 'required|in:service,repair,fuel,inspection,tyre,other',
             'date'          => 'required|date',
             'description'   => 'nullable|string|max:500',
+            'estimated_cost' => 'required|numeric|min:0',
             'next_due_date' => 'nullable|date|after_or_equal:date',
             'mileage'       => 'nullable|integer|min:0',
             'done_by'       => 'nullable|string|max:100',
             'priority'      => 'nullable|in:low,normal,urgent',
         ]);
 
-        BusMaintenance::create(array_merge($data, [
+        $maintenance = BusMaintenance::create(array_merge($data, [
             'status'          => 'scheduled',
             'approval_status' => 'pending',
             'cost'            => 0,
@@ -376,28 +415,29 @@ class TransportController extends Controller
             'created_by'      => Auth::id(),
         ]));
 
+        FinanceApprovalRequest::create([
+            'request_type' => 'transport_maintenance',
+            'source_type' => BusMaintenance::class,
+            'source_id' => $maintenance->id,
+            'title' => 'Transport maintenance for '.($maintenance->bus->bus_number ?? 'bus'),
+            'amount' => $maintenance->estimated_cost,
+            'requested_by' => Auth::id(),
+            'metadata' => [
+                'maintenance_type' => $maintenance->type,
+                'maintenance_date' => $maintenance->date?->toDateString(),
+                'estimated_cost' => $maintenance->estimated_cost,
+            ],
+        ]);
+
         return back()->with('success', 'Maintenance request submitted. Awaiting finance approval.');
     }
 
     public function maintenanceApprovals(Request $request)
     {
-        $buses = Bus::active()->orderBy('bus_number')->get();
-
-        $requests = BusMaintenance::with(['bus', 'requester', 'approver'])
-            ->when($request->approval_status, fn ($q) => $q->where('approval_status', $request->approval_status))
-            ->when($request->bus_id,          fn ($q) => $q->where('bus_id', $request->bus_id))
-            ->orderByRaw("FIELD(approval_status, 'pending', 'approved', 'rejected')")
-            ->orderByDesc('date')
-            ->paginate(15);
-
-        $pendingCount  = BusMaintenance::pending()->count();
-        $approvedCount = BusMaintenance::approved()->count();
-        $rejectedCount = BusMaintenance::where('approval_status', 'rejected')->count();
-        $totalApproved = BusMaintenance::approved()->sum('cost');
-
-        return view('tenant.sms.admin.finance.maintenance_approvals', compact(
-            'buses', 'requests', 'pendingCount', 'approvedCount', 'rejectedCount', 'totalApproved'
-        ));
+        return redirect()->route('admin.finance.approvals.index', [
+            'request_type' => 'transport_maintenance',
+            'status' => $request->get('approval_status', 'pending'),
+        ]);
     }
 
     public function approveMaintenance(Request $request, BusMaintenance $maintenance)
@@ -411,14 +451,56 @@ class TransportController extends Controller
             'payment_method' => 'required|in:cash,bank_transfer,cheque,online',
             'invoice_number' => 'nullable|string|max:80',
             'done_by'        => 'nullable|string|max:100',
+            'office_account_id' => 'nullable|exists:office_accounts,id',
         ]);
 
-        $maintenance->update(array_merge($data, [
-            'approval_status' => 'approved',
-            'approved_by'     => Auth::id(),
-            'approved_at'     => now(),
-            'status'          => 'completed',
-        ]));
+        DB::transaction(function () use ($maintenance, $data) {
+            $maintenance->update(array_merge($data, [
+                'approval_status' => 'approved',
+                'approved_by'     => Auth::id(),
+                'approved_at'     => now(),
+                'status'          => 'completed',
+            ]));
+
+            $account = ! empty($data['office_account_id'])
+                ? OfficeAccount::find($data['office_account_id'])
+                : OfficeAccount::first();
+
+            if ($account && (float) $data['cost'] > 0) {
+                $amount = (float) $data['cost'];
+                $newBalance = (float) $account->current_balance - $amount;
+                $head = OfficeVoucherHead::firstOrCreate(
+                    ['name' => 'Transport Maintenance', 'type' => 'expense'],
+                    ['status' => true]
+                );
+
+                OfficeTransaction::create([
+                    'tenant_id' => tenant('id'),
+                    'office_account_id' => $account->id,
+                    'office_voucher_head_id' => $head->id,
+                    'type' => 'expense',
+                    'amount' => $amount,
+                    'credit' => 0,
+                    'debit' => $amount,
+                    'balance_after' => $newBalance,
+                    'ref_no' => $data['invoice_number'] ?? null,
+                    'pay_via' => $data['payment_method'],
+                    'description' => 'Transport maintenance – '.($maintenance->bus->bus_number ?? 'Bus').' – '.$maintenance->date?->toDateString(),
+                    'transaction_date' => $maintenance->date?->toDateString() ?? now()->toDateString(),
+                    'created_by' => Auth::id(),
+                ]);
+
+                $account->update(['current_balance' => $newBalance]);
+            }
+
+            $maintenance->financeApproval?->update([
+                'amount' => $data['cost'],
+                'status' => 'approved',
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
+                'office_account_id' => $data['office_account_id'] ?? null,
+            ]);
+        });
 
         return back()->with('success', "Maintenance approved. Rs. " . number_format($data['cost'], 0) . " recorded.");
     }
@@ -439,6 +521,13 @@ class TransportController extends Controller
             'approved_by'      => Auth::id(),
             'approved_at'      => now(),
             'status'           => 'cancelled',
+        ]);
+
+        $maintenance->financeApproval?->update([
+            'status' => 'rejected',
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+            'rejection_reason' => $data['rejection_reason'],
         ]);
 
         return back()->with('success', 'Maintenance request rejected.');

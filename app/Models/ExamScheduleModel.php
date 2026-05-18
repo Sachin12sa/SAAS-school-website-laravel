@@ -31,6 +31,8 @@ class ExamScheduleModel extends Model
         'exam_id',
         'class_id',
         'section_id',
+        'program_level_id',
+        'batch_id',
         'exam_schedule_id',
         'subject_id',
         'exam_date',

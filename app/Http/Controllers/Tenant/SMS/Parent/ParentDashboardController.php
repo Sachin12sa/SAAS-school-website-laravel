@@ -23,15 +23,23 @@ class ParentDashboardController extends Controller
     {
         $students = $this->children()->map(function ($student) {
             $student->attendance_percent = $this->attendancePercent((int) $student->id);
+
+            // Per-child fee summary
+            $fees = StudentFee::where('student_id', $student->id)->where('is_delete', 0)->get();
+            $student->fee_paid = $fees->sum('paid_amount');
+            $student->fee_due  = $fees->sum(fn ($f) => max(0, (float) $f->final_amount - (float) $f->paid_amount));
+
             return $student;
         });
         $notices = NoticeBoardModel::getRecordUser(Auth::user()->user_type);
 
         return view('tenant.sms.parent.dashboard', [
-            'header_title' => 'Parent Dashboard',
-            'getStudents' => $students,
-            'TotalStudent' => $students->count(),
-            'TotalNotice' => $notices->total(),
+            'header_title'   => 'Parent Dashboard',
+            'getStudents'    => $students,
+            'TotalStudent'   => $students->count(),
+            'TotalNotice'    => $notices->total(),
+            'TotalFeeDue'    => $students->sum('fee_due'),
+            'recentNotices'  => $notices->getCollection()->take(5),
         ]);
     }
 
@@ -208,11 +216,14 @@ class ParentDashboardController extends Controller
     public function fees(User $student)
     {
         $student = $this->authorizeChild($student);
+        $records = StudentFee::getStudentFees($student->id);
 
         return view('tenant.sms.parent.parent_student_fees', [
             'header_title' => 'Fee Details',
-            'getStudent' => $student,
-            'getRecord' => StudentFee::getStudentFees($student->id),
+            'getStudent'   => $student,
+            'getRecord'    => $records,
+            'total_paid'   => $records->sum('paid_amount'),
+            'total_due'    => $records->sum(fn ($f) => max(0, (float) $f->final_amount - (float) $f->paid_amount)),
         ]);
     }
 

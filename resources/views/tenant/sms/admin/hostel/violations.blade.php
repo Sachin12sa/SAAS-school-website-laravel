@@ -60,6 +60,7 @@
                             <th>Fine</th>
                             <th>Action Taken</th>
                             <th>Date</th>
+                            <th class="text-end">Finance</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -80,6 +81,7 @@
                             <td>
                                 @if($violation->fine_amount)
                                     <span class="fw-semibold text-danger">NPR {{ number_format($violation->fine_amount) }}</span>
+                                    <div class="small text-muted">{{ ucfirst($violation->fine_status ?? 'unpaid') }}</div>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif
@@ -88,10 +90,25 @@
                             <td class="text-muted small">
                                 {{ $violation->reported_at ? \Carbon\Carbon::parse($violation->reported_at)->format('d M Y') : $violation->created_at->format('d M Y') }}
                             </td>
+                            <td class="text-end">
+                                @if((float)$violation->fine_amount > 0 && ($violation->fine_status ?? 'unpaid') === 'unpaid')
+                                    <form method="POST" action="{{ route('admin.hostel.violations.collect', $violation) }}" class="d-inline-block mb-1">@csrf
+                                        <input type="hidden" name="payment_method" value="cash">
+                                        <input type="hidden" name="payment_date" value="{{ today()->toDateString() }}">
+                                        <button class="btn btn-sm btn-outline-success">Collect</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.hostel.violations.waive', $violation) }}" class="d-inline-block">@csrf
+                                        <input type="hidden" name="reason" value="Requested from hostel violation screen">
+                                        <button class="btn btn-sm btn-outline-secondary">Request Waiver</button>
+                                    </form>
+                                @else
+                                    <span class="text-muted small">—</span>
+                                @endif
+                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="text-center py-5 text-muted">
+                            <td colspan="9" class="text-center py-5 text-muted">
                                 <i class="bi bi-check-circle fs-2 d-block mb-2 text-success"></i>No violations recorded
                             </td>
                         </tr>

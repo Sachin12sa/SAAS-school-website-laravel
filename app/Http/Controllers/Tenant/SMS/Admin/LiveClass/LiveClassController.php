@@ -44,21 +44,23 @@ class LiveClassController extends Controller
             ->withQueryString();
 
         return view('tenant.sms.admin.live_class.index', [
-            'records' => $records,
-            'classes' => $classes,
-            'programs' => $programs,
+            'records'   => $records,
+            'classes'   => $classes,
+            'programs'  => $programs,
             'heBatches' => $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect(),
-            'sections' => $request->filled('class_id') ? ClassSectionModel::getSectionsByClass((int) $request->class_id) : collect(),
+            'sections'  => $request->filled('class_id') ? ClassSectionModel::getSectionsByClass((int) $request->class_id) : collect(),
+            'heEnabled' => tenant()->hasFeature('higher_education'),
         ]);
     }
 
     public function create(Request $request)
     {
         return view('tenant.sms.admin.live_class.create', [
-            'classes' => $this->classesForUser($request->user()),
-            'programs' => HEProgram::orderBy('name')->get(),
-            'teachers' => User::where('user_type', 2)->where('status', 1)->where('is_delete', 0)->orderBy('name')->get(),
+            'classes'   => $this->classesForUser($request->user()),
+            'programs'  => HEProgram::orderBy('name')->get(),
+            'teachers'  => User::where('user_type', 2)->where('status', 1)->where('is_delete', 0)->orderBy('name')->get(),
             'providers' => $this->enabledProviders(),
+            'heEnabled' => tenant()->hasFeature('higher_education'),
         ]);
     }
 

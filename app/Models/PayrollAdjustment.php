@@ -10,19 +10,29 @@ class PayrollAdjustment extends Model
     use HasTenantScope;
 
     protected $fillable = [
-        'tenant_id', 'employee_id', 'payroll_period', 'type', 'title',
-        'amount', 'source', 'reference_id', 'status',
-        'created_by', 'approved_by', 'approved_at', 'notes',
+        'tenant_id', 'staff_id', 'staff_contract_id', 'type', 'source', 'title',
+        'amount', 'minutes', 'period_start', 'period_end', 'status',
+        'approval_status', 'staff_payslip_id', 'source_record_type', 'source_record_id',
+        'created_by', 'approved_by', 'approved_at', 'remarks',
     ];
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime'];
+        return [
+            'period_start' => 'date',
+            'period_end' => 'date',
+            'approved_at' => 'datetime',
+        ];
+    }
+
+    public function staff()
+    {
+        return $this->belongsTo(User::class, 'staff_id');
     }
 
     public function employee()
     {
-        return $this->belongsTo(User::class, 'employee_id');
+        return $this->staff();
     }
 
     public function creator()
@@ -37,16 +47,31 @@ class PayrollAdjustment extends Model
 
     public function scopeApproved($query)
     {
-        return $query->where('status', 'approved');
+        return $query->where('approval_status', 'approved');
     }
 
     public function scopePending($query)
     {
-        return $query->where('status', 'pending');
+        return $query->where('status', 'pending')->where('approval_status', 'pending');
     }
 
     public function scopeForPeriod($query, string $period)
     {
-        return $query->where('payroll_period', $period);
+        [$year, $month] = explode('-', $period);
+        $from = \Carbon\Carbon::createFromDate((int) $year, (int) $month, 1)->startOfMonth()->toDateString();
+        $to = \Carbon\Carbon::createFromDate((int) $year, (int) $month, 1)->endOfMonth()->toDateString();
+
+        return $query->where(function ($inside) use ($from, $to) {
+            $inside->whereBetween('period_start', [$from, $to])
+                ->orWhereBetween('period_end', [$from, $to])
+                ->orWhere(function ($covering) use ($from, $to) {
+                    $covering->where('period_start', '<=', $from)->where('period_end', '>=', $to);
+                });
+        });
+    }
+
+    public function getPayrollPeriodAttribute(): ?string
+    {
+        return $this->period_start?->format('Y-m');
     }
 }

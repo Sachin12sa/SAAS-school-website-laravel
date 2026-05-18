@@ -1,31 +1,13 @@
 @extends('tenant.website.templates.website2.layout')
 @section('title', 'Exam Results — ' . ($settings['school_name'] ?? tenant('name')))
-
 @section('content')
-    @include('tenant.website.templates.website2.partials.page-hero', ['hero' => $hero ?? null, 'title' => 'Exam Results', 'subtitle' => 'Check published results securely by class and roll number.', 'badge' => 'Student Portal'])
-    <section class="plus-section">
-        <div class="plus-container plus-panel reveal" style="max-width:980px">
-            <form class="plus-form" method="GET" action="{{ route('exam-results') }}">
-                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px">
-                    <div><label class="plus-label">Class</label><select class="plus-field" name="class_id" required><option value="">Select...</option>@foreach($classes as $class)<option value="{{ $class->id }}" @selected(request('class_id') == $class->id)>{{ $class->name }}</option>@endforeach</select></div>
-                    <div><label class="plus-label">Roll Number</label><input class="plus-field" name="roll_number" value="{{ request('roll_number') }}" required></div>
-                    <div><label class="plus-label">Exam ID</label><input class="plus-field" name="exam_id" value="{{ request('exam_id') }}" placeholder="Optional"></div>
-                </div>
-                <button class="plus-btn" type="submit">View Result →</button>
-            </form>
-            @if($student)
-                <div class="plus-panel" style="margin-top:30px">
-                    <p class="plus-kicker">Student Found</p>
-                    <h2 class="plus-heading" style="font-size:48px">{{ $student->name }} {{ $student->last_name }}</h2>
-                    @if($subjects->count())
-                        <div class="plus-card-grid" style="margin-top:26px">
-                            @foreach($subjects as $subject)<div class="plus-card" style="min-height:160px"><h3>{{ $subject->subject_name ?? $subject->name ?? 'Subject' }}</h3><p>Marks: {{ $subject->class_work ?? $subject->exam ?? $subject->total_score ?? '-' }}</p></div>@endforeach
-                        </div>
-                    @else
-                        <p class="plus-copy">Select an exam to view subject marks.</p>
-                    @endif
-                </div>
-            @endif
-        </div>
-    </section>
+@include('tenant.website.templates.website2.partials.page-hero', ['hero' => $hero ?? null, 'title' => 'Exam Results', 'subtitle' => 'Check published results securely by class and roll number.', 'badge' => 'Student Portal'])
+<section class="plus-section"><div class="plus-container" style="max-width:1040px">
+<div class="plus-panel reveal"><form class="plus-form" method="GET" action="{{ route('exam-results') }}"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px"><div><label class="plus-label">Class</label><select class="plus-field" name="class_id" required><option value="">Select...</option>@foreach($classes as $class)<option value="{{ $class->id }}" @selected(request('class_id') == $class->id)>{{ $class->name }}</option>@endforeach</select></div><div><label class="plus-label">Roll / Admission Number</label><input class="plus-field" name="roll_number" value="{{ request('roll_number') }}" required></div><div style="display:flex;align-items:end"><button class="plus-btn" type="submit" style="width:100%">Find Student →</button></div></div></form></div>
+@if(request('roll_number') && request('class_id') && !$student)<div class="plus-panel" style="margin-top:24px"><p class="plus-copy">No matching student was found. Please check the class and roll number.</p></div>@endif
+@if($student)<div class="plus-panel" style="margin-top:30px"><p class="plus-kicker">Student Found</p><h2 class="plus-heading" style="font-size:48px">{{ $student->name }} {{ $student->last_name }}</h2><p class="plus-copy">Roll / Admission {{ $student->roll_number ?: $student->admission_number ?: '—' }} · {{ $student->myClass?->name }} {{ $student->mySection?->name }}</p></div>
+@if($results->count())<div class="plus-panel" style="margin-top:24px"><form method="GET" action="{{ route('exam-results') }}" class="plus-form"><input type="hidden" name="roll_number" value="{{ request('roll_number') }}"><input type="hidden" name="class_id" value="{{ request('class_id') }}"><div><label class="plus-label">Select Exam</label><select class="plus-field" name="exam_id"><option value="">Choose published exam...</option>@foreach($results as $result)<option value="{{ $result->exam_id }}" @selected(request('exam_id') == $result->exam_id)>{{ $result->exam_name }}</option>@endforeach</select></div><button class="plus-btn">View Result →</button></form></div>@endif
+@if($exam && $subjects->count())@php $totalFull=$subjects->sum(fn($s)=>$s->full_mark ?? 100); $totalObtained=$subjects->sum(fn($s)=>($s->class_work??0)+($s->home_work??0)+($s->test_work??0)+($s->exam??0)); $percentage=$totalFull>0?round(($totalObtained/$totalFull)*100,1):0; @endphp<div class="plus-panel" style="margin-top:24px"><p class="plus-kicker">{{ $exam->exam_name ?? $exam->name }}</p><h2 class="plus-heading" style="font-size:42px">{{ $percentage }}%</h2><div class="plus-card-grid" style="margin-top:26px">@foreach($subjects as $subject)@php $obtained=($subject->class_work??0)+($subject->home_work??0)+($subject->test_work??0)+($subject->exam??0); @endphp<div class="plus-card" style="min-height:180px"><h3>{{ $subject->subject_name }}</h3><p>{{ $obtained }} / {{ $subject->full_mark ?? 100 }}</p></div>@endforeach</div></div>@endif
+@endif
+</div></section>
 @endsection

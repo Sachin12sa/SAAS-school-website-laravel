@@ -48,7 +48,8 @@
                             <i class="bi bi-mortarboard text-warning" style="font-size:14px"></i>
                             <h6 class="mb-0 fw-semibold">Enrollment Information</h6>
                         </div>
-                        {{-- Student Type Toggle --}}
+                        {{-- Student Type Toggle — shown whenever HE module is enabled for this school --}}
+                        @if($heEnabled ?? false)
                         <div class="d-flex gap-1 p-1 rounded-3 border bg-light" id="student-type-toggle">
                             <label class="mb-0">
                                 <input type="radio" name="student_type" value="k12" id="type_k12" class="d-none"
@@ -67,6 +68,7 @@
                                 </span>
                             </label>
                         </div>
+                        @endif
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
@@ -140,6 +142,13 @@
                                 <label class="form-label fw-semibold small text-secondary">
                                     <i class="bi bi-mortarboard me-1"></i>Program <span class="text-danger higher-required">*</span>
                                 </label>
+                                @if($programs->isEmpty())
+                                    <div class="alert alert-warning py-2 px-3 small mb-0">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        No programs set up yet.
+                                        <a href="{{ url('admin/higher-ed/programs/create') }}" class="alert-link">Create a program first</a>.
+                                    </div>
+                                @else
                                 <select name="program_id" id="program_id"
                                     class="form-select @error('program_id') is-invalid @enderror"
                                     onchange="loadBatches(this.value)">
@@ -154,6 +163,7 @@
                                 @error('program_id')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                                @endif
                             </div>
                             <div id="batch-field" class="col-md-4 {{ old('student_type') !== 'higher_ed' ? 'd-none' : '' }}">
                                 <label class="form-label fw-semibold small text-secondary">

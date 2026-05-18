@@ -9,11 +9,13 @@ use App\Http\Controllers\Central\SuperAdmin\CustomDomainController;
 use App\Http\Controllers\Central\SuperAdmin\DashboardController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
+use App\Http\Controllers\Central\SuperAdmin\LandingPageController;
 use App\Http\Controllers\Central\SuperAdmin\PlanController;
 use App\Http\Controllers\Central\SuperAdmin\PlatformSettingController;
 use App\Http\Controllers\Central\SuperAdmin\SchoolRegistrationController;
 use App\Http\Controllers\Central\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Central\SuperAdmin\SystemHealthController;
+use App\Http\Controllers\Central\SuperAdmin\ModuleAccessController;
 use App\Http\Controllers\Central\SuperAdmin\TenantController;
 use App\Http\Controllers\Central\UnifiedLoginController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdminController as TenantAdminController;
@@ -71,6 +73,15 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     Route::get('/settings', [PlatformSettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [PlatformSettingController::class, 'update'])->name('settings.update');
 
+    // ── Public Landing Page CMS ───────────────────────────────────────────────
+    Route::get('/landing-page', [LandingPageController::class, 'index'])->name('landing.index');
+    Route::post('/landing-page/brand', [LandingPageController::class, 'updateBrand'])->name('landing.brand');
+    Route::post('/landing-page', [LandingPageController::class, 'store'])->name('landing.store');
+    Route::put('/landing-page/{section}', [LandingPageController::class, 'update'])->name('landing.update');
+    Route::delete('/landing-page/{section}', [LandingPageController::class, 'destroy'])->name('landing.destroy');
+    Route::post('/landing-page/reorder', [LandingPageController::class, 'reorder'])->name('landing.reorder');
+    Route::post('/landing-page/seed', [LandingPageController::class, 'seedDefaults'])->name('landing.seed');
+
     // ── Impersonation ──────────────────────────────────────────────────────────
     Route::post('/schools/{tenant}/impersonate', [TenantController::class, 'impersonate'])->name('schools.impersonate');
     Route::get('/impersonation-logs', [TenantController::class, 'impersonationLogs'])->name('impersonation-logs');
@@ -79,6 +90,11 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     Route::get('/support-requests', [TenantController::class, 'supportRequests'])->name('support-requests');
     Route::post('/support-requests/{impersonationRequest}/approve', [TenantController::class, 'approveRequest'])->name('support-requests.approve');
     Route::post('/support-requests/{impersonationRequest}/reject', [TenantController::class, 'rejectRequest'])->name('support-requests.reject');
+
+    // ── Module Access (per-school feature overrides) ──────────────────────────
+    Route::get ('module-access',        [ModuleAccessController::class, 'index'])  ->name('module-access.index');
+    Route::post('module-access/toggle', [ModuleAccessController::class, 'toggle']) ->name('module-access.toggle');
+    Route::post('module-access/bulk',   [ModuleAccessController::class, 'bulk'])   ->name('module-access.bulk');
 
     Route::resource('plans', PlanController::class);
     Route::patch('plans/{plan}/toggle-active', [PlanController::class, 'toggleActive'])->name('plans.toggle-active');
@@ -125,6 +141,12 @@ Route::prefix('billing')->name('billing.')->group(function () {
     Route::post('/khalti/{plan}', [BillingController::class, 'khaltiInitiate'])->name('khalti.initiate');
     Route::get('/khalti/verify', [BillingController::class, 'khaltiVerify'])->name('khalti.verify');
 });
+
+// ── Stripe Webhook ────────────────────────────────────────────────
+// CSRF is excluded for this route in bootstrap/app.php (validateCsrfTokens except).
+// Stripe signs every request with STRIPE_WEBHOOK_SECRET — that is the auth mechanism.
+Route::post('/webhooks/stripe', [\App\Http\Controllers\Central\StripeWebhookController::class, 'handle'])
+    ->name('webhooks.stripe');
 
 Route::get('search', [GlobalSearchController::class, 'index'])->name('search.index');
 Route::get('search/schools', [GlobalSearchController::class, 'schools'])->name('search.schools');

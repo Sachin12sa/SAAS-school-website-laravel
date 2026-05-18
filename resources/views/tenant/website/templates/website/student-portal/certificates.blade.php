@@ -63,7 +63,7 @@
                 <div>
                     <p class="font-display text-lg font-bold text-navy">{{ $student->name }} {{ $student->last_name }}</p>
                     <p class="text-sm text-gray-500 mt-0.5">
-                        Roll No. <strong>{{ $student->roll_number }}</strong> &nbsp;·&nbsp;
+                        Roll / Admission No. <strong>{{ $student->roll_number ?: $student->admission_number ?: '—' }}</strong> &nbsp;·&nbsp;
                         Adm. <strong>{{ $student->admission_number ?? '—' }}</strong> &nbsp;·&nbsp;
                         {{ $student->myClass?->name }} / {{ $student->mySection?->name ?? 'No Section' }}
                     </p>

@@ -122,22 +122,22 @@
                                                             class="btn btn-sm btn-warning fw-semibold" title="Attendance">
                                                             <i class="bi bi-person-check me-1"></i>Attendance
                                                         </a>
-                                                        <a href="{{ url('parent/my_student/homework/' . $value->id) }}"
+                                                        <a href="{{ route('parent.homework.index', $value->id) }}"
                                                             class="btn btn-sm btn-outline-warning fw-semibold"
                                                             title="Homework">
                                                             <i class="bi bi-clipboard2 me-1"></i>Homework
                                                         </a>
-                                                        <a href="{{ url('parent/my_student/submitted_homework/' . $value->id) }}"
+                                                        <a href="{{ route('parent.homework.submitted', $value->id) }}"
                                                             class="btn btn-sm btn-outline-secondary fw-semibold"
                                                             title="Submitted">
                                                             <i class="bi bi-box-arrow-in-down me-1"></i>Submitted
                                                         </a>
-                                                        <a href="{{ url('parent/my_student/assignments/' . $value->id) }}"
+                                                        <a href="{{ route('parent.assignments.index', $value->id) }}"
                                                             class="btn btn-sm btn-outline-success fw-semibold"
                                                             title="Assignments">
                                                             <i class="bi bi-clipboard2-data me-1"></i>Assignments
                                                         </a>
-                                                        <a href="{{ url('parent/my_student/submitted_assignments/' . $value->id) }}"
+                                                        <a href="{{ route('parent.assignments.submitted', $value->id) }}"
                                                             class="btn btn-sm btn-outline-info fw-semibold"
                                                             title="Submitted Assignments">
                                                             <i class="bi bi-clipboard2-check me-1"></i>Submitted AS

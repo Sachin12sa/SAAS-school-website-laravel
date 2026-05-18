@@ -215,6 +215,92 @@
             </div>
         </div>
 
+        {{-- ── Per-Tenant Feature Overrides ────────────────────────────────── --}}
+        <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style="background:rgba(139,92,246,.15)">
+                    <i class="bi bi-toggles text-sm" style="color:#8b5cf6"></i>
+                </div>
+                <div>
+                    <h3 class="font-mono text-[10px] uppercase tracking-widest" style="color:#8b5cf6">Module Overrides</h3>
+                    <p class="text-[10px] mt-0.5" style="color:#6b6b80">Grant extra modules beyond what the plan includes. Off by default.</p>
+                </div>
+            </div>
+
+            @php
+                $toggleable = [
+                    'higher_education' => ['Higher Education', 'bi-mortarboard-fill', '#f59e0b', 'Bachelors / Masters programs (BBS, BBA, BSc CSIT, MBA…)'],
+                    'hostel'           => ['Hostel Management', 'bi-house-door-fill', '#3b82f6', 'Dormitory & boarding management'],
+                    'library'          => ['Library',           'bi-book-half',        '#10b981', 'Book lending & catalog management'],
+                    'transport'        => ['Transport / Bus',   'bi-bus-front-fill',   '#6366f1', 'Bus routes, drivers & maintenance'],
+                    'health'           => ['Health Records',    'bi-heart-pulse-fill', '#ef4444', 'Student & staff health records'],
+                    'inventory'        => ['Inventory',         'bi-box-seam-fill',    '#f97316', 'Stock & asset management'],
+                ];
+            @endphp
+
+            <div class="grid grid-cols-2 gap-3">
+                @foreach($toggleable as $slug => [$label, $icon, $color, $desc])
+                    @php
+                        $inPlan    = in_array($slug, $planFeatures ?? []);
+                        $granted   = in_array($slug, $grantedFeatures ?? []);
+                        $isEnabled = $inPlan || $granted;
+                    @endphp
+                    <div class="flex items-start gap-3 p-3 rounded-xl transition-all"
+                        style="cursor:{{ $inPlan ? 'default' : 'pointer' }}"
+                        x-data="{ on: {{ $isEnabled ? 'true' : 'false' }} }"
+                        :style="on
+                            ? 'background:#16161f;border:1px solid rgba(0,212,160,.3)'
+                            : 'background:#16161f;border:1px solid rgba(255,255,255,.05)'"
+                        @if(! $inPlan) @click="on = !on" @endif>
+
+                        {{--
+                            x-effect runs immediately on init and after every change to `on`.
+                            It sets the actual DOM .checked property (not just the HTML attribute),
+                            which is what the browser reads when the form is submitted.
+                        --}}
+                        <input type="checkbox"
+                               name="extra_features[]"
+                               value="{{ $slug }}"
+                               x-effect="$el.checked = on"
+                               style="position:absolute;opacity:0;pointer-events:none;width:0;height:0"
+                               {{ $inPlan ? 'disabled' : '' }}>
+
+                        {{-- Toggle pill (visual only — pointer-events:none so click bubbles to card div) --}}
+                        <div class="flex-shrink-0 mt-0.5" style="pointer-events:none">
+                            <div class="w-9 h-5 rounded-full relative"
+                                :style="on ? 'background:#00d4a0' : 'background:#2a2a38'">
+                                <div class="w-3.5 h-3.5 rounded-full absolute top-0.5"
+                                    style="background:#fff;transition:transform .18s ease"
+                                    :style="on ? 'transform:translateX(18px)' : 'transform:translateX(2px)'">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 min-w-0" style="pointer-events:none">
+                            <div class="flex items-center gap-1.5">
+                                <i class="bi {{ $icon }} text-xs" style="color:{{ $color }}"></i>
+                                <span class="text-xs font-medium" style="color:#e8e8f0">{{ $label }}</span>
+                                @if($inPlan)
+                                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded"
+                                        style="background:rgba(0,212,160,.1);color:#00d4a0">via plan</span>
+                                @elseif($granted)
+                                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded"
+                                        style="background:rgba(139,92,246,.15);color:#8b5cf6">override</span>
+                                @endif
+                            </div>
+                            <p class="text-[10px] mt-0.5 truncate" style="color:#6b6b80">{{ $desc }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <p class="text-[10px] mt-3 font-mono" style="color:#6b6b80">
+                <i class="bi bi-info-circle me-1"></i>
+                Features included in the school's plan are shown as <span style="color:#00d4a0">via plan</span> and cannot be removed here — change the plan instead.
+            </p>
+        </div>
+
         {{-- ── Tenant Meta (read-only) ─────────────────────────────────────── --}}
         <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
             <h3 class="font-mono text-[10px] uppercase tracking-widest mb-3" style="color:#6b6b80">Tenant Info</h3>

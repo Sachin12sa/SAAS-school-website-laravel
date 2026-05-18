@@ -9,6 +9,7 @@ class LibrarianDashboardController extends Controller
 {
     public function index()
     {
-        return view('tenant.sms.librarian.dashboard');
+        // Redirect to the unified employee dashboard which handles all roles
+        return redirect()->route('sms.employee.dashboard');
     }
 }

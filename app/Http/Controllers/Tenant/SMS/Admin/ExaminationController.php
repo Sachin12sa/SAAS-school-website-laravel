@@ -8,6 +8,7 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ExamModel;
+use App\Models\ExamWeightage;
 use App\Models\ExamHall;
 use App\Models\ExamMarkDistribution;
 use App\Models\ExamTerm;
@@ -19,6 +20,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Models\HigherEd\Batch as HEBatch;
 use App\Models\HigherEd\Program as HEProgram;
+use App\Models\HigherEd\ProgramLevel;
 use App\Services\GradingService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
@@ -27,78 +29,159 @@ use Illuminate\Support\Facades\Storage;
 
 class ExaminationController extends Controller
 {
-     public function exam_list(){
-        $data['getRecord'] = ExamModel::getRecord();
-         $data['totalExam'] = ExamModel::count();
-        $data['header_title']= 'Exam List';
-        return view('tenant.sms.admin.examination.exam.list',$data);
+    public function exam_list(Request $request){
+        $filters = $request->only(['name', 'note', 'date', 'academic_session_id', 'category']);
+        $data['getRecord']  = ExamModel::getRecord($filters);
+        $data['totalExam']  = ExamModel::where('is_delete', 0)->count();
+        $data['header_title'] = 'Exam List';
+        return view('tenant.sms.admin.examination.exam.list', $data);
     }
-     public function exam_add(){
-        $data['header_title']= 'Add New Exam';
-        $data['terms'] = Schema::hasTable('exam_terms') ? ExamTerm::where('status', true)->orderBy('sort_order')->get() : collect();
-        $data['distributions'] = Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect();
-        return view('tenant.sms.admin.examination.exam.add',$data);
+    public function exam_add(){
+        $data['header_title']    = 'Add New Exam';
+        $data['terms']           = Schema::hasTable('exam_terms') ? ExamTerm::where('status', true)->orderBy('sort_order')->get() : collect();
+        $data['distributions']   = Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect();
+        // For the combined-exam component picker
+        $data['allExams']        = ExamModel::where('is_delete', 0)->where('exam_category', '!=', 'combined')->orderBy('name')->get(['id','name','exam_category']);
+        return view('tenant.sms.admin.examination.exam.add', $data);
     }
-     public function exam_insert(Request $request){
+
+    public function exam_insert(Request $request){
         $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'exam_term_id' => ['nullable', 'integer'],
-            'exam_type' => ['nullable', 'string', 'max:40'],
-            'mark_distribution' => ['nullable', 'string', 'max:255'],
-            'note' => ['nullable', 'string'],
+            'name'             => ['required', 'string', 'max:120'],
+            'exam_term_id'     => ['nullable', 'integer'],
+            'exam_category'    => ['nullable', 'string', 'max:40'],
+            'grading_system'   => ['nullable', 'string', 'max:40'],
+            'scope_type'       => ['nullable', 'in:k12,higher_ed,both'],
+            'start_date'       => ['nullable', 'date'],
+            'end_date'         => ['nullable', 'date', 'after_or_equal:start_date'],
+            'result_date'      => ['nullable', 'date'],
+            'mark_distribution'=> ['nullable', 'string', 'max:255'],
+            'description'      => ['nullable', 'string'],
+            'note'             => ['nullable', 'string'],
+            // Combined exam weightages
+            'component_ids'    => ['nullable', 'array'],
+            'component_ids.*'  => ['integer'],
+            'weightages'       => ['nullable', 'array'],
+            'weightages.*'     => ['numeric', 'min:0', 'max:100'],
         ]);
+
+        $category = $request->exam_category ?: 'terminal';
+
         $exam = new ExamModel;
-        $exam->name = trim($request -> name);
-        $exam->exam_term_id = $request->exam_term_id;
-        $exam->exam_type = $request->exam_type ?: 'neb_grade';
-        $exam->mark_distribution = $request->mark_distribution;
-        $exam->note = trim($request -> note);
-        $exam->is_publish = $request->boolean('is_publish');
-        $exam->created_by = Auth::user()->id;
+        $exam->name             = trim($request->name);
+        $exam->exam_term_id     = $request->exam_term_id;
+        $exam->exam_type        = $this->resolveExamType($category, $request->grading_system);
+        $exam->exam_category    = $category;
+        $exam->grading_system   = $request->grading_system ?: 'neb_marks_grade';
+        $exam->scope_type       = $request->scope_type ?: 'k12';
+        $exam->start_date       = $request->start_date;
+        $exam->end_date         = $request->end_date;
+        $exam->result_date      = $request->result_date;
+        $exam->mark_distribution= $request->mark_distribution;
+        $exam->description      = $request->description;
+        $exam->note             = trim($request->note ?? '');
+        $exam->is_publish       = $request->boolean('is_publish');
+        $exam->created_by       = Auth::id();
         $exam->save();
-            return redirect('admin/examination/exam/list')->with('success','Exam Successfully Created');
+
+        // Save weightages for combined exam
+        if ($category === 'combined' && $request->filled('component_ids')) {
+            $this->syncWeightages($exam->id, $request->component_ids, $request->weightages ?? []);
         }
 
+        return redirect('admin/examination/exam/list')->with('success', 'Exam successfully created.');
+    }
+
     public function exam_edit($id){
-        $data['getRecord'] = ExamModel::getSingle($id);
-        $data['terms'] = Schema::hasTable('exam_terms') ? ExamTerm::where('status', true)->orderBy('sort_order')->get() : collect();
-        $data['distributions'] = Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect();
-        if(!empty($data['getRecord']))
-            {
-                $data['header_title']= 'Edit  Exam';
-        return view('tenant.sms.admin.examination.exam.edit',$data);
-            }else{
-                abort(404);
-            }
+        $exam = ExamModel::getSingle($id);
+        if (empty($exam)) { abort(404); }
 
-
-    }    
-    public function exam_update($id, Request $request){
-       
-      $user = ExamModel::getSingle($id);
-        $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'exam_term_id' => ['nullable', 'integer'],
-            'exam_type' => ['nullable', 'string', 'max:40'],
-            'mark_distribution' => ['nullable', 'string', 'max:255'],
-            'note' => ['nullable', 'string'],
+        return view('tenant.sms.admin.examination.exam.edit', [
+            'getRecord'    => $exam,
+            'header_title' => 'Edit Exam',
+            'terms'        => Schema::hasTable('exam_terms') ? ExamTerm::where('status', true)->orderBy('sort_order')->get() : collect(),
+            'distributions'=> Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect(),
+            'allExams'     => ExamModel::where('is_delete', 0)->where('exam_category', '!=', 'combined')->where('id', '!=', $id)->orderBy('name')->get(['id','name','exam_category']),
+            'existingWeightages' => ExamWeightage::where('exam_id', $id)->get()->keyBy('component_exam_id'),
         ]);
-        $user->name = trim($request -> name);
-        $user->exam_term_id = $request->exam_term_id;
-        $user->exam_type = $request->exam_type ?: 'neb_grade';
-        $user->mark_distribution = $request->mark_distribution;
-        $user->note = trim($request -> note);
-        $user->is_publish = $request->boolean('is_publish');
-        
-        $user->save();
-            return redirect('admin/examination/exam/list')->with('success','Exam Successfully updated');
-        
+    }
+
+    public function exam_update($id, Request $request){
+        $exam = ExamModel::getSingle($id);
+        if (empty($exam)) { abort(404); }
+
+        $request->validate([
+            'name'             => ['required', 'string', 'max:120'],
+            'exam_term_id'     => ['nullable', 'integer'],
+            'exam_category'    => ['nullable', 'string', 'max:40'],
+            'grading_system'   => ['nullable', 'string', 'max:40'],
+            'scope_type'       => ['nullable', 'in:k12,higher_ed,both'],
+            'start_date'       => ['nullable', 'date'],
+            'end_date'         => ['nullable', 'date', 'after_or_equal:start_date'],
+            'result_date'      => ['nullable', 'date'],
+            'mark_distribution'=> ['nullable', 'string', 'max:255'],
+            'description'      => ['nullable', 'string'],
+            'note'             => ['nullable', 'string'],
+            'component_ids'    => ['nullable', 'array'],
+            'component_ids.*'  => ['integer'],
+            'weightages'       => ['nullable', 'array'],
+            'weightages.*'     => ['numeric', 'min:0', 'max:100'],
+        ]);
+
+        $category = $request->exam_category ?: 'terminal';
+
+        $exam->name             = trim($request->name);
+        $exam->exam_term_id     = $request->exam_term_id;
+        $exam->exam_type        = $this->resolveExamType($category, $request->grading_system);
+        $exam->exam_category    = $category;
+        $exam->grading_system   = $request->grading_system ?: 'neb_marks_grade';
+        $exam->scope_type       = $request->scope_type ?: 'k12';
+        $exam->start_date       = $request->start_date;
+        $exam->end_date         = $request->end_date;
+        $exam->result_date      = $request->result_date;
+        $exam->mark_distribution= $request->mark_distribution;
+        $exam->description      = $request->description;
+        $exam->note             = trim($request->note ?? '');
+        $exam->is_publish       = $request->boolean('is_publish');
+        $exam->save();
+
+        // Re-sync weightages
+        ExamWeightage::where('exam_id', $id)->delete();
+        if ($category === 'combined' && $request->filled('component_ids')) {
+            $this->syncWeightages($id, $request->component_ids, $request->weightages ?? []);
+        }
+
+        return redirect('admin/examination/exam/list')->with('success', 'Exam successfully updated.');
     }
     public function exam_delete($id){
-        $user = ExamModel::getSingle($id);
-        $user->is_delete = 1;
-        $user->save();
-        return redirect('admin/examination/exam/list')->with('success','Exam Successfully deleted');
+        $exam = ExamModel::getSingle($id);
+        if (empty($exam)) { abort(404); }
+        $exam->is_delete = 1;
+        $exam->save();
+        return redirect('admin/examination/exam/list')->with('success','Exam successfully deleted.');
+    }
+
+    /** Map category + grading_system → legacy exam_type for backward compat */
+    private function resolveExamType(string $category, ?string $gradingSystem): string
+    {
+        if ($gradingSystem === 'neb_gpa') return 'neb_gpa';
+        if ($gradingSystem === 'neb_marks') return 'neb_marks';
+        return 'neb_marks_grade';
+    }
+
+    /** Bulk-insert weightage rows for a combined exam */
+    private function syncWeightages(int $examId, array $componentIds, array $weightages): void
+    {
+        $tenantId = tenant('id');
+        foreach ($componentIds as $i => $compId) {
+            if (empty($compId)) continue;
+            $w = (float) ($weightages[$i] ?? 0);
+            if ($w <= 0) continue;
+            ExamWeightage::updateOrCreate(
+                ['tenant_id' => $tenantId, 'exam_id' => $examId, 'component_exam_id' => (int) $compId],
+                ['weightage' => $w],
+            );
+        }
     }
 
     public function examTerm(Request $request)
@@ -668,6 +751,7 @@ HTML;
         $data['programs'] = HEProgram::orderBy('name')->get();
         $data['heBatches'] = $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect();
         $data['getRecord'] = collect();
+        $data['heEnabled'] = tenant()->hasFeature('higher_education');
 
         if ($request->filled('class_id')) {
             $data['getRecord'] = ExamScheduleModel::getExam((int) $request->class_id);
@@ -681,10 +765,11 @@ HTML;
     {
         return view('tenant.sms.admin.examination.generate_position', [
             'header_title' => 'Generate Position',
-            'getClass' => ClassModel::getClass(),
-            'getExam' => ExamModel::getExam(),
-            'programs' => HEProgram::orderBy('name')->get(),
-            'heBatches' => $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect(),
+            'getClass'     => ClassModel::getClass(),
+            'getExam'      => ExamModel::getExam(),
+            'programs'     => HEProgram::orderBy('name')->get(),
+            'heBatches'    => $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect(),
+            'heEnabled'    => tenant()->hasFeature('higher_education'),
         ]);
     }
 
@@ -781,6 +866,7 @@ HTML;
     $data['getClass']   = ClassModel::getClass();
     $data['getExam']    = ExamModel::getExam();
     $data['getHalls']   = Schema::hasTable('exam_halls') ? ExamHall::orderBy('hall_no')->get() : collect();
+    $data['heEnabled']  = tenant()->hasFeature('higher_education');
     // ✅ Pass sections for the selected class to the view
     $data['getSections'] = collect();
     if (!empty($request->get('class_id'))) {
@@ -1051,6 +1137,7 @@ HTML;
     $data['heBatches']   = $request->filled('batch_id')
         ? HEBatch::forProgram((int) $request->batch_id)
         : collect();
+    $data['heEnabled']   = tenant()->hasFeature('higher_education');
 
     $isHE = $request->input('he_mode') === 'higher_ed';
 
@@ -1462,6 +1549,126 @@ HTML;
         return redirect('admin/examination/marks_grade/list')->with('success','Marks Grade Successfully deleted');
     }
 
-    
+    /** GET: HE exam schedule form — select exam + program level + batch → shows subjects */
+    public function heExamSchedule(Request $request)
+    {
+        $heEnabled = tenant()->hasFeature('higher_education');
+        if (!$heEnabled) abort(403);
+
+        $data['heEnabled'] = $heEnabled;
+        $data['programs']  = HEProgram::where('is_delete', 0)->where('status', 1)->orderBy('name')->get();
+        $data['getHalls']  = \Illuminate\Support\Facades\Schema::hasTable('exam_halls') ? \App\Models\ExamHall::orderBy('hall_no')->get() : collect();
+
+        $data['getExam'] = ExamModel::where('is_delete', 0)
+            ->where('exam_category', '!=', 'combined')
+            ->where(fn ($q) => $q->where('scope_type', 'higher_ed')->orWhere('scope_type', 'both'))
+            ->orderBy('name')
+            ->get();
+
+        $data['levels'] = $request->filled('program_id')
+            ? ProgramLevel::where('program_id', $request->program_id)->where('status', 1)->orderBy('level_number')->get()
+            : collect();
+
+        $data['batches'] = $request->filled('program_id')
+            ? HEBatch::where('program_id', $request->program_id)->orderByDesc('start_year')->get()
+            : collect();
+
+        $result = [];
+
+        if ($request->filled('exam_id') && $request->filled('level_id')) {
+            $levelId = (int) $request->level_id;
+            $examId  = (int) $request->exam_id;
+            $batchId = $request->filled('batch_id') ? (int) $request->batch_id : null;
+
+            $subjects = Subject::where('program_level_id', $levelId)
+                ->where('is_delete', 0)
+                ->orderBy('name')
+                ->get();
+
+            foreach ($subjects as $subject) {
+                $schedule = ExamScheduleModel::where('exam_id', $examId)
+                    ->where('program_level_id', $levelId)
+                    ->when($batchId, fn ($q) => $q->where('batch_id', $batchId))
+                    ->where('subject_id', $subject->id)
+                    ->first();
+
+                $result[] = [
+                    'subject_id'           => $subject->id,
+                    'subject_name'         => $subject->name,
+                    'subject_type'         => $subject->subject_type ?? 'core',
+                    'credit_hour'          => $subject->credit_hour ?? 3,
+                    'id'                   => $schedule?->id,
+                    'exam_date'            => $schedule?->exam_date ?? '',
+                    'start_time'           => $schedule?->start_time ?? '',
+                    'end_time'             => $schedule?->end_time ?? '',
+                    'room_number'          => $schedule?->room_number ?? '',
+                    'theory_full_marks'    => $schedule?->theory_full_marks ?? ($subject->theory_full_marks ?? 60),
+                    'theory_pass_marks'    => $schedule?->theory_pass_marks ?? ($subject->theory_pass_marks ?? 24),
+                    'practical_full_marks' => $schedule?->practical_full_marks ?? ($subject->practical_full_marks ?? 40),
+                    'practical_pass_marks' => $schedule?->practical_pass_marks ?? ($subject->practical_pass_marks ?? 16),
+                    'full_mark'            => $schedule?->full_mark ?? (($subject->theory_full_marks ?? 60) + ($subject->practical_full_marks ?? 40)),
+                ];
+            }
+        }
+
+        $data['getRecord']    = $result;
+        $data['header_title'] = 'HE Exam Schedule';
+        return view('tenant.sms.admin.examination.he_exam_schedule', $data);
+    }
+
+    /** POST: save HE exam schedule */
+    public function heExamScheduleInsert(Request $request)
+    {
+        $heEnabled = tenant()->hasFeature('higher_education');
+        if (!$heEnabled) abort(403);
+
+        $examId    = (int) $request->exam_id;
+        $levelId   = (int) $request->level_id;
+        $batchId   = $request->filled('batch_id') ? (int) $request->batch_id : null;
+        $submitted = [];
+
+        if (!empty($request->schedule)) {
+            foreach ($request->schedule as $row) {
+                if (empty($row['subject_id']) || empty($row['exam_date'])) continue;
+
+                $theoryPass    = (float) ($row['theory_pass_marks']    ?? round((float) ($row['theory_full_marks'] ?? 60) * 0.40, 2));
+                $practicalPass = (float) ($row['practical_pass_marks'] ?? round((float) ($row['practical_full_marks'] ?? 40) * 0.40, 2));
+                $submitted[]   = (int) $row['subject_id'];
+
+                ExamScheduleModel::updateOrCreate(
+                    [
+                        'exam_id'          => $examId,
+                        'program_level_id' => $levelId,
+                        'batch_id'         => $batchId,
+                        'subject_id'       => (int) $row['subject_id'],
+                    ],
+                    [
+                        'class_id'             => null,
+                        'section_id'           => null,
+                        'exam_date'            => $row['exam_date'],
+                        'start_time'           => $row['start_time'] ?? null,
+                        'end_time'             => $row['end_time'] ?? null,
+                        'room_number'          => $row['room_number'] ?? '',
+                        'theory_full_marks'    => (float) ($row['theory_full_marks'] ?? 60),
+                        'theory_pass_marks'    => $theoryPass,
+                        'practical_full_marks' => (float) ($row['practical_full_marks'] ?? 40),
+                        'practical_pass_marks' => $practicalPass,
+                        'full_mark'            => (int) ($row['theory_full_marks'] ?? 60) + (int) ($row['practical_full_marks'] ?? 40),
+                        'passing_mark'         => (int) ceil($theoryPass + $practicalPass),
+                        'created_by'           => Auth::id(),
+                    ]
+                );
+            }
+        }
+
+        // Clean up deselected subjects
+        ExamScheduleModel::where('exam_id', $examId)
+            ->where('program_level_id', $levelId)
+            ->when($batchId, fn ($q) => $q->where('batch_id', $batchId))
+            ->when(!empty($submitted), fn ($q) => $q->whereNotIn('subject_id', $submitted))
+            ->delete();
+
+        return redirect()->back()->with('success', 'HE Exam Schedule saved successfully.');
+    }
 
 }

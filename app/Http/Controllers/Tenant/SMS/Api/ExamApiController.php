@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ExamResource;
 use App\Models\ExamModel;
 use App\Models\ExamScheduleModel;
 use App\Models\MarksRegisterModel;
@@ -22,9 +23,9 @@ class ExamApiController extends Controller
     {
         $exams = ExamModel::where('is_delete', 0)
             ->orderByDesc('id')
-            ->get(['id', 'name', 'created_at']);
+            ->get();
 
-        return $this->success(['exams' => $exams]);
+        return $this->success(['exams' => ExamResource::collection($exams)]);
     }
 
     /**

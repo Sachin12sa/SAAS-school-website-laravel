@@ -17,6 +17,7 @@ class TeacherAttendanceModel extends Model
         'teacher_id',
         'attendance_date',
         'attendance_type',
+        'remarks',
         'created_by',
     ];
 

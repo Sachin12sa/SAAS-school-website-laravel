@@ -4,7 +4,7 @@
     <x-data-table
         title="Program Enrollments"
         :rows="$getRecord"
-        :columns="['#', 'Student', 'Program', 'Batch', 'Enroll No.', 'Current Level', 'Status', 'Actions']"
+        :columns="['#', 'Student', 'Program', 'Batch', 'Enroll No.', 'Symbol No.', 'Current Level', 'Status', 'Actions']"
         :search-url="route('admin.higher-ed.enrollments.index')"
         :create-url="route('admin.higher-ed.enrollments.create')"
         create-text="Enroll Student"
@@ -12,6 +12,7 @@
         create-color="primary"
         :search-fields="[
             ['name' => 'search', 'label' => 'Student Name', 'icon' => 'bi-search', 'placeholder' => 'Search by name…'],
+            ['name' => 'symbol', 'label' => 'Symbol No.', 'icon' => 'bi-hash', 'placeholder' => 'Search by symbol no…'],
             ['name' => 'program_id', 'label' => 'Program', 'type' => 'select', 'icon' => 'bi-mortarboard',
              'options' => ['' => 'All Programs'] + $programs->pluck('name','id')->toArray()],
             ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'icon' => 'bi-filter',
@@ -31,10 +32,20 @@
                 <td class="small text-muted">{{ $row->batch?->name }}</td>
                 <td class="small text-muted">{{ $row->enrollment_number ?? '—' }}</td>
 
+                <td class="small">
+                    @php $currentLevel = $row->levelEnrollments->where('status','enrolled')->last(); @endphp
+                    @if($currentLevel?->symbol_number)
+                        <span class="badge bg-primary bg-opacity-10 text-primary font-monospace">
+                            {{ $currentLevel->symbol_number }}
+                        </span>
+                    @else
+                        <span class="text-muted">—</span>
+                    @endif
+                </td>
+
                 <td>
-                    @php $current = $row->levelEnrollments->where('status','enrolled')->last(); @endphp
-                    @if($current)
-                        <span class="badge bg-info bg-opacity-10 text-info">{{ $current->level?->label }}</span>
+                    @if($currentLevel)
+                        <span class="badge bg-info bg-opacity-10 text-info">{{ $currentLevel->level?->label }}</span>
                     @else
                         <span class="text-muted small">—</span>
                     @endif
@@ -61,7 +72,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="8" class="text-center py-5 text-muted">No enrollments found. <a href="{{ route('admin.higher-ed.enrollments.create') }}">Enroll a student</a>.</td>
+                <td colspan="9" class="text-center py-5 text-muted">No enrollments found. <a href="{{ route('admin.higher-ed.enrollments.create') }}">Enroll a student</a>.</td>
             </tr>
         @endforelse
     </x-data-table>

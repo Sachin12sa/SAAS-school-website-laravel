@@ -361,7 +361,7 @@
 
         {{-- People group --}}
         <div class="nav-group">
-            @php $peopleActive = request()->routeIs(['admin.admins.*','admin.teachers.*','admin.students.*','admin.parents.*','admin.accountants.*','admin.librarians.*']); @endphp
+            @php $peopleActive = request()->routeIs(['admin.admins.*','admin.teachers.*','admin.students.*','admin.parents.*']); @endphp
             <div class="nav-group-header {{ $peopleActive ? 'open' : '' }}" onclick="toggleNav('sms-people-nav', this)">
                 <span style="display:flex;align-items:center;gap:8px;">
                     <span class="nav-group-icon"><i class="fas fa-users"></i></span> People
@@ -369,12 +369,10 @@
                 <span id="sms-people-nav-arrow">{{ $peopleActive ? '−' : '+' }}</span>
             </div>
             <div id="sms-people-nav" class="nav-sub {{ $peopleActive ? 'open' : '' }}">
-                <a href="{{ route('admin.admins.index') }}"        class="nav-sub-item {{ request()->routeIs('admin.admins.*')      ? 'active' : '' }}">Admins</a>
-                <a href="{{ route('admin.teachers.index') }}"      class="nav-sub-item {{ request()->routeIs('admin.teachers.*')    ? 'active' : '' }}">Teachers</a>
-                <a href="{{ route('admin.students.index') }}"      class="nav-sub-item {{ request()->routeIs('admin.students.*')    ? 'active' : '' }}">Students</a>
-                <a href="{{ route('admin.parents.index') }}"       class="nav-sub-item {{ request()->routeIs('admin.parents.*')     ? 'active' : '' }}">Parents</a>
-                <a href="{{ route('admin.accountants.index') }}"   class="nav-sub-item {{ request()->routeIs('admin.accountants.*') ? 'active' : '' }}">Accountants</a>
-                <a href="{{ route('admin.librarians.index') }}"    class="nav-sub-item {{ request()->routeIs('admin.librarians.*')  ? 'active' : '' }}">Librarians</a>
+                <a href="{{ route('admin.admins.index') }}"    class="nav-sub-item {{ request()->routeIs('admin.admins.*')   ? 'active' : '' }}">Admins</a>
+                <a href="{{ route('admin.teachers.index') }}"  class="nav-sub-item {{ request()->routeIs('admin.teachers.*') ? 'active' : '' }}">Teachers</a>
+                <a href="{{ route('admin.students.index') }}"  class="nav-sub-item {{ request()->routeIs('admin.students.*') ? 'active' : '' }}">Students</a>
+                <a href="{{ route('admin.parents.index') }}"   class="nav-sub-item {{ request()->routeIs('admin.parents.*')  ? 'active' : '' }}">Parents</a>
             </div>
         </div>
 
@@ -478,24 +476,9 @@
             </div>
         </div>
 
-        {{-- Certificates & ID Cards group --}}
-        <div class="nav-group">
-            @php $certActive = request()->is(['admin/certificate*','admin/id_card*']); @endphp
-            <div class="nav-group-header {{ $certActive ? 'open' : '' }}" onclick="toggleNav('sms-cert-nav', this)">
-                <span style="display:flex;align-items:center;gap:8px;">
-                    <span class="nav-group-icon"><i class="fas fa-id-card"></i></span> Certificates &amp; IDs
-                </span>
-                <span id="sms-cert-nav-arrow">{{ $certActive ? '−' : '+' }}</span>
-            </div>
-            <div id="sms-cert-nav" class="nav-sub {{ $certActive ? 'open' : '' }}">
-                <a href="{{ url('admin/certificate/list') }}"            class="nav-sub-item {{ request()->is('admin/certificate/list*')           ? 'active' : '' }}">Cert. Templates</a>
-                <a href="{{ url('admin/certificate/student-generate') }}" class="nav-sub-item {{ request()->is('admin/certificate/student*')       ? 'active' : '' }}">Student Cert.</a>
-                <a href="{{ url('admin/certificate/employee-generate') }}" class="nav-sub-item {{ request()->is('admin/certificate/employee*')     ? 'active' : '' }}">Employee Cert.</a>
-                <a href="{{ url('admin/id_card/list') }}"                class="nav-sub-item {{ request()->is('admin/id_card/list*')               ? 'active' : '' }}">ID Templates</a>
-                <a href="{{ url('admin/id_card/student_generate') }}"    class="nav-sub-item {{ request()->is('admin/id_card/student_generate*')   ? 'active' : '' }}">Student IDs</a>
-                <a href="{{ url('admin/id_card/staff_generate') }}"      class="nav-sub-item {{ request()->is('admin/id_card/staff_generate*')     ? 'active' : '' }}">Staff IDs</a>
-            </div>
-        </div>
+        <a href="{{ url('admin/certificate/list') }}" class="nav-item {{ request()->is(['admin/certificate*','admin/id_card*']) ? 'active' : '' }}">
+            <span class="nav-group-icon"><i class="fas fa-id-card"></i></span> Document Builder
+        </a>
 
         {{-- Communicate group --}}
         <div class="nav-group">

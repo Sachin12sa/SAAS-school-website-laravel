@@ -51,8 +51,9 @@ return [
     ],
 
     'stripe' => [
-        'key'    => env('STRIPE_KEY'),
-        'secret' => env('STRIPE_SECRET'),
+        'key'            => env('STRIPE_KEY'),
+        'secret'         => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
     'khalti' => [
@@ -66,6 +67,14 @@ return [
         'token' => env('SMS_API_TOKEN'),
         'to_param' => env('SMS_TO_PARAM', 'to'),
         'message_param' => env('SMS_MESSAGE_PARAM', 'message'),
+    ],
+
+    // ── Firebase Cloud Messaging (push notifications for mobile app) ──────────
+    // Get your Server Key from: Firebase Console → Project Settings → Cloud Messaging
+    // Legacy HTTP API key — works with Flutter, React Native, and web apps.
+    'firebase' => [
+        'server_key' => env('FIREBASE_SERVER_KEY', ''),
+        'project_id' => env('FIREBASE_PROJECT_ID', ''),
     ],
 
 ];

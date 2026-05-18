@@ -63,7 +63,6 @@
                                             @if($le->status === 'enrolled' || $le->status === 'back')
                                                 <button type="button" class="btn btn-xs btn-outline-primary"
                                                     data-bs-toggle="modal" data-bs-target="#progressModal"
-                                                    data-bs-toggle="modal" data-bs-target="#progressModal"
                                                     data-level-id="{{ $le->id }}"
                                                     data-level-name="{{ $le->level?->label }}"
                                                     data-symbol="{{ $le->symbol_number ?? '' }}"
@@ -76,7 +75,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="6" class="text-center py-4 text-muted small">No levels enrolled yet.</td></tr>
+                                    <tr><td colspan="7" class="text-center py-4 text-muted small">No levels enrolled yet.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -102,6 +101,17 @@
                                     <option value="{{ $level->id }}">{{ $level->label }}</option>
                                 @endforeach
                             </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-secondary mb-1">
+                                Symbol Number
+                                <span class="text-muted fw-normal">(university exam roll no.)</span>
+                            </label>
+                            <input type="text" name="symbol_number" class="form-control shadow-sm font-monospace"
+                                placeholder="e.g. 2360001 or TU-2081-001"
+                                value="{{ old('symbol_number') }}">
+                            <div class="form-text">Issued by the university per exam season. Can be added later.</div>
                         </div>
 
                         <div class="mb-3">
@@ -148,13 +158,24 @@
                             <option value="promote">✅ Promote to Next Level</option>
                             <option value="back">⚠️ Mark Back Exam (failed subjects)</option>
                             <option value="fail">❌ Mark as Failed</option>
-                            <option value="update">📝 Update GPA / Remarks only</option>
+                            <option value="update">📝 Update Symbol No. / GPA / Remarks</option>
                         </select>
                     </div>
 
                     <div id="failed-subjects-section" class="mb-3 d-none">
                         <label class="form-label fw-semibold small text-secondary">Failed Subjects</label>
                         <div id="failed-subjects-list" class="border rounded p-2"></div>
+                    </div>
+
+                    {{-- Symbol Number (always visible — can be set at any stage) --}}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-secondary">
+                            <i class="bi bi-hash me-1 text-primary"></i>Symbol Number
+                            <span class="text-muted fw-normal">(university exam roll no.)</span>
+                        </label>
+                        <input type="text" name="symbol_number" id="modal-symbol-number"
+                            class="form-control form-control-sm shadow-sm font-monospace"
+                            placeholder="e.g. 2360001">
                     </div>
 
                     <div id="gpa-section" class="row g-2 mb-3">
@@ -196,8 +217,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const levelId  = btn.dataset.levelId;
         const name     = btn.dataset.levelName;
         const subjects = JSON.parse(btn.dataset.subjects || '{}');
+        const symbol   = btn.dataset.symbol || '';
 
         document.getElementById('modal-level-name').textContent = name;
+        document.getElementById('modal-symbol-number').value    = symbol;
         form.action = `{{ route('admin.higher-ed.enrollments.levels.index', $enrollment->id) }}/${levelId}`;
 
         // Populate failed subjects checkboxes

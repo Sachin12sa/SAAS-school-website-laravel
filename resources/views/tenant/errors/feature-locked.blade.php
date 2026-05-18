@@ -4,13 +4,14 @@
     $__planName    = $__currentPlan?->name ?? 'Current Plan';
     $__featureLabels = [
         'sms'               => 'School Management System',
+        'higher_education'  => 'Higher Education',
         'hostel'            => 'Hostel Management',
         'library'           => 'Library Management',
         'qr_attendance'     => 'QR Attendance',
         'fee_management'    => 'Fee Management',
         'finance'           => 'Finance Workspace',
         'health_track'      => 'Health Tracking',
-        'health'            => 'Health',
+        'health'            => 'Health Records',
         'attendance'        => 'Attendance',
         'examination'       => 'Examinations & Results',
         'communication'     => 'Notice Board & Communication',
@@ -26,15 +27,16 @@
         'live_class'        => 'Live Class',
         'online_exam'       => 'Online Exam',
         'homework'          => 'Homework',
-        'library'           => 'Library',
+        'inventory'         => 'Inventory Management',
     ];
     $__featureIcons = [
-        'hostel'        => 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z',
-        'library'       => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
-        'qr_attendance' => 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z',
-        'fee_management'=> 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
-        'health_track'  => 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
-        'health'        => 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
+        'higher_education' => 'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222',
+        'hostel'           => 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z',
+        'library'          => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253',
+        'qr_attendance'    => 'M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z',
+        'fee_management'   => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+        'health_track'     => 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
+        'health'           => 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
     ];
     $__label = $__featureLabels[$feature] ?? ucwords(str_replace('_', ' ', $feature));
     $__icon  = $__featureIcons[$feature] ?? 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z';
@@ -287,6 +289,23 @@
             </svg>
         </div>
 
+        @if($feature === 'higher_education')
+        <span class="badge" style="background:rgba(139,92,246,.15);border-color:rgba(139,92,246,.3);color:#a78bfa">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Module Not Enabled
+        </span>
+
+        <h1>
+            <span class="feature-name">{{ $__label }}</span><br>
+            is not enabled
+        </h1>
+
+        <p>
+            The <strong style="color:var(--text-hi)">{{ $__label }}</strong> module
+            is not activated for <strong style="color:var(--accent)">{{ tenant('name') }}</strong>.
+            Contact your VidyaSetu system administrator to enable Bachelors / Masters programs for this school.
+        </p>
+        @else
         <span class="badge">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
             Plan Upgrade Required
@@ -302,6 +321,7 @@
             access to <strong style="color:var(--text-hi)">{{ $__label }}</strong>.
             Ask your VidyaSetu admin to upgrade your plan to unlock this module.
         </p>
+        @endif
 
         <hr class="divider">
 

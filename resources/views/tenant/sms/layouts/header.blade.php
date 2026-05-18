@@ -152,6 +152,43 @@
         flex-shrink: 0;
     }
 
+    .global-search-wrap { position: relative; }
+    .global-search-input {
+        width: min(320px, 34vw);
+        min-height: 38px;
+        border-radius: 14px;
+        border: 1px solid rgba(55, 48, 163, .15);
+        background: rgba(255,255,255,.72);
+        color: #172033;
+        padding: 0 14px 0 38px;
+        font-size: .82rem;
+        box-shadow: 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(15,23,42,.06);
+    }
+    .global-search-wrap > i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#64748b; }
+    .global-search-panel {
+        position:absolute; top:46px; right:0; width:min(430px, calc(100vw - 24px)); z-index:1055;
+        display:none; border-radius:18px; overflow:hidden; border:1px solid rgba(15,23,42,.10);
+        background:rgba(255,255,255,.94); box-shadow:0 18px 48px rgba(15,23,42,.18); backdrop-filter:blur(20px);
+    }
+    .global-search-panel.show { display:block; }
+    .global-search-group { padding:10px 0; border-bottom:1px solid rgba(15,23,42,.08); }
+    .global-search-group:last-child { border-bottom:0; }
+    .global-search-label { padding:0 14px 7px; color:#64748b; font-size:.72rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+    .global-search-item { display:flex; gap:10px; align-items:flex-start; padding:9px 14px; color:#172033; text-decoration:none; }
+    .global-search-item:hover { background:rgba(13,148,136,.08); color:#0f172a; }
+    .global-search-item i { width:18px; color:#0d9488; margin-top:2px; }
+    .global-search-item strong { display:block; font-size:.86rem; }
+    .global-search-item span { display:block; color:#64748b; font-size:.75rem; }
+    .global-search-empty { padding:16px; color:#64748b; font-size:.82rem; }
+    html.dark .global-search-input { background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.12); color:#fff; box-shadow:none; }
+    html.dark .global-search-panel { background:rgba(15,23,42,.96); border-color:rgba(255,255,255,.12); }
+    html.dark .global-search-group { border-bottom-color:rgba(255,255,255,.08); }
+    html.dark .global-search-item { color:rgba(255,255,255,.88); }
+    html.dark .global-search-item:hover { background:rgba(255,255,255,.08); color:#fff; }
+    html.dark .global-search-item span, html.dark .global-search-label, html.dark .global-search-empty { color:rgba(226,232,240,.62); }
+    @media(max-width:900px){ .global-search-input{width:180px;} }
+    @media(max-width:767px){ .global-search-wrap{display:none;} }
+
     /* Icon buttons */
     .nav-icon-btn {
         width: 38px;
@@ -1089,6 +1126,42 @@
         color: rgba(94, 234, 212, .7);
     }
 
+    .sidebar-search-wrap {
+        padding: 0 14px 14px;
+    }
+    .sidebar-search-box {
+        position: relative;
+    }
+    .sidebar-search-box i {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: rgba(226,232,240,.52);
+        font-size: .85rem;
+    }
+    .sidebar-search-box input {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 12px;
+        border: 1px solid rgba(148,163,184,.14);
+        background: rgba(15,23,42,.34);
+        color: rgba(255,255,255,.92);
+        padding: 0 12px 0 38px;
+        font-size: .82rem;
+        outline: none;
+    }
+    .sidebar-search-box input::placeholder {
+        color: rgba(226,232,240,.44);
+    }
+    .sidebar-search-box input:focus {
+        border-color: rgba(94,234,212,.34);
+        background: rgba(15,23,42,.48);
+    }
+    .sidebar-menu .sidebar-filter-hidden {
+        display: none !important;
+    }
+
     /* Scrollbar */
     .sidebar-wrapper::-webkit-scrollbar {
         width: 3px;
@@ -1277,23 +1350,26 @@
                     <span id="hdr-clock" style="font-variant-numeric:tabular-nums;"></span>
                 </div>
             </li>
-        </ul>
-
-        {{-- Centre: Academic year pill --}}
-        <div class="academic-year-pill d-inline-flex align-items-center border rounded-pill px-3 py-1 shadow-sm"
-            style="position:absolute;left:50%;transform:translateX(-50%);">
-            <i class="bi bi-mortarboard-fill me-2" style="color:var(--brand-teal);"></i>
-            <span class="text-secondary small fw-medium me-1">Session:</span>
-            <span class="fw-bold text-dark small">
+            <li class="nav-item d-none d-lg-flex">
                 @php $getCurrentSession = \App\Models\AcademicSessionModel::getCurrent(); @endphp
-                {{ $getCurrentSession->name ?? 'None' }}
-            </span>
-            <span class="ms-2 d-inline-block rounded-circle bg-success"
-                style="width:6px;height:6px;box-shadow:0 0 4px #22c55e;"></span>
-        </div>
+                <div class="academic-year-pill d-inline-flex align-items-center border rounded-pill px-3 py-1 shadow-sm">
+                    <i class="bi bi-mortarboard-fill me-2" style="color:var(--brand-teal);"></i>
+                    <span class="text-secondary small fw-medium me-1">Session:</span>
+                    <span class="fw-bold text-dark small">{{ $getCurrentSession->name ?? 'None' }}</span>
+                    <span class="ms-2 d-inline-block rounded-circle bg-success"
+                        style="width:6px;height:6px;box-shadow:0 0 4px #22c55e;"></span>
+                </div>
+            </li>
+        </ul>
 
         {{-- Right: Actions --}}
         <ul class="navbar-nav ms-auto align-items-center gap-1">
+
+            <li class="nav-item global-search-wrap">
+                <i class="bi bi-search"></i>
+                <input id="globalSearchInput" class="global-search-input" type="search" placeholder="Search students, fees, books...">
+                <div id="globalSearchPanel" class="global-search-panel"></div>
+            </li>
 
             {{-- ── Workspace Switcher ───────────────────────────── --}}
             @if (in_array($__type, [1, 2, 5, 6], true))
@@ -1522,6 +1598,12 @@
 
     {{-- Navigation --}}
     <div class="sidebar-wrapper">
+        <div class="sidebar-search-wrap">
+            <label class="sidebar-search-box">
+                <i class="bi bi-search"></i>
+                <input id="sidebarMenuSearch" type="search" placeholder="Search menu...">
+            </label>
+        </div>
         <nav class="mt-1 pb-4">
             <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview"
                 style="--role-color:{{ $__roleColor }};">
@@ -1586,6 +1668,9 @@
                             'admin/certificate*',
                             'admin/id_card*',
                             'admin/report-card*',
+                            'admin/form-builder*',
+                            'admin/timetable-patterns*',
+                            'admin/workflows*',
                         ]);
                         $secLibrary = request()->is('admin/library*');
                         $secInventory = request()->is('admin/inventory*');
@@ -1611,19 +1696,29 @@
                             <p>Dashboard</p>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a href="{{ route('admin.notifications.index') }}"
-                            class="nav-link {{ $secNotifications ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-bell-fill"></i>
-                            <p>Notifications</p>
+                    @php $secSchoolHubTools = $secNotifications || $secCalendar || request()->routeIs('admin.reports.*') || request()->routeIs('admin.actions.*') || request()->routeIs('admin.builders.*'); @endphp
+                    <li class="nav-item nav-section {{ $secSchoolHubTools ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secSchoolHubTools ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-grid-1x2-fill"></i>
+                            <p><span class="nav-sec-title">School Hub Tools</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('admin.calendar.index') }}"
-                            class="nav-link {{ $secCalendar ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-calendar3-week-fill"></i>
-                            <p>Calendar</p>
-                        </a>
+                        <ul class="nav nav-treeview">
+                            @foreach ([
+                                ['admin.notifications.index', 'bi-bell-fill', 'Notifications'],
+                                ['admin.calendar.index', 'bi-calendar3-week-fill', 'Calendar'],
+                                ['admin.actions.index', 'bi-lightning-charge-fill', 'Action Center'],
+                                ['admin.reports.index', 'bi-bar-chart-line-fill', 'Reports Center'],
+                                ['admin.builders.index', 'bi-stars', 'Builder Studio'],
+                            ] as [$routeName, $icon, $label])
+                                <li class="nav-item">
+                                    <a href="{{ route($routeName) }}" class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
+                                        <i class="nav-icon bi {{ $icon }}"></i>
+                                        <p>{{ $label }}</p>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
                     </li>
                     @if ($showWorkspaceModulesInSms)
                         <li class="nav-item {{ $secInventory ? 'menu-open' : '' }}">
@@ -1762,7 +1857,8 @@
                         </ul>
                     </li>
 
-                    {{-- ── Higher Education ── --}}
+                    {{-- ── Higher Education (only shown if module is active for this school) ── --}}
+                    @if(tenant()->hasFeature('higher_education'))
                     @php $heA = request()->is('admin/higher-ed*'); @endphp
                     <li class="nav-item nav-section {{ $heA ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $heA ? 'active' : '' }}">
@@ -1777,6 +1873,7 @@
                                 ['admin/higher-ed/batches',          'bi-collection-fill',   'Batches'],
                                 ['admin/higher-ed/sections',         'bi-grid-3x3-gap-fill', 'HE Sections'],
                                 ['admin/higher-ed/enrollments',      'bi-person-plus-fill',  'Enrollments'],
+                                ['admin/higher-ed/subjects',         'bi-journal-bookmark-fill','HE Subjects'],
                                 ['admin/higher-ed/timetable',        'bi-calendar3-week',      'HE Timetable'],
                                 ['admin/higher-ed/adhoc-lectures',   'bi-calendar-plus-fill',  'Ad-hoc Lectures'],
                                 ['admin/higher-ed/workload',         'bi-speedometer',         'Workload & Payroll'],
@@ -1792,6 +1889,7 @@
                             @endforeach
                         </ul>
                     </li>
+                    @endif
 
                     {{-- ── Smart Timetable ── --}}
                     @php $stA = request()->is('admin/smart-timetable*'); @endphp
@@ -1821,8 +1919,8 @@
                     {{-- ── Exam Master ── --}}
                     @php
                         $exA = request()->is('admin/examination*');
-                        $exMasterA = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*', 'admin/examination/marksheet_template*']);
-                        $exScheduleA = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*']);
+                        $exMasterA = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*']);
+                        $exScheduleA = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*', 'admin/examination/he_exam_schedule*']);
                         $exMarksA = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);
                     @endphp
                     <li class="nav-item nav-section {{ $exA ? 'menu-open' : '' }}">
@@ -1835,7 +1933,7 @@
                             <li class="nav-item {{ $exMasterA ? 'menu-open' : '' }}">
                                 <a href="#" class="nav-link {{ $exMasterA ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup'], ['admin/examination/marksheet_template', 'Marksheet Template']] as [$u, $l])
+                                    @foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup']] as [$u, $l])
                                         <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
@@ -1889,7 +1987,7 @@
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/attendance/student_attendance', 'bi-calendar-check', 'Student Attendance'], ['admin/attendance/attendance_report', 'bi-bar-chart-line-fill', 'Student Report'], ['admin/attendance/teacher_attendance', 'bi-pencil-square', 'Employee Attendance'], ['admin/attendance/teacher_attendance_report', 'bi-bar-chart-fill', 'Employee Report']] as [$u, $i, $l])
+                            @foreach ([['admin/attendance/dashboard', 'bi-bar-chart-fill', 'Dashboard'], ['admin/attendance/student_attendance', 'bi-calendar-check', 'Student Attendance'], ['admin/attendance/attendance_report', 'bi-bar-chart-line-fill', 'Student Report'], ['admin/attendance/at-risk', 'bi-exclamation-triangle-fill', 'At-Risk Alerts'], ['admin/attendance/teacher_attendance', 'bi-pencil-square', 'Employee Attendance'], ['admin/attendance/teacher_attendance_report', 'bi-bar-chart-fill', 'Employee Report'], ['admin/attendance/he-subject', 'bi-mortarboard-fill', 'HE Subject Attendance'], ['admin/attendance/student-portal', 'bi-calendar3', 'Attendance Portal']] as [$u, $i, $l])
                                 <li class="nav-item">
                                     <a href="{{ url($u) }}"
                                         class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
@@ -2086,43 +2184,26 @@
                                     <p>Report Card Builder</p>
                                 </a>
                             </li>
-
-                            @php $certA = request()->is('admin/certificate*'); @endphp
-                            <li class="nav-item {{ $certA ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $certA ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-patch-check"></i>
-                                    <p>Certificates <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <li class="nav-item">
+                                <a href="{{ route('admin.form-builder.index') }}"
+                                    class="nav-link {{ request()->routeIs('admin.form-builder.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-ui-checks"></i>
+                                    <p>Form Builder</p>
                                 </a>
-                                <ul class="nav nav-treeview">
-                                    @foreach ([['admin/certificate/list', 'bi-list-ul', 'Templates'], ['admin/certificate/student-generate', 'bi-mortarboard', 'Student Certificate'], ['admin/certificate/employee-generate', 'bi-person-badge', 'Employee Certificate']] as [$u, $i, $l])
-                                        <li class="nav-item">
-                                            <a href="{{ url($u) }}"
-                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i>
-                                                <p>{{ $l }}</p>
-                                            </a>
-                                        </li>
-                                    @endforeach
-                                </ul>
                             </li>
-
-                            @php $icA = request()->is('admin/id_card*'); @endphp
-                            <li class="nav-item {{ $icA ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $icA ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-person-badge-fill"></i>
-                                    <p>ID Cards <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            <li class="nav-item">
+                                <a href="{{ route('admin.timetable-patterns.index') }}"
+                                    class="nav-link {{ request()->routeIs('admin.timetable-patterns.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-clock-history"></i>
+                                    <p>Timetable Pattern Builder</p>
                                 </a>
-                                <ul class="nav nav-treeview">
-                                    @foreach ([['admin/id_card/list', 'bi-layout-text-sidebar-reverse', 'Templates'], ['admin/id_card/student_generate', 'bi-people-fill', 'Student IDs'], ['admin/id_card/staff_generate', 'bi-person-workspace', 'Staff IDs']] as [$u, $i, $l])
-                                        <li class="nav-item">
-                                            <a href="{{ url($u) }}"
-                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i>
-                                                <p>{{ $l }}</p>
-                                            </a>
-                                        </li>
-                                    @endforeach
-                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('admin.workflows.index') }}"
+                                    class="nav-link {{ request()->routeIs('admin.workflows.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-diagram-3-fill"></i>
+                                    <p>Workflow Builder</p>
+                                </a>
                             </li>
 
                         </ul>
@@ -2400,8 +2481,8 @@
                     @if ($__u->canAccess('result'))
                         @php
                             $exE = request()->is('admin/examination*');
-                            $exMasterE = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*', 'admin/examination/marksheet_template*']);
-                            $exScheduleE = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*']);
+                            $exMasterE = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*']);
+                            $exScheduleE = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*', 'admin/examination/he_exam_schedule*']);
                             $exMarksE = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);
                         @endphp
                         <li class="nav-item {{ $exE ? 'menu-open' : '' }}">
@@ -2410,7 +2491,7 @@
                                 <p>Exam Master <i class="nav-arrow bi bi-chevron-right"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
-                                <li class="nav-item {{ $exMasterE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMasterE ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup'], ['admin/examination/marksheet_template', 'Marksheet Template']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
+                                <li class="nav-item {{ $exMasterE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMasterE ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                                 <li class="nav-item {{ $exScheduleE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exScheduleE ? 'active' : '' }}"><i class="nav-icon bi bi-hourglass-split"></i><p>Exam Schedule <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/schedule_list', 'Schedule'], ['admin/examination/exam_schedule', 'Add Schedule']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                                 <li class="nav-item {{ $exMarksE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMarksE ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/marks_register', 'Mark Entries'], ['admin/examination/generate_position', 'Generate Position'], ['admin/examination/marks_grade/list', 'Grades Range']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                             </ul>
@@ -2915,4 +2996,85 @@
         });
 
     })();
+</script>
+
+<script>
+(() => {
+    const input = document.getElementById('globalSearchInput');
+    const panel = document.getElementById('globalSearchPanel');
+    if (!input || !panel) return;
+    let timer;
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+    const render = groups => {
+        if (!groups.length) {
+            panel.innerHTML = '<div class="global-search-empty">No matching records found.</div>';
+            panel.classList.add('show');
+            return;
+        }
+        panel.innerHTML = groups.map(group => `
+            <div class="global-search-group">
+                <div class="global-search-label">${escapeHtml(group.label)}</div>
+                ${group.items.map(item => `
+                    <a class="global-search-item" href="${escapeHtml(item.url)}">
+                        <i class="bi ${escapeHtml(group.icon)}"></i>
+                        <span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.subtitle)}</span></span>
+                    </a>
+                `).join('')}
+            </div>
+        `).join('');
+        panel.classList.add('show');
+    };
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { panel.classList.remove('show'); panel.innerHTML = ''; return; }
+        timer = setTimeout(async () => {
+            const response = await fetch(`{{ route('admin.global-search') }}?q=${encodeURIComponent(q)}`);
+            const data = await response.json();
+            render(data.groups || []);
+        }, 180);
+    });
+    document.addEventListener('click', event => {
+        if (!event.target.closest('.global-search-wrap')) panel.classList.remove('show');
+    });
+})();
+</script>
+
+<script>
+(() => {
+    const input = document.getElementById('sidebarMenuSearch');
+    const menu = document.querySelector('.sidebar-menu');
+    if (!input || !menu) return;
+
+    const norm = value => (value || '').toLowerCase().trim();
+    input.addEventListener('input', () => {
+        const query = norm(input.value);
+        const topItems = [...menu.children].filter(el => el.matches('li'));
+
+        if (!query) {
+            topItems.forEach(item => {
+                item.classList.remove('sidebar-filter-hidden');
+                item.classList.remove('menu-open');
+                item.querySelectorAll('.nav-treeview .nav-item').forEach(child => child.classList.remove('sidebar-filter-hidden'));
+            });
+            return;
+        }
+
+        topItems.forEach(item => {
+            const ownText = norm(item.textContent);
+            const children = [...item.querySelectorAll('.nav-treeview .nav-item')];
+            let childMatched = false;
+
+            children.forEach(child => {
+                const matched = norm(child.textContent).includes(query);
+                child.classList.toggle('sidebar-filter-hidden', !matched);
+                if (matched) childMatched = true;
+            });
+
+            const matched = ownText.includes(query) || childMatched;
+            item.classList.toggle('sidebar-filter-hidden', !matched);
+            if (children.length) item.classList.toggle('menu-open', matched);
+        });
+    });
+})();
 </script>

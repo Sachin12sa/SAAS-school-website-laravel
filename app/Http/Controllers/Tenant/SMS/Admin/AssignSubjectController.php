@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
+use App\Models\HigherEd\Program;
+use App\Models\HigherEd\ProgramLevel;
 use App\Models\Subject;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,9 +38,28 @@ class AssignSubjectController extends Controller
             ->orderBy('class_sections.name')
             ->paginate(10);
 
+        // HE: programs with their levels + subject counts
+        $heEnabled = tenant()->hasFeature('higher_education');
+        $hePrograms = collect();
+        if ($heEnabled) {
+            $hePrograms = Program::where('is_delete', 0)
+                ->with(['levels' => fn ($q) => $q->orderBy('level_number')])
+                ->orderBy('name')
+                ->get()
+                ->map(function ($prog) {
+                    $prog->levels->each(function ($level) {
+                        $level->subject_count = Subject::where('program_level_id', $level->id)
+                            ->where('is_delete', 0)->count();
+                    });
+                    return $prog;
+                });
+        }
+
         return view('tenant.sms.admin.assign_subject.list', [
-            'getRecord' => $records,
-            'getClass' => ClassModel::getClass(),
+            'getRecord'  => $records,
+            'getClass'   => ClassModel::getClass(),
+            'hePrograms' => $hePrograms,
+            'heEnabled'  => $heEnabled,
         ]);
     }
 
@@ -108,13 +129,112 @@ class AssignSubjectController extends Controller
         return response()->json(ClassSectionModel::getSectionsByClass((int) $request->class_id));
     }
 
+    /** AJAX: return levels for a program (for the HE manage form dropdowns) */
+    public function heLevels(Request $request)
+    {
+        $levels = ProgramLevel::forProgram((int) $request->program_id);
+        return response()->json($levels);
+    }
+
+    /** GET: show the HE manage form — select program+level then see subjects */
+    public function heManage(Request $request)
+    {
+        $heEnabled = tenant()->hasFeature('higher_education');
+        if (!$heEnabled) abort(403);
+
+        $programs = Program::where('is_delete', 0)->where('status', 1)->orderBy('name')->get();
+        $levels   = $request->filled('program_id')
+            ? ProgramLevel::forProgram((int) $request->program_id)
+            : collect();
+
+        $assigned    = collect();
+        $unassigned  = collect();
+        $otherLevels = collect();
+
+        if ($request->filled('program_id') && $request->filled('level_id')) {
+            $levelId   = (int) $request->level_id;
+            $programId = (int) $request->program_id;
+
+            $assigned = Subject::where('program_id', $programId)
+                ->where('program_level_id', $levelId)
+                ->where('is_delete', 0)
+                ->orderBy('name')
+                ->get();
+
+            $unassigned = Subject::where('program_id', $programId)
+                ->whereNull('program_level_id')
+                ->where('is_delete', 0)
+                ->orderBy('name')
+                ->get();
+
+            $otherLevels = Subject::where('program_id', $programId)
+                ->whereNotNull('program_level_id')
+                ->where('program_level_id', '!=', $levelId)
+                ->where('is_delete', 0)
+                ->with('programLevel')
+                ->orderBy('name')
+                ->get();
+        }
+
+        $currentLevel = $request->filled('level_id')
+            ? ProgramLevel::find((int) $request->level_id)
+            : null;
+
+        return view('tenant.sms.admin.assign_subject.he_manage', compact(
+            'programs', 'levels', 'assigned', 'unassigned', 'otherLevels',
+            'currentLevel', 'heEnabled'
+        ));
+    }
+
+    /** POST: save HE subject assignments for a level */
+    public function heSave(Request $request)
+    {
+        $heEnabled = tenant()->hasFeature('higher_education');
+        if (!$heEnabled) abort(403);
+
+        $request->validate([
+            'program_id'    => ['required', 'integer', 'exists:programs,id'],
+            'level_id'      => ['required', 'integer', 'exists:program_levels,id'],
+            'subject_ids'   => ['nullable', 'array'],
+            'subject_ids.*' => ['integer', 'exists:subjects,id'],
+        ]);
+
+        $programId   = (int) $request->program_id;
+        $levelId     = (int) $request->level_id;
+        $selectedIds = array_map('intval', $request->input('subject_ids', []));
+
+        // Clear previously assigned subjects for this level that are NOT in the new selection
+        Subject::where('program_id', $programId)
+            ->where('program_level_id', $levelId)
+            ->whereNotIn('id', $selectedIds)
+            ->where('is_delete', 0)
+            ->update(['program_level_id' => null]);
+
+        // Assign selected subjects to this level
+        if (!empty($selectedIds)) {
+            Subject::whereIn('id', $selectedIds)
+                ->where('program_id', $programId)
+                ->where('is_delete', 0)
+                ->update(['program_level_id' => $levelId]);
+        }
+
+        return redirect()
+            ->route('admin.assign-subjects.he-manage', [
+                'program_id' => $programId,
+                'level_id'   => $levelId,
+            ])
+            ->with('success', 'Subjects assigned to level successfully.');
+    }
+
     private function formData(array $extra = []): array
     {
         return array_merge([
-            'getClass' => ClassModel::getClass(),
-            'getSubject' => Subject::getSubject(),
-            'sections' => collect(),
-            'assignment' => null,
+            'getClass'   => ClassModel::getClass(),
+            // Only Active (status=0), non-deleted K-12 subjects (program_id IS NULL)
+            'getSubject' => Subject::active()->whereNull('program_id')->orderBy('name')->get(),
+            'heEnabled'  => tenant()->hasFeature('higher_education'),
+            'sections'          => collect(),
+            'assignment'        => null,
             'selectedSubjectIds' => [],
         ], $extra);
     }

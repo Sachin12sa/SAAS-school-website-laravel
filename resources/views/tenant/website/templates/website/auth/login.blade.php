@@ -132,7 +132,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('admin.login.post') }}" class="space-y-4">
+            <form method="POST" action="{{ route('tenant.login.post') }}" class="space-y-4">
                 @csrf
 
                 <div>

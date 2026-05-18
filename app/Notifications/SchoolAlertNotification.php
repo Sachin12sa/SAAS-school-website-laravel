@@ -61,6 +61,22 @@ class SchoolAlertNotification extends Notification implements ShouldQueue
         return $message;
     }
 
+    /** Payload sent as FCM push notification. FcmChannel calls this automatically. */
+    public function toFcm(object $notifiable): array
+    {
+        return [
+            'title' => $this->title,
+            'body'  => $this->body ?? '',
+            'data'  => array_filter([
+                'type'     => 'school_alert',
+                'category' => $this->category,
+                'url'      => $this->url,
+                'icon'     => $this->icon,
+                'tone'     => $this->tone,
+            ]),
+        ];
+    }
+
     private function payload(): array
     {
         return [

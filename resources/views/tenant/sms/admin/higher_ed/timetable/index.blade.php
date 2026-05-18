@@ -139,21 +139,53 @@
                         {{-- Teacher schedule preview --}}
                         <div id="teacher-schedule-preview" class="mt-2 small mb-3"></div>
 
-                        <div class="row g-2 mb-3">
-                            <div class="col-7">
-                                <label class="form-label fw-semibold small">Room / Hall</label>
-                                <input type="text" name="room" class="form-control" placeholder="e.g. Room 201, Lab A">
-                            </div>
-                            <div class="col-5">
-                                <label class="form-label fw-semibold small">Session Type</label>
-                                <select name="lecture_type" class="form-select">
-                                    <option value="lecture">Lecture</option>
-                                    <option value="tutorial">Tutorial</option>
-                                    <option value="lab">Lab</option>
-                                    <option value="practical">Practical</option>
-                                    <option value="seminar">Seminar</option>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">
+                                <i class="bi bi-door-open me-1 text-primary"></i>Room / Classroom
+                            </label>
+                            @if($classrooms->isNotEmpty())
+                                {{-- Smart room picker from classrooms setup --}}
+                                <select name="classroom_id" id="classroom-sel" class="form-select mb-2"
+                                    onchange="syncRoomText(this)">
+                                    <option value="">— Pick from setup (or type below) —</option>
+                                    @foreach($classrooms->groupBy('type') as $type => $rooms)
+                                        <optgroup label="{{ ucfirst(str_replace('_', ' ', $type)) }}">
+                                            @foreach($rooms as $rm)
+                                                <option value="{{ $rm->id }}"
+                                                    data-name="{{ $rm->name }}"
+                                                    data-cap="{{ $rm->capacity }}">
+                                                    {{ $rm->name }}
+                                                    @if($rm->code) ({{ $rm->code }}) @endif
+                                                    @if($rm->capacity) · {{ $rm->capacity }} seats @endif
+                                                </option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endforeach
                                 </select>
-                            </div>
+                                <input type="text" name="room" id="room-text" class="form-control form-control-sm"
+                                    placeholder="Or type a custom room name…">
+                                <div class="form-text"><i class="bi bi-info-circle me-1"></i>Picking from setup checks for room conflicts across K-12 &amp; HE.</div>
+                            @else
+                                {{-- No classrooms set up yet — free text only --}}
+                                <input type="text" name="room" class="form-control" placeholder="e.g. Room 201, Lab A">
+                                <div class="form-text text-warning">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>
+                                    No classrooms set up yet.
+                                    <a href="{{ url('admin/smart-timetable/setup') }}" class="text-warning">Set up classrooms</a>
+                                    for conflict detection across K-12 &amp; HE.
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Session Type</label>
+                            <select name="lecture_type" class="form-select">
+                                <option value="lecture">Lecture</option>
+                                <option value="tutorial">Tutorial</option>
+                                <option value="lab">Lab</option>
+                                <option value="practical">Practical</option>
+                                <option value="seminar">Seminar</option>
+                            </select>
                         </div>
 
                         {{-- Combined Class --}}
@@ -321,6 +353,22 @@ function loadSections() {
 
 function toggleCombined(cb) {
     document.getElementById('combinedOptions').classList.toggle('d-none', !cb.checked);
+}
+
+// Sync classroom picker → text field for room name
+function syncRoomText(sel) {
+    const txt = document.getElementById('room-text');
+    if (!txt) return;
+    if (sel.value) {
+        const opt = sel.options[sel.selectedIndex];
+        txt.value = opt.dataset.name || opt.text.split('·')[0].trim().replace(/\(.*?\)/g, '').trim();
+        txt.readOnly = true;
+        txt.classList.add('bg-light');
+    } else {
+        txt.value = '';
+        txt.readOnly = false;
+        txt.classList.remove('bg-light');
+    }
 }
 
 function loadTeacherSchedule() {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\SendEmailUserMail;
+use App\Models\HigherEd\Program as HEProgram;
 use App\Models\NoticeBoardMessageModel;
 use App\Models\NoticeBoardModel;
 use App\Models\User;
@@ -25,44 +26,49 @@ class CommunicateController extends Controller
     }
     
     public function addNoticeBoard(){
-        $data['header_title']= 'Add New Notice Board';
-        return view('tenant.sms.admin.communicate.noticeboard.add',$data);
+        $heEnabled = tenant()->hasFeature('higher_education');
+        $data['header_title'] = 'Add New Notice Board';
+        $data['heEnabled']    = $heEnabled;
+        $data['hePrograms']   = $heEnabled ? HEProgram::getActive() : collect();
+        return view('tenant.sms.admin.communicate.noticeboard.add', $data);
     }
-    
+
     public function insertNoticeBoard(Request $request){
-     
         $save = new NoticeBoardModel;
-        $save->title = $request->title;
-        $save->notice_date = $request->notice_date;
+        $save->title        = $request->title;
+        $save->notice_date  = $request->notice_date;
         $save->publish_date = $request->publish_date;
-        $save->message = $request->message;
-        $save->created_by = Auth::user()->id;
+        $save->message      = $request->message;
+        $save->created_by   = Auth::user()->id;
+
+        // HE program targeting (optional)
+        $targetPrograms = $request->input('target_programs', []);
+        $save->target_programs = ! empty($targetPrograms) ? json_encode(array_map('intval', $targetPrograms)) : null;
+
         $save->save();
-        
-        if(!empty($request->message_to))
-            {
-                foreach($request->message_to as $message_to)
-            {
+
+        if (! empty($request->message_to)) {
+            foreach ($request->message_to as $message_to) {
                 $message = new NoticeBoardMessageModel;
                 $message->notice_board_id = $save->id;
                 $message->message_to = $message_to;
                 $message->save();
+            }
+        }
 
-            }
-            }
-        
         return redirect('admin/communicate/notice_board')->with('success','Notice Board Successfully Created.');
     }
     public function editNoticeBoard($id){
-        
-        $data['getRecord'] = NoticeBoardModel::with('getMessage')->find($id);    
-        if(!empty($data['getRecord']))
-            {
-                $data['header_title']= 'EditNotice Board';
-        return view('tenant.sms.admin.communicate.noticeboard.edit',$data);
-            }else{
-                abort(404);
-            }
+        $data['getRecord'] = NoticeBoardModel::with('getMessage')->find($id);
+        if (!empty($data['getRecord'])) {
+            $heEnabled = tenant()->hasFeature('higher_education');
+            $data['header_title'] = 'Edit Notice Board';
+            $data['heEnabled']    = $heEnabled;
+            $data['hePrograms']   = $heEnabled ? HEProgram::getActive() : collect();
+            return view('tenant.sms.admin.communicate.noticeboard.edit', $data);
+        } else {
+            abort(404);
+        }
         
         
     }
@@ -74,10 +80,12 @@ class CommunicateController extends Controller
                 abort(404);
             }
 
-            $save->title = trim($request->title);
-            $save->notice_date = trim($request->notice_date);
-            $save->publish_date = trim($request->publish_date);
-            $save->message = trim($request->message);
+            $save->title          = trim($request->title);
+            $save->notice_date    = trim($request->notice_date);
+            $save->publish_date   = trim($request->publish_date);
+            $save->message        = trim($request->message);
+            $targetPrograms       = $request->input('target_programs', []);
+            $save->target_programs = ! empty($targetPrograms) ? json_encode(array_map('intval', $targetPrograms)) : null;
             $save->save();
 
             // 🔥 Delete old message_to first

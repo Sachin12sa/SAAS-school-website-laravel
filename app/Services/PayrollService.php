@@ -58,24 +58,29 @@ class PayrollService
 
     public function createAdjustment(array $data): PayrollAdjustment
     {
+        [$year, $month] = explode('-', $data['payroll_period']);
+        $from = Carbon::createFromDate((int) $year, (int) $month, 1)->startOfMonth()->toDateString();
+        $to = Carbon::createFromDate((int) $year, (int) $month, 1)->endOfMonth()->toDateString();
+
         return PayrollAdjustment::create([
-            'employee_id'    => $data['employee_id'],
-            'payroll_period' => $data['payroll_period'],
-            'type'           => $data['type'],
-            'title'          => $data['title'],
-            'amount'         => $data['amount'],
-            'source'         => $data['source'] ?? 'manual',
-            'reference_id'   => $data['reference_id'] ?? null,
-            'status'         => $data['status'] ?? 'pending',
-            'notes'          => $data['notes'] ?? null,
-            'created_by'     => auth()->id(),
+            'staff_id' => $data['employee_id'],
+            'type' => $data['type'],
+            'title' => $data['title'],
+            'amount' => $data['amount'],
+            'source' => $data['source'] ?? 'manual',
+            'period_start' => $from,
+            'period_end' => $to,
+            'status' => 'pending',
+            'approval_status' => 'pending',
+            'remarks' => $data['notes'] ?? null,
+            'created_by' => auth()->id(),
         ]);
     }
 
     public function approveAdjustment(PayrollAdjustment $adj, int $approvedBy): void
     {
         $adj->update([
-            'status'      => 'approved',
+            'approval_status' => 'approved',
             'approved_by' => $approvedBy,
             'approved_at' => now(),
         ]);
@@ -123,11 +128,10 @@ class PayrollService
                 }
 
                 // Skip if adjustment already exists for this date
-                $exists = PayrollAdjustment::where('employee_id', $employee->id)
-                    ->where('payroll_period', $period)
-                    ->where('source', 'attendance')
-                    ->where('reference_id', null)
-                    ->whereDate('created_at', $date)
+                $exists = PayrollAdjustment::where('staff_id', $employee->id)
+                    ->whereDate('period_start', $date)
+                    ->where('source', 'leave')
+                    ->where('title', 'like', 'Absence Deduction%')
                     ->exists();
 
                 if ($exists) {
@@ -137,14 +141,16 @@ class PayrollService
                 $dailyDeduction = round($assignment->template->basic_salary / 30, 2);
 
                 PayrollAdjustment::create([
-                    'employee_id'    => $employee->id,
-                    'payroll_period' => $period,
-                    'type'           => 'deduction',
-                    'title'          => 'Absence Deduction (' . $date->format('d M') . ')',
-                    'amount'         => $dailyDeduction,
-                    'source'         => 'attendance',
-                    'status'         => 'pending',
-                    'created_by'     => auth()->id(),
+                    'staff_id' => $employee->id,
+                    'type' => 'deduction',
+                    'title' => 'Absence Deduction (' . $date->format('d M') . ')',
+                    'amount' => $dailyDeduction,
+                    'source' => 'leave',
+                    'period_start' => $date->toDateString(),
+                    'period_end' => $date->toDateString(),
+                    'status' => 'pending',
+                    'approval_status' => 'pending',
+                    'created_by' => auth()->id(),
                 ]);
 
                 $created++;
@@ -172,9 +178,10 @@ class PayrollService
             ->get();
 
         foreach ($employees as $employee) {
-            $already = PayrollAdjustment::where('employee_id', $employee->id)
-                ->where('payroll_period', $period)
-                ->where('source', 'festival_bonus')
+            $already = PayrollAdjustment::where('staff_id', $employee->id)
+                ->forPeriod($period)
+                ->where('source', 'manual')
+                ->where('title', 'Dashain Festival Bonus')
                 ->exists();
 
             if ($already) {
@@ -191,14 +198,16 @@ class PayrollService
             }
 
             PayrollAdjustment::create([
-                'employee_id'    => $employee->id,
-                'payroll_period' => $period,
-                'type'           => 'earning',
-                'title'          => 'Dashain Festival Bonus',
-                'amount'         => $assignment->template->basic_salary,
-                'source'         => 'festival_bonus',
-                'status'         => 'pending', // accountant must approve
-                'created_by'     => null,
+                'staff_id' => $employee->id,
+                'type' => 'earning',
+                'title' => 'Dashain Festival Bonus',
+                'amount' => $assignment->template->basic_salary,
+                'source' => 'manual',
+                'period_start' => Carbon::createFromDate((int) explode('-', $period)[0], (int) explode('-', $period)[1], 1)->startOfMonth()->toDateString(),
+                'period_end' => Carbon::createFromDate((int) explode('-', $period)[0], (int) explode('-', $period)[1], 1)->endOfMonth()->toDateString(),
+                'status' => 'pending',
+                'approval_status' => 'pending',
+                'created_by' => null,
             ]);
 
             $created++;
@@ -261,14 +270,15 @@ class PayrollService
                 : 0.0;
 
             // Approved adjustments
-            $adjustments = PayrollAdjustment::where('employee_id', $employeeId)
-                ->where('payroll_period', $period)
-                ->where('status', 'approved')
+            $adjustments = PayrollAdjustment::where('staff_id', $employeeId)
+                ->forPeriod($period)
+                ->where('status', 'pending')
+                ->where('approval_status', 'approved')
                 ->get();
 
             $adjustmentEarnings   = $adjustments->where('type', 'earning')->sum('amount');
             $adjustmentDeductions = $adjustments->where('type', 'deduction')->sum('amount');
-            $festivalBonus        = $adjustments->where('source', 'festival_bonus')->sum('amount');
+            $festivalBonus        = $adjustments->where('title', 'Dashain Festival Bonus')->sum('amount');
 
             // Active loan EMI
             $activeLoans    = StaffLoan::where('employee_id', $employeeId)->active()->get();
@@ -376,6 +386,9 @@ class PayrollService
                 ]);
                 $this->closeLoanIfPaid($lr['loan']->fresh());
             }
+
+            PayrollAdjustment::whereIn('id', $adjustments->pluck('id'))
+                ->update(['status' => 'processed', 'staff_payslip_id' => $payslip->id]);
 
             return $payslip;
         });

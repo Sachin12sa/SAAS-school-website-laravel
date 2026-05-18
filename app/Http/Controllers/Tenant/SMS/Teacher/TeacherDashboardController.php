@@ -9,6 +9,8 @@ class TeacherDashboardController extends Controller
 {
     public function index()
     {
-        return view('tenant.sms.teacher.dashboard');
+        // Redirect to the unified employee dashboard which handles all roles
+        // (teacher, accountant, librarian) with role-specific data
+        return redirect()->route('sms.employee.dashboard');
     }
 }

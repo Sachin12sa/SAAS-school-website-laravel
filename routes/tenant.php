@@ -36,6 +36,7 @@ use App\Http\Controllers\Tenant\SMS\Admin\ClassTimeTableController;
 use App\Http\Controllers\Tenant\SMS\Admin\SubjectController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionCategoryController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionImportController;
+use App\Http\Controllers\Tenant\SMS\Admin\OnlineAdmissionController;
 use App\Http\Controllers\Tenant\SMS\Admin\AdmissionMultiClassController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\FacultyController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\ProgramController;
@@ -47,6 +48,7 @@ use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\GpaReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HESectionController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HEAdhocLectureController;
 use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HETimetableController;
+use App\Http\Controllers\Tenant\SMS\Admin\HigherEd\HESubjectController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeController;
 use App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\SmartTimetableController;
@@ -58,7 +60,16 @@ use App\Http\Controllers\Tenant\SMS\Admin\PayrollTaxConfigController;
 use App\Http\Controllers\Tenant\SMS\Admin\PayrollAttendanceLockController;
 use App\Http\Controllers\Tenant\SMS\Admin\ExaminationController;
 use App\Http\Controllers\Tenant\SMS\Admin\FinanceWorkspaceController;
+use App\Http\Controllers\Tenant\SMS\Admin\FinanceApprovalController;
 use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
+use App\Http\Controllers\Tenant\SMS\Admin\ReportsCenterController;
+use App\Http\Controllers\Tenant\SMS\Admin\BuilderStudioController;
+use App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController;
+use App\Http\Controllers\Tenant\SMS\Admin\TimetablePatternBuilderController;
+use App\Http\Controllers\Tenant\SMS\Admin\WorkflowBuilderController;
+use App\Http\Controllers\Tenant\SMS\Admin\ActionCenterController;
+use App\Http\Controllers\Tenant\SMS\Admin\GlobalSearchController;
+use App\Http\Controllers\Tenant\SMS\Admin\OperationalReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\ImpersonationEntryController;
 use App\Http\Controllers\Tenant\SMS\Admin\ChatController;
 use App\Http\Controllers\Tenant\SMS\Admin\CommunicateController;
@@ -112,6 +123,34 @@ Route::post('admin/live-classes/zoom/webhook', [ZoomWebhookController::class, 'h
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant_auth'])->group(function () {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+Route::get('/reports', [ReportsCenterController::class, 'index'])->name('reports.index');
+Route::get('/reports/export', [ReportsCenterController::class, 'export'])->name('reports.export');
+Route::post('/reports/views', [ReportsCenterController::class, 'storeView'])->name('reports.views.store');
+Route::delete('/reports/views/{savedReportView}', [ReportsCenterController::class, 'destroyView'])->name('reports.views.destroy');
+Route::get('/builders', [BuilderStudioController::class, 'index'])->name('builders.index');
+Route::get('/form-builder', [FormBuilderController::class, 'index'])->name('form-builder.index');
+Route::post('/form-builder', [FormBuilderController::class, 'store'])->name('form-builder.store');
+Route::get('/form-builder/{form}/edit', [FormBuilderController::class, 'edit'])->name('form-builder.edit');
+Route::put('/form-builder/{form}', [FormBuilderController::class, 'update'])->name('form-builder.update');
+Route::delete('/form-builder/{form}', [FormBuilderController::class, 'destroy'])->name('form-builder.destroy');
+Route::get('/form-builder/{form}/preview', [FormBuilderController::class, 'preview'])->name('form-builder.preview');
+Route::post('/form-builder/{form}/submit', [FormBuilderController::class, 'submit'])->name('form-builder.submit');
+Route::get('/form-builder/{form}/submissions', [FormBuilderController::class, 'submissions'])->name('form-builder.submissions');
+Route::get('/timetable-patterns', [TimetablePatternBuilderController::class, 'index'])->name('timetable-patterns.index');
+Route::post('/timetable-patterns', [TimetablePatternBuilderController::class, 'store'])->name('timetable-patterns.store');
+Route::put('/timetable-patterns/{pattern}', [TimetablePatternBuilderController::class, 'update'])->name('timetable-patterns.update');
+Route::delete('/timetable-patterns/{pattern}', [TimetablePatternBuilderController::class, 'destroy'])->name('timetable-patterns.destroy');
+Route::get('/workflows', [WorkflowBuilderController::class, 'index'])->name('workflows.index');
+Route::post('/workflows', [WorkflowBuilderController::class, 'store'])->name('workflows.store');
+Route::put('/workflows/{workflow}', [WorkflowBuilderController::class, 'update'])->name('workflows.update');
+Route::delete('/workflows/{workflow}', [WorkflowBuilderController::class, 'destroy'])->name('workflows.destroy');
+Route::get('/actions', [ActionCenterController::class, 'index'])->name('actions.index');
+Route::get('/global-search', [GlobalSearchController::class, 'index'])->name('global-search');
+Route::get('/reports/student-records', [OperationalReportController::class, 'studentRecords'])->name('reports.student-records');
+Route::get('/reports/student-records/export', [OperationalReportController::class, 'exportStudentRecords'])->name('reports.student-records.export');
+Route::get('/reports/inventory-stock', [OperationalReportController::class, 'inventoryStock'])->middleware('check_feature:inventory')->name('reports.inventory-stock');
+Route::get('/reports/hostel-occupancy', [OperationalReportController::class, 'hostelOccupancy'])->middleware('check_feature:hostel')->name('reports.hostel-occupancy');
+Route::get('/reports/transport-finance', [OperationalReportController::class, 'transportFinance'])->middleware('check_feature:transport')->name('reports.transport-finance');
 
 // ── School Settings (SMS-level) ────────────────────────────────────────────────
 Route::get ('settings',        [SchoolSettingController::class, 'index']) ->name('settings');
@@ -356,14 +395,25 @@ Route::delete('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\Emp
 
 // ── Attendance ────────────────────────────────────────────────────────────────
 Route::middleware('check_feature:attendance')->group(function () {
-    Route::get ('attendance/student_attendance',          [AttendanceController::class, 'studentAttendance'])->name('attendance.student');
-    Route::post('attendance/student_attendance_save',     [AttendanceController::class, 'saveStudentAttendance'])->name('attendance.student.save');
-    Route::get ('attendance/attendance_report',           [AttendanceController::class, 'studentReport'])->name('attendance.student.report');
-    Route::get ('attendance/attendance_report/export',    [AttendanceController::class, 'exportStudentReport'])->name('attendance.student.export');
-    Route::get ('attendance/teacher_attendance',          [AttendanceController::class, 'employeeAttendance'])->name('attendance.employee');
-    Route::post('attendance/teacher_attendance/save',     [AttendanceController::class, 'saveEmployeeAttendance'])->name('attendance.employee.save');
-    Route::get ('attendance/teacher_attendance_report',   [AttendanceController::class, 'employeeReport'])->name('attendance.employee.report');
+    Route::get ('attendance/student_attendance',               [AttendanceController::class, 'studentAttendance'])->name('attendance.student');
+    Route::post('attendance/student_attendance_save',          [AttendanceController::class, 'saveStudentAttendance'])->name('attendance.student.save');
+    Route::get ('attendance/attendance_report',                [AttendanceController::class, 'studentReport'])->name('attendance.student.report');
+    Route::get ('attendance/attendance_report/export',         [AttendanceController::class, 'exportStudentReport'])->name('attendance.student.export');
+    Route::get ('attendance/teacher_attendance',               [AttendanceController::class, 'employeeAttendance'])->name('attendance.employee');
+    Route::post('attendance/teacher_attendance/save',          [AttendanceController::class, 'saveEmployeeAttendance'])->name('attendance.employee.save');
+    Route::get ('attendance/teacher_attendance_report',        [AttendanceController::class, 'employeeReport'])->name('attendance.employee.report');
     Route::get ('attendance/teacher_attendance_report/export', [AttendanceController::class, 'exportEmployeeReport'])->name('attendance.employee.export');
+
+    // ── New advanced attendance features ─────────────────────────────────
+    Route::get ('attendance/dashboard',                        [AttendanceController::class, 'dashboard'])->name('attendance.dashboard');
+    Route::get ('attendance/calendar-data',                    [AttendanceController::class, 'calendarData'])->name('attendance.calendar-data');
+    Route::get ('attendance/at-risk',                          [AttendanceController::class, 'atRiskAlert'])->name('attendance.at-risk');
+    Route::get ('attendance/student-portal',                   [AttendanceController::class, 'studentPortal'])->name('attendance.student-portal');
+
+    // HE subject-wise attendance
+    Route::get ('attendance/he-subject',                       [AttendanceController::class, 'heSubjectAttendance'])->name('attendance.he-subject');
+    Route::post('attendance/he-subject/save',                  [AttendanceController::class, 'saveHeSubjectAttendance'])->name('attendance.he-subject.save');
+    Route::get ('attendance/he-subject/summary',               [AttendanceController::class, 'heStudentSubjectSummary'])->name('attendance.he-subject.summary');
 });
 
 // ── Examination ─────────────────────────────────────────────────────────────
@@ -398,6 +448,8 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::get('exam_schedule', [ExaminationController::class, 'exam_schedule'])->name('schedule');
     Route::post('exam_schedule_insert', [ExaminationController::class, 'exam_schedule_insert'])->name('schedule.insert');
     Route::get('exam_schedule/delete/{id}', [ExaminationController::class, 'examDateDelete'])->name('schedule.delete');
+    Route::get('he_exam_schedule', [ExaminationController::class, 'heExamSchedule'])->name('he-schedule');
+    Route::post('he_exam_schedule_insert', [ExaminationController::class, 'heExamScheduleInsert'])->name('he-schedule.insert');
 
     Route::get('marks_register', [ExaminationController::class, 'marksRegister'])->name('marks-register');
     Route::post('submit_marks_register', [ExaminationController::class, 'submitMarksRegister'])->name('marks-register.submit');
@@ -424,7 +476,9 @@ Route::middleware('check_feature:human_resource')->group(function () {
     Route::post('payroll/payments/{employee}', [StaffPayrollController::class, 'generatePayment'])->name('payroll.payments.generate');
     Route::get('payroll/advances', [StaffPayrollController::class, 'advances'])->name('payroll.advances');
     Route::post('payroll/advances', [StaffPayrollController::class, 'storeAdvance'])->name('payroll.advances.store');
-    Route::patch('payroll/advances/{advance}/status', [StaffPayrollController::class, 'updateAdvanceStatus'])->name('payroll.advances.status');
+    Route::patch('payroll/advances/{advance}/status', [StaffPayrollController::class, 'updateAdvanceStatus'])
+        ->middleware('can_access:finance_workspace')
+        ->name('payroll.advances.status');
     Route::get('payroll/leave-categories', [StaffPayrollController::class, 'leaveCategories'])->name('payroll.leave-categories');
     Route::post('payroll/leave-categories', [StaffPayrollController::class, 'storeLeaveCategory'])->name('payroll.leave-categories.store');
     Route::get('payroll/leaves', [StaffPayrollController::class, 'leaveApplications'])->name('payroll.leaves');
@@ -447,7 +501,9 @@ Route::middleware('check_feature:human_resource')->group(function () {
     // ── Payroll Adjustments ────────────────────────────────────────────────
     Route::get   ('payroll/adjustments',                          [PayrollAdjustmentController::class, 'index'])        ->name('payroll.adjustments.index');
     Route::post  ('payroll/adjustments',                          [PayrollAdjustmentController::class, 'store'])        ->name('payroll.adjustments.store');
-    Route::patch ('payroll/adjustments/{payrollAdjustment}/status',[PayrollAdjustmentController::class, 'updateStatus'])->name('payroll.adjustments.status');
+    Route::patch ('payroll/adjustments/{payrollAdjustment}/status',[PayrollAdjustmentController::class, 'updateStatus'])
+        ->middleware('can_access:finance_workspace')
+        ->name('payroll.adjustments.status');
     Route::post  ('payroll/adjustments/sync-attendance',          [PayrollAdjustmentController::class, 'syncAttendance'])->name('payroll.adjustments.sync-attendance');
     Route::post  ('payroll/adjustments/sync-timetable',           [PayrollAdjustmentController::class, 'syncTimetable']) ->name('payroll.adjustments.sync-timetable');
 
@@ -522,12 +578,21 @@ Route::middleware('check_feature:homework')->group(function () {
 });
 
 // ── Finance Workspace ────────────────────────────────────────────────────────
-Route::middleware('check_feature:fee_management')->group(function () {
+Route::group([], function () {
     Route::get('finance', [FinanceWorkspaceController::class, 'dashboard'])->name('finance.dashboard');
+    Route::get('finance/approvals', [FinanceApprovalController::class, 'index'])
+        ->middleware('can_access:finance_workspace')
+        ->name('finance.approvals.index');
+    Route::post('finance/approvals/{financeApprovalRequest}/approve', [FinanceApprovalController::class, 'approve'])
+        ->middleware('can_access:finance_workspace')
+        ->name('finance.approvals.approve');
+    Route::post('finance/approvals/{financeApprovalRequest}/reject', [FinanceApprovalController::class, 'reject'])
+        ->middleware('can_access:finance_workspace')
+        ->name('finance.approvals.reject');
 });
 
 // ── Office Accounting ────────────────────────────────────────────────────────
-Route::middleware('check_feature:office_accounting')->group(function () {
+Route::middleware(['check_feature:office_accounting', 'can_access:office_accounting,finance_workspace'])->group(function () {
     Route::get('office-accounting/dashboard', [OfficeAccountingController::class, 'dashboard'])->name('office-accounting.dashboard');
     Route::get('office-accounting/advanced-report', [FinanceReportController::class, 'index'])->name('office-accounting.advanced-report');
     Route::get('office-accounting/accounts', [OfficeAccountingController::class, 'accounts'])->name('office-accounting.accounts');
@@ -582,7 +647,8 @@ Route::middleware('check_feature:inventory')->group(function () {
     Route::post('inventory/product', [InventoryController::class, 'storeProduct'])->name('inventory.products.store');
     Route::delete('inventory/product/{product}', [InventoryController::class, 'destroyProduct'])->name('inventory.products.destroy');
     Route::get('inventory/purchase', [InventoryController::class, 'purchases'])->name('inventory.purchases');
-    Route::post('inventory/purchase', [InventoryController::class, 'storePurchase'])->name('inventory.purchases.store');
+    Route::post('inventory/purchase/request', [InventoryController::class, 'storePurchaseRequest'])->name('inventory.purchases.requests.store');
+    Route::post('inventory/purchase/request/{purchaseRequest}/receive', [InventoryController::class, 'receivePurchase'])->name('inventory.purchases.receive');
     Route::get('inventory/sales', [InventoryController::class, 'sales'])->name('inventory.sales');
     Route::post('inventory/sales', [InventoryController::class, 'storeSale'])->name('inventory.sales.store');
     Route::get('inventory/issue', [InventoryController::class, 'issues'])->name('inventory.issues');
@@ -593,6 +659,8 @@ Route::middleware('check_feature:inventory')->group(function () {
 
 // ── Admission Category ─────────────────────────────────────────────────────────
 
+Route::get   ('admission/online',         [OnlineAdmissionController::class, 'index']) ->name('admission.online');
+Route::put   ('admission/online/{admission}', [OnlineAdmissionController::class, 'update'])->name('admission.online.update');
 Route::get   ('admission/category',       [AdmissionCategoryController::class, 'index'])  ->name('admission.category');
 Route::post  ('admission/category',       [AdmissionCategoryController::class, 'store'])  ->name('admission.category.store');
 Route::put   ('admission/category/{id}',  [AdmissionCategoryController::class, 'update']) ->name('admission.category.update');
@@ -606,7 +674,6 @@ Route::middleware('check_feature:multi_class')->group(function () {
 // ── Multiple Import ────────────────────────────────────────────────────────────
 Route::get ('admission/import',         [AdmissionImportController::class, 'index'])    ->name('admission.import');
 Route::post('admission/import',         [AdmissionImportController::class, 'store'])    ->name('admission.import.store');
-Route::get ('admission/import/sample',  [AdmissionImportController::class, 'sampleCsv'])->name('admission.import.sample');
 Route::get ('admission/import/template', [AdmissionImportController::class, 'downloadTemplate'])->name('admission.import.template');
 Route::get ('admission/import/sections', [AdmissionImportController::class, 'getSectionsForMapping'])->name('admission.import.sections');
 Route::get ('admission/import/{id}', [AdmissionImportController::class, 'show'])->name('admission.import.show');
@@ -635,9 +702,12 @@ Route::middleware('check_feature:fee_management')->group(function () {
     Route::get   ('fee_group/edit/{id}',     [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'edit'])         ->name('fee_group.edit');
     Route::post  ('fee_group/update/{id}',   [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'update'])       ->name('fee_group.update');
     Route::get   ('fee_group/delete/{id}',   [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'destroy'])      ->name('fee_group.delete');
-    Route::get   ('fee_group/allocate',      [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateForm']) ->name('fee_group.allocate');
-    Route::post  ('fee_group/allocate',      [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateStore'])->name('fee_group.allocate.store');
-    Route::get   ('fee_group/items/{id}',    [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'groupItems'])   ->name('fee_group.items');
+    Route::get   ('fee_group/allocate',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateForm']) ->name('fee_group.allocate');
+    Route::post  ('fee_group/allocate',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateStore'])->name('fee_group.allocate.store');
+    Route::get   ('fee_group/items/{id}',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'groupItems'])   ->name('fee_group.items');
+    Route::get   ('fee_group/he-students',      [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'heStudents'])    ->name('fee_group.he-students');
+    Route::get   ('fee_group/he-batches',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'heBatches'])     ->name('fee_group.he-batches');
+    Route::get   ('fee_group/he-levels',        [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'heLevels'])      ->name('fee_group.he-levels');
 
     // ── Student Fees ───────────────────────────────────────────────────────────
     Route::get   ('fee/list',                [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'index'])         ->name('fee.list');
@@ -647,7 +717,9 @@ Route::middleware('check_feature:fee_management')->group(function () {
     Route::post  ('fee/edit/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'update'])        ->name('fee.update');
     Route::get   ('fee/delete/{id}',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'destroy'])       ->name('fee.delete');
     Route::get   ('fee/collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'collectForm'])   ->name('fee.collect');
-    Route::post  ('fee/bulk-collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'bulkCollect'])->name('fee.bulk-collect');
+    Route::post  ('fee/bulk-collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'bulkCollect'])
+        ->middleware('can_access:fee_collection,finance_workspace')
+        ->name('fee.bulk-collect');
     Route::get   ('fee/student/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentLedger'])  ->name('fee.student');
     Route::get   ('fee/receipt/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'collectForm'])   ->name('fee.receipt');
     Route::get   ('fee/invoice/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'invoice'])       ->name('fee.invoice');
@@ -675,13 +747,11 @@ Route::delete('parents/remove-student/{student_id}',   [ParentController::class,
 Route::resource('parents', ParentController::class)->except(['show']);
 
 // ── Classes ────────────────────────────────────────────────────────────────────
-Route::get('classes/export', [ClassController::class, 'export'])->name('sms.classes.export');
 Route::resource('classes', ClassController::class)
     ->names('sms.classes')
     ->except(['show']);
 
 // ── Class Sections ─────────────────────────────────────────────────────────────
-Route::get('sections/export', [ClassSectionController::class, 'export'])->name('sms.sections.export');
 Route::resource('sections', ClassSectionController::class)
     ->names('sms.sections')
     ->except(['show']);
@@ -693,6 +763,9 @@ Route::resource('subjects', SubjectController::class)
     ->except(['show']);
 
 // ── Assign Subjects ───────────────────────────────────────────────────────────
+Route::get('assign_subjects/he/levels', [AssignSubjectController::class, 'heLevels'])->name('assign-subjects.he-levels');
+Route::get('assign_subjects/he', [AssignSubjectController::class, 'heManage'])->name('assign-subjects.he-manage');
+Route::post('assign_subjects/he', [AssignSubjectController::class, 'heSave'])->name('assign-subjects.he-save');
 Route::get('assign_subjects/sections', [AssignSubjectController::class, 'sections'])->name('assign-subjects.sections');
 Route::resource('assign_subjects', AssignSubjectController::class)
     ->names('assign-subjects')
@@ -740,7 +813,16 @@ Route::post('academic/rollback',    [StudentPromotionController::class, 'rollbac
 }); // end check_feature:sms (classes, subjects, timetable, academic)
 
 // ── Higher Education Module ───────────────────────────────────────────────────
-Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:sms')->group(function () {
+Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:higher_education')->group(function () {
+
+    // HE Subjects (standalone — accessible from nav)
+    Route::get    ('subjects',                   [HESubjectController::class, 'index'])           ->name('subjects.index');
+    Route::post   ('subjects',                   [HESubjectController::class, 'store'])           ->name('subjects.store');
+    Route::post   ('subjects/assign-library',    [HESubjectController::class, 'assignFromLibrary'])->name('subjects.assign-library');
+    Route::put    ('subjects/{subject}',         [HESubjectController::class, 'update'])          ->name('subjects.update');
+    Route::delete ('subjects/{subject}',         [HESubjectController::class, 'destroy'])         ->name('subjects.destroy');
+    Route::get    ('subjects/levels',            [HESubjectController::class, 'getLevels'])        ->name('subjects.levels');
+    Route::get    ('subjects/by-level',          [HESubjectController::class, 'byLevel'])          ->name('subjects.by-level');
 
     // Faculties
     Route::resource('faculties', FacultyController::class)->except(['show']);
@@ -766,6 +848,7 @@ Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:sms')-
     // Ajax helpers
     Route::get('api/batches-for-program/{program}', [ProgramEnrollmentController::class, 'getBatches'])->name('api.batches');
     Route::get('api/sections', [HESectionController::class, 'apiSections'])->name('api.sections');
+    Route::get('api/sections-for-batch', [HESectionController::class, 'apiSectionsForBatch'])->name('api.sections-for-batch');
     Route::get('api/levels-for-program/{program}', [ProgramController::class, 'getLevels'])->name('api.levels');
 
     // HE Sections
@@ -816,10 +899,20 @@ Route::middleware('check_feature:hostel')->prefix('hostel')->name('hostel.')->gr
     Route::post ('/gate-passes/{id}/return',        [HostelDashboardController::class, 'returnGatePass'])  ->name('gate-passes.return');
     Route::get  ('/violations',                     [HostelDashboardController::class, 'violationsPage'])  ->name('violations-page');
     Route::post ('/violations',                     [HostelDashboardController::class, 'storeViolation'])  ->name('violations.store');
+    Route::post ('/violations/{violation}/collect', [HostelDashboardController::class, 'collectViolationFine'])
+        ->middleware('can_access:finance_workspace')
+        ->name('violations.collect');
+    Route::post ('/violations/{violation}/waive',   [HostelDashboardController::class, 'requestViolationFineWaiver'])
+        ->name('violations.waive');
     Route::get  ('/rules',                          [HostelDashboardController::class, 'rulesPage'])       ->name('rules-page');
     Route::post ('/rules',                          [HostelDashboardController::class, 'storeRule'])       ->name('rules.store');
+    Route::get  ('/maintenance',                    [HostelDashboardController::class, 'maintenancePage']) ->name('maintenance');
+    Route::post ('/maintenance',                    [HostelDashboardController::class, 'storeMaintenance'])->name('maintenance.store');
+    Route::post ('/maintenance/{maintenance}/complete', [HostelDashboardController::class, 'completeMaintenance'])->name('maintenance.complete');
     Route::get  ('/finance',                        [HostelDashboardController::class, 'financePage'])     ->name('finance');
-    Route::post ('/finance/collect/{id}',           [HostelDashboardController::class, 'collectHostelFee'])->name('finance.collect');
+    Route::post ('/finance/collect/{id}',           [HostelDashboardController::class, 'collectHostelFee'])
+        ->middleware('can_access:finance_workspace')
+        ->name('finance.collect');
     Route::post ('/finance/generate',               [HostelDashboardController::class, 'generateInvoices'])->name('finance.generate');
 });
 
@@ -842,13 +935,21 @@ Route::middleware('check_feature:transport')->prefix('transport')->name('transpo
     Route::get  ('/attendance',                     [TransportController::class, 'attendance'])       ->name('attendance');
     Route::post ('/attendance',                     [TransportController::class, 'storeAttendance'])  ->name('attendance.store');
     Route::get  ('/finance',                        [TransportController::class, 'finance'])                ->name('finance');
-    Route::post ('/finance/{id}/collect',           [TransportController::class, 'collectTransportFee'])    ->name('finance.collect');
+    Route::post ('/finance/{id}/collect',           [TransportController::class, 'collectTransportFee'])
+        ->middleware('can_access:finance_workspace')
+        ->name('finance.collect');
     Route::post ('/finance/generate',               [TransportController::class, 'generateTransportInvoices'])->name('finance.generate');
     Route::get  ('/maintenance',                    [TransportController::class, 'maintenance'])             ->name('maintenance');
     Route::post ('/maintenance',                         [TransportController::class, 'storeMaintenance'])      ->name('maintenance.store');
-    Route::get  ('/maintenance/approvals',              [TransportController::class, 'maintenanceApprovals'])  ->name('maintenance.approvals');
-    Route::post ('/maintenance/{maintenance}/approve',  [TransportController::class, 'approveMaintenance'])    ->name('maintenance.approve');
-    Route::post ('/maintenance/{maintenance}/reject',   [TransportController::class, 'rejectMaintenance'])     ->name('maintenance.reject');
+    Route::get  ('/maintenance/approvals',              [TransportController::class, 'maintenanceApprovals'])
+        ->middleware('can_access:finance_workspace')
+        ->name('maintenance.approvals');
+    Route::post ('/maintenance/{maintenance}/approve',  [TransportController::class, 'approveMaintenance'])
+        ->middleware('can_access:finance_workspace')
+        ->name('maintenance.approve');
+    Route::post ('/maintenance/{maintenance}/reject',   [TransportController::class, 'rejectMaintenance'])
+        ->middleware('can_access:finance_workspace')
+        ->name('maintenance.reject');
     Route::delete('/maintenance/{maintenance}',         [TransportController::class, 'destroyMaintenance'])    ->name('maintenance.destroy');
     Route::get  ('/pass/{allotment}',               [TransportController::class, 'busPass'])                 ->name('pass');
     Route::get  ('/attendance/report',              [TransportController::class, 'attendanceReport'])        ->name('attendance.report');
@@ -861,7 +962,9 @@ Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website'
 
     // Template 1 Homepage Blocks
     Route::get ('homepage-blocks',         [FrontendHomepageBlockController::class, 'index'])       ->name('homepage-blocks.index');
+    Route::post('homepage-blocks',         [FrontendHomepageBlockController::class, 'store'])       ->name('homepage-blocks.store');
     Route::put ('homepage-blocks/{block}', [FrontendHomepageBlockController::class, 'update'])      ->name('homepage-blocks.update');
+    Route::delete('homepage-blocks/{block}', [FrontendHomepageBlockController::class, 'destroy'])     ->name('homepage-blocks.destroy');
     Route::post('homepage-blocks/reorder', [FrontendHomepageBlockController::class, 'reorder'])     ->name('homepage-blocks.reorder');
     Route::post('homepage-blocks/seed',    [FrontendHomepageBlockController::class, 'seedDefaults'])->name('homepage-blocks.seed');
 

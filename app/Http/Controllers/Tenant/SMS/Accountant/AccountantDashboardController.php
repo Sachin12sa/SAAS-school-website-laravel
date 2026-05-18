@@ -9,6 +9,7 @@ class AccountantDashboardController extends Controller
 {
     public function index()
     {
-        return view('tenant.sms.accountant.dashboard');
+        // Redirect to the unified employee dashboard which handles all roles
+        return redirect()->route('sms.employee.dashboard');
     }
 }

@@ -18,27 +18,34 @@ class PayrollAdjustmentController extends Controller
 
     public function index(Request $request)
     {
-        $query = PayrollAdjustment::with('employee', 'creator', 'approver')
+        $query = PayrollAdjustment::with('staff', 'creator', 'approver')
             ->orderByDesc('id');
 
         if ($request->filled('period')) {
             $query->forPeriod($request->period);
         }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if ($request->filled('approval_status')) {
+            $query->where('approval_status', $request->approval_status);
         }
-        if ($request->filled('employee_id')) {
-            $query->where('employee_id', $request->employee_id);
+        if ($request->filled('staff_id')) {
+            $query->where('staff_id', $request->staff_id);
         }
 
         $adjustments = $query->paginate(30)->withQueryString();
 
-        $employees = User::whereIn('user_type', [1, 2, 5, 6])
+        $staff = User::whereIn('user_type', [1, 2, 5, 6])
             ->where('status', 1)
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('tenant.sms.admin.payroll.adjustments.index', compact('adjustments', 'employees'));
+        $summary = [
+            'pending_count' => PayrollAdjustment::pending()->count(),
+            'pending_amount' => PayrollAdjustment::pending()->sum('amount'),
+            'approved_amount' => PayrollAdjustment::where('status', 'pending')->where('approval_status', 'approved')->sum('amount'),
+            'processed_amount' => PayrollAdjustment::where('status', 'processed')->sum('amount'),
+        ];
+
+        return view('tenant.sms.admin.payroll.adjustments.index', compact('adjustments', 'staff', 'summary'));
     }
 
     public function store(Request $request)
@@ -66,7 +73,11 @@ class PayrollAdjustmentController extends Controller
         if ($data['status'] === 'approved') {
             $this->service->approveAdjustment($payrollAdjustment, auth()->id());
         } else {
-            $payrollAdjustment->update(['status' => 'rejected']);
+            $payrollAdjustment->update([
+                'approval_status' => 'rejected',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
+            ]);
         }
 
         return back()->with('success', 'Adjustment ' . $data['status'] . '.');

@@ -11,11 +11,14 @@ use App\Models\HostelAttendance;
 use App\Models\HostelFeeCollection;
 use App\Models\HostelGatePass;
 use App\Models\HostelRoom;
+use App\Models\HostelMaintenance;
 use App\Models\HostelRule;
 use App\Models\HostelViolation;
-use App\Models\FeePayment;
+use App\Models\FinanceApprovalRequest;
 use App\Models\OfficeAccount;
 use App\Models\OfficeTransaction;
+use App\Models\OfficeVoucherHead;
+use App\Models\FeePayment;
 use App\Models\User;
 use App\Services\RecurringBillingService;
 use Carbon\Carbon;
@@ -86,10 +89,11 @@ class HostelDashboardController extends Controller
             ->orderBy('name')->get();
         $hostelStudentCount = User::where('user_type', 3)->where('is_delete', 0)
             ->where('accommodation_type', 'hostel')->count();
-        $programs = HEProgram::getActive();
-        $getClass = ClassModel::getClass();
+        $programs  = HEProgram::getActive();
+        $getClass  = ClassModel::getClass();
+        $heEnabled = tenant()->hasFeature('higher_education');
 
-        return view('tenant.sms.admin.hostel.allotments', compact('hostels', 'allotments', 'students', 'showAll', 'hostelStudentCount', 'programs', 'getClass'));
+        return view('tenant.sms.admin.hostel.allotments', compact('hostels', 'allotments', 'students', 'showAll', 'hostelStudentCount', 'programs', 'getClass', 'heEnabled'));
     }
 
     public function attendancePage(Request $request)
@@ -139,6 +143,76 @@ class HostelDashboardController extends Controller
             ->orderBy('hostel_id')->orderBy('title')->get();
 
         return view('tenant.sms.admin.hostel.rules', compact('hostels', 'rules'));
+    }
+
+    public function maintenancePage(Request $request)
+    {
+        $hostels = Hostel::where('is_active', 1)->orderBy('name')->get();
+        $rooms = HostelRoom::with('hostel')->orderBy('hostel_id')->orderBy('room_no')->get();
+        $records = HostelMaintenance::with(['hostel', 'room', 'requester', 'approver'])
+            ->when($request->hostel_id, fn ($q) => $q->where('hostel_id', $request->hostel_id))
+            ->when($request->type, fn ($q) => $q->where('type', $request->type))
+            ->when($request->approval_status, fn ($q) => $q->where('approval_status', $request->approval_status))
+            ->latest('requested_date')
+            ->paginate(20);
+
+        $summary = [
+            'pending' => HostelMaintenance::where('approval_status', 'pending')->count(),
+            'approved' => HostelMaintenance::where('approval_status', 'approved')->count(),
+            'completed' => HostelMaintenance::where('status', 'completed')->count(),
+            'approvedSpend' => HostelMaintenance::where('approval_status', 'approved')->sum('cost'),
+        ];
+
+        return view('tenant.sms.admin.hostel.maintenance', compact('hostels', 'rooms', 'records', 'summary'));
+    }
+
+    public function storeMaintenance(Request $request)
+    {
+        $data = $request->validate([
+            'hostel_id' => 'required|exists:hostels,id',
+            'hostel_room_id' => 'nullable|exists:hostel_rooms,id',
+            'type' => 'required|in:plumbing,electrical,furniture,cleaning,safety,appliance,other',
+            'priority' => 'required|in:low,normal,urgent',
+            'requested_date' => 'required|date',
+            'description' => 'required|string|max:1000',
+            'estimated_cost' => 'required|numeric|min:0',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $maintenance = HostelMaintenance::create($data + [
+                'requested_by' => Auth::id(),
+            ]);
+
+            FinanceApprovalRequest::create([
+                'request_type' => 'hostel_maintenance',
+                'source_type' => HostelMaintenance::class,
+                'source_id' => $maintenance->id,
+                'title' => 'Hostel maintenance request #'.$maintenance->id,
+                'amount' => $maintenance->estimated_cost,
+                'requested_by' => Auth::id(),
+                'metadata' => [
+                    'priority' => $maintenance->priority,
+                    'maintenance_type' => $maintenance->type,
+                ],
+            ]);
+        });
+
+        return back()->with('success', 'Hostel maintenance request sent to Finance.');
+    }
+
+    public function completeMaintenance(Request $request, HostelMaintenance $maintenance)
+    {
+        abort_unless($maintenance->approval_status === 'approved', 422, 'Finance must approve the request before completion.');
+
+        $data = $request->validate([
+            'vendor_name' => 'nullable|string|max:150',
+            'completion_note' => 'required|string|max:1000',
+            'completed_at' => 'required|date',
+        ]);
+
+        $maintenance->update($data + ['status' => 'completed']);
+
+        return back()->with('success', 'Hostel maintenance marked completed.');
     }
 
     // ── Hostels ───────────────────────────────────────────────────────────────
@@ -395,6 +469,73 @@ class HostelDashboardController extends Controller
         }
 
         return redirect()->route('admin.hostel.violations-page')->with('success', 'Violation recorded successfully.');
+    }
+
+    public function collectViolationFine(Request $request, HostelViolation $violation)
+    {
+        $data = $request->validate([
+            'payment_method' => 'required|in:cash,bank,cheque,online',
+            'payment_date' => 'required|date',
+            'office_account_id' => 'nullable|exists:office_accounts,id',
+            'remarks' => 'nullable|string|max:500',
+        ]);
+
+        abort_if($violation->fine_status === 'paid', 422, 'This fine is already paid.');
+        abort_if((float) $violation->fine_amount <= 0, 422, 'This violation has no fine amount.');
+
+        DB::transaction(function () use ($violation, $data) {
+            $violation->update([
+                'fine_status' => 'paid',
+                'fine_payment_method' => $data['payment_method'],
+                'fine_paid_at' => $data['payment_date'],
+                'fine_collected_by' => Auth::id(),
+                'fine_note' => $data['remarks'] ?? null,
+            ]);
+
+            $account = ! empty($data['office_account_id']) ? OfficeAccount::find($data['office_account_id']) : OfficeAccount::first();
+            if ($account) {
+                $amount = (float) $violation->fine_amount;
+                $head = OfficeVoucherHead::firstOrCreate(['name' => 'Hostel Violation Fine', 'type' => 'income'], ['status' => true]);
+                $newBalance = (float) $account->current_balance + $amount;
+
+                OfficeTransaction::create([
+                    'tenant_id' => tenant('id'),
+                    'office_account_id' => $account->id,
+                    'office_voucher_head_id' => $head->id,
+                    'type' => 'deposit',
+                    'amount' => $amount,
+                    'credit' => $amount,
+                    'debit' => 0,
+                    'balance_after' => $newBalance,
+                    'pay_via' => $data['payment_method'],
+                    'description' => 'Hostel violation fine – '.($violation->student->name ?? 'Student'),
+                    'transaction_date' => $data['payment_date'],
+                    'created_by' => Auth::id(),
+                ]);
+
+                $account->update(['current_balance' => $newBalance]);
+            }
+        });
+
+        return back()->with('success', 'Violation fine collected and posted to ledger.');
+    }
+
+    public function requestViolationFineWaiver(Request $request, HostelViolation $violation)
+    {
+        $data = $request->validate(['reason' => 'required|string|max:500']);
+        abort_if($violation->fine_status === 'paid', 422, 'Paid fines cannot be waived.');
+
+        FinanceApprovalRequest::create([
+            'request_type' => 'hostel_fine_waiver',
+            'source_type' => HostelViolation::class,
+            'source_id' => $violation->id,
+            'title' => 'Hostel fine waiver',
+            'amount' => (float) $violation->fine_amount,
+            'requested_by' => Auth::id(),
+            'metadata' => ['reason' => $data['reason']],
+        ]);
+
+        return back()->with('success', 'Hostel fine waiver sent to Finance for approval.');
     }
 
     // ── Finance ───────────────────────────────────────────────────────────────

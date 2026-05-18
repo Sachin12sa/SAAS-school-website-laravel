@@ -1509,6 +1509,8 @@
 
     {{-- Nepal address data — available globally on every page ──────── --}}
     <script src="{{ asset('js/nepal-address.js') }}"></script>
+    <script src="{{ asset('js/frontend-image-optimizer.js') }}"></script>
+    <script src="{{ asset('js/homepage-builder.js') }}"></script>
 
     {{-- Per-page scripts ─────────────────────────────────────────────── --}}
     @yield('script')

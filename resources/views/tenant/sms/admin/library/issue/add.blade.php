@@ -42,22 +42,22 @@
                                 @error('book_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
 
-                            {{-- MEMBER —— split into two tabs: Students / Teachers --}}
+                            {{-- MEMBER —— split into tabs: K-12 Students / HE Students / Teachers --}}
                             <div class="mb-4">
                                 <label class="form-label fw-semibold small">
                                     <i class="bi bi-person-badge me-1 text-success"></i>Member <span class="text-danger">*</span>
                                 </label>
 
-                                @php
-                                    $students = $getMembers->where('user_type', 3)->values();
-                                    $teachers = $getMembers->where('user_type', 2)->values();
-                                @endphp
-
                                 {{-- Tab buttons --}}
-                                <div class="d-flex gap-2 mb-2">
+                                <div class="d-flex gap-2 mb-2 flex-wrap">
                                     <button type="button" class="btn btn-sm btn-success member-tab-btn active" data-target="students-tab">
-                                        <i class="bi bi-mortarboard me-1"></i>Students ({{ $students->count() }})
+                                        <i class="bi bi-building me-1"></i>K-12 Students ({{ $k12Students->count() }})
                                     </button>
+                                    @if($heEnabled && $heStudents->isNotEmpty())
+                                    <button type="button" class="btn btn-sm btn-outline-secondary member-tab-btn" data-target="he-students-tab">
+                                        <i class="bi bi-mortarboard-fill me-1"></i>HE Students ({{ $heStudents->count() }})
+                                    </button>
+                                    @endif
                                     <button type="button" class="btn btn-sm btn-outline-secondary member-tab-btn" data-target="teachers-tab">
                                         <i class="bi bi-person-workspace me-1"></i>Teachers ({{ $teachers->count() }})
                                     </button>
@@ -73,10 +73,10 @@
                                            placeholder="Search by name or admission number…" style="font-size:.88rem;">
                                 </div>
 
-                                {{-- Student list --}}
+                                {{-- K-12 Student list --}}
                                 <div id="students-tab" class="member-tab">
                                     <div class="member-list border rounded-3" style="max-height:220px;overflow-y:auto;">
-                                        @forelse($students as $m)
+                                        @forelse($k12Students as $m)
                                             <label class="member-row d-flex align-items-center px-3 py-2 border-bottom cursor-pointer"
                                                    data-name="{{ strtolower($m->name.' '.$m->last_name) }}"
                                                    data-adm="{{ strtolower($m->admission_number ?? '') }}"
@@ -89,17 +89,44 @@
                                                         <div class="text-muted" style="font-size:.76rem;">Adm: {{ $m->admission_number }}</div>
                                                     @endif
                                                 </div>
-                                                <span class="badge bg-success bg-opacity-10 text-success" style="font-size:.7rem;">Student</span>
+                                                <span class="badge bg-success bg-opacity-10 text-success" style="font-size:.7rem;">K-12</span>
                                             </label>
                                         @empty
-                                            <div class="text-center text-muted py-4 small" id="no-students-msg">
+                                            <div class="text-center text-muted py-4 small">
                                                 <i class="bi bi-people d-block mb-1" style="font-size:1.4rem;opacity:.4;"></i>
-                                                No students found. <a href="{{ route('admin.students.create') }}" class="text-success">Add student</a>
+                                                No K-12 students found. <a href="{{ route('admin.students.create') }}" class="text-success">Add student</a>
                                             </div>
                                         @endforelse
                                     </div>
                                     <div class="text-muted small mt-1 ps-1" id="no-match-students" style="display:none;">No match found.</div>
                                 </div>
+
+                                {{-- HE Student list --}}
+                                @if($heEnabled && $heStudents->isNotEmpty())
+                                <div id="he-students-tab" class="member-tab" style="display:none;">
+                                    <div class="member-list border rounded-3" style="max-height:220px;overflow-y:auto;">
+                                        @foreach($heStudents as $m)
+                                            <label class="member-row d-flex align-items-center px-3 py-2 border-bottom cursor-pointer"
+                                                   data-name="{{ strtolower($m->name.' '.$m->last_name) }}"
+                                                   data-adm="{{ strtolower($m->admission_number ?? '') }}"
+                                                   style="cursor:pointer;transition:background .12s;">
+                                                <input type="radio" name="_member_radio" class="member-radio me-3"
+                                                       value="{{ $m->id }}" {{ old('member_id') == $m->id ? 'checked' : '' }}>
+                                                <div class="flex-grow-1">
+                                                    <div class="fw-semibold" style="font-size:.88rem;">{{ $m->name }} {{ $m->last_name }}</div>
+                                                    @if($m->admission_number)
+                                                        <div class="text-muted" style="font-size:.76rem;">Adm: {{ $m->admission_number }}</div>
+                                                    @endif
+                                                </div>
+                                                <span class="badge px-2" style="background:rgba(139,92,246,.12);color:#8b5cf6;font-size:.7rem;">
+                                                    <i class="bi bi-mortarboard-fill me-1"></i>HE
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <div class="text-muted small mt-1 ps-1" id="no-match-he-students" style="display:none;">No match found.</div>
+                                </div>
+                                @endif
 
                                 {{-- Teacher list --}}
                                 <div id="teachers-tab" class="member-tab" style="display:none;">
@@ -113,7 +140,7 @@
                                                        value="{{ $m->id }}" {{ old('member_id') == $m->id ? 'checked' : '' }}>
                                                 <div class="flex-grow-1">
                                                     <div class="fw-semibold" style="font-size:.88rem;">{{ $m->name }} {{ $m->last_name }}</div>
-                                                    <div class="text-muted" style="font-size:.76rem;">Teacher</div>
+                                                    <div class="text-muted" style="font-size:.76rem;">Teacher / Staff</div>
                                                 </div>
                                                 <span class="badge bg-primary bg-opacity-10 text-primary" style="font-size:.7rem;">Teacher</span>
                                             </label>
@@ -260,9 +287,12 @@ function filterMembers(query) {
         if (match) visible++;
     });
 
-    const noMatch = activeTab.id === 'students-tab'
-        ? document.getElementById('no-match-students')
-        : document.getElementById('no-match-teachers');
+    const noMatchMap = {
+        'students-tab': 'no-match-students',
+        'he-students-tab': 'no-match-he-students',
+        'teachers-tab': 'no-match-teachers',
+    };
+    const noMatch = document.getElementById(noMatchMap[activeTab.id] || 'no-match-students');
     if (noMatch) noMatch.style.display = (visible === 0 && query) ? 'block' : 'none';
 }
 

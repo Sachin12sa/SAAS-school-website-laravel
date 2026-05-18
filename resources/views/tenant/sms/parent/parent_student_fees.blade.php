@@ -21,6 +21,44 @@
 
         <div class="app-content">
             <div class="container-fluid">
+
+                {{-- Summary Cards --}}
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-md-4">
+                        <div class="card border-0 shadow-sm rounded-3 h-100">
+                            <div class="card-body d-flex align-items-center gap-3 p-3">
+                                <div class="rounded-3 bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;font-size:1.3rem;"><i class="bi bi-check-circle-fill"></i></div>
+                                <div>
+                                    <div class="text-muted small">Total Paid</div>
+                                    <div class="fw-bold fs-5 text-success">Rs. {{ number_format($total_paid ?? 0, 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-4">
+                        <div class="card border-0 shadow-sm rounded-3 h-100">
+                            <div class="card-body d-flex align-items-center gap-3 p-3">
+                                <div class="rounded-3 bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;font-size:1.3rem;"><i class="bi bi-hourglass-split"></i></div>
+                                <div>
+                                    <div class="text-muted small">Total Due</div>
+                                    <div class="fw-bold fs-5 text-danger">Rs. {{ number_format($total_due ?? 0, 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-md-4">
+                        <div class="card border-0 shadow-sm rounded-3 h-100">
+                            <div class="card-body d-flex align-items-center gap-3 p-3">
+                                <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width:48px;height:48px;font-size:1.3rem;"><i class="bi bi-receipt"></i></div>
+                                <div>
+                                    <div class="text-muted small">Total Records</div>
+                                    <div class="fw-bold fs-5">{{ $getRecord->count() }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="card border-0 shadow-sm rounded-3">
                     <div class="card-header bg-transparent fw-semibold small text-muted text-uppercase">Fee Records</div>
                     <div class="card-body p-0">

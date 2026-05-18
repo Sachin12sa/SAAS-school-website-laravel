@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Central;
 
 use App\Http\Controllers\Controller;
+use App\Models\LandingSection;
 use App\Models\Plan;
+use App\Models\PlatformSetting;
 use App\Models\Tenant;
 
 class LandingController extends Controller
@@ -16,6 +18,10 @@ class LandingController extends Controller
             ->orderBy('price')
             ->get();
 
-        return view('central.landing', compact('schoolCount', 'plans'));
+        if (! LandingSection::exists()) LandingSection::seedDefaults();
+        $sections = LandingSection::visible()->ordered()->get()->keyBy('key');
+        $landingSettings = PlatformSetting::all()->pluck('value', 'key');
+
+        return view('central.landing', compact('schoolCount', 'plans', 'sections', 'landingSettings')); 
     }
 }

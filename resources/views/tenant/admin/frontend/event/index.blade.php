@@ -125,7 +125,7 @@
                                 <label class="img-upload-box" style="cursor:pointer;max-width:380px;height:90px;" onclick="this.querySelector('input').click()">
                                     <span class="upload-icon"><i class="fas fa-cloud-arrow-up"></i></span>
                                     <span class="upload-text">Upload event image</span>
-                                    <input type="file" name="featured_image" accept="image/*" onchange="previewInBox(this)">
+                                    <input type="file" name="featured_image" accept="image/*" data-optimize-image onchange="previewInBox(this)">
                                 </label>
                             </div>
                         </div>

@@ -36,10 +36,10 @@ class PayrollTimetableSyncService
             ->get();
 
         foreach ($substitutions as $slot) {
-            $already = PayrollAdjustment::where('employee_id', $slot->substituted_by)
-                ->where('payroll_period', $period)
-                ->where('source', 'timetable')
-                ->where('reference_id', $slot->id)
+            $already = PayrollAdjustment::where('staff_id', $slot->substituted_by)
+                ->where('source', 'substitution')
+                ->where('source_record_type', ClassSubjectTimetableModel::class)
+                ->where('source_record_id', $slot->id)
                 ->exists();
 
             if ($already) {
@@ -49,15 +49,18 @@ class PayrollTimetableSyncService
             $rate = $this->getSubstitutionRate($slot->substituted_by);
 
             PayrollAdjustment::create([
-                'employee_id'    => $slot->substituted_by,
-                'payroll_period' => $period,
-                'type'           => 'earning',
-                'title'          => 'Substitution — ' . Carbon::parse($slot->substitution_date)->format('d M'),
-                'amount'         => $rate,
-                'source'         => 'timetable',
-                'reference_id'   => $slot->id,
-                'status'         => 'pending',
-                'created_by'     => null,
+                'staff_id' => $slot->substituted_by,
+                'type' => 'earning',
+                'title' => 'Substitution — ' . Carbon::parse($slot->substitution_date)->format('d M'),
+                'amount' => $rate,
+                'source' => 'substitution',
+                'source_record_type' => ClassSubjectTimetableModel::class,
+                'source_record_id' => $slot->id,
+                'period_start' => Carbon::parse($slot->substitution_date)->toDateString(),
+                'period_end' => Carbon::parse($slot->substitution_date)->toDateString(),
+                'status' => 'pending',
+                'approval_status' => 'pending',
+                'created_by' => null,
             ]);
 
             $created++;

@@ -2,13 +2,19 @@
 
 namespace App\Providers;
 
+use App\Channels\FcmChannel;
+use App\Events\StudentMarkedAbsent;
 use App\Http\ViewComposers\TenantComposer;
+use App\Listeners\NotifyParentOnAbsence;
 use App\Models\SchoolRegistration;
 use App\Policies\TimetablePolicy;
+use App\Services\FirebaseService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -16,9 +22,19 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // Register 'fcm' as a notification channel driven by FcmChannel
+        $this->app->resolving(ChannelManager::class, function (ChannelManager $manager) {
+            $manager->extend('fcm', fn () => new FcmChannel(app(FirebaseService::class)));
+        });
+    }
+
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+
+        Event::listen(StudentMarkedAbsent::class, NotifyParentOnAbsence::class);
 
         Gate::define('manage-substitutions', [TimetablePolicy::class, 'markSubstitution']);
         Gate::define('approve-payroll', [TimetablePolicy::class, 'approveWorkload']);

@@ -49,10 +49,11 @@ class FeeController extends Controller
         $summary     = StudentFee::getSummary();
         $programs    = HEProgram::getActive();
         $heBatches   = $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect();
+        $heEnabled   = tenant()->hasFeature('higher_education');
 
         return view('tenant.sms.admin.fee.list', compact(
             'getRecord', 'getClasses', 'getSections',
-            'getStudents', 'getFeeTypes', 'summary', 'programs', 'heBatches'
+            'getStudents', 'getFeeTypes', 'summary', 'programs', 'heBatches', 'heEnabled'
         ));
     }
 
@@ -73,6 +74,7 @@ class FeeController extends Controller
         $getFeeTypes = FeeType::getActive();
         $programs    = HEProgram::getActive();
         $heBatches   = $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect();
+        $heEnabled   = tenant()->hasFeature('higher_education');
 
         // Pre-select student from query string (from ledger "Add Fee" button)
         $preStudent = $request->filled('student')
@@ -101,7 +103,7 @@ class FeeController extends Controller
             ->toArray();
 
         return view('tenant.sms.admin.fee.add', compact(
-            'getClasses', 'getStudents', 'getFeeTypes', 'preStudent', 'studentsJson', 'programs', 'heBatches'
+            'getClasses', 'getStudents', 'getFeeTypes', 'preStudent', 'studentsJson', 'programs', 'heBatches', 'heEnabled'
         ));
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\BookIssue;
+use App\Models\FinanceApprovalRequest;
 use App\Models\OfficeAccount;
 use App\Models\OfficeTransaction;
 use App\Models\User;
@@ -368,14 +369,45 @@ class LibraryController extends Controller
 
     public function issueAdd()
     {
+        $heEnabled = tenant()->hasFeature('higher_education');
+
+        // K-12 students: have a class_id
+        $k12Students = User::where('user_type', 3)
+            ->where('is_delete', 0)
+            ->where('status', 1)
+            ->whereNotNull('class_id')
+            ->orderBy('name')
+            ->get(['id', 'name', 'last_name', 'admission_number', 'class_id']);
+
+        // HE students: enrolled in at least one program
+        $heStudents = collect();
+        if ($heEnabled) {
+            $heStudentIds = \App\Models\HigherEd\ProgramEnrollment::where('status', 'active')
+                ->pluck('student_id')
+                ->unique();
+            if ($heStudentIds->isNotEmpty()) {
+                $heStudents = User::whereIn('id', $heStudentIds)
+                    ->where('is_delete', 0)
+                    ->where('status', 1)
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'last_name', 'admission_number']);
+            }
+        }
+
+        $teachers = User::where('user_type', 2)
+            ->where('is_delete', 0)
+            ->where('status', 1)
+            ->orderBy('name')
+            ->get(['id', 'name', 'last_name']);
+
         return view('tenant.sms.admin.library.issue.add', [
-            'getBooks'   => Book::getAvailable(),
-            'getMembers' => User::whereIn('user_type', [2, 3])
-                                ->where('is_delete', 0)
-                                ->where('status', 1)
-                                ->orderBy('user_type')
-                                ->orderBy('name')
-                                ->get(['id', 'name', 'last_name', 'user_type', 'admission_number']),
+            'getBooks'    => Book::getAvailable(),
+            'k12Students' => $k12Students,
+            'heStudents'  => $heStudents,
+            'teachers'    => $teachers,
+            'heEnabled'   => $heEnabled,
+            // Kept for backward compat in case anything still references it
+            'getMembers'  => $k12Students->concat($teachers),
         ]);
     }
 
@@ -672,15 +704,18 @@ class LibraryController extends Controller
         if ($issue->fine_status === 'paid')
             return back()->with('error', 'Fine is already paid — cannot waive.');
 
-        DB::table('book_issues')->where('id', $id)->update([
-            'fine_status'       => 'waived',
-            'fine_note'         => trim($validated['reason']),
-            'fine_collected_by' => Auth::id(),
-            'updated_at'        => now(),
+        FinanceApprovalRequest::create([
+            'request_type' => 'library_fine_waiver',
+            'source_type' => BookIssue::class,
+            'source_id' => $issue->id,
+            'title' => 'Library fine waiver',
+            'amount' => (float) $issue->fine_amount,
+            'requested_by' => Auth::id(),
+            'metadata' => ['reason' => trim($validated['reason'])],
         ]);
 
-        return redirect(url('admin/library/fine/list?tab=waived'))
-            ->with('success', 'Fine waived.');
+        return redirect(url('admin/library/fine/list?tab=unpaid'))
+            ->with('success', 'Fine waiver sent to Finance for approval.');
     }
 
     public function fineReport(Request $request)

@@ -143,6 +143,8 @@ class MarksRegisterModel extends Model
         )
         ->join('exams', 'exams.id', '=', 'marks_registers.exam_id')
         ->where('marks_registers.student_id', $student_id)
+        ->where('exams.is_publish', 1)
+        ->where('exams.is_delete', 0)
         ->groupBy('marks_registers.exam_id', 'marks_registers.student_id', 'exams.name')
         ->get();
     }
@@ -173,6 +175,8 @@ class MarksRegisterModel extends Model
         ->join('exams', 'exams.id', '=', 'marks_registers.exam_id')
         ->join('exam_schedules', 'exam_schedules.id', '=', 'marks_registers.exam_schedule_id')
         ->join('subjects', 'subjects.id', '=', 'exam_schedules.subject_id')
+        ->where('exams.is_publish', 1)
+        ->where('exams.is_delete', 0)
         ->where('marks_registers.exam_id', $exam_id)
         ->where('marks_registers.student_id', $student_id)
         ->get();

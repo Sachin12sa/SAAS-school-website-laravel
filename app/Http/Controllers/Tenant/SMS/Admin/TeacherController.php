@@ -160,7 +160,7 @@ class TeacherController extends Controller
     // ── Exportable trait ─────────────────────────────────────────────
     protected function getExportData()
     {
-        return User::getTeachers()->map(fn($t) => [
+        return User::getTeacher()->getCollection()->map(fn($t) => [
             $t->name.' '.$t->last_name,
             $t->email,
             $t->mobile_number ?? '—',

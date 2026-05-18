@@ -87,7 +87,14 @@
     <div class="smart-panel">
         <div class="panel-head">
             <h6 class="panel-title"><i class="bi bi-people-fill text-primary me-1"></i>Workload Summary</h6>
-            <span class="text-muted small">{{ \Carbon\Carbon::parse($from)->format('d M Y') }} - {{ \Carbon\Carbon::parse($to)->format('d M Y') }}</span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">{{ \Carbon\Carbon::parse($from)->format('d M Y') }} - {{ \Carbon\Carbon::parse($to)->format('d M Y') }}</span>
+                @if($heEnabled ?? false)
+                <span class="badge" style="background:rgba(139,92,246,.12);color:#8b5cf6;font-size:.68rem">
+                    <i class="bi bi-mortarboard-fill me-1"></i>HE lectures included
+                </span>
+                @endif
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -96,6 +103,12 @@
                         <th class="ps-3">Teacher</th>
                         <th>Regular Weekly Periods</th>
                         <th>Substitute Periods</th>
+                        @if($heEnabled ?? false)
+                        <th style="color:#8b5cf6">
+                            <i class="bi bi-mortarboard-fill me-1"></i>HE Lectures
+                        </th>
+                        <th style="color:#8b5cf6">HE Hours</th>
+                        @endif
                         <th>Extra Pay</th>
                         <th>Deductions</th>
                         <th class="text-end pe-3">Net Adjustment</th>
@@ -103,6 +116,7 @@
                 </thead>
                 <tbody>
                 @forelse($rows as $row)
+                    @php $totalPeriods = $row['regular_periods'] + $row['substitute_periods']; @endphp
                     <tr>
                         <td class="ps-3 fw-semibold">
                             {{ trim($row['teacher']->name.' '.$row['teacher']->last_name) }}
@@ -110,6 +124,24 @@
                         </td>
                         <td>{{ number_format($row['regular_periods'], 0) }}</td>
                         <td>{{ number_format($row['substitute_periods'], 0) }}</td>
+                        @if($heEnabled ?? false)
+                        <td>
+                            @if($row['he_lectures'] > 0)
+                            <span class="badge px-2 py-1" style="background:rgba(139,92,246,.1);color:#8b5cf6">
+                                {{ $row['he_lectures'] }} lec.
+                            </span>
+                            @else
+                            <span class="text-muted small">—</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if($row['he_minutes'] > 0)
+                            <span class="text-muted small">{{ round($row['he_minutes'] / 60, 1) }} hrs</span>
+                            @else
+                            <span class="text-muted small">—</span>
+                            @endif
+                        </td>
+                        @endif
                         <td class="text-success">Rs. {{ number_format($row['extra_amount'], 2) }}</td>
                         <td class="text-danger">Rs. {{ number_format($row['deduction_amount'], 2) }}</td>
                         <td class="text-end pe-3 fw-bold {{ $row['net_adjustment'] >= 0 ? 'text-success' : 'text-danger' }}">
@@ -117,11 +149,20 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No teacher records found.</td></tr>
+                    <tr><td colspan="{{ ($heEnabled ?? false) ? 8 : 6 }}" class="text-center text-muted py-4">No teacher records found.</td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
     </div>
+
+    @if($heEnabled ?? false)
+    <div class="mt-3">
+        <a href="{{ route('admin.higher-ed.workload.index') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-mortarboard-fill me-1" style="color:#8b5cf6"></i>
+            View Full HE Workload Report
+        </a>
+    </div>
+    @endif
 </div>
 @endsection

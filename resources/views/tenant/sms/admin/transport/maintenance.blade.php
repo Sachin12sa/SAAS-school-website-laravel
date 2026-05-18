@@ -80,7 +80,9 @@
         <div>
             <strong>{{ $pendingCount }} request{{ $pendingCount > 1 ? 's' : '' }} awaiting finance approval.</strong>
             The Finance team can approve and record payment from the
-            <strong>Finance workspace → Maintenance Approvals</strong> section.
+            <a class="alert-link" href="{{ route('admin.finance.approvals.index', ['request_type' => 'transport_maintenance', 'status' => 'pending']) }}">
+                Finance workspace → Approval Center
+            </a>.
         </div>
     </div>
     @endif
@@ -280,14 +282,18 @@
                             <label class="form-label fw-semibold">Next Service Due</label>
                             <input type="date" name="next_due_date" class="form-control">
                         </div>
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold">Description / Reason <span class="text-danger">*</span></label>
-                            <textarea name="description" class="form-control" rows="3"
-                                      placeholder="Describe what needs to be done, symptoms, urgency..." required></textarea>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Estimated Cost <span class="text-danger">*</span></label>
+                            <input type="number" name="estimated_cost" class="form-control" min="0" step="0.01" placeholder="Expected amount for Finance review" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Current Mileage (km)</label>
                             <input type="number" name="mileage" class="form-control" min="0" placeholder="Odometer reading">
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold">Description / Reason <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="3"
+                                      placeholder="Describe what needs to be done, symptoms, urgency..." required></textarea>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Preferred Service Provider</label>

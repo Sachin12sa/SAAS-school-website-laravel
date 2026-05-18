@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers\Tenant\SMS\Admin;
 
+use App\Events\StudentMarkedAbsent;
 use App\Helpers\ExportHelper;
 use App\Http\Controllers\Controller;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
+use App\Models\HESubjectAttendance;
 use App\Models\HigherEd\Batch as HEBatch;
 use App\Models\HigherEd\Program as HEProgram;
+use App\Models\HigherEd\ProgramLevel;
 use App\Models\StudentAttendanceModel;
+use App\Models\Subject;
 use App\Models\TeacherAttendanceModel;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,22 +26,23 @@ class AttendanceController extends Controller
 {
     private const TYPES = [1, 2, 3, 4];
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // STUDENT ATTENDANCE MARKING
+    // ══════════════════════════════════════════════════════════════════════════
+
     public function studentAttendance(Request $request)
     {
         $request->validate([
-            'class_id' => ['nullable', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
-            'section_id' => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', tenant('id'))],
+            'class_id'        => ['nullable', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+            'section_id'      => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', tenant('id'))],
             'attendance_date' => ['nullable', 'date'],
         ]);
 
-        // Employee scope — restrict class list to assigned classes only
         $user = auth()->user();
         if ($user->user_type === 2) {
             $scope    = $user->teacherScope();
             $classIds = $scope->assignedClassIds();
-            $getClass = ClassModel::with('activeSections')
-                ->whereIn('id', $classIds)
-                ->orderBy('name')->get();
+            $getClass = ClassModel::with('activeSections')->whereIn('id', $classIds)->orderBy('name')->get();
         } else {
             $getClass = ClassModel::getClass();
         }
@@ -47,27 +53,20 @@ class AttendanceController extends Controller
 
         $getStudent = collect();
         if ($isHE && $request->filled('program_id') && $request->filled('attendance_date')) {
-            $programId = (int) $request->program_id;
-            $batchId   = $request->filled('batch_id') ? (int) $request->batch_id : null;
-            $getStudent = User::where('user_type', 3)
-                ->where('status', 1)
-                ->where('is_delete', 0)
+            $programId  = (int) $request->program_id;
+            $batchId    = $request->filled('batch_id') ? (int) $request->batch_id : null;
+            $getStudent = User::where('user_type', 3)->where('status', 1)->where('is_delete', 0)
                 ->whereHas('programEnrollments', fn ($q) => $q
-                    ->where('program_id', $programId)
-                    ->where('status', 'active')
+                    ->where('program_id', $programId)->where('status', 'active')
                     ->when($batchId, fn ($q2) => $q2->where('batch_id', $batchId))
-                )
-                ->orderBy('name')
-                ->get();
+                )->orderBy('name')->get();
         } elseif ($request->filled(['class_id', 'attendance_date'])) {
-            // Employee: must own this class
             if ($user->user_type === 2 && ! in_array((int) $request->class_id, $scope->assignedClassIds())) {
                 abort(403, 'You are not assigned to this class.');
             }
             if (! $classHasSections || $request->filled('section_id')) {
                 $getStudent = User::getStudentClass((int) $request->class_id, $request->filled('section_id') ? (int) $request->section_id : null)
-                    ->where('status', 1)
-                    ->values();
+                    ->where('status', 1)->values();
             }
         }
 
@@ -83,6 +82,7 @@ class AttendanceController extends Controller
             'programs'         => HEProgram::getActive(),
             'heBatches'        => $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect(),
             'isHE'             => $isHE,
+            'heEnabled'        => tenant()->hasFeature('higher_education'),
         ]);
     }
 
@@ -94,6 +94,7 @@ class AttendanceController extends Controller
             'student_id'      => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 3)->where('status', 1)->where('is_delete', 0)],
             'attendance_date' => ['required', 'date'],
             'attendance_type' => ['required', 'integer', Rule::in(self::TYPES)],
+            'remarks'         => ['nullable', 'string', 'max:500'],
         ];
 
         if (! $isHE) {
@@ -105,33 +106,24 @@ class AttendanceController extends Controller
 
         $data = $request->validate($rules);
 
-        // Employee scope — verify this student is in an assigned section
         $user = auth()->user();
         if ($user->user_type === 2 && ! $user->teacherScope()->canAccessStudent((int) $data['student_id'])) {
             return response()->json(['error' => 'Forbidden — student not in your assigned sections.'], 403);
         }
 
         if (! $isHE) {
-            $studentQuery = User::where('id', $data['student_id'])
-                ->where('class_id', $data['class_id'])
-                ->where('user_type', 3)
-                ->where('status', 1)
-                ->where('is_delete', 0);
-
+            $studentQuery = User::where('id', $data['student_id'])->where('class_id', $data['class_id'])
+                ->where('user_type', 3)->where('status', 1)->where('is_delete', 0);
             if (! empty($data['section_id'])) {
                 $studentQuery->where('section_id', $data['section_id']);
             }
-
             if (! $studentQuery->exists()) {
-                throw ValidationException::withMessages([
-                    'student_id' => 'Student does not belong to the selected class or section.',
-                ]);
+                throw ValidationException::withMessages(['student_id' => 'Student does not belong to the selected class or section.']);
             }
         }
 
-        // For Higher Ed students, class_id stored as null — use student's own class_id (may be null)
-        $student  = User::find($data['student_id']);
-        $classId  = $isHE ? ($student->class_id ?? null) : $data['class_id'];
+        $student = User::find($data['student_id']);
+        $classId = $isHE ? ($student->class_id ?? null) : $data['class_id'];
 
         StudentAttendanceModel::updateOrCreate(
             [
@@ -142,15 +134,25 @@ class AttendanceController extends Controller
             ],
             [
                 'attendance_type' => $data['attendance_type'],
+                'remarks'         => $data['remarks'] ?? null,
                 'created_by'      => Auth::id(),
             ]
         );
+
+        // Fire parent notification when student is marked Absent
+        if ((int) $data['attendance_type'] === 2) {
+            event(new StudentMarkedAbsent($student, $data['attendance_date'], $data['remarks'] ?? null));
+        }
 
         return response()->json([
             'message' => 'Attendance saved.',
             'summary' => $this->studentDailySummary($request),
         ]);
     }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // STUDENT REPORT
+    // ══════════════════════════════════════════════════════════════════════════
 
     public function studentReport(Request $request)
     {
@@ -168,15 +170,11 @@ class AttendanceController extends Controller
         $summary = $this->summaryFromQuery(clone $query);
 
         return view('tenant.sms.admin.attendance.attendance_report', [
-            'getClass'         => $getClass,
-            'getSections'      => $request->filled('class_id')
-                ? ClassSectionModel::getSectionsByClass((int) $request->class_id)
-                : collect(),
-            'getRecord'        => $query->orderByDesc('student_attendances.attendance_date')
-                ->orderByDesc('student_attendances.id')
-                ->paginate(20),
-            'summary'          => $summary,
-            'attendanceTypes'  => StudentAttendanceModel::TYPES,
+            'getClass'        => $getClass,
+            'getSections'     => $request->filled('class_id') ? ClassSectionModel::getSectionsByClass((int) $request->class_id) : collect(),
+            'getRecord'       => $query->orderByDesc('student_attendances.attendance_date')->orderByDesc('student_attendances.id')->paginate(20),
+            'summary'         => $summary,
+            'attendanceTypes' => StudentAttendanceModel::TYPES,
         ]);
     }
 
@@ -186,46 +184,143 @@ class AttendanceController extends Controller
         $scope = $user->user_type === 2 ? $user->teacherScope() : null;
 
         $rows = $this->studentReportQuery($request, $scope)
-            ->orderByDesc('student_attendances.attendance_date')
-            ->orderByDesc('student_attendances.id')
+            ->orderByDesc('student_attendances.attendance_date')->orderByDesc('student_attendances.id')
             ->get()
             ->map(fn ($row) => [
                 trim($row->student_name . ' ' . $row->student_last_name),
                 $row->class_name,
                 $row->section_name ?: '—',
                 StudentAttendanceModel::typeMeta((int) $row->attendance_type)['label'],
-                \Carbon\Carbon::parse($row->attendance_date)->format('Y-m-d'),
+                Carbon::parse($row->attendance_date)->format('Y-m-d'),
+                $row->remarks ?: '—',
                 trim(($row->created_name ?? '') . ' ' . ($row->created_last_name ?? '')) ?: '—',
-                \Carbon\Carbon::parse($row->created_at)->format('Y-m-d H:i'),
+                Carbon::parse($row->created_at)->format('Y-m-d H:i'),
             ]);
 
         return ExportHelper::download(
             $rows,
-            ['Student', 'Class', 'Section', 'Status', 'Attendance Date', 'Marked By', 'Recorded On'],
+            ['Student', 'Class', 'Section', 'Status', 'Attendance Date', 'Remarks', 'Marked By', 'Recorded On'],
             'student-attendance-report',
             $request->get('format', 'csv')
         );
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // ATTENDANCE DASHBOARD (new)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    public function dashboard(Request $request)
+    {
+        $month = $request->filled('month') ? $request->month : now()->format('Y-m');
+        [$year, $mon] = explode('-', $month);
+
+        $from = Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateString();
+        $to   = Carbon::createFromDate($year, $mon, 1)->endOfMonth()->toDateString();
+
+        // ── Overall student stats for this month ──────────────────────────
+        $totalStudents = User::where('user_type', 3)->where('is_delete', 0)->where('status', 1)->count();
+
+        $typeBreakdown = StudentAttendanceModel::selectRaw('attendance_type, COUNT(*) as cnt')
+            ->whereBetween('attendance_date', [$from, $to])
+            ->groupBy('attendance_type')
+            ->pluck('cnt', 'attendance_type');
+
+        $presentCount = (int) ($typeBreakdown[1] ?? 0);
+        $absentCount  = (int) ($typeBreakdown[2] ?? 0);
+        $lateCount    = (int) ($typeBreakdown[3] ?? 0);
+        $halfDayCount = (int) ($typeBreakdown[4] ?? 0);
+        $totalMarked  = $presentCount + $absentCount + $lateCount + $halfDayCount;
+        $overallRate  = $totalMarked > 0 ? round(($presentCount + $lateCount) / $totalMarked * 100, 1) : 0;
+
+        // ── Daily heatmap data: attendance_date => present_pct ────────────
+        $dailyData = StudentAttendanceModel::selectRaw(
+            'attendance_date, '
+            . 'SUM(attendance_type IN (1,3)) as attended, '
+            . 'COUNT(*) as total'
+        )
+            ->whereBetween('attendance_date', [$from, $to])
+            ->groupBy('attendance_date')
+            ->get()
+            ->mapWithKeys(fn ($r) => [
+                $r->attendance_date => $r->total > 0 ? round(($r->attended / $r->total) * 100) : 0,
+            ]);
+
+        // ── Class-wise breakdown ──────────────────────────────────────────
+        $classWise = StudentAttendanceModel::selectRaw(
+            'class_id, '
+            . 'SUM(attendance_type IN (1,3)) as attended, '
+            . 'COUNT(*) as total'
+        )
+            ->whereBetween('attendance_date', [$from, $to])
+            ->groupBy('class_id')
+            ->with('classRoom')
+            ->get()
+            ->map(fn ($r) => [
+                'class_name' => $r->classRoom?->name ?? 'Unknown',
+                'total'      => (int) $r->total,
+                'attended'   => (int) $r->attended,
+                'rate'       => $r->total > 0 ? round(($r->attended / $r->total) * 100, 1) : 0,
+            ])
+            ->sortByDesc('rate')
+            ->values();
+
+        // ── At-risk students: below 75% this month ────────────────────────
+        $threshold = (int) $request->get('threshold', 75);
+        $atRisk    = $this->atRiskStudents($from, $to, $threshold);
+
+        return view('tenant.sms.admin.attendance.dashboard', compact(
+            'month', 'from', 'to',
+            'totalStudents', 'presentCount', 'absentCount', 'lateCount', 'halfDayCount',
+            'overallRate', 'dailyData', 'classWise', 'atRisk', 'threshold'
+        ));
+    }
+
+    /**
+     * AJAX: calendar heatmap data for a given month (used by student portal).
+     */
+    public function calendarData(Request $request): JsonResponse
+    {
+        $month = $request->get('month', now()->format('Y-m'));
+        [$year, $mon] = explode('-', $month);
+        $from = Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateString();
+        $to   = Carbon::createFromDate($year, $mon, 1)->endOfMonth()->toDateString();
+
+        $studentId = $request->get('student_id', auth()->id());
+
+        $rows = StudentAttendanceModel::where('student_id', $studentId)
+            ->whereBetween('attendance_date', [$from, $to])
+            ->get(['attendance_date', 'attendance_type', 'remarks']);
+
+        $calendar = $rows->mapWithKeys(fn ($r) => [
+            Carbon::parse($r->attendance_date)->format('Y-m-d') => [
+                'type'    => $r->attendance_type,
+                'label'   => StudentAttendanceModel::typeMeta($r->attendance_type)['label'],
+                'color'   => StudentAttendanceModel::typeMeta($r->attendance_type)['color'],
+                'remarks' => $r->remarks,
+            ],
+        ]);
+
+        return response()->json(['calendar' => $calendar, 'from' => $from, 'to' => $to]);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // EMPLOYEE ATTENDANCE
+    // ══════════════════════════════════════════════════════════════════════════
+
     public function employeeAttendance(Request $request)
     {
-        $request->validate([
-            'attendance_date' => ['nullable', 'date'],
-        ]);
+        $request->validate(['attendance_date' => ['nullable', 'date']]);
 
         $getTeacher = collect();
         if ($request->filled('attendance_date')) {
             $getTeacher = User::with(['department', 'designation'])
-                ->where('user_type', 2)
-                ->where('is_delete', 0)
-                ->where('status', 1)
-                ->orderBy('name')
-                ->get();
+                ->where('user_type', 2)->where('is_delete', 0)->where('status', 1)
+                ->orderBy('name')->get();
         }
 
         return view('tenant.sms.admin.attendance.teacher_attendance', [
-            'getTeacher' => $getTeacher,
-            'summary' => $this->employeeDailySummary($request),
+            'getTeacher'      => $getTeacher,
+            'summary'         => $this->employeeDailySummary($request),
             'attendanceTypes' => TeacherAttendanceModel::TYPES,
         ]);
     }
@@ -233,20 +328,22 @@ class AttendanceController extends Controller
     public function saveEmployeeAttendance(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'teacher_id' => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 2)->where('status', 1)->where('is_delete', 0)],
+            'teacher_id'      => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 2)->where('status', 1)->where('is_delete', 0)],
             'attendance_date' => ['required', 'date'],
             'attendance_type' => ['required', 'integer', Rule::in(self::TYPES)],
+            'remarks'         => ['nullable', 'string', 'max:500'],
         ]);
 
         TeacherAttendanceModel::updateOrCreate(
             [
-                'tenant_id' => tenant('id'),
-                'teacher_id' => $data['teacher_id'],
+                'tenant_id'       => tenant('id'),
+                'teacher_id'      => $data['teacher_id'],
                 'attendance_date' => $data['attendance_date'],
             ],
             [
                 'attendance_type' => $data['attendance_type'],
-                'created_by' => Auth::id(),
+                'remarks'         => $data['remarks'] ?? null,
+                'created_by'      => Auth::id(),
             ]
         );
 
@@ -258,39 +355,258 @@ class AttendanceController extends Controller
 
     public function employeeReport(Request $request)
     {
-        $query = $this->employeeReportQuery($request);
+        $query   = $this->employeeReportQuery($request);
         $summary = $this->summaryFromQuery(clone $query);
 
+        // Department list for filter dropdown
+        $departments = \App\Models\Department::orderBy('name')->get(['id', 'name']);
+
         return view('tenant.sms.admin.attendance.teacher_attendance_report', [
-            'getRecord' => $query->orderByDesc('teacher_attendances.attendance_date')
-                ->orderByDesc('teacher_attendances.id')
-                ->paginate(20),
-            'summary' => $summary,
+            'getRecord'       => $query->orderByDesc('teacher_attendances.attendance_date')->orderByDesc('teacher_attendances.id')->paginate(20),
+            'summary'         => $summary,
             'attendanceTypes' => TeacherAttendanceModel::TYPES,
+            'departments'     => $departments,
         ]);
     }
 
     public function exportEmployeeReport(Request $request)
     {
         $rows = $this->employeeReportQuery($request)
-            ->orderByDesc('teacher_attendances.attendance_date')
-            ->orderByDesc('teacher_attendances.id')
+            ->orderByDesc('teacher_attendances.attendance_date')->orderByDesc('teacher_attendances.id')
             ->get()
             ->map(fn ($row) => [
                 trim($row->teacher_name . ' ' . $row->teacher_last_name),
                 $row->teacher_email ?: '—',
+                $row->dept_name ?: '—',
                 TeacherAttendanceModel::typeMeta((int) $row->attendance_type)['label'],
-                \Carbon\Carbon::parse($row->attendance_date)->format('Y-m-d'),
+                Carbon::parse($row->attendance_date)->format('Y-m-d'),
+                $row->remarks ?: '—',
                 trim(($row->created_name ?? '') . ' ' . ($row->created_last_name ?? '')) ?: '—',
-                \Carbon\Carbon::parse($row->created_at)->format('Y-m-d H:i'),
+                Carbon::parse($row->created_at)->format('Y-m-d H:i'),
             ]);
 
         return ExportHelper::download(
             $rows,
-            ['Employee', 'Email', 'Status', 'Attendance Date', 'Marked By', 'Recorded On'],
+            ['Employee', 'Email', 'Department', 'Status', 'Attendance Date', 'Remarks', 'Marked By', 'Recorded On'],
             'employee-attendance-report',
             $request->get('format', 'csv')
         );
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // HE SUBJECT-WISE ATTENDANCE (new)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    public function heSubjectAttendance(Request $request)
+    {
+        abort_unless(tenant()->hasFeature('higher_education'), 404);
+
+        $programs = HEProgram::getActive();
+        $batches  = $request->filled('program_id') ? HEBatch::forProgram((int) $request->program_id) : collect();
+        $levels   = $request->filled('program_id') ? ProgramLevel::where('program_id', $request->program_id)->orderBy('level_number')->get() : collect();
+        $subjects = $request->filled('level_id') ? Subject::where('program_level_id', $request->level_id)->where('is_delete', 0)->orderBy('name')->get() : collect();
+
+        $students = collect();
+        $existingAttendance = collect();
+
+        if ($request->filled(['program_id', 'subject_id', 'attendance_date'])) {
+            $programId = (int) $request->program_id;
+            $batchId   = $request->filled('batch_id') ? (int) $request->batch_id : null;
+            $students  = User::where('user_type', 3)->where('status', 1)->where('is_delete', 0)
+                ->whereHas('programEnrollments', fn ($q) => $q
+                    ->where('program_id', $programId)->where('status', 'active')
+                    ->when($batchId, fn ($q2) => $q2->where('batch_id', $batchId))
+                )->orderBy('name')->get();
+
+            $existingAttendance = HESubjectAttendance::where('subject_id', $request->subject_id)
+                ->whereDate('attendance_date', $request->attendance_date)
+                ->get()
+                ->keyBy('student_id');
+        }
+
+        return view('tenant.sms.admin.attendance.he_subject_attendance', compact(
+            'programs', 'batches', 'levels', 'subjects', 'students', 'existingAttendance'
+        ));
+    }
+
+    public function saveHeSubjectAttendance(Request $request): JsonResponse
+    {
+        abort_unless(tenant()->hasFeature('higher_education'), 404);
+
+        $data = $request->validate([
+            'student_id'      => ['required', 'integer', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))->where('user_type', 3)->where('status', 1)->where('is_delete', 0)],
+            'subject_id'      => ['required', 'integer'],
+            'program_id'      => ['required', 'integer'],
+            'batch_id'        => ['nullable', 'integer'],
+            'level_id'        => ['nullable', 'integer'],
+            'attendance_date' => ['required', 'date'],
+            'attendance_type' => ['required', 'integer', Rule::in(self::TYPES)],
+            'remarks'         => ['nullable', 'string', 'max:500'],
+        ]);
+
+        HESubjectAttendance::updateOrCreate(
+            [
+                'tenant_id'       => tenant('id'),
+                'student_id'      => $data['student_id'],
+                'subject_id'      => $data['subject_id'],
+                'attendance_date' => $data['attendance_date'],
+            ],
+            [
+                'program_id'      => $data['program_id'],
+                'batch_id'        => $data['batch_id'] ?? null,
+                'level_id'        => $data['level_id'] ?? null,
+                'attendance_type' => $data['attendance_type'],
+                'remarks'         => $data['remarks'] ?? null,
+                'created_by'      => Auth::id(),
+            ]
+        );
+
+        // ── 75% rule — return updated rate for this student+subject ──────
+        $rateFrom = Carbon::now()->startOfYear()->toDateString();
+        $rate     = HESubjectAttendance::attendanceRate($data['student_id'], $data['subject_id'], $rateFrom);
+
+        return response()->json([
+            'message'         => 'Subject attendance saved.',
+            'attendance_rate' => $rate,
+            'at_risk'         => $rate < 75,
+        ]);
+    }
+
+    /**
+     * AJAX: per-subject attendance summary for a student (for student portal).
+     */
+    public function heStudentSubjectSummary(Request $request): JsonResponse
+    {
+        abort_unless(tenant()->hasFeature('higher_education'), 404);
+
+        $studentId = (int) ($request->get('student_id', auth()->id()));
+        $programId = $request->filled('program_id') ? (int) $request->program_id : null;
+        $from      = Carbon::now()->startOfYear()->toDateString();
+
+        $summary = HESubjectAttendance::studentSubjectSummary($studentId, $programId, $from);
+
+        $subjectIds = array_keys($summary);
+        $subjects   = Subject::whereIn('id', $subjectIds)->get(['id', 'name', 'code'])->keyBy('id');
+
+        $rows = [];
+        foreach ($summary as $subjectId => $stat) {
+            $rows[] = [
+                'subject_id'   => $subjectId,
+                'subject_name' => $subjects[$subjectId]?->name ?? 'Unknown',
+                'subject_code' => $subjects[$subjectId]?->code ?? '',
+                'total'        => $stat['total'],
+                'attended'     => $stat['attended'],
+                'rate'         => $stat['rate'],
+                'at_risk'      => $stat['rate'] < 75,
+            ];
+        }
+
+        return response()->json(['subjects' => $rows]);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // AT-RISK ATTENDANCE WIDGET (new)
+    // ══════════════════════════════════════════════════════════════════════════
+
+    public function atRiskAlert(Request $request)
+    {
+        $threshold = (int) $request->get('threshold', 75);
+        $from      = $request->get('from', now()->startOfMonth()->toDateString());
+        $to        = $request->get('to', now()->toDateString());
+
+        $atRisk    = $this->atRiskStudents($from, $to, $threshold);
+
+        return view('tenant.sms.admin.attendance.at_risk', compact('atRisk', 'threshold', 'from', 'to'));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // STUDENT / PARENT PORTAL
+    // ══════════════════════════════════════════════════════════════════════════
+
+    public function studentPortal(Request $request)
+    {
+        $user      = auth()->user();
+        $studentId = $user->user_type === 4 ? (int) $request->get('student_id', 0) : $user->id;
+
+        // Parent must own this student
+        if ($user->user_type === 4 && $studentId) {
+            $owned = $user->students()->where('users.id', $studentId)->exists();
+            if (! $owned) abort(403);
+        }
+
+        $month = $request->get('month', now()->format('Y-m'));
+        [$year, $mon] = explode('-', $month);
+        $from = Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateString();
+        $to   = Carbon::createFromDate($year, $mon, 1)->endOfMonth()->toDateString();
+
+        // Monthly summary
+        $summary = StudentAttendanceModel::getSummary($studentId, $from, $to);
+        $total   = array_sum($summary);
+        $attended = ($summary['Present'] ?? 0) + ($summary['Late'] ?? 0);
+        $rate    = $total > 0 ? round($attended / $total * 100, 1) : 0;
+
+        // Calendar data
+        $calendarRows = StudentAttendanceModel::where('student_id', $studentId)
+            ->whereBetween('attendance_date', [$from, $to])
+            ->get(['attendance_date', 'attendance_type', 'remarks'])
+            ->mapWithKeys(fn ($r) => [
+                Carbon::parse($r->attendance_date)->format('Y-m-d') => [
+                    'type'    => (int) $r->attendance_type,
+                    'color'   => StudentAttendanceModel::typeMeta($r->attendance_type)['color'],
+                    'label'   => StudentAttendanceModel::typeMeta($r->attendance_type)['label'],
+                    'remarks' => $r->remarks,
+                ],
+            ]);
+
+        $students = $user->user_type === 4 ? $user->students()->where('is_delete', 0)->get() : collect();
+
+        $heEnabled = tenant()->hasFeature('higher_education');
+
+        return view('tenant.sms.admin.attendance.student_portal', compact(
+            'studentId', 'month', 'from', 'to',
+            'summary', 'total', 'attended', 'rate',
+            'calendarRows', 'students', 'heEnabled'
+        ));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PRIVATE HELPERS
+    // ══════════════════════════════════════════════════════════════════════════
+
+    private function atRiskStudents(string $from, string $to, int $threshold = 75): \Illuminate\Support\Collection
+    {
+        // Count distinct school days in the period (any attendance record = school day)
+        $days = StudentAttendanceModel::whereBetween('attendance_date', [$from, $to])
+            ->distinct('attendance_date')
+            ->count('attendance_date');
+
+        if ($days === 0) return collect();
+
+        // Single aggregate query: attended = present(1) + late(3) per student
+        $attendedMap = StudentAttendanceModel::selectRaw(
+                'student_id, SUM(attendance_type IN (1,3)) as attended'
+            )
+            ->whereBetween('attendance_date', [$from, $to])
+            ->groupBy('student_id')
+            ->pluck('attended', 'student_id');
+
+        return User::where('user_type', 3)->where('is_delete', 0)->where('status', 1)
+            ->with('myClass')
+            ->get()
+            ->map(function ($student) use ($days, $attendedMap, $threshold) {
+                $attended = (int) ($attendedMap[$student->id] ?? 0);
+                $rate     = round($attended / $days * 100, 1);
+
+                return [
+                    'student'  => $student,
+                    'attended' => $attended,
+                    'total'    => $days,
+                    'rate'     => $rate,
+                ];
+            })
+            ->filter(fn ($r) => $r['rate'] < $threshold)
+            ->sortBy('rate')
+            ->values();
     }
 
     private function studentReportQuery(Request $request, ?\App\Services\TeacherScopeService $scope = null)
@@ -309,7 +625,6 @@ class AttendanceController extends Controller
             ->join('users as student', 'student.id', '=', 'student_attendances.student_id')
             ->leftJoin('class_sections', 'class_sections.id', '=', 'student.section_id')
             ->leftJoin('users as created_by', 'created_by.id', '=', 'student_attendances.created_by')
-            // Employee scope — restrict to assigned sections
             ->when($scope, function ($q) use ($scope) {
                 $sectionIds = $scope->assignedSectionIds();
                 $classIds   = $scope->assignedClassIds();
@@ -339,17 +654,22 @@ class AttendanceController extends Controller
                 'teacher.name as teacher_name',
                 'teacher.last_name as teacher_last_name',
                 'teacher.email as teacher_email',
+                'dept.name as dept_name',
                 'created_by.name as created_name',
                 'created_by.last_name as created_last_name'
             )
             ->join('users as teacher', 'teacher.id', '=', 'teacher_attendances.teacher_id')
+            ->leftJoin('departments as dept', 'dept.id', '=', 'teacher.department_id')
             ->leftJoin('users as created_by', 'created_by.id', '=', 'teacher_attendances.created_by')
+            ->when($request->filled('department_id'), fn ($q) => $q->where('teacher.department_id', $request->department_id))
             ->when($request->filled('teacher_name'), function ($q) use ($request) {
                 $search = $request->teacher_name;
                 $q->where(fn ($inner) => $inner
                     ->where('teacher.name', 'like', "%{$search}%")
                     ->orWhere('teacher.last_name', 'like', "%{$search}%"));
             })
+            ->when($request->filled('start_date'), fn ($q) => $q->whereDate('teacher_attendances.attendance_date', '>=', $request->start_date))
+            ->when($request->filled('end_date'), fn ($q) => $q->whereDate('teacher_attendances.attendance_date', '<=', $request->end_date))
             ->when($request->filled('attendance_date'), fn ($q) => $q->whereDate('teacher_attendances.attendance_date', $request->attendance_date))
             ->when($request->filled('attendance_type'), fn ($q) => $q->where('teacher_attendances.attendance_type', $request->attendance_type));
     }
@@ -365,12 +685,9 @@ class AttendanceController extends Controller
             return $this->emptySummary();
         }
 
-        $total = User::where('user_type', 3)
-            ->where('class_id', $request->class_id)
+        $total = User::where('user_type', 3)->where('class_id', $request->class_id)
             ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->section_id))
-            ->where('is_delete', 0)
-            ->where('status', 1)
-            ->count();
+            ->where('is_delete', 0)->where('status', 1)->count();
 
         $attendanceQuery = StudentAttendanceModel::where('class_id', $request->class_id)
             ->whereDate('attendance_date', $request->attendance_date)
@@ -391,10 +708,7 @@ class AttendanceController extends Controller
             return $this->emptySummary();
         }
 
-        $total = User::where('user_type', 2)
-            ->where('is_delete', 0)
-            ->where('status', 1)
-            ->count();
+        $total = User::where('user_type', 2)->where('is_delete', 0)->where('status', 1)->count();
 
         $summary = $this->summaryFromQuery(
             TeacherAttendanceModel::whereDate('attendance_date', $request->attendance_date)
@@ -409,7 +723,7 @@ class AttendanceController extends Controller
     {
         $countQuery = clone $query;
         $countQuery->getQuery()->columns = null;
-        $countQuery->getQuery()->orders = null;
+        $countQuery->getQuery()->orders  = null;
 
         $counts = $countQuery
             ->selectRaw('attendance_type, count(*) as total')
@@ -429,9 +743,9 @@ class AttendanceController extends Controller
     {
         return [
             'total_people' => 0,
-            'marked' => 0,
-            'unmarked' => 0,
-            'types' => array_fill_keys(self::TYPES, 0),
+            'marked'       => 0,
+            'unmarked'     => 0,
+            'types'        => array_fill_keys(self::TYPES, 0),
         ];
     }
 }

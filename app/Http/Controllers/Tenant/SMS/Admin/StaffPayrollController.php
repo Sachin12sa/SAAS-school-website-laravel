@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Designation;
+use App\Models\FinanceApprovalRequest;
 use App\Models\StaffAdvanceSalary;
 use App\Models\StaffAward;
 use App\Models\StaffLeaveApplication;
@@ -177,25 +178,33 @@ class StaffPayrollController extends Controller
             'deduct_month_input' => 'required|date_format:Y-m',
             'amount' => 'required|numeric|min:1',
             'reason' => 'nullable|string|max:1000',
-            'status' => 'required|in:pending,approved,paid,rejected',
         ]);
         [$year, $month] = explode('-', $data['deduct_month_input']);
-        StaffAdvanceSalary::create([
+        $advance = StaffAdvanceSalary::create([
             'employee_id' => $data['employee_id'],
             'deduct_year' => (int) $year,
             'deduct_month' => (int) $month,
             'amount' => $data['amount'],
             'applied_on' => now()->toDateString(),
-            'status' => $data['status'],
+            'status' => 'pending',
             'reason' => $data['reason'] ?? null,
             'created_by' => auth()->id(),
+        ]);
+
+        FinanceApprovalRequest::create([
+            'request_type' => 'advance_salary',
+            'source_type' => StaffAdvanceSalary::class,
+            'source_id' => $advance->id,
+            'title' => 'Advance salary for '.$advance->employee?->name,
+            'amount' => $advance->amount,
+            'requested_by' => auth()->id(),
         ]);
         return back()->with('success', 'Advance salary request saved.');
     }
 
     public function updateAdvanceStatus(Request $request, StaffAdvanceSalary $advance)
     {
-        $request->validate(['status' => 'required|in:pending,approved,paid,rejected']);
+        $request->validate(['status' => 'required|in:pending,approved,rejected']);
         $advance->update(['status' => $request->status]);
         return back()->with('success', 'Advance salary status updated.');
     }
@@ -265,14 +274,28 @@ class StaffPayrollController extends Controller
 
     public function storeAward(Request $request)
     {
-        StaffAward::create($request->validate([
+        $data = $request->validate([
             'employee_id' => 'required|exists:users,id',
             'award_name' => 'required|string|max:150',
             'gift_item' => 'nullable|string|max:150',
             'cash_price' => 'nullable|numeric|min:0',
             'award_reason' => 'nullable|string|max:1000',
             'given_date' => 'required|date',
-        ]) + ['created_by' => auth()->id()]);
+        ]);
+
+        if ((float) ($data['cash_price'] ?? 0) > 0) {
+            FinanceApprovalRequest::create([
+                'request_type' => 'cash_award',
+                'title' => 'Cash award: '.$data['award_name'],
+                'amount' => $data['cash_price'],
+                'requested_by' => auth()->id(),
+                'metadata' => $data + ['created_by' => auth()->id()],
+            ]);
+
+            return back()->with('success', 'Cash award sent to Finance for approval.');
+        }
+
+        StaffAward::create($data + ['created_by' => auth()->id()]);
         return back()->with('success', 'Award saved.');
     }
 

@@ -21,8 +21,8 @@
     $heClasses   = $heClasses  ?? collect();
 @endphp
 
-@if($hePrograms->isNotEmpty())
-{{-- ── Mode toggle (only rendered when Higher Ed programs exist) ────── --}}
+@if($heEnabled ?? false)
+{{-- ── Mode toggle (only rendered when Higher Education is enabled) ────── --}}
 <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
     <div class="d-flex gap-1 p-1 rounded-3 border bg-light he-mode-toggle-wrap">
         <label class="mb-0">
@@ -49,7 +49,7 @@
 @endif
 
 {{-- ── K-12: Class select ───────────────────────────────────────────── --}}
-<div class="he-k12-field {{ ($hePrograms->isNotEmpty() && $isHE) ? 'd-none' : '' }}">
+<div class="he-k12-field {{ (($heEnabled ?? false) && $isHE) ? 'd-none' : '' }}">
     <select name="class_id" id="he_class_id"
             class="form-select @error('class_id') is-invalid @enderror"
             onchange="heOnClassChange(this.value)">
@@ -64,7 +64,7 @@
     @error('class_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
 
-@if($hePrograms->isNotEmpty())
+@if($heEnabled ?? false)
 {{-- ── Higher Ed: Program + Batch selects ─────────────────────────── --}}
 <div class="he-higher-field {{ !$isHE ? 'd-none' : '' }}">
     <div class="row g-2">

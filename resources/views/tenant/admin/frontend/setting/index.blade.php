@@ -649,10 +649,79 @@
                            value="{{ old('fax', $settings['fax'] ?? '') }}">
                 </div>
 
+                @php
+                    $footerDefaults = config('website_footer');
+                @endphp
+
                 {{-- Footer About Text --}}
                 <div class="form-row-label">
                     <label>Footer About Text <span class="req">*</span></label>
-                    <textarea name="footer_about_text" class="form-control" rows="4">{{ old('footer_about_text', $settings['footer_about_text'] ?? '') }}</textarea>
+                    <textarea name="footer_about_text" class="form-control" rows="4">{{ old('footer_about_text', $settings['footer_about_text'] ?? $footerDefaults['about_text']) }}</textarea>
+                </div>
+
+                <div class="form-row-label" style="align-items:start;">
+                    <label>Dynamic Footer Content</label>
+                    <div class="theme-box">
+                        <div class="theme-title">Reusable on both templates</div>
+                        <p style="margin:0 0 14px;color:var(--fe-text-m);font-size:12px;line-height:1.7;">
+                            Add as much footer content as needed. Link groups use one line per column:
+                            <code>Explore|About=/about|Admissions=/admissions</code>
+                        </p>
+                        <div style="display:grid;gap:12px;">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                <div>
+                                    <label class="form-label">Small Badge</label>
+                                    <input type="text" name="footer_badge_text" class="form-control"
+                                           value="{{ old('footer_badge_text', $settings['footer_badge_text'] ?? $footerDefaults['badge_text']) }}"
+                                           placeholder="Learning with purpose">
+                                </div>
+                                <div>
+                                    <label class="form-label">CTA Button URL</label>
+                                    <input type="text" name="footer_cta_url" class="form-control"
+                                           value="{{ old('footer_cta_url', $settings['footer_cta_url'] ?? $footerDefaults['cta_url']) }}"
+                                           placeholder="/admissions">
+                                </div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                <div>
+                                    <label class="form-label">CTA Title</label>
+                                    <input type="text" name="footer_cta_title" class="form-control"
+                                           value="{{ old('footer_cta_title', $settings['footer_cta_title'] ?? $footerDefaults['cta_title']) }}"
+                                           placeholder="Start the admission journey">
+                                </div>
+                                <div>
+                                    <label class="form-label">CTA Button Label</label>
+                                    <input type="text" name="footer_cta_label" class="form-control"
+                                           value="{{ old('footer_cta_label', $settings['footer_cta_label'] ?? $footerDefaults['cta_label']) }}"
+                                           placeholder="Apply Now">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">CTA Text</label>
+                                <textarea name="footer_cta_text" class="form-control" rows="2">{{ old('footer_cta_text', $settings['footer_cta_text'] ?? $footerDefaults['cta_text']) }}</textarea>
+                            </div>
+                            <div>
+                                <label class="form-label">Footer Link Groups</label>
+                                <textarea name="footer_link_groups" class="form-control" rows="5"
+                                          placeholder="Explore|About=/about|Admissions=/admissions">{{ old('footer_link_groups', $settings['footer_link_groups'] ?? $footerDefaults['link_groups']) }}</textarea>
+                                <small class="text-muted">One column per line. Start with the heading, then add <strong>Label=URL</strong> items separated by <strong>|</strong>.</small>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                <div>
+                                    <label class="form-label">Footer Highlights</label>
+                                    <textarea name="footer_highlights" class="form-control" rows="4"
+                                              placeholder="Admissions open for 2026-27">{{ old('footer_highlights', $settings['footer_highlights'] ?? $footerDefaults['highlights']) }}</textarea>
+                                    <small class="text-muted">One highlight per line.</small>
+                                </div>
+                                <div>
+                                    <label class="form-label">Legal Links</label>
+                                    <textarea name="footer_legal_links" class="form-control" rows="4"
+                                              placeholder="Privacy Policy=/privacy-policy">{{ old('footer_legal_links', $settings['footer_legal_links'] ?? $footerDefaults['legal_links']) }}</textarea>
+                                    <small class="text-muted">One <strong>Label=URL</strong> item per line.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Copyright Text --}}
@@ -727,7 +796,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ['branding',  /Logo|Fav Icon|Announcement Bar/i],
         ['location',  /Google Map|Mobile No|^Email|Fax/i],
         ['popup',     /Popup Banner/i],
-        ['footer',    /Footer About Text|Copyright Text/i],
+        ['footer',    /Footer About Text|Dynamic Footer Content|Copyright Text/i],
         ['social',    /Facebook|Twitter|Youtube|Google Plus|Linkedin|Pinterest|Instagram/i],
         ['analytics', /Google Analytics/i],
     ];

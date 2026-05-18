@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Classroom;
 use App\Models\ClassSubjectTimetableModel;
+use App\Models\HigherEd\HEAdhocLecture;
 use App\Models\SchoolOperatingDay;
 use App\Models\SubstituteAssignment;
 use App\Models\TeacherWorkloadAdjustment;
@@ -336,7 +337,9 @@ class SmartTimetableController extends Controller
     public function workload(Request $request)
     {
         $from = $request->from ?: now()->startOfMonth()->toDateString();
-        $to = $request->to ?: now()->endOfMonth()->toDateString();
+        $to   = $request->to   ?: now()->endOfMonth()->toDateString();
+
+        $heEnabled = tenant()->hasFeature('higher_education');
 
         $teachers = User::with('designation')
             ->where('user_type', 2)
@@ -361,22 +364,36 @@ class SmartTimetableController extends Controller
             ->get()
             ->groupBy('teacher_id');
 
-        $rows = $teachers->map(function ($teacher) use ($regularCounts, $substituteCounts, $adjustments) {
+        // HE ad-hoc lectures per teacher in date range
+        $heLectureCounts = collect();
+        if ($heEnabled) {
+            $heLectureCounts = HEAdhocLecture::whereBetween('date', [$from, $to])
+                ->where('status', 'conducted')
+                ->selectRaw('teacher_id, COUNT(*) as lectures, SUM(TIMESTAMPDIFF(MINUTE, start_time, end_time)) as total_minutes')
+                ->groupBy('teacher_id')
+                ->get()
+                ->keyBy('teacher_id');
+        }
+
+        $rows = $teachers->map(function ($teacher) use ($regularCounts, $substituteCounts, $adjustments, $heLectureCounts) {
             $teacherAdjustments = $adjustments->get($teacher->id, collect());
-            $sub = $substituteCounts->get($teacher->id);
+            $sub  = $substituteCounts->get($teacher->id);
+            $he   = $heLectureCounts->get($teacher->id);
 
             return [
-                'teacher' => $teacher,
-                'regular_periods' => (float) ($regularCounts[$teacher->id] ?? 0),
+                'teacher'            => $teacher,
+                'regular_periods'    => (float) ($regularCounts[$teacher->id] ?? 0),
                 'substitute_periods' => (float) ($sub->periods ?? 0),
-                'extra_amount' => (float) $teacherAdjustments->whereIn('type', ['substitute_extra', 'manual_adjustment'])->sum('amount'),
-                'deduction_amount' => (float) $teacherAdjustments->where('type', 'leave_deduction')->sum('amount'),
-                'net_adjustment' => (float) $teacherAdjustments->whereIn('type', ['substitute_extra', 'manual_adjustment'])->sum('amount')
-                    - (float) $teacherAdjustments->where('type', 'leave_deduction')->sum('amount'),
+                'he_lectures'        => (int)   ($he->lectures ?? 0),
+                'he_minutes'         => (int)   ($he->total_minutes ?? 0),
+                'extra_amount'       => (float) $teacherAdjustments->whereIn('type', ['substitute_extra', 'manual_adjustment'])->sum('amount'),
+                'deduction_amount'   => (float) $teacherAdjustments->where('type', 'leave_deduction')->sum('amount'),
+                'net_adjustment'     => (float) $teacherAdjustments->whereIn('type', ['substitute_extra', 'manual_adjustment'])->sum('amount')
+                                      - (float) $teacherAdjustments->where('type', 'leave_deduction')->sum('amount'),
             ];
         });
 
-        return view('tenant.sms.admin.smart_timetable.workload', compact('from', 'to', 'rows', 'teachers'));
+        return view('tenant.sms.admin.smart_timetable.workload', compact('from', 'to', 'rows', 'teachers', 'heEnabled'));
     }
 
     public function storeWorkloadAdjustment(Request $request)

@@ -6,6 +6,9 @@ use App\Models\ClassModel;
 use App\Models\FeeGroup;
 use App\Models\FeeGroupItem;
 use App\Models\FeePayment;
+use App\Models\OfficeAccount;
+use App\Models\OfficeTransaction;
+use App\Models\OfficeVoucherHead;
 use App\Models\FeeType;
 use App\Models\StudentFee;
 use App\Models\User;
@@ -259,6 +262,33 @@ class FeeService
                     'remarks'        => $remarks ?: null,
                     'collected_by'   => Auth::id(),
                 ]);
+
+                $account = OfficeAccount::first();
+                if ($account && $paying > 0) {
+                    $newBalance = (float) $account->current_balance + $paying;
+                    $head = OfficeVoucherHead::firstOrCreate(
+                        ['name' => 'Student Fee', 'type' => 'income'],
+                        ['status' => true]
+                    );
+
+                    OfficeTransaction::create([
+                        'tenant_id' => tenant('id'),
+                        'office_account_id' => $account->id,
+                        'office_voucher_head_id' => $head->id,
+                        'type' => 'deposit',
+                        'ref_no' => $transactionId ?: null,
+                        'description' => 'Student fee collection',
+                        'pay_via' => $method,
+                        'amount' => $paying,
+                        'debit' => 0,
+                        'credit' => $paying,
+                        'balance_after' => $newBalance,
+                        'transaction_date' => $paymentDate,
+                        'created_by' => Auth::id(),
+                    ]);
+
+                    $account->update(['current_balance' => $newBalance]);
+                }
 
                 // Update student_fee aggregate
                 $newPaid    = $sf->paid_amount + $paying;

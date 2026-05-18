@@ -162,6 +162,7 @@
                                             <th class="ps-4" width="60">#</th>
                                             <th>Student</th>
                                             <th>Mark Attendance</th>
+                                            <th style="width:220px;">Remarks</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -169,6 +170,7 @@
                                             @foreach ($getStudent as $value)
                                                 @php
                                                     $attendance_type = '';
+                                                    $attendance_remarks = '';
                                                     $getAttendance = $value->getAttendance(
                                                         $value->id,
                                                         request('class_id'),
@@ -176,6 +178,7 @@
                                                     );
                                                     if (!empty($getAttendance->attendance_type)) {
                                                         $attendance_type = $getAttendance->attendance_type;
+                                                        $attendance_remarks = $getAttendance->remarks ?? '';
                                                     }
                                                 @endphp
                                                 <tr id="row-{{ $value->id }}">
@@ -184,7 +187,7 @@
                                                     <td>
                                                         <div class="d-flex align-items-center gap-2">
                                                             @if (!empty($value->profile_pic))
-                                                                <img src="{{ asset('upload/profile/' . $value->profile_pic) }}"
+                                                                <img src="{{ url('storage/' . $value->profile_pic) }}"
                                                                     class="rounded-circle flex-shrink-0"
                                                                     style="width:34px;height:34px;object-fit:cover;">
                                                             @else
@@ -202,9 +205,7 @@
                                                     </td>
 
                                                     <td>
-                                                        @php
-                                                            $options = $attendanceTypes;
-                                                        @endphp
+                                                        @php $options = $attendanceTypes; @endphp
                                                         <div class="d-flex flex-wrap gap-2">
                                                             @foreach ($options as $val => $opt)
                                                                 <label
@@ -223,11 +224,20 @@
                                                             @endforeach
                                                         </div>
                                                     </td>
+
+                                                    <td>
+                                                        <input type="text"
+                                                               class="form-control form-control-sm att-remark"
+                                                               data-student-id="{{ $value->id }}"
+                                                               value="{{ $attendance_remarks }}"
+                                                               placeholder="Optional note…"
+                                                               maxlength="200">
+                                                    </td>
                                                 </tr>
                                             @endforeach
                                         @else
                                             <tr>
-                                                <td colspan="3" class="text-center py-5">
+                                                <td colspan="4" class="text-center py-5">
                                                     <i class="bi bi-people d-block mb-2 text-muted"
                                                         style="font-size:2.5rem;opacity:.3;"></i>
                                                     <div class="fw-semibold small text-muted">No students found in this
@@ -362,25 +372,35 @@
             $('.SaveAttendance[value="' + val + '"]').each(function() {
                 $(this).prop('checked', true);
                 applyLabel($(this));
-                saveAttendance($(this));
+                const remarkVal = $(this).closest('tr').find('.att-remark').val();
+                saveAttendance($(this), remarkVal);
             });
         });
 
         // Individual change
         $(document).on('change', '.SaveAttendance', function() {
             applyLabel($(this));
-            saveAttendance($(this));
+            const remarkVal = $(this).closest('tr').find('.att-remark').val();
+            saveAttendance($(this), remarkVal);
         });
 
-        function saveAttendance($radio) {
-            const student_id     = $radio.data('student-id');
+        // Remarks blur — save only if type is already picked
+        $(document).on('blur', '.att-remark', function() {
+            const studentId = $(this).data('student-id');
+            const $radio = $('.SaveAttendance[data-student-id="'+studentId+'"]:checked');
+            if (!$radio.length) return;
+            saveAttendance($radio, $(this).val());
+        });
+
+        function saveAttendance($radio, remarks) {
+            const student_id      = $radio.data('student-id');
             const attendance_type = $radio.val();
             const attendance_date = $('input[name="attendance_date"]').val();
-            const he_mode        = $('input[name="he_mode"]:checked').val() || 'k12';
-            const isHE           = he_mode === 'higher_ed';
-            const class_id       = isHE ? null : ($('#he_class_id').val() || $('select[name="class_id"]').val());
-            const section_id     = isHE ? null : $('#getSection').val();
-            const program_id     = isHE ? $('#he_program_id').val() : null;
+            const he_mode         = $('input[name="he_mode"]:checked').val() || 'k12';
+            const isHE            = he_mode === 'higher_ed';
+            const class_id        = isHE ? null : ($('#he_class_id').val() || $('select[name="class_id"]').val());
+            const section_id      = isHE ? null : $('#getSection').val();
+            const program_id      = isHE ? $('#he_program_id').val() : null;
 
             if (!isHE && !class_id) {
                 showAjaxMessage('Please select class and date first.', 'danger');
@@ -402,6 +422,7 @@
                     _token: '{{ csrf_token() }}',
                     student_id: student_id,
                     attendance_type: attendance_type,
+                    remarks: remarks || '',
                     class_id: class_id || 0,
                     section_id: section_id,
                     program_id: program_id,

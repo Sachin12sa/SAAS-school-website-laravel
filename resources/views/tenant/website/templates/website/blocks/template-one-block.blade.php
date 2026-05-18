@@ -176,4 +176,6 @@
             </div>
         </section>
         @break
+    @default
+        @include('tenant.website.templates.website.blocks.page-section-block', compact('block', 'settings', 'news', 'events', 'teachers', 'testimonials', 'galleries'))
 @endswitch

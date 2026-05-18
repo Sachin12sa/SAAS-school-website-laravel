@@ -4,7 +4,7 @@
 
 @if ($workspaceKey === 'inventory')
     <li class="nav-header">Inventory</li>
-    @foreach ([['admin.inventory.dashboard', 'bi-speedometer2', 'Dashboard'], ['admin.inventory.products', 'bi-box-seam', 'Products'], ['admin.inventory.categories', 'bi-tags-fill', 'Categories'], ['admin.inventory.stores', 'bi-shop', 'Stores'], ['admin.inventory.suppliers', 'bi-truck', 'Suppliers'], ['admin.inventory.units', 'bi-rulers', 'Units'], ['admin.inventory.purchases', 'bi-cart-plus', 'Purchases'], ['admin.inventory.sales', 'bi-receipt', 'Sales'], ['admin.inventory.issues', 'bi-box-arrow-up-right', 'Issue']] as [$routeName, $icon, $label])
+    @foreach ([['admin.inventory.dashboard', 'bi-speedometer2', 'Dashboard'], ['admin.inventory.products', 'bi-box-seam', 'Products'], ['admin.inventory.categories', 'bi-tags-fill', 'Categories'], ['admin.inventory.stores', 'bi-shop', 'Stores'], ['admin.inventory.suppliers', 'bi-truck', 'Suppliers'], ['admin.inventory.units', 'bi-rulers', 'Units'], ['admin.inventory.purchases', 'bi-cart-plus', 'Procurement'], ['admin.inventory.sales', 'bi-receipt', 'Sales'], ['admin.inventory.issues', 'bi-box-arrow-up-right', 'Issue']] as [$routeName, $icon, $label])
         <li class="nav-item">
             <a href="{{ route($routeName) }}"
                 class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
@@ -26,6 +26,19 @@
     @endforeach
 @elseif ($workspaceKey === 'finance')
     <li class="nav-header">Finance</li>
+    @php $financeApprovalPending = \App\Models\FinanceApprovalRequest::pending()->count(); @endphp
+    <li class="nav-item">
+        <a href="{{ route('admin.finance.approvals.index') }}"
+            class="nav-link {{ request()->routeIs('admin.finance.approvals.*') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-shield-check"></i>
+            <p>
+                Approval Center
+                @if($financeApprovalPending > 0)
+                    <span class="badge bg-warning text-dark ms-auto" style="font-size:.65rem">{{ $financeApprovalPending }}</span>
+                @endif
+            </p>
+        </a>
+    </li>
     @php $feeActive = request()->is(['admin/fee*', 'admin/fee_type*', 'admin/fee_group*']); @endphp
     <li class="nav-item {{ $feeActive ? 'menu-open' : '' }}">
         <a href="#" class="nav-link {{ $feeActive ? 'active' : '' }}">
@@ -162,6 +175,14 @@
         </ul>
     </li>
 
+    <li class="nav-item">
+        <a href="{{ route('admin.library.fine.list') }}"
+            class="nav-link {{ request()->routeIs('admin.library.fine.*') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-book-fill"></i>
+            <p>Library Fines</p>
+        </a>
+    </li>
+
     <li class="nav-header">Other Collections</li>
     <li class="nav-item">
         <a href="{{ route('admin.hostel.finance') }}"
@@ -175,26 +196,6 @@
             class="nav-link {{ request()->routeIs('admin.transport.finance') ? 'active' : '' }}">
             <i class="nav-icon bi bi-bus-front-fill"></i>
             <p>Transport Finance</p>
-        </a>
-    </li>
-    @php $maPending = \App\Models\BusMaintenance::pending()->count(); @endphp
-    <li class="nav-item">
-        <a href="{{ route('admin.transport.maintenance.approvals') }}"
-            class="nav-link {{ request()->routeIs('admin.transport.maintenance.approvals') ? 'active' : '' }}">
-            <i class="nav-icon bi bi-tools"></i>
-            <p>
-                Maintenance Approvals
-                @if($maPending > 0)
-                    <span class="badge bg-warning text-dark ms-auto" style="font-size:.65rem">{{ $maPending }}</span>
-                @endif
-            </p>
-        </a>
-    </li>
-    <li class="nav-item">
-        <a href="{{ route('admin.library.fine.list') }}"
-            class="nav-link {{ request()->routeIs('admin.library.fine.*') ? 'active' : '' }}">
-            <i class="nav-icon bi bi-book-fill"></i>
-            <p>Library Fines</p>
         </a>
     </li>
 @elseif ($workspaceKey === 'website')
@@ -275,6 +276,7 @@
         ['admin.hostel.allotments',   'bi-person-fill-check',         'Allotments'],
         ['admin.hostel.attendance-page',   'bi-calendar-check-fill',       'Attendance'],
         ['admin.hostel.gate-passes-page',  'bi-pass-fill',                 'Gate Passes'],
+        ['admin.hostel.maintenance',       'bi-tools',                     'Maintenance Log'],
         ['admin.hostel.violations-page',   'bi-exclamation-triangle-fill', 'Violations'],
         ['admin.hostel.rules-page',        'bi-journal-text',              'Rules'],
     ] as [$routeName, $icon, $label])
@@ -296,7 +298,6 @@
         ['admin.transport.attendance',       'bi-calendar-check',    'Attendance'],
         ['admin.transport.maintenance',      'bi-tools',             'Maintenance Log'],
         ['admin.transport.attendance.report','bi-graph-up',          'Attendance Report'],
-        ['admin.transport.finance',          'bi-cash-stack',        'Finance'],
     ] as [$routeName, $icon, $label])
         <li class="nav-item">
             <a href="{{ route($routeName) }}"

@@ -104,7 +104,7 @@
                             <div class="row g-4">
 
                                 {{-- ── Step 1: Class / Program (K-12 or Higher Ed) ── --}}
-                                <div class="col-md-4">
+                                <div class="col-12">
                                     @include('tenant.sms.admin._partials.he_filter', [
                                         'heClasses'  => $getClass,
                                         'hePrograms' => $programs ?? collect(),
@@ -112,8 +112,46 @@
                                     ])
                                     <script>
                                     function heOnClassChange(classId) {
-                                        // Trigger the existing loadSections logic
                                         if (typeof loadSections === 'function') loadSections(classId);
+                                    }
+                                    // When HE program changes, load levels
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        const progSel = document.getElementById('he_program_id');
+                                        if (progSel) {
+                                            progSel.addEventListener('change', function() {
+                                                heLoadLevels(this.value);
+                                            });
+                                        }
+                                    });
+                                    function heLoadLevels(programId) {
+                                        const sel = document.getElementById('he-level-id');
+                                        if (!sel) return;
+                                        sel.innerHTML = '<option value="">Loading…</option>';
+                                        document.getElementById('sel-subject').innerHTML = '<option value="">— Select level first —</option>';
+                                        if (!programId) { sel.innerHTML = '<option value="">— Select level —</option>'; return; }
+                                        fetch(`{{ route('admin.higher-ed.api.levels', ':p') }}`.replace(':p', programId))
+                                            .then(r => r.json())
+                                            .then(data => {
+                                                sel.innerHTML = '<option value="">— Select level —</option>';
+                                                (Array.isArray(data) ? data : (data.levels || [])).forEach(l => {
+                                                    sel.innerHTML += `<option value="${l.id}">${l.label}</option>`;
+                                                });
+                                            })
+                                            .catch(() => { sel.innerHTML = '<option value="">Error</option>'; });
+                                    }
+                                    function heLoadSubjectsForLevel(levelId) {
+                                        const subSel = document.getElementById('sel-subject');
+                                        if (!levelId) { subSel.innerHTML = '<option value="">— Select level first —</option>'; return; }
+                                        subSel.innerHTML = '<option value="">Loading…</option>';
+                                        fetch(`{{ url('admin/higher-ed/subjects/by-level') }}?level_id=${levelId}`)
+                                            .then(r => r.json())
+                                            .then(data => {
+                                                subSel.innerHTML = '<option value="">— Select subject —</option>';
+                                                (data.subjects || []).forEach(s => {
+                                                    subSel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+                                                });
+                                            })
+                                            .catch(() => { subSel.innerHTML = '<option value="">Error loading</option>'; });
                                     }
                                     </script>
                                     @error('class_id')
@@ -121,22 +159,33 @@
                                     @enderror
                                 </div>
 
-                                {{-- ── Step 2: Section (checkboxes, K-12 only) ── --}}
+                                {{-- ── Step 2a: Section pills (K-12 only) ── --}}
                                 <div class="col-md-4 he-k12-field">
                                     <label class="form-label fw-semibold small text-secondary">
                                         Section
                                         <span class="text-muted" style="font-size:.7rem;">(select one or All)</span>
                                     </label>
-
                                     <div id="section-loading">
                                         <span class="spinner-border spinner-border-sm text-secondary me-1"></span>
                                         Loading sections…
                                     </div>
-
                                     <div class="section-checkbox-group" id="section-pills">
                                         <span class="text-muted small">Select a class first</span>
                                     </div>
                                 </div>
+
+                                {{-- ── Step 2b: Level selector (HE only) ── --}}
+                                @if(($programs ?? collect())->isNotEmpty())
+                                <div class="col-md-4 he-higher-field d-none">
+                                    <label class="form-label fw-semibold small text-secondary">
+                                        Semester / Year <span class="text-danger">*</span>
+                                    </label>
+                                    <select name="level_id" id="he-level-id" class="form-select"
+                                            onchange="heLoadSubjectsForLevel(this.value)">
+                                        <option value="">— Select level —</option>
+                                    </select>
+                                </div>
+                                @endif
 
                                 {{-- ── Step 3: Subject ── --}}
                                 <div class="col-md-4">

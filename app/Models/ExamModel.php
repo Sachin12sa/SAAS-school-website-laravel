@@ -19,11 +19,26 @@ class ExamModel extends Model
         'name',
         'exam_term_id',
         'exam_type',
+        'exam_category',
+        'grading_system',
+        'scope_type',
+        'start_date',
+        'end_date',
+        'result_date',
+        'description',
         'mark_distribution',
         'note',
         'is_publish',
         'created_by',
         'is_delete',
+    ];
+
+    protected $casts = [
+        'start_date'  => 'date',
+        'end_date'    => 'date',
+        'result_date' => 'date',
+        'is_publish'  => 'boolean',
+        'is_delete'   => 'boolean',
     ];
 
     // ── Relationships ────────────────────────────────────────────────────────
@@ -48,6 +63,51 @@ class ExamModel extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** Components that make up this combined exam */
+    public function weightages(): HasMany
+    {
+        return $this->hasMany(ExamWeightage::class, 'exam_id');
+    }
+
+    /** Combined exams this exam feeds into */
+    public function usedInCombined(): HasMany
+    {
+        return $this->hasMany(ExamWeightage::class, 'component_exam_id');
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /** Human-readable label for exam_category */
+    public function categoryLabel(): string
+    {
+        return match ($this->exam_category) {
+            'terminal'            => 'Terminal / Period',
+            'combined'            => 'Combined (Weighted)',
+            'semester'            => 'Semester Final',
+            'practical'           => 'Practical / Lab',
+            'internal_assessment' => 'Internal Assessment',
+            'evaluation'          => 'General Evaluation',
+            'selective'           => 'Selective / Entrance',
+            'back'                => 'Back Exam (Re-sit)',
+            default               => ucfirst($this->exam_category ?? 'Standard'),
+        };
+    }
+
+    /** Bootstrap color for category badge */
+    public function categoryColor(): string
+    {
+        return match ($this->exam_category) {
+            'combined'            => 'purple',
+            'semester'            => 'info',
+            'practical'           => 'teal',
+            'internal_assessment' => 'orange',
+            'evaluation'          => 'secondary',
+            'selective'           => 'indigo',
+            'back'                => 'danger',
+            default               => 'primary',  // terminal
+        };
+    }
+
     // ── Static helpers ───────────────────────────────────────────────────────
 
     public static function getSingle($id)
@@ -57,9 +117,8 @@ class ExamModel extends Model
 
     /**
      * Paginated exam list for admin.
-     * FIX: accepts $filters array instead of reading from Request directly.
      *
-     * @param  array{name?: string, note?: string, date?: string, academic_session_id?: int} $filters
+     * @param  array{name?: string, note?: string, date?: string, academic_session_id?: int, category?: string} $filters
      */
     public static function getRecord(array $filters = [])
     {
@@ -80,8 +139,17 @@ class ExamModel extends Model
                 fn ($q) => $q->whereDate('exams.created_at', $filters['date']))
             ->when(! empty($filters['academic_session_id']),
                 fn ($q) => $q->where('exams.academic_session_id', $filters['academic_session_id']))
+            ->when(! empty($filters['category']),
+                fn ($q) => $q->where('exams.exam_category', $filters['category']))
             ->orderByDesc('exams.id')
             ->paginate(10);
+
+        // Eager-load weightage counts for combined exams (1 extra query, no N+1)
+        $result->getCollection()->loadCount(['weightages as component_count' => function ($q) {
+            $q->where('weightage', '>', 0);
+        }]);
+
+        return $result;
     }
 
     /**
