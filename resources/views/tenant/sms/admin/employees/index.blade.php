@@ -221,6 +221,7 @@
             $inheritedPermissions = $employee->inheritedPermissions();
             $personalPermissions = $employee->personalPermissions();
             $effectivePermissions = $employee->effectivePermissions();
+            $designationName = $employee->designation?->name;
         @endphp
         <div class="modal fade employee-permission-modal" id="employeePermissionModal{{ $employee->id }}" tabindex="-1" aria-labelledby="employeePermissionModalLabel{{ $employee->id }}" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -233,7 +234,7 @@
                                 Permissions - {{ $employee->name }} {{ $employee->last_name }}
                             </h5>
                             <div class="permission-note">
-                                {{ $employee->designation?->name ? 'Inherited from '.$employee->designation->name.' designation' : 'No designation assigned' }}.
+                                {{ $designationName ? 'Inherited from '.$designationName.' designation' : 'No designation assigned' }}.
                                 Add personal permissions here when one employee needs extra access.
                             </div>
                         </div>

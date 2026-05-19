@@ -32,7 +32,7 @@
                 </span>
             </p>
             @else
-            <p class="text-sa-muted mb-8">Your school is ready to use VidyaSetu.</p>
+            <p class="text-sa-muted mb-8">Your school is ready to use Shikshara.</p>
             @endif
 
             <div class="flex flex-col sm:flex-row gap-3 justify-center">
@@ -62,7 +62,7 @@
             <p class="text-sa-muted mb-8 text-sm">
                 This usually resolves within a few minutes via our webhook. If your plan doesn't
                 activate within 10 minutes, please contact
-                <a href="mailto:support@vidyasetu.com" class="text-sa-teal underline">support@vidyasetu.com</a>
+                <a href="mailto:support@shikshara.com" class="text-sa-teal underline">support@shikshara.com</a>
                 with your payment reference.
             </p>
 

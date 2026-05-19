@@ -235,10 +235,10 @@ class SchoolRegistrationController extends Controller
         // Send rejection email
         try {
             Mail::raw(
-                "Dear {$reg->admin_name},\n\nThank you for your interest in VidyaSetu.\n\nUnfortunately, we were unable to approve your registration request for {$reg->school_name} at this time.\n\nReason: {$data['rejection_reason']}\n\nIf you have questions or would like to re-apply, please contact us.\n\nBest regards,\nThe VidyaSetu Team",
+                "Dear {$reg->admin_name},\n\nThank you for your interest in Shikshara.\n\nUnfortunately, we were unable to approve your registration request for {$reg->school_name} at this time.\n\nReason: {$data['rejection_reason']}\n\nIf you have questions or would like to re-apply, please contact us.\n\nBest regards,\nThe Shikshara Team",
                 function ($message) use ($reg) {
                     $message->to($reg->admin_email, $reg->admin_name)
-                        ->subject('VidyaSetu — Registration request update');
+                        ->subject('Shikshara — Registration request update');
                 }
             );
         } catch (\Throwable) {

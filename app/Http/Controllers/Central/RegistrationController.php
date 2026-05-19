@@ -69,10 +69,10 @@ class RegistrationController extends Controller
         // Send confirmation email
         try {
             Mail::raw(
-                "Dear {$data['admin_name']},\n\nThank you for registering {$data['school_name']} on VidyaSetu!\n\nYour application has been received and is under review. You will receive your login credentials via email once approved.\n\nApplication ID: #{$reg->id}\nSubdomain requested: {$data['subdomain']}.yoursaas.com\n\nWe'll review your application within 24 hours.\n\nBest regards,\nThe VidyaSetu Team",
+                "Dear {$data['admin_name']},\n\nThank you for registering {$data['school_name']} on Shikshara!\n\nYour application has been received and is under review. You will receive your login credentials via email once approved.\n\nApplication ID: #{$reg->id}\nSubdomain requested: {$data['subdomain']}.yoursaas.com\n\nWe'll review your application within 24 hours.\n\nBest regards,\nThe Shikshara Team",
                 function ($message) use ($data) {
                     $message->to($data['admin_email'], $data['admin_name'])
-                        ->subject('VidyaSetu — Your registration request is under review');
+                        ->subject('Shikshara — Your registration request is under review');
                 }
             );
         } catch (\Throwable) {

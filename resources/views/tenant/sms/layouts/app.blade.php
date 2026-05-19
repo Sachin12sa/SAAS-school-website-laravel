@@ -1,9 +1,30 @@
 <!doctype html>
 {{-- ═══════════════════════════════════════════════════════════════════
-     VidyaSetu — School Management System
+     Shikshara — School Management System
      Global Layout with Glassmorphism Design System
      Dark mode toggled via html.dark class (persisted in localStorage)
      ═══════════════════════════════════════════════════════════════════ --}}
+@php
+    $__hexToRgb = static function (string $hex): string {
+        $hex = ltrim($hex, '#');
+        if (! preg_match('/^[0-9A-Fa-f]{6}$/', $hex)) {
+            return '24, 95, 165';
+        }
+
+        return hexdec(substr($hex, 0, 2)) . ', ' . hexdec(substr($hex, 2, 2)) . ', ' . hexdec(substr($hex, 4, 2));
+    };
+
+    $__adminTheme = [
+        'light_primary' => \App\Models\PlatformSetting::get('admin_theme_light_primary', '#185FA5'),
+        'light_accent' => \App\Models\PlatformSetting::get('admin_theme_light_accent', '#534AB7'),
+        'light_success' => \App\Models\PlatformSetting::get('admin_theme_light_success', '#1D9E75'),
+        'light_bg' => \App\Models\PlatformSetting::get('admin_theme_light_bg', '#F1EFE8'),
+        'dark_primary' => \App\Models\PlatformSetting::get('admin_theme_dark_primary', '#185FA5'),
+        'dark_accent' => \App\Models\PlatformSetting::get('admin_theme_dark_accent', '#534AB7'),
+        'dark_success' => \App\Models\PlatformSetting::get('admin_theme_dark_success', '#1D9E75'),
+        'dark_bg' => \App\Models\PlatformSetting::get('admin_theme_dark_bg', '#1D1D1B'),
+    ];
+@endphp
 <html lang="en">
 
 <head>
@@ -11,7 +32,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'VidyaSetu'))</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-    <meta name="theme-color" content="#0D9488">
+    <meta name="theme-color" content="{{ $__adminTheme['light_success'] }}">
 
     {{-- ── Anti-flash dark mode script — MUST be first in <head> ──────── --}}
     <script>
@@ -71,25 +92,32 @@
 
         /* ── CSS Custom Properties ─────────────────────────────────────── */
         :root {
-            --vs-bg-light: linear-gradient(135deg, #f0d3bc 0%, #276862be 55%, #bfe2ea 100%);
-            --vs-bg-dark: linear-gradient(135deg, #0f0c29 0%, #0d1b2a 45%, #0a2e2e 100%);
+            --vs-bg-light: {{ $__adminTheme['light_bg'] }};
+            --vs-bg-dark: {{ $__adminTheme['dark_bg'] }};
             /* ── Milky cool-grey glass — opaque enough to read text on ── */
             --vs-glass-bg: rgba(241, 245, 249, 0.54);
             --vs-glass-border: rgba(255, 255, 255, 0.65);
             --vs-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-            --vs-text-primary: #ffffff;
-            --vs-text-secondary: rgba(255, 255, 255, 0.75);
-            --vs-text-muted: rgba(255, 255, 255, 0.50);
+            --vs-text-primary: #111827;
+            --vs-text-secondary: #374151;
+            --vs-text-muted: #6b7280;
             /* ── Inputs inside cards need more surface ── */
             --vs-input-bg: rgba(255, 255, 255, 0.60);
             --vs-input-border: rgba(148, 163, 184, 0.55);
-            --vs-input-focus: rgba(6, 182, 212, 0.50);
-            --vs-teal: #0D9488;
-            --vs-cyan: #06B6D4;
-            --vs-indigo: #3730A3;
+            --vs-input-focus: rgba({{ $__hexToRgb($__adminTheme['light_primary']) }}, 0.50);
+            --vs-teal: {{ $__adminTheme['light_success'] }};
+            --vs-cyan: {{ $__adminTheme['light_accent'] }};
+            --vs-indigo: {{ $__adminTheme['light_primary'] }};
         }
 
         html.dark {
+            --vs-text-primary: #f8fafc;
+            --vs-text-secondary: rgba(255, 255, 255, 0.75);
+            --vs-text-muted: rgba(255, 255, 255, 0.52);
+            --vs-input-focus: rgba({{ $__hexToRgb($__adminTheme['dark_primary']) }}, 0.50);
+            --vs-teal: {{ $__adminTheme['dark_success'] }};
+            --vs-cyan: {{ $__adminTheme['dark_accent'] }};
+            --vs-indigo: {{ $__adminTheme['dark_primary'] }};
             --vs-glass-bg: rgba(15, 20, 40, 0.68);
             --vs-glass-border: rgba(255, 255, 255, 0.11);
             --vs-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -103,12 +131,14 @@
             background: var(--vs-bg-light) !important;
             background-attachment: fixed !important;
             min-height: 100vh;
+            color: var(--vs-text-primary);
         }
 
         html.dark body.layout-fixed,
         html.dark body {
             background: var(--vs-bg-dark) !important;
             background-attachment: fixed !important;
+            color: var(--vs-text-primary);
         }
 
         /* ── App wrapper / content areas — transparent ─────────────────── */
@@ -245,7 +275,7 @@
             color: #f1f5f9 !important;
         }
 
-        /* ── Tables (default: white text on dark glass) ───────────────── */
+        /* ── Tables ───────────────────────────────────────────────────── */
         .table {
             color: var(--vs-text-primary) !important;
             border-color: rgba(255, 255, 255, 0.10) !important;
@@ -284,6 +314,36 @@
         .table-striped>tbody>tr:nth-of-type(odd)>* {
             background: rgba(255, 255, 255, 0.04) !important;
             color: var(--vs-text-primary) !important;
+        }
+
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge).text-white {
+            color: #111827 !important;
+        }
+
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color:#fff"],
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color: #fff"],
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color:white"],
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color: white"],
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color:rgba(255,255,255"],
+        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color: rgba(255, 255, 255"] {
+            color: #111827 !important;
+        }
+
+        html.dark body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge).text-white {
+            color: #f8fafc !important;
+        }
+
+        .app-main .text-muted {
+            color: var(--vs-text-muted) !important;
+        }
+
+        .app-main .text-secondary {
+            color: var(--vs-text-secondary) !important;
+        }
+
+        .app-main .form-label,
+        .app-main label {
+            color: var(--vs-text-secondary);
         }
 
         .table-bordered {

@@ -73,7 +73,7 @@
         <div class="footer">
             <p>This is an automated email sent on behalf of <strong>{{ $schoolName }}</strong>.</p>
             <p>Please do not reply to this email.</p>
-            <p style="margin-top:8px; color:#d1d5db;">Powered by VidyaSetu — Bridge of Education</p>
+            <p style="margin-top:8px; color:#d1d5db;">Powered by Shikshara — Where schools find their flow.</p>
         </div>
     </div>
 </body>

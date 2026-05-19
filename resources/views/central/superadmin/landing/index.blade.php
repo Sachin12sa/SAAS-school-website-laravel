@@ -1,21 +1,21 @@
 @extends('central.superadmin.layouts.app')
 @section('heading', 'Landing Page CMS')
-@section('subheading', 'Edit the public VidyaSetu website without touching code')
+@section('subheading', 'Edit the public Shikshara website without touching code')
 @section('content')
 <style>
-.lp-card{background:#111118;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:20px}.lp-input,.lp-select,.lp-text{width:100%;background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0;border-radius:12px;padding:10px 12px}.lp-text{min-height:90px}.lp-label{display:block;font:10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.12em;color:#6b6b80;margin-bottom:7px}.lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.lp-list{display:grid;gap:14px}.lp-actions{display:flex;gap:8px;flex-wrap:wrap}.lp-btn{padding:9px 14px;border-radius:12px;font-size:12px;font-weight:700}.lp-save{background:#00d4a0;color:#06101a}.lp-danger{background:rgba(248,113,113,.12);color:#f87171}.lp-muted{background:rgba(255,255,255,.05);color:#e8e8f0}.lp-handle{cursor:grab;color:#64748b;font-family:monospace}.lp-help{font-size:12px;color:#94a3b8;line-height:1.6}.lp-badge{font-size:10px;padding:4px 8px;border-radius:999px;background:rgba(56,189,248,.12);color:#38bdf8}
+.lp-card{background:#262723;border:1px solid rgba(241,239,232,.10);border-radius:12px;padding:20px}.lp-input,.lp-select,.lp-text{width:100%;background:#1D1D1B;border:1px solid rgba(241,239,232,.12);color:#F1EFE8;border-radius:8px;padding:10px 12px}.lp-text{min-height:90px}.lp-label{display:block;font:10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.12em;color:#A7A59D;margin-bottom:7px}.lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.lp-list{display:grid;gap:14px}.lp-actions{display:flex;gap:8px;flex-wrap:wrap}.lp-btn{padding:9px 14px;border-radius:8px;font-size:12px;font-weight:700}.lp-save{background:#1D9E75;color:#F1EFE8}.lp-danger{background:rgba(248,113,113,.12);color:#f87171}.lp-muted{background:rgba(230,241,251,.08);color:#E6F1FB}.lp-handle{cursor:grab;color:#A7A59D;font-family:monospace}.lp-help{font-size:12px;color:#A7A59D;line-height:1.6}.lp-badge{font-size:10px;padding:4px 8px;border-radius:999px;background:rgba(24,95,165,.18);color:#E6F1FB}
 </style>
-@if(session('success'))<div class="mb-4 p-3 rounded-xl" style="background:rgba(0,212,160,.12);color:#00d4a0">{{ session('success') }}</div>@endif
+@if(session('success'))<div class="mb-4 p-3 rounded-xl" style="background:rgba(29,158,117,.12);color:#1D9E75">{{ session('success') }}</div>@endif
 <div class="grid gap-5">
     <section class="lp-card">
         <h2 class="text-lg font-semibold mb-4">Brand & SEO</h2>
         <form method="POST" action="{{ route('superadmin.landing.brand') }}" class="lp-grid">@csrf
             @foreach([
-                ['landing_brand_name','Brand Name','VidyaSetu'],['landing_brand_accent','Accent Text','Setu'],['landing_topbar_text','Top Bar Text','📚 VidyaSetu — Bridge of Education, Built for Nepal'],['landing_sales_label','Sales Link Label','Contact Sales'],['landing_sales_url','Sales Link URL','#'],['landing_meta_title','Meta Title','VidyaSetu — The Complete School Management Platform'],
+                ['landing_brand_name','Brand Name','Shikshara'],['landing_brand_accent','Accent Text','ra'],['landing_topbar_text','Top Bar Text','Shikshara — Where schools find their flow.'],['landing_sales_label','Sales Link Label','Contact Sales'],['landing_sales_url','Sales Link URL','#'],['landing_meta_title','Meta Title','Shikshara — The Complete School Management Platform'],
             ] as [$key,$label,$ph])
             <div><label class="lp-label">{{ $label }}</label><input class="lp-input" name="{{ $key }}" value="{{ old($key,$settings[$key] ?? $ph) }}"></div>
             @endforeach
-            <div style="grid-column:1/-1"><label class="lp-label">Meta Description</label><textarea class="lp-text" name="landing_meta_description">{{ old('landing_meta_description',$settings['landing_meta_description'] ?? "VidyaSetu is Nepal's leading school management SaaS.") }}</textarea></div>
+            <div style="grid-column:1/-1"><label class="lp-label">Meta Description</label><textarea class="lp-text" name="landing_meta_description">{{ old('landing_meta_description',$settings['landing_meta_description'] ?? "Shikshara is a structured, trustworthy school management SaaS for modern schools.") }}</textarea></div>
             <div style="grid-column:1/-1"><button class="lp-btn lp-save">Save Brand Settings</button></div>
         </form>
     </section>

@@ -1,5 +1,5 @@
 {{-- ============================================================
-     HEADER & SIDEBAR — VidyaSetu School Management System
+     HEADER & SIDEBAR — Shikshara School Management System
      Glassmorphism Design System v2
      ============================================================ --}}
 
@@ -64,6 +64,28 @@
             }
         }
     }
+
+    $__hexToRgb = static function (string $hex): string {
+        $hex = ltrim($hex, '#');
+        if (! preg_match('/^[0-9A-Fa-f]{6}$/', $hex)) {
+            return '24, 95, 165';
+        }
+
+        return hexdec(substr($hex, 0, 2)) . ', ' . hexdec(substr($hex, 2, 2)) . ', ' . hexdec(substr($hex, 4, 2));
+    };
+
+    $__adminTheme = [
+        'light_primary' => \App\Models\PlatformSetting::get('admin_theme_light_primary', '#185FA5'),
+        'light_accent' => \App\Models\PlatformSetting::get('admin_theme_light_accent', '#534AB7'),
+        'light_success' => \App\Models\PlatformSetting::get('admin_theme_light_success', '#1D9E75'),
+        'light_sidebar' => \App\Models\PlatformSetting::get('admin_theme_light_sidebar', '#0C447C'),
+        'light_bg' => \App\Models\PlatformSetting::get('admin_theme_light_bg', '#F1EFE8'),
+        'dark_primary' => \App\Models\PlatformSetting::get('admin_theme_dark_primary', '#185FA5'),
+        'dark_accent' => \App\Models\PlatformSetting::get('admin_theme_dark_accent', '#534AB7'),
+        'dark_success' => \App\Models\PlatformSetting::get('admin_theme_dark_success', '#1D9E75'),
+        'dark_sidebar' => \App\Models\PlatformSetting::get('admin_theme_dark_sidebar', '#1D1D1B'),
+        'dark_bg' => \App\Models\PlatformSetting::get('admin_theme_dark_bg', '#1D1D1B'),
+    ];
 @endphp
 
 {{-- ════════════════════════════════════════════════════════════════════
@@ -89,19 +111,35 @@
         --glass-light: rgba(255, 255, 255, 0.15);
         --glass-medium: rgba(255, 255, 255, 0.25);
         --glass-border: rgba(255, 255, 255, 0.18);
-        --sidebar-bg: rgba(15, 20, 46, 0.88);
+        --admin-primary: {{ $__adminTheme['light_primary'] }};
+        --admin-accent: {{ $__adminTheme['light_accent'] }};
+        --admin-success: {{ $__adminTheme['light_success'] }};
+        --admin-sidebar: {{ $__adminTheme['light_sidebar'] }};
+        --admin-primary-rgb: {{ $__hexToRgb($__adminTheme['light_primary']) }};
+        --admin-accent-rgb: {{ $__hexToRgb($__adminTheme['light_accent']) }};
+        --admin-success-rgb: {{ $__hexToRgb($__adminTheme['light_success']) }};
+        --admin-sidebar-rgb: {{ $__hexToRgb($__adminTheme['light_sidebar']) }};
+        --sidebar-bg: rgba(var(--admin-sidebar-rgb), 0.88);
         --sidebar-width: 265px;
         --navbar-height: 60px;
-        --brand-indigo: #3730A3;
-        --brand-teal: #0D9488;
-        --brand-cyan: #06B6D4;
+        --brand-indigo: var(--admin-primary);
+        --brand-teal: var(--admin-success);
+        --brand-cyan: var(--admin-accent);
     }
 
     html.dark {
+        --admin-primary: {{ $__adminTheme['dark_primary'] }};
+        --admin-accent: {{ $__adminTheme['dark_accent'] }};
+        --admin-success: {{ $__adminTheme['dark_success'] }};
+        --admin-sidebar: {{ $__adminTheme['dark_sidebar'] }};
+        --admin-primary-rgb: {{ $__hexToRgb($__adminTheme['dark_primary']) }};
+        --admin-accent-rgb: {{ $__hexToRgb($__adminTheme['dark_accent']) }};
+        --admin-success-rgb: {{ $__hexToRgb($__adminTheme['dark_success']) }};
+        --admin-sidebar-rgb: {{ $__hexToRgb($__adminTheme['dark_sidebar']) }};
         --glass-light: rgba(0, 0, 0, 0.30);
         --glass-medium: rgba(0, 0, 0, 0.45);
         --glass-border: rgba(255, 255, 255, 0.08);
-        --sidebar-bg: rgba(6, 8, 24, 0.92);
+        --sidebar-bg: rgba(var(--admin-sidebar-rgb), 0.92);
     }
 
     /* ═══════════════════════════════════════════════════
@@ -112,7 +150,7 @@
         backdrop-filter: blur(20px) saturate(180%) !important;
         -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
         border-bottom: 1px solid rgba(255, 255, 255, 0.30) !important;
-        box-shadow: 0 1px 0 rgba(0, 0, 0, .05), 0 4px 24px rgba(55, 48, 163, .08) !important;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, .05), 0 4px 24px rgba(var(--admin-primary-rgb), .08) !important;
         height: var(--navbar-height);
         transition: background 0.3s ease, box-shadow 0.3s ease;
     }
@@ -649,7 +687,7 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(135deg, rgba(55, 48, 163, .6) 0%, rgba(13, 148, 136, .4) 100%);
+        background: linear-gradient(135deg, rgba(var(--admin-primary-rgb), .6) 0%, rgba(var(--admin-success-rgb), .4) 100%);
         opacity: .4;
     }
 
@@ -667,7 +705,7 @@
         position: absolute;
         width: 140px;
         height: 140px;
-        background: radial-gradient(circle, rgba(6, 182, 212, .5), transparent 70%);
+        background: radial-gradient(circle, rgba(var(--admin-accent-rgb), .5), transparent 70%);
         top: -30px;
         left: -20px;
         filter: blur(28px);

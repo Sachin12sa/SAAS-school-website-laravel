@@ -5,13 +5,16 @@
 @section('style')
 @include('tenant.admin.frontend.layouts._styles')
 <style>
-    .sa-card     { background:#fff;border:1px solid #e3e8ef;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06); }
-    .sa-header   { padding:14px 20px;border-bottom:1px solid #e3e8ef;display:flex;align-items:center;gap:10px;background:#fafbfd;border-radius:10px 10px 0 0; }
-    .sa-title    { font-size:14px;font-weight:600;color:#1e2636; }
+    .sa-card     { background:var(--vs-glass-bg, #fff);border:1px solid var(--vs-glass-border, #e3e8ef);border-radius:10px;box-shadow:var(--vs-glass-shadow, 0 1px 4px rgba(0,0,0,.06));color:var(--vs-text-primary, #111827); }
+    .sa-header   { padding:14px 20px;border-bottom:1px solid rgba(148,163,184,.22);display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.42);border-radius:10px 10px 0 0; }
+    .sa-title    { font-size:14px;font-weight:600;color:var(--vs-text-primary, #111827); }
     .sa-body     { padding:20px; }
     .status-pill { display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600; }
     .info-box    { background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px 16px;margin-bottom:20px; }
     .info-box p  { font-size:13px;color:#1e40af;line-height:1.6;margin:0; }
+    html.dark .sa-header { background:rgba(255,255,255,.05);border-bottom-color:rgba(255,255,255,.10); }
+    html.dark .info-box { background:rgba(24,95,165,.16);border-color:rgba(230,241,251,.22); }
+    html.dark .info-box p { color:#E6F1FB; }
 </style>
 @endsection
 
@@ -29,7 +32,7 @@
     {{-- How it works info box --}}
     <div class="info-box">
         <p>
-            <strong>How support access works:</strong> When you submit a request, the VidyaSetu platform team
+            <strong>How support access works:</strong> When you submit a request, the Shikshara platform team
             is notified. They will review your issue and — if needed — enter your school's admin panel to help resolve it.
             You can see exactly when they entered and for how long. You are in control.
         </p>

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @php
-    $brandName = $landingSettings['landing_brand_name'] ?? 'VidyaSetu';
-    $brandAccent = $landingSettings['landing_brand_accent'] ?? 'Setu';
+    $brandName = $landingSettings['landing_brand_name'] ?? 'Shikshara';
+    $brandAccent = $landingSettings['landing_brand_accent'] ?? 'ra';
     $hero = $sections['hero'] ?? null;
     $stats = $sections['stats'] ?? null;
     $features = $sections['features'] ?? null;
@@ -16,8 +16,8 @@
     $register = $sections['register'] ?? null;
     $footer = $sections['footer'] ?? null;
 @endphp
-    <title>{{ $landingSettings['landing_meta_title'] ?? 'VidyaSetu — The Complete School Management Platform' }}</title>
-    <meta name="description" content="{{ $landingSettings['landing_meta_description'] ?? "VidyaSetu is Nepal's leading school management SaaS." }}">
+    <title>{{ $landingSettings['landing_meta_title'] ?? 'Shikshara — The Complete School Management Platform' }}</title>
+    <meta name="description" content="{{ $landingSettings['landing_meta_description'] ?? "Shikshara is a structured, trustworthy school management SaaS for modern schools." }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet">
@@ -27,13 +27,14 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-        --navy:      #1B3C6E;
-        --navy-dk:   #122B54;
-        --blue:      #2563EB;
-        --orange:    #F97316;
-        --orange-lt: #FFF3E8;
-        --green:     #059669;
-        --light:     #F4F7FF;
+        --navy:      #0C447C;
+        --navy-dk:   #08335F;
+        --blue:      #185FA5;
+        --orange:    #534AB7;
+        --orange-lt: #E6F1FB;
+        --green:     #1D9E75;
+        --light:     #E6F1FB;
+        --warm:      #F1EFE8;
         --text:      #111827;
         --muted:     #6B7280;
         --border:    #E5E7EB;
@@ -41,24 +42,24 @@
     }
 
     html { scroll-behavior: smooth; }
-    body { font-family: 'Inter', system-ui, sans-serif; font-size: 16px; line-height: 1.6; color: var(--text); background: #fff; -webkit-font-smoothing: antialiased; }
+    body { font-family: 'Inter', system-ui, sans-serif; font-size: 16px; line-height: 1.6; color: var(--text); background: var(--warm); -webkit-font-smoothing: antialiased; }
 
     /* ─── Utility Top Bar ─────────────────────── */
     .util-bar {
-        background: #FFF8F2;
-        border-bottom: 1px solid #F0E8DE;
+        background: #F1EFE8;
+        border-bottom: 1px solid #DDDAD1;
         padding: 7px 0;
         font-size: 13px;
-        color: #8B7355;
+        color: #6D6B64;
     }
     .util-bar .container { display: flex; justify-content: space-between; align-items: center; }
-    .util-bar a { color: #7A6249; text-decoration: none; font-weight: 500; transition: color .15s; }
+    .util-bar a { color: var(--navy); text-decoration: none; font-weight: 600; transition: color .15s; }
     .util-bar a:hover { color: var(--navy); }
     .util-sep { margin: 0 10px; color: #D1C4B8; }
 
     /* ─── Navbar ──────────────────────────────── */
     .navbar {
-        background: #fff;
+        background: rgba(241,239,232,.96);
         border-bottom: 1px solid var(--border);
         position: sticky;
         top: 0;
@@ -68,7 +69,16 @@
     .navbar.stuck { box-shadow: 0 2px 20px rgba(0,0,0,.07); border-bottom-color: transparent; }
     .nav-wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
     .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-    .nav-logo-box { width: 38px; height: 38px; background: var(--navy); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; }
+    .nav-logo-box { width: 38px; height: 38px; background: var(--navy); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; position: relative; }
+    .nav-logo-box::before { content: ''; width: 22px; height: 22px; border-radius: 999px; background:
+        radial-gradient(circle at 50% 50%, #fff 0 5px, transparent 5px),
+        radial-gradient(circle at 50% 6%, #fff 0 3px, transparent 3px),
+        radial-gradient(circle at 86% 30%, #fff 0 3px, transparent 3px),
+        radial-gradient(circle at 86% 70%, #fff 0 3px, transparent 3px),
+        radial-gradient(circle at 50% 94%, #fff 0 3px, transparent 3px),
+        radial-gradient(circle at 14% 70%, #fff 0 3px, transparent 3px),
+        radial-gradient(circle at 14% 30%, #fff 0 3px, transparent 3px); border: 1.5px solid rgba(255,255,255,.95); }
+    .nav-logo-box i { display: none; }
     .nav-logo-name { font-size: 21px; font-weight: 800; color: var(--navy); letter-spacing: -.03em; }
     .nav-logo-name em { color: var(--orange); font-style: normal; }
     .nav-links { display: flex; list-style: none; gap: 32px; }
@@ -91,10 +101,10 @@
 
     /* ─── Hero ────────────────────────────────── */
     .hero { position: relative; overflow: hidden; min-height: 620px; display: flex; align-items: center; }
-    .hero-bg-l { position: absolute; inset: 0 45% 0 0; background: #fff; z-index: 0; }
+    .hero-bg-l { position: absolute; inset: 0 45% 0 0; background: var(--warm); z-index: 0; }
     .hero-bg-r {
         position: absolute; top: 0; right: 0; width: 56%; height: 100%;
-        background: linear-gradient(140deg, var(--navy) 0%, #1A56C4 70%, #2563EB 100%);
+        background: linear-gradient(140deg, var(--navy) 0%, #185FA5 64%, #0C447C 100%);
         clip-path: polygon(9% 0%, 100% 0%, 100% 100%, 0% 100%);
         z-index: 0;
     }
@@ -116,7 +126,7 @@
     .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--orange-lt); color: var(--orange); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; padding: 6px 14px; border-radius: 100px; margin-bottom: 22px; }
     .hero-h1 { font-size: 54px; font-weight: 900; line-height: 1.07; letter-spacing: -.035em; color: var(--navy); margin-bottom: 20px; }
     .hero-h1 em { color: var(--orange); font-style: normal; }
-    .hero-p { font-size: 17px; color: var(--muted); line-height: 1.75; margin-bottom: 32px; max-width: 460px; }
+    .hero-p { font-size: 17px; color: var(--muted); line-height: 1.75; margin-bottom: 32px; max-width: 420px; }
     .hero-ctas { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
     .btn-hero-p { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; background: var(--navy); color: #fff; font-size: 15px; font-weight: 700; border-radius: 8px; text-decoration: none; transition: all .18s ease-out; }
     .btn-hero-p:hover { background: var(--navy-dk); color: #fff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(27,60,110,.28); }
@@ -124,7 +134,7 @@
     .btn-hero-s { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; background: transparent; color: var(--navy); font-size: 15px; font-weight: 700; border-radius: 8px; border: 1.5px solid #CBD5E1; text-decoration: none; transition: all .18s ease-out; }
     .btn-hero-s:hover { border-color: var(--navy); background: #F0F4FF; color: var(--navy); }
     .btn-hero-s:active { transform: scale(.97); }
-    .trust-row { display: flex; gap: 20px; flex-wrap: wrap; }
+    .trust-row { display: flex; gap: 20px; flex-wrap: wrap; max-width: 420px; }
     .trust-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6B7280; font-weight: 500; }
     .trust-item i { color: var(--green); font-size: 14px; }
 
@@ -135,9 +145,9 @@
     .dash-side-logo { padding: 14px 14px 12px; font-size: 12px; font-weight: 800; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; gap: 6px; }
     .dash-menu { flex: 1; padding: 8px 0; }
     .dm { padding: 7px 12px; font-size: 11px; color: rgba(255,255,255,.55); display: flex; align-items: center; gap: 8px; cursor: default; }
-    .dm.on { background: rgba(255,255,255,.11); color: #fff; border-left: 3px solid var(--orange); padding-left: 9px; }
+    .dm.on { background: rgba(255,255,255,.11); color: #fff; border-left: 3px solid var(--green); padding-left: 9px; }
     .dm-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.35); flex-shrink: 0; }
-    .dm.on .dm-dot { background: var(--orange); }
+    .dm.on .dm-dot { background: var(--green); }
     .dash-body { flex: 1; background: #F5F7FA; padding: 14px; overflow: hidden; }
     .db-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; }
     .db-ttl { font-size: 12px; font-weight: 700; color: #1F2937; }
@@ -210,7 +220,7 @@
 
     /* ─── Split Sections (Demo + Register) ─────── */
     .split-sec { padding: 88px 0; position: relative; overflow: hidden; }
-    .split-r-bg { position: absolute; top: 0; right: 0; width: 50%; height: 100%; background: linear-gradient(155deg, #F0F4FF 0%, #E8EEFF 100%); clip-path: polygon(10% 0%, 100% 0%, 100% 100%, 0% 100%); z-index: 0; }
+    .split-r-bg { position: absolute; top: 0; right: 0; width: 50%; height: 100%; background: linear-gradient(155deg, #E6F1FB 0%, #F1EFE8 100%); clip-path: polygon(10% 0%, 100% 0%, 100% 100%, 0% 100%); z-index: 0; }
     .split-wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; }
 
     /* Left side */
@@ -316,7 +326,7 @@
 {{-- ── Utility Top Bar ─────────────────────────────── --}}
 <div class="util-bar">
     <div class="container">
-        <span>{{ $landingSettings['landing_topbar_text'] ?? '📚 VidyaSetu — Bridge of Education, Built for Nepal' }}</span>
+        <span>{{ $landingSettings['landing_topbar_text'] ?? 'Shikshara — Where schools find their flow.' }}</span>
         <div>
             <a href="#demo">Request a Demo</a>
             <span class="util-sep">|</span>
@@ -532,7 +542,7 @@
 
         {{-- Left --}}
         <div>
-            @php [$demoLine1,$demoLine2]=array_pad(explode('|',$demo?->title ?? 'See VidyaSetu|in Action',2),2,null); @endphp
+            @php [$demoLine1,$demoLine2]=array_pad(explode('|',$demo?->title ?? 'See Shikshara|in Action',2),2,null); @endphp
             <div class="sp-label">{{ $demo?->eyebrow }}</div>
             <h2 class="sp-title">{{ $demoLine1 }}<br>{{ $demoLine2 }}</h2>
             <p class="sp-sub">{{ $demo?->subtitle }}</p>
@@ -620,7 +630,7 @@
 
 {{-- ── Register Section ─────────────────────────────── --}}
 @if($register)
-<section class="split-sec" id="register" style="background:#F4F7FF;">
+<section class="split-sec" id="register" style="background:#E6F1FB;">
     <div class="split-wrap" style="align-items:start;">
 
         {{-- Left --}}
@@ -830,8 +840,8 @@
         </div>
         <hr class="ft-divider">
         <div class="ft-bottom">
-            <span>© {{ date('Y') }} VidyaSetu. All rights reserved. Built in Nepal 🇳🇵</span>
-            <span>Made with ❤️ for Schools</span>
+            <span>© {{ date('Y') }} {{ $brandName }}. All rights reserved. Built in Nepal.</span>
+            <span>Where schools find their flow.</span>
         </div>
     </div>
 </footer>

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Sign in — SchoolSaaS</title>
+    <title>Sign in — Shikshara</title>
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
         rel="stylesheet">
@@ -16,14 +16,14 @@
                 extend: {
                     colors: {
                         navy: {
-                            DEFAULT: '#0d2545',
-                            mid: '#173566',
-                            light: '#1e4080'
+                            DEFAULT: '#0C447C',
+                            mid: '#08335F',
+                            light: '#185FA5'
                         },
                         gold: {
-                            DEFAULT: '#c8922a',
-                            light: '#e0a93a',
-                            pale: '#fdf3e0'
+                            DEFAULT: '#534AB7',
+                            light: '#7B73D8',
+                            pale: '#E6F1FB'
                         },
                     },
                     fontFamily: {
@@ -40,13 +40,13 @@
         }
 
         input:-webkit-autofill {
-            -webkit-box-shadow: 0 0 0 100px #f8f9ff inset !important;
-            -webkit-text-fill-color: #0d2545 !important;
+            -webkit-box-shadow: 0 0 0 100px #E6F1FB inset !important;
+            -webkit-text-fill-color: #0C447C !important;
         }
     </style>
 </head>
 
-<body class="min-h-screen bg-gray-50 flex">
+<body class="min-h-screen flex" style="background:#F1EFE8">
 
     {{-- Left panel: branding --}}
     <div class="hidden lg:flex lg:w-5/12 bg-navy flex-col justify-between p-12 relative overflow-hidden">
@@ -57,7 +57,7 @@
                 repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,1) 40px)">
         </div>
         <div class="absolute bottom-0 right-0 w-64 h-64 rounded-full opacity-10"
-            style="background:radial-gradient(circle,#c8922a,transparent 70%);transform:translate(30%,30%)">
+            style="background:radial-gradient(circle,#534AB7,transparent 70%);transform:translate(30%,30%)">
         </div>
 
         <div class="relative">
@@ -66,8 +66,8 @@
                     class="w-10 h-10 rounded-xl bg-gold flex items-center justify-center font-display font-bold text-navy text-lg">
                     S</div>
                 <div>
-                    <p class="text-white font-display font-semibold text-lg leading-tight">SchoolSaaS</p>
-                    <p class="text-white/40 text-xs">School website platform</p>
+                    <p class="text-white font-display font-semibold text-lg leading-tight">Shikshara</p>
+                    <p class="text-white/40 text-xs">School management platform</p>
                 </div>
             </div>
 
@@ -105,7 +105,7 @@
                 <div
                     class="w-9 h-9 rounded-lg bg-navy flex items-center justify-center font-display font-bold text-gold text-base">
                     S</div>
-                <p class="font-display font-semibold text-navy text-lg">SchoolSaaS</p>
+                <p class="font-display font-semibold text-navy text-lg">Shikshara</p>
             </div>
 
             <h2 class="font-display text-3xl text-navy font-semibold mb-1.5">Welcome back</h2>

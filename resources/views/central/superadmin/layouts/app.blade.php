@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — VidyaSetu Super Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>@yield('title', 'Dashboard') — Shikshara Super Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     {{-- Alpine.js v3 — required for x-data / x-model / x-effect / x-show on edit forms --}}
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -15,19 +15,19 @@
                 extend: {
                     colors: {
                         sa: {
-                            bg:      '#060c1a',
-                            border:  'rgba(148,163,184,0.1)',
-                            teal:    '#00d4a0',
-                            amber:   '#f5a623',
+                            bg:      '#1D1D1B',
+                            border:  'rgba(241,239,232,0.12)',
+                            teal:    '#1D9E75',
+                            amber:   '#534AB7',
                             red:     '#f87171',
-                            blue:    '#38bdf8',
-                            text:    '#f1f5f9',
-                            muted:   '#64748b',
+                            blue:    '#185FA5',
+                            text:    '#F1EFE8',
+                            muted:   '#A7A59D',
                             faint:   'rgba(255,255,255,0.04)',
                         }
                     },
                     fontFamily: {
-                        sans: ['"Outfit"', 'sans-serif'],
+                        sans: ['"Inter"', 'sans-serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
                     }
                 }
@@ -38,23 +38,23 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --bg:        #060c1a;
-            --glass:     rgba(8, 16, 38, 0.60);
-            --glass-2:   rgba(15, 25, 55, 0.55);
-            --border:    rgba(148, 163, 184, 0.1);
-            --border-2:  rgba(148, 163, 184, 0.18);
-            --teal:      #00d4a0;
-            --amber:     #f5a623;
-            --blue:      #38bdf8;
-            --text:      #f1f5f9;
-            --muted:     #64748b;
+            --bg:        #1D1D1B;
+            --glass:     rgba(38, 39, 35, 0.88);
+            --glass-2:   rgba(45, 46, 42, 0.82);
+            --border:    rgba(241, 239, 232, 0.12);
+            --border-2:  rgba(241, 239, 232, 0.20);
+            --teal:      #1D9E75;
+            --amber:     #534AB7;
+            --blue:      #185FA5;
+            --text:      #F1EFE8;
+            --muted:     #A7A59D;
             --sidebar-w: 224px;
         }
 
         html, body { height: 100%; }
 
         body {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
             background: var(--bg);
             color: var(--text);
             -webkit-font-smoothing: antialiased;
@@ -74,31 +74,31 @@
 
         .o1 {
             width: 60vw; height: 60vw; max-width: 800px; max-height: 800px;
-            background: radial-gradient(circle, rgba(29,78,216,.45) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(24,95,165,.18) 0%, transparent 70%);
             top: -20%; left: -15%;
             animation: f1 24s ease-in-out infinite;
         }
         .o2 {
             width: 45vw; height: 45vw; max-width: 580px; max-height: 580px;
-            background: radial-gradient(circle, rgba(0,212,160,.2) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(29,158,117,.12) 0%, transparent 70%);
             top: 20%; right: -10%;
             animation: f2 30s ease-in-out infinite;
         }
         .o3 {
             width: 55vw; height: 55vw; max-width: 700px; max-height: 700px;
-            background: radial-gradient(circle, rgba(49,46,129,.35) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(83,74,183,.14) 0%, transparent 70%);
             bottom: -20%; left: 30%;
             animation: f3 36s ease-in-out infinite;
         }
         .o4 {
             width: 30vw; height: 30vw; max-width: 360px; max-height: 360px;
-            background: radial-gradient(circle, rgba(245,166,35,.12) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(230,241,251,.06) 0%, transparent 70%);
             top: 60%; left: 5%;
             animation: f4 20s ease-in-out infinite;
         }
         .o5 {
             width: 25vw; height: 25vw; max-width: 320px; max-height: 320px;
-            background: radial-gradient(circle, rgba(56,189,248,.18) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(24,95,165,.10) 0%, transparent 70%);
             top: 5%; right: 28%;
             animation: f5 28s ease-in-out infinite;
         }
@@ -154,12 +154,25 @@
 
         .logo-icon {
             width: 30px; height: 30px; border-radius: 10px;
-            background: linear-gradient(135deg, rgba(0,212,160,.9), rgba(56,189,248,.7));
-            border: 1px solid rgba(0,212,160,.35);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px rgba(0,212,160,.25);
+            background: #0C447C;
+            border: 1px solid rgba(230,241,251,.20);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px rgba(12,68,124,.25);
             display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: .8rem; color: #060c1a; flex-shrink: 0;
-            letter-spacing: -.02em;
+            flex-shrink: 0;
+        }
+
+        .logo-icon::before {
+            content: '';
+            width: 18px; height: 18px; border-radius: 999px;
+            background:
+                radial-gradient(circle at 50% 50%, #fff 0 4px, transparent 4px),
+                radial-gradient(circle at 50% 7%, #fff 0 2.5px, transparent 2.5px),
+                radial-gradient(circle at 86% 30%, #fff 0 2.5px, transparent 2.5px),
+                radial-gradient(circle at 86% 70%, #fff 0 2.5px, transparent 2.5px),
+                radial-gradient(circle at 50% 93%, #fff 0 2.5px, transparent 2.5px),
+                radial-gradient(circle at 14% 70%, #fff 0 2.5px, transparent 2.5px),
+                radial-gradient(circle at 14% 30%, #fff 0 2.5px, transparent 2.5px);
+            border: 1px solid rgba(255,255,255,.9);
         }
 
         .logo-text { line-height: 1; }
@@ -200,10 +213,10 @@
         }
 
         .nav-link.active {
-            background: rgba(0,212,160,.1);
-            color: var(--teal);
-            border-color: rgba(0,212,160,.18);
-            box-shadow: inset 0 1px 0 rgba(0,212,160,.1);
+            background: rgba(24,95,165,.16);
+            color: #E6F1FB;
+            border-color: rgba(24,95,165,.32);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
         }
 
         .nav-link.active svg { color: var(--teal); }
@@ -226,8 +239,8 @@
             width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
             display: flex; align-items: center; justify-content: center;
             font-size: .6rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;
-            background: rgba(0,212,160,.1);
-            border: 1px solid rgba(0,212,160,.25);
+            background: rgba(24,95,165,.18);
+            border: 1px solid rgba(230,241,251,.16);
             color: var(--teal);
         }
 
@@ -245,7 +258,7 @@
             height: 56px; flex-shrink: 0;
             display: flex; align-items: center; justify-content: space-between;
             padding: 0 28px;
-            background: rgba(8,16,38,.55);
+            background: rgba(38,39,35,.88);
             backdrop-filter: blur(20px) saturate(160%);
             -webkit-backdrop-filter: blur(20px) saturate(160%);
             border-bottom: 1px solid var(--border);
@@ -298,7 +311,7 @@
             padding: 6px 8px 6px 26px;
             font-size: .68rem; color: var(--text);
             outline: none;
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Inter', sans-serif;
             transition: border-color .15s, background .15s;
         }
 
@@ -311,7 +324,7 @@
 
         .picker-dropdown {
             position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-            background: rgba(8,20,50,.92);
+            background: rgba(38,39,35,.96);
             backdrop-filter: blur(20px);
             border: 1px solid var(--border-2);
             border-radius: 8px;
@@ -350,7 +363,7 @@
             padding: 7px 9px;
             font-size: .68rem; color: var(--text);
             outline: none; resize: none;
-            font-family: 'Outfit', sans-serif; line-height: 1.5;
+            font-family: 'Inter', sans-serif; line-height: 1.5;
             transition: border-color .15s;
         }
 
@@ -399,9 +412,9 @@
 
         {{-- Logo --}}
         <div class="logo-bar">
-            <div class="logo-icon">VS</div>
+            <div class="logo-icon" aria-hidden="true"></div>
             <div class="logo-text">
-                <div class="logo-name">VidyaSetu</div>
+                <div class="logo-name">Shiksha<span style="color:#7B73D8">ra</span></div>
                 <div class="logo-role">super_admin</div>
             </div>
         </div>
@@ -460,7 +473,7 @@
                         {{ $item['label'] }}
                         @if($item['route'] === 'superadmin.registrations.index' && ($pendingRegistrationCount ?? 0) > 0)
                             <span class="ml-auto flex-shrink-0 font-mono font-bold"
-                                style="font-size:.55rem;padding:2px 6px;border-radius:20px;background:rgba(0,212,160,.15);color:#00d4a0;border:1px solid rgba(0,212,160,.3);animation:pulse 2s infinite">
+                                style="font-size:.55rem;padding:2px 6px;border-radius:20px;background:rgba(29,158,117,.15);color:#1D9E75;border:1px solid rgba(29,158,117,.3);animation:pulse 2s infinite">
                                 {{ $pendingRegistrationCount }}
                             </span>
                         @endif
@@ -595,7 +608,7 @@
         <header class="topbar">
             <div>
                 <div class="topbar-heading">@yield('heading', 'Dashboard')</div>
-                <div class="topbar-sub">@yield('subheading', 'vidyasetu.com platform control')</div>
+                <div class="topbar-sub">@yield('subheading', 'shikshara platform control')</div>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
                 @yield('actions')

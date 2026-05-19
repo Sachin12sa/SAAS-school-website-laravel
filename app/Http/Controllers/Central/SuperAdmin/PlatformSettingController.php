@@ -28,6 +28,16 @@ class PlatformSettingController extends Controller
             'meta_keywords'             => ['nullable', 'string'],
             'meta_description'          => ['nullable', 'string'],
             'google_analytics'          => ['nullable', 'string'],
+            'admin_theme_light_primary' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_light_accent'  => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_light_success' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_light_sidebar' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_light_bg'      => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_dark_primary'  => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_dark_accent'   => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_dark_success'  => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_dark_sidebar'  => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'admin_theme_dark_bg'       => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         PlatformSetting::setMany($data);

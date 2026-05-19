@@ -23,7 +23,7 @@ class SchoolWelcomeMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Welcome to VidyaSetu — Your school account is ready",
+            subject: "Welcome to Shikshara — Your school account is ready",
         );
     }
 

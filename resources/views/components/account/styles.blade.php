@@ -9,7 +9,7 @@
         justify-content: space-between;
         gap: 16px;
         margin-bottom: 22px;
-        color: #fff;
+        color: var(--vs-text-primary, #111827);
     }
 
     .account-title {
@@ -25,23 +25,36 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255, 255, 255, .18);
-        border: 1px solid rgba(255, 255, 255, .28);
+        background: rgba(255, 255, 255, .54);
+        border: 1px solid rgba(148, 163, 184, .28);
         box-shadow: 0 16px 34px rgba(15, 23, 42, .18);
         font-size: 1.55rem;
+    }
+
+    html.dark .account-title-icon {
+        background: rgba(255, 255, 255, .18);
+        border-color: rgba(255, 255, 255, .28);
     }
 
     .account-title h1 {
         margin: 0;
         font-weight: 800;
         letter-spacing: 0;
-        color: #fff;
+        color: var(--vs-text-primary, #111827);
     }
 
     .account-title p {
         margin: 3px 0 0;
-        color: rgba(255, 255, 255, .78);
+        color: var(--vs-text-secondary, #374151);
         font-weight: 600;
+    }
+
+    html.dark .account-title h1 {
+        color: #f8fafc;
+    }
+
+    html.dark .account-title p {
+        color: rgba(255, 255, 255, .78);
     }
 
     .account-panel {
