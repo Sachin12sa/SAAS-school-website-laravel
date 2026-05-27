@@ -264,6 +264,50 @@
                 </a>
             </div>
 
+            {{-- WhatsApp Integration (Max plan) --}}
+            @canFeature('whatsapp_bot')
+            <div class="card border-0 mb-4" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:10px;">
+                <div class="card-body py-3 px-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span style="font-size:1.5rem;">📱</span>
+                        <div>
+                            <strong style="color:#15803d;">WhatsApp Integration</strong>
+                            <span class="d-block small text-muted">
+                                Let parents get instant answers via WhatsApp. Connect your Meta WhatsApp Business account.
+                            </span>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Phone Number ID</label>
+                            <input type="text" name="whatsapp_phone_number_id" class="form-control form-control-sm"
+                                   placeholder="e.g. 123456789012345"
+                                   value="{{ old('whatsapp_phone_number_id', $settings['whatsapp_phone_number_id'] ?? '') }}">
+                            <div class="form-text">From Meta Developer Console → Your App → WhatsApp → Phone Numbers</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Access Token</label>
+                            <input type="password" name="whatsapp_access_token" class="form-control form-control-sm"
+                                   placeholder="EAAxxxxxx..."
+                                   value="{{ old('whatsapp_access_token', $settings['whatsapp_access_token'] ?? '') }}">
+                            <div class="form-text">Permanent token from Meta Business Manager</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Verify Token</label>
+                            <input type="text" name="whatsapp_verify_token" class="form-control form-control-sm"
+                                   placeholder="your-custom-token"
+                                   value="{{ old('whatsapp_verify_token', $settings['whatsapp_verify_token'] ?? '') }}">
+                            <div class="form-text">A secret string you choose — enter the same in Meta's webhook config</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 p-2 rounded" style="background:#dcfce7;font-size:.8rem;">
+                        <strong>Webhook URL to register in Meta:</strong>
+                        <code style="color:#15803d;">{{ url('whatsapp/webhook') }}</code>
+                    </div>
+                </div>
+            </div>
+            @endcanFeature
+
             <div class="d-flex justify-content-end gap-2 pb-4">
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
                 <button type="submit" class="btn btn-success px-5 fw-bold">

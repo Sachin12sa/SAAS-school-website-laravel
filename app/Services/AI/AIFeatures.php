@@ -74,14 +74,25 @@ final class AIFeatures
     //
     //  NOTE: Basic features on Groq skip this check entirely (isBasic + groq = free).
     //  These limits only gate advanced features or paid-provider basic features.
+    //
+    //  ── Shikshara plan tiers ──────────────────────────────────────────────────
+    //  free  → 0          (no AI — 14-day trial)
+    //  lite  → 200 gen    (add-on access only — no bundled AI)
+    //  pro   → 50 000 gen (AI generators + insights + smart triggers bundled)
+    //  max   → unlimited  (full copilot suite)
+    //
+    //  ── Legacy slugs kept for backward compatibility ──────────────────────────
 
     const PLAN_LIMITS = [
+        // Shikshara tiers
         'free'    => ['generations' => 0,           'tokens' => 0],
+        'lite'    => ['generations' => 200,         'tokens' => 100_000],
+        'pro'     => ['generations' => 50_000,      'tokens' => 25_000_000],
+        'max'     => ['generations' => PHP_INT_MAX, 'tokens' => PHP_INT_MAX],
+        // Legacy slugs (kept so tenants on old plans don't suddenly lose access)
         'silver'  => ['generations' => 200,         'tokens' => 100_000],
         'gold'    => ['generations' => 1_000,       'tokens' => 500_000],
         'premium' => ['generations' => 5_000,       'tokens' => 2_000_000],
-        'pro'     => ['generations' => 50_000,      'tokens' => 25_000_000],
-        'max'     => ['generations' => PHP_INT_MAX, 'tokens' => PHP_INT_MAX],
     ];
 
     /**
@@ -159,6 +170,29 @@ final class AIFeatures
         'ai_pro'       => ['groq', 'gemini', 'openai', 'claude'],
         'ai_starter'   => ['groq', 'gemini'],
         'override'     => ['groq', 'gemini'],
+    ];
+
+    // ── Quality tier labels (what schools see instead of provider names) ──────
+
+    const QUALITY_TIERS = [
+        'standard' => [
+            'label'       => 'Standard',
+            'description' => 'Fast & reliable for everyday tasks',
+            'icon'        => '🟢',
+            'credit_cost' => 1,   // display hint — actual cost comes from AiModelPolicy
+        ],
+        'enhanced' => [
+            'label'       => 'Enhanced',
+            'description' => 'Smarter reasoning & richer answers',
+            'icon'        => '🟡',
+            'credit_cost' => 3,
+        ],
+        'premium' => [
+            'label'       => 'Deep Think',
+            'description' => 'Best quality — complex analysis',
+            'icon'        => '🔴',
+            'credit_cost' => 8,
+        ],
     ];
 
     // ── Helpers ───────────────────────────────────────────────────────────────

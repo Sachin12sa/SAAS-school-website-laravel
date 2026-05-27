@@ -10,9 +10,10 @@
             4 => 'parent',
             default => 'admin',
         };
-        $__roleLabel = match (Auth::user()->user_type ?? 1) {
+        $__footerUser = Auth::user();
+        $__roleLabel = match ($__footerUser->user_type ?? 1) {
             1 => 'Admin',
-            2 => 'Employee',
+            2 => $__footerUser?->designationModel()?->name ?: 'Employee',
             3 => 'Student',
             4 => 'Parent',
             default => 'User',

@@ -35,6 +35,8 @@ class AiUsageLog extends Model
         'output_tokens',
         'total_tokens',
         'estimated_cost',
+        'credits_used',
+        'quality_tier',
         'duration_ms',
         'status',
         'error_message',
@@ -46,6 +48,7 @@ class AiUsageLog extends Model
         'output_tokens'  => 'integer',
         'total_tokens'   => 'integer',
         'estimated_cost' => 'float',
+        'credits_used'   => 'integer',
         'duration_ms'    => 'integer',
         'created_at'     => 'datetime',
     ];

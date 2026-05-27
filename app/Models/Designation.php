@@ -26,6 +26,10 @@ class Designation extends Model
             return false;
         }
 
+        if (! array_key_exists($key, \App\Support\PermissionList::all())) {
+            return false;
+        }
+
         return array_is_list($permissions)
             ? in_array($key, $permissions, true)
             : (bool) ($permissions[$key] ?? false);

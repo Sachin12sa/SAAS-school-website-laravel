@@ -391,6 +391,105 @@
                     </div>
                 </div>
 
+                {{-- ── Fee Defaulter Prediction Widget ── --}}
+                @if(isset($defaulterProfiles) && $defaulterProfiles->isNotEmpty())
+                @php
+                    $highRisk   = $defaulterProfiles->where('risk_level', 'high')->count();
+                    $medRisk    = $defaulterProfiles->where('risk_level', 'medium')->count();
+                    $lowRisk    = $defaulterProfiles->where('risk_level', 'low')->count();
+                @endphp
+                <div class="card border-0 mb-4" style="background:linear-gradient(135deg,#fff8f1,#fff);border-left:4px solid #f97316 !important;border-left-style:solid !important;">
+                    <div class="card-body py-3 px-4">
+                        {{-- Header --}}
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-0" style="color:#ea580c;">
+                                    <i class="bi bi-graph-up-arrow me-1"></i>Fee Risk Prediction
+                                </h6>
+                                <div class="text-muted small">Students with fees due in the next 14 days — based on payment history</div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-secondary" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#defaulterList" aria-expanded="false">
+                                <i class="bi bi-chevron-down me-1"></i>Show {{ $defaulterProfiles->count() }} students
+                            </button>
+                        </div>
+
+                        {{-- Risk summary pills --}}
+                        <div class="d-flex gap-2 mb-2">
+                            @if($highRisk > 0)
+                            <span class="badge rounded-pill" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:.8rem;padding:5px 12px;">
+                                🔴 {{ $highRisk }} High Risk
+                            </span>
+                            @endif
+                            @if($medRisk > 0)
+                            <span class="badge rounded-pill" style="background:#fffbeb;color:#d97706;border:1px solid #fde68a;font-size:.8rem;padding:5px 12px;">
+                                🟡 {{ $medRisk }} Medium Risk
+                            </span>
+                            @endif
+                            @if($lowRisk > 0)
+                            <span class="badge rounded-pill" style="background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;font-size:.8rem;padding:5px 12px;">
+                                🟢 {{ $lowRisk }} Low Risk
+                            </span>
+                            @endif
+                        </div>
+
+                        {{-- Collapsible student list --}}
+                        <div class="collapse" id="defaulterList">
+                            <div class="table-responsive mt-2">
+                                <table class="table table-sm table-hover align-middle mb-0" style="font-size:.85rem;">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Student</th>
+                                            <th>Class</th>
+                                            <th>Risk</th>
+                                            <th>Due Date</th>
+                                            <th>Amount (NPR)</th>
+                                            <th>Reason</th>
+                                            @canFeature('smart_triggers')
+                                            <th>Action</th>
+                                            @endcanFeature
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($defaulterProfiles as $p)
+                                        <tr>
+                                            <td class="fw-semibold">{{ $p['student_name'] }}</td>
+                                            <td class="text-muted">{{ $p['class_name'] }}</td>
+                                            <td>
+                                                @if($p['risk_level'] === 'high')
+                                                    <span class="badge" style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;">🔴 High</span>
+                                                @elseif($p['risk_level'] === 'medium')
+                                                    <span class="badge" style="background:#fffbeb;color:#d97706;border:1px solid #fde68a;">🟡 Medium</span>
+                                                @else
+                                                    <span class="badge" style="background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;">🟢 Low</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <span class="{{ $p['days_until_due'] <= 3 ? 'text-danger fw-semibold' : '' }}">
+                                                    {{ \Carbon\Carbon::parse($p['upcoming_due_date'])->format('d M Y') }}
+                                                </span>
+                                                <div class="text-muted" style="font-size:.75rem;">in {{ $p['days_until_due'] }} day(s)</div>
+                                            </td>
+                                            <td class="fw-semibold">{{ number_format($p['upcoming_amount'], 0) }}</td>
+                                            <td class="text-muted">{{ $p['reason_text'] }}</td>
+                                            @canFeature('smart_triggers')
+                                            <td>
+                                                <a href="{{ route('admin.smart-triggers.inbox.index', ['status' => 'pending']) }}"
+                                                   class="btn btn-xs btn-outline-warning" style="font-size:.75rem;padding:2px 8px;">
+                                                    <i class="bi bi-send me-1"></i>Send Reminder
+                                                </a>
+                                            </td>
+                                            @endcanFeature
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @endif
+
                 {{-- ── Filters ── --}}
                 <div class="filter-card">
                     <form method="GET">

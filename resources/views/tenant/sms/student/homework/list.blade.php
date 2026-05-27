@@ -1,6 +1,6 @@
-@extends('tenant.sms.layouts.student')
+@extends('tenant.sms.layouts.app')
 @section('content')
-    
+    <main class="app-main">
 
         <div class="app-content-header">
             <div class="container-fluid">
@@ -32,7 +32,7 @@
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold small text-secondary">Subject</label>
-                                    <input type="text" name="subject_name" value="{{ Request::get('subject_name') }}"
+                                    <input type="text" name="subject_name" value="{{ request('subject_name') }}"
                                         class="form-control" placeholder="Search subject…">
                                 </div>
                                 <div class="col-md-3">
@@ -40,14 +40,14 @@
                                         <i class="bi bi-calendar3 me-1"></i>Homework Date
                                     </label>
                                     <input type="date" name="homework_date" class="form-control"
-                                        value="{{ Request::get('homework_date') }}">
+                                        value="{{ request('homework_date') }}">
                                 </div>
                                 <div class="col-md-3">
                                     <label class="form-label fw-semibold small text-secondary">
                                         <i class="bi bi-calendar3 me-1"></i>Submission Date
                                     </label>
                                     <input type="date" name="submission_date" class="form-control"
-                                        value="{{ Request::get('submission_date') }}">
+                                        value="{{ request('submission_date') }}">
                                 </div>
                                 <div class="col-md-2 d-flex gap-2">
                                     <button type="submit" class="btn btn-success flex-fill fw-semibold">
@@ -65,7 +65,7 @@
             </div>
         </div>
 
-        <div class="vs-page-body">
+        <div class="app-content">
             <div class="container-fluid">
                 <x-alert />
 
@@ -203,5 +203,5 @@
 
             </div>
         </div>
-    
+    </main>
 @endsection

@@ -100,32 +100,31 @@
                 Edit
             </a>
 
-            @if($plan->tenants_count === 0)
             <form method="POST" action="{{ route('superadmin.plans.destroy', $plan) }}"
-                onsubmit="return confirm('Permanently delete \'{{ $plan->name }}\' plan?')">
+                onsubmit="return confirmDeletePlan(this, '{{ addslashes($plan->name) }}', {{ $plan->tenants_count }})">
                 @csrf @method('DELETE')
                 <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
                     style="border:1px solid rgba(255,77,77,.15);color:#ff4d4d"
-                    onmouseover="this.style.background='rgba(255,77,77,.08)'" onmouseout="this.style.background=''">
+                    onmouseover="this.style.background='rgba(255,77,77,.08)'" onmouseout="this.style.background=''"
+                    title="{{ $plan->tenants_count > 0 ? $plan->tenants_count . ' school(s) will lose this plan' : 'Delete this plan' }}">
                     Delete
                 </button>
             </form>
-            @endif
         </div>
     </div>
 
-    {{-- Limits row --}}
-    @if($plan->student_limit || $plan->teacher_limit || $plan->staff_limit || $plan->parents_limit)
-    <div class="px-6 py-2.5 flex items-center gap-6 flex-wrap" style="border-bottom:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.01)">
-        @foreach([['Students', $plan->student_limit], ['Teachers', $plan->teacher_limit], ['Staff', $plan->staff_limit], ['Parents', $plan->parents_limit]] as [$lbl, $val])
-            @if($val)
-            <span class="font-mono text-[10px]" style="color:#6b6b80">
-                {{ $lbl }}: <span style="color:#e8e8f0">{{ $val === 0 ? '∞' : number_format($val) }}</span>
+    {{-- Shikshara AI per-role daily limits --}}
+    <div class="px-6 py-2.5 flex items-center gap-1 flex-wrap" style="border-bottom:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.01)">
+        <span class="font-mono text-[9px] mr-2" style="color:#f59e0b">🤖 AI msg/day:</span>
+        @foreach([['Admin', $plan->admin_limit], ['Teacher', $plan->teacher_limit], ['Staff', $plan->staff_limit], ['Parent', $plan->parents_limit], ['Student', $plan->student_limit]] as [$lbl, $val])
+            <span class="font-mono text-[9px] px-2 py-0.5 rounded-md mr-1"
+                style="background:{{ $val > 0 ? 'rgba(245,158,11,.1)' : 'rgba(255,255,255,.04)' }};
+                       color:{{ $val > 0 ? '#f59e0b' : '#4b4b60' }};
+                       border:1px solid {{ $val > 0 ? 'rgba(245,158,11,.2)' : 'rgba(255,255,255,.06)' }}">
+                {{ $lbl }}: {{ $val > 0 ? $val : '✕' }}
             </span>
-            @endif
         @endforeach
     </div>
-    @endif
 
     {{-- Features grid --}}
     <div class="px-6 py-4">
@@ -257,6 +256,19 @@
 
 @push('scripts')
 <script>
+function confirmDeletePlan(form, name, tenantCount) {
+    if (tenantCount > 0) {
+        const msg = `⚠️ DELETE "${name}"?\n\nThis plan currently has ${tenantCount} school(s) subscribed.\nDeleting it will remove the plan from all those schools — they will have no plan until reassigned.\n\nType DELETE to confirm:`;
+        const input = prompt(msg);
+        if (input !== 'DELETE') {
+            alert('Deletion cancelled (you must type DELETE exactly).');
+            return false;
+        }
+        return true;
+    }
+    return confirm(`Permanently delete "${name}" plan?`);
+}
+
 function togglePlan(id, btn) {
     fetch(`/superadmin/plans/${id}/toggle-active`, {
         method: 'PATCH',

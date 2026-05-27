@@ -10,13 +10,17 @@ use App\Models\HigherEd\Batch as HEBatch;
 use App\Models\HigherEd\Program as HEProgram;
 use App\Models\StudentFee;
 use App\Models\User;
+use App\Services\FeeDefaulterPredictionService;
 use App\Services\FeeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FeeController extends Controller
 {
-    public function __construct(private FeeService $service) {}
+    public function __construct(
+        private FeeService $service,
+        private FeeDefaulterPredictionService $predictor,
+    ) {}
 
     // ── Fee List ───────────────────────────────────────────────────────────
 
@@ -51,9 +55,21 @@ class FeeController extends Controller
         $heBatches   = $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect();
         $heEnabled   = tenant()->hasFeature('higher_education');
 
+        // Fee Defaulter Prediction widget — only show when no filters applied
+        // (so it always shows the full at-risk picture, not a filtered subset)
+        $defaulterProfiles = collect();
+        if (! $request->hasAny(['student_id', 'class_id', 'fee_type_id', 'status', 'program_id'])) {
+            try {
+                $defaulterProfiles = $this->predictor->getRiskProfiles();
+            } catch (\Throwable) {
+                // Non-critical — silently skip if prediction fails
+            }
+        }
+
         return view('tenant.sms.admin.fee.list', compact(
             'getRecord', 'getClasses', 'getSections',
-            'getStudents', 'getFeeTypes', 'summary', 'programs', 'heBatches', 'heEnabled'
+            'getStudents', 'getFeeTypes', 'summary', 'programs', 'heBatches', 'heEnabled',
+            'defaulterProfiles'
         ));
     }
 

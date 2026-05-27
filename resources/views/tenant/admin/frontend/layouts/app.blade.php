@@ -481,6 +481,12 @@
         </a>
 
         {{-- Communicate group --}}
+        @php
+            $__frontendUser = auth()->user();
+            $__canNoticeBoard = (int) ($__frontendUser?->user_type ?? 0) === 1 || ($__frontendUser?->canAccess('notice_board') ?? false);
+            $__canSendEmail = (int) ($__frontendUser?->user_type ?? 0) === 1 || ($__frontendUser?->canAccess('notification') ?? false);
+        @endphp
+        @if($__canNoticeBoard || $__canSendEmail)
         <div class="nav-group">
             @php $comActive = request()->is(['admin/communicate*']); @endphp
             <div class="nav-group-header {{ $comActive ? 'open' : '' }}" onclick="toggleNav('sms-com-nav', this)">
@@ -490,10 +496,15 @@
                 <span id="sms-com-nav-arrow">{{ $comActive ? '−' : '+' }}</span>
             </div>
             <div id="sms-com-nav" class="nav-sub {{ $comActive ? 'open' : '' }}">
+                @if($__canNoticeBoard)
                 <a href="{{ url('admin/communicate/notice_board') }}" class="nav-sub-item {{ request()->is('admin/communicate/notice_board*') ? 'active' : '' }}">Notice Board</a>
+                @endif
+                @if($__canSendEmail)
                 <a href="{{ url('admin/communicate/send_email') }}"   class="nav-sub-item {{ request()->is('admin/communicate/send_email*')   ? 'active' : '' }}">Send Email</a>
+                @endif
             </div>
         </div>
+        @endif
 
         {{-- Messages & Account --}}
         <div class="sidebar-section-label" style="padding-top:8px">Account</div>

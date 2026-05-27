@@ -128,7 +128,7 @@ Route::post('admin/live-classes/zoom/webhook', [ZoomWebhookController::class, 'h
         \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
     ]);
 
-Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant_auth'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant_auth', 'admin_access'])->group(function () {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 Route::get('/reports', [ReportsCenterController::class, 'index'])->name('reports.index');
@@ -1156,9 +1156,10 @@ Route::middleware(['check_feature:ai_risk_analysis', 'ai.consent'])->group(funct
 
 // AI Copilot (chat)
 Route::middleware(['check_feature:ai_copilot', 'ai.consent'])->group(function () {
-    Route::get ('ai/copilot',       [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'index']) ->name('ai.copilot');
-    Route::post('ai/copilot/ask',   [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'ask'])   ->name('ai.copilot.ask');
-    Route::post('ai/copilot/clear', [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'clear']) ->name('ai.copilot.clear');
+    Route::get ('ai/copilot',         [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'index']) ->name('ai.copilot');
+    Route::post('ai/copilot/ask',     [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'ask'])   ->name('ai.copilot.ask');
+    Route::post('ai/copilot/clear',   [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'clear']) ->name('ai.copilot.clear');
+    Route::get ('ai/copilot/usage',   [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'usage']) ->name('ai.copilot.usage');
 });
 
 // AI Knowledge Base
@@ -1171,9 +1172,42 @@ Route::middleware(['check_feature:ai_knowledge_base', 'ai.consent'])->group(func
     Route::post  ('ai/knowledge-base/ask',          [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'ask'])     ->name('ai.knowledge-base.ask');
 });
 
+// ── Smart Triggers (Pro/Max — smart_triggers feature) ─────────────────────────
+// IMPORTANT: Inbox routes MUST be registered BEFORE {trigger} parameterised routes
+// to prevent "inbox" being resolved as a trigger ID.
+Route::middleware('check_feature:smart_triggers')->group(function () {
+    // Inbox routes (specific paths first)
+    Route::get   ('smart-triggers/inbox',                 [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerInboxController::class, 'index'])    ->name('smart-triggers.inbox.index');
+    Route::post  ('smart-triggers/inbox/bulk-send',       [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerInboxController::class, 'bulkSend']) ->name('smart-triggers.inbox.bulk-send');
+    Route::get   ('smart-triggers/inbox/{draft}/edit',    [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerInboxController::class, 'edit'])     ->name('smart-triggers.inbox.edit');
+    Route::patch ('smart-triggers/inbox/{draft}',         [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerInboxController::class, 'update'])   ->name('smart-triggers.inbox.update');
+    Route::patch ('smart-triggers/inbox/{draft}/send',    [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerInboxController::class, 'send'])     ->name('smart-triggers.inbox.send');
+    Route::patch ('smart-triggers/inbox/{draft}/dismiss', [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerInboxController::class, 'dismiss'])  ->name('smart-triggers.inbox.dismiss');
+
+    // Rule CRUD (parameterised — after inbox routes)
+    Route::get   ('smart-triggers',                [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'index'])   ->name('smart-triggers.index');
+    Route::get   ('smart-triggers/create',         [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'create'])  ->name('smart-triggers.create');
+    Route::post  ('smart-triggers',                [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'store'])   ->name('smart-triggers.store');
+    Route::get   ('smart-triggers/{trigger}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'edit'])    ->name('smart-triggers.edit');
+    Route::put   ('smart-triggers/{trigger}',      [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'update'])  ->name('smart-triggers.update');
+    Route::delete('smart-triggers/{trigger}',      [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'destroy']) ->name('smart-triggers.destroy');
+    Route::patch ('smart-triggers/{trigger}/toggle',[\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'toggle']) ->name('smart-triggers.toggle');
+});
+
 // ── Logout ─────────────────────────────────────────────────────────────────────
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SHIKSHARA BOT  — accessible by ALL authenticated users (admin, teacher, student, parent)
+// No feature gate · Always Standard/Groq · Rate-limited per role in ShiksharaController
+// ══════════════════════════════════════════════════════════════════════════════
+Route::middleware(['auth', 'tenant_auth'])->group(function () {
+    Route::post(
+        'ai/shikshara/ask',
+        [\App\Http\Controllers\Tenant\SMS\ShiksharaController::class, 'ask']
+    )->name('shikshara.ask');
 });
 
 // ══════════════════════════════════════════════════════════════════════════════

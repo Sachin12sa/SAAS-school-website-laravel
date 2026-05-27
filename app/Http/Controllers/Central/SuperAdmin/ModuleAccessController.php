@@ -14,6 +14,67 @@ use Illuminate\Support\Facades\Auth;
 
 class ModuleAccessController extends Controller
 {
+    /**
+     * AI feature tiers — features granted at each level.
+     * Each tier is cumulative (Unlimited = all AI features).
+     */
+    public const AI_TIERS = [
+        'none'      => [],
+        'starter'   => [
+            'ai_notices', 'ai_sms', 'ai_homework',
+            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
+        ],
+        'pro'       => [
+            'ai_notices', 'ai_sms', 'ai_homework',
+            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
+            'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
+        ],
+        'unlimited' => [
+            'ai_notices', 'ai_sms', 'ai_homework',
+            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
+            'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
+            'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
+        ],
+    ];
+
+    /** All AI feature slugs (flat union of all tiers). */
+    private function allAiFeatures(): array
+    {
+        return self::AI_TIERS['unlimited'];
+    }
+
+    /**
+     * Determine the current AI tier for a school based on plan features
+     * + TenantFeature overrides.
+     */
+    private function effectiveAiTier(array $planFeatures, array $overrideFeatures): string
+    {
+        $allGranted = array_unique(array_merge($planFeatures, $overrideFeatures));
+
+        foreach (['unlimited', 'pro', 'starter'] as $tier) {
+            $tierFeatures = self::AI_TIERS[$tier];
+            if (count(array_diff($tierFeatures, $allGranted)) === 0) {
+                return $tier;
+            }
+        }
+        return 'none';
+    }
+
+    /**
+     * Determine whether the AI tier comes from the plan itself
+     * (so SA cannot downgrade below it).
+     */
+    private function planAiTier(array $planFeatures): string
+    {
+        foreach (['unlimited', 'pro', 'starter'] as $tier) {
+            $tierFeatures = self::AI_TIERS[$tier];
+            if (count(array_diff($tierFeatures, $planFeatures)) === 0) {
+                return $tier;
+            }
+        }
+        return 'none';
+    }
+
     /** The modules that can be overridden per-school. */
     private function toggleable(): array
     {
@@ -56,7 +117,20 @@ class ModuleAccessController extends Controller
         $modules      = $this->toggleable();
         $totalModules = count($modules);
 
-        // Paid add-ons overview
+        // Compute AI tier per tenant (plan tier + override tier)
+        $aiTierMap = [];
+        foreach ($tenants as $tenant) {
+            $planFeats     = $planFeatureCache[$tenant->plan] ?? [];
+            $overrideFeats = $allOverrides->get($tenant->id, collect())->pluck('feature')->toArray();
+            $aiTierMap[$tenant->id] = [
+                'effective' => $this->effectiveAiTier($planFeats, $overrideFeats),
+                'plan'      => $this->planAiTier($planFeats),
+            ];
+        }
+
+        $aiTierLabels = ['none' => 'None', 'starter' => 'Starter', 'pro' => 'Pro', 'unlimited' => 'Unlimited'];
+
+        // Paid add-ons overview (active only — AI add-ons are now deactivated)
         $addonCatalog  = AddonCatalog::active()->get();
         $allTenantAddons = TenantAddon::whereIn('tenant_id', $tenants->pluck('id'))
             ->active()
@@ -66,7 +140,8 @@ class ModuleAccessController extends Controller
         return view('central.superadmin.module-access.index', compact(
             'tenants', 'allOverrides', 'planFeatureCache',
             'modules', 'totalModules', 'search', 'filter',
-            'addonCatalog', 'allTenantAddons'
+            'addonCatalog', 'allTenantAddons',
+            'aiTierMap', 'aiTierLabels'
         ));
     }
 
@@ -168,5 +243,63 @@ class ModuleAccessController extends Controller
             $count = TenantFeature::where('feature', $feature)->delete();
             return response()->json(['message' => "Revoked {$feature} override from {$count} school(s)."]);
         }
+    }
+
+    /**
+     * POST /superadmin/module-access/set-ai-tier
+     * AJAX: grant an AI tier to a school via TenantFeature overrides.
+     * Body: { tenant_id, tier: 'none'|'starter'|'pro'|'unlimited' }
+     *
+     * - Features already in the plan are skipped (can't override down).
+     * - Existing AI overrides are wiped first, then the new tier's features
+     *   are re-granted (minus whatever the plan already covers).
+     */
+    public function setAiTier(Request $request)
+    {
+        $data = $request->validate([
+            'tenant_id' => ['required', 'string', 'exists:tenants,id'],
+            'tier'      => ['required', 'string', 'in:none,starter,pro,unlimited'],
+        ]);
+
+        $tenant  = Tenant::findOrFail($data['tenant_id']);
+        $tier    = $data['tier'];
+
+        $plan         = Plan::where('slug', $tenant->plan)->first();
+        $planFeatures = $plan?->features ?? [];
+        $planTier     = $this->planAiTier($planFeatures);
+
+        // Prevent downgrading below the plan's included AI tier
+        $tierOrder = ['none' => 0, 'starter' => 1, 'pro' => 2, 'unlimited' => 3];
+        if ($tierOrder[$tier] < $tierOrder[$planTier]) {
+            return response()->json([
+                'tier'    => $planTier,
+                'message' => "Cannot set below the plan's AI tier ({$planTier}). The plan already includes that level.",
+            ], 422);
+        }
+
+        // Remove existing AI feature overrides for this tenant
+        TenantFeature::where('tenant_id', $tenant->id)
+            ->whereIn('feature', $this->allAiFeatures())
+            ->delete();
+
+        // Grant the new tier's features (skip those already in the plan)
+        $toGrant = array_diff(self::AI_TIERS[$tier], $planFeatures);
+
+        foreach ($toGrant as $feature) {
+            TenantFeature::create([
+                'tenant_id'  => $tenant->id,
+                'feature'    => $feature,
+                'granted_by' => Auth::id(),
+                'expires_at' => null,
+                'note'       => "AI tier set to {$tier} via Module Access panel",
+            ]);
+        }
+
+        $label = ['none' => 'None', 'starter' => 'Starter', 'pro' => 'Pro', 'unlimited' => 'Unlimited'][$tier];
+
+        return response()->json([
+            'tier'    => $tier,
+            'message' => "AI tier set to {$label} for {$tenant->name}.",
+        ]);
     }
 }

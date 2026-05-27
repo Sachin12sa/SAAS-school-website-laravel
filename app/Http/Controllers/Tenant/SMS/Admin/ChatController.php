@@ -25,13 +25,15 @@ class ChatController extends Controller
         $receiver = $rid ? User::find($rid) : null;
 
         if ($receiver && $rid) {
+            abort_unless($this->canChatWith($rid), 403, 'You cannot open this conversation.');
+
             // Mark incoming as read
             ChatModel::where('sender_id', $rid)->where('receiver_id', $me)->where('status', 0)
                      ->update(['status' => 1]);
         }
 
         $conversation = $rid ? ChatModel::getConversation($me, $rid) : collect();
-        $contacts     = ChatModel::getContactList($me);
+        $contacts     = $this->filterAllowedContacts(ChatModel::getContactList($me));
 
         return view('tenant.sms.chat.index', [
             'header_title' => 'Messages',
@@ -55,6 +57,10 @@ class ChatController extends Controller
 
         if (!$request->filled('message') && !$request->hasFile('file_name')) {
             return response()->json(['status' => false, 'message' => 'Message or file required.'], 422);
+        }
+
+        if (! $this->canChatWith((int) $request->receiver_id)) {
+            return response()->json(['status' => false, 'message' => 'You cannot message this user.'], 403);
         }
 
         $usage = $this->messageUsage(Auth::user());
@@ -108,6 +114,10 @@ class ChatController extends Controller
         $rid = (int) $request->receiver_id;
         $afterId = (int) ($request->after_id ?? 0);
 
+        if (! $this->canChatWith($rid)) {
+            return response()->json(['status' => false, 'message' => 'You cannot open this conversation.'], 403);
+        }
+
         // Mark incoming as read
         ChatModel::where('sender_id', $rid)->where('receiver_id', $me)->where('status', 0)
                  ->update(['status' => 1]);
@@ -129,6 +139,10 @@ class ChatController extends Controller
     {
         $me  = Auth::id();
         $rid = (int) $request->receiver_id;
+
+        if (! $this->canChatWith($rid)) {
+            return response()->json(['status' => false, 'message' => 'You cannot open this conversation.'], 403);
+        }
 
         ChatModel::where('sender_id', $rid)->where('receiver_id', $me)->where('status', 0)
                  ->update(['status' => 1]);
@@ -161,7 +175,7 @@ class ChatController extends Controller
 
     public function getChatSearchUser(Request $request)
     {
-        $contacts = ChatModel::getContactList(Auth::id(), $request->search ?? '');
+        $contacts = $this->filterAllowedContacts(ChatModel::getContactList(Auth::id(), $request->search ?? ''));
 
         return response()->json([
             'status'  => true,
@@ -193,7 +207,8 @@ class ChatController extends Controller
             3 => $this->applyStudentFilter($query),   // student
             2 => $this->applyTeacherFilter($query, $me),  // teacher
             4 => $this->applyParentFilter($query, $me),   // parent
-            default => null,                               // admin, accountant, librarian = all
+            1 => null,                                     // admin = all
+            default => $query->where('user_type', 1),       // other staff can only start admin conversations
         };
 
         $users = $query->limit(15)->get();
@@ -328,6 +343,76 @@ class ChatController extends Controller
                     );
               });
         });
+    }
+
+    private function filterAllowedContacts($contacts)
+    {
+        return $contacts
+            ->filter(function (ChatModel $chat) {
+                $partnerId = (int) ($chat->sender_id === Auth::id() ? $chat->receiver_id : $chat->sender_id);
+                return $this->canChatWith($partnerId);
+            })
+            ->values();
+    }
+
+    private function canChatWith(int $receiverId): bool
+    {
+        $user = Auth::user();
+
+        if (! $user || $receiverId <= 0 || $receiverId === (int) $user->id) {
+            return false;
+        }
+
+        $receiver = User::whereKey($receiverId)->where('is_delete', 0)->first();
+
+        if (! $receiver) {
+            return false;
+        }
+
+        if ((int) $user->user_type === 1) {
+            return true;
+        }
+
+        if ((int) $receiver->user_type === 1) {
+            return true;
+        }
+
+        return match ((int) $user->user_type) {
+            2 => (int) $receiver->user_type === 3
+                && $user->teacherScope()->canAccessStudent((int) $receiver->id),
+            3 => (int) $receiver->user_type === 2
+                && $this->teacherAssignedToStudent($receiver, $user),
+            4 => (int) $receiver->user_type === 2
+                && $this->teacherAssignedToParentStudent($receiver, (int) $user->id),
+            default => false,
+        };
+    }
+
+    private function teacherAssignedToStudent(User $teacher, User $student): bool
+    {
+        return DB::table('assign_class_teachers')
+            ->where('teacher_id', $teacher->id)
+            ->where('class_id', $student->class_id)
+            ->where('section_id', $student->section_id)
+            ->where('is_delete', 0)
+            ->where('status', 0)
+            ->exists();
+    }
+
+    private function teacherAssignedToParentStudent(User $teacher, int $parentId): bool
+    {
+        return DB::table('assign_class_teachers')
+            ->join('users as stu', function ($join) {
+                $join->on('stu.class_id', '=', 'assign_class_teachers.class_id')
+                    ->on('stu.section_id', '=', 'assign_class_teachers.section_id');
+            })
+            ->join('student_parent', 'student_parent.student_id', '=', 'stu.id')
+            ->where('assign_class_teachers.teacher_id', $teacher->id)
+            ->where('student_parent.parent_id', $parentId)
+            ->where('assign_class_teachers.is_delete', 0)
+            ->where('assign_class_teachers.status', 0)
+            ->where('stu.is_delete', 0)
+            ->exists();
     }
 
     private function applyTeacherFilter($query, int $me): void

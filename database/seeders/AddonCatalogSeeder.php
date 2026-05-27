@@ -13,11 +13,18 @@ use Illuminate\Database\Seeder;
  *
  * Add-ons are features sold separately from base plans.
  * Any school on any plan can purchase any add-on.
+ *
+ * NOTE: AI access is NOT an add-on. It is granted per-school via the
+ * Super Admin → Module Access → AI Tier selector (None / Starter / Pro / Unlimited).
+ * The ai_starter / ai_pro / ai_unlimited catalog entries have been removed.
  */
 class AddonCatalogSeeder extends Seeder
 {
     public function run(): void
     {
+        // Hard-delete any leftover AI add-on rows from old seeds
+        AddonCatalog::whereIn('slug', ['ai_starter', 'ai_pro', 'ai_unlimited'])->forceDelete();
+
         foreach (self::addons() as $addon) {
             AddonCatalog::updateOrCreate(['slug' => $addon['slug']], $addon);
         }
@@ -67,60 +74,6 @@ class AddonCatalogSeeder extends Seeder
                 'billing_interval' => 'month',
                 'badge'            => null,
                 'sort_order'       => 20,
-                'is_active'        => true,
-            ],
-
-            // ── AI Starter ────────────────────────────────────────────────────
-            [
-                'slug'             => 'ai_starter',
-                'name'             => 'AI Starter',
-                'description'      => 'AI-powered content generators. Draft notices, SMS messages, homework assignments, report card remarks, and website content instantly.',
-                'features'         => [
-                    'ai_notices', 'ai_sms', 'ai_homework',
-                    'ai_report_remarks', 'ai_website_content',
-                ],
-                'price'            => 1500,
-                'currency'         => 'NPR',
-                'billing_interval' => 'month',
-                'badge'            => 'New',
-                'sort_order'       => 30,
-                'is_active'        => true,
-            ],
-
-            // ── AI Pro ────────────────────────────────────────────────────────
-            [
-                'slug'             => 'ai_pro',
-                'name'             => 'AI Pro',
-                'description'      => 'Everything in AI Starter plus data insights. Get AI-generated summaries of attendance trends, fee collection status, and exam performance.',
-                'features'         => [
-                    'ai_notices', 'ai_sms', 'ai_homework',
-                    'ai_report_remarks', 'ai_website_content',
-                    'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
-                ],
-                'price'            => 3000,
-                'currency'         => 'NPR',
-                'billing_interval' => 'month',
-                'badge'            => 'Popular',
-                'sort_order'       => 40,
-                'is_active'        => true,
-            ],
-
-            // ── AI Unlimited ──────────────────────────────────────────────────
-            [
-                'slug'             => 'ai_unlimited',
-                'name'             => 'AI Unlimited',
-                'description'      => 'Full AI suite. Generators, insights, School Copilot chat assistant, student risk analysis, and AI knowledge base. The complete AI experience.',
-                'features'         => [
-                    'ai_notices', 'ai_sms', 'ai_homework',
-                    'ai_report_remarks', 'ai_website_content',
-                    'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
-                    'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
-                ],
-                'price'            => 5000,
-                'currency'         => 'NPR',
-                'billing_interval' => 'month',
-                'badge'            => 'Best Value',
-                'sort_order'       => 50,
                 'is_active'        => true,
             ],
         ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Designation;
 use App\Support\PermissionList;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EmployeePermissionController extends Controller
 {
@@ -34,12 +35,15 @@ class EmployeePermissionController extends Controller
      */
     public function update(Request $request, int $id)
     {
+        $allowedPermissions = array_keys(PermissionList::all());
+
         $request->validate([
             'permissions' => 'nullable|array',
+            'permissions.*' => ['string', Rule::in($allowedPermissions)],
         ]);
 
         Designation::findOrFail($id)->update([
-            'permissions' => $request->permissions ?? [],
+            'permissions' => array_values(array_unique($request->permissions ?? [])),
         ]);
 
         return redirect()->route('admin.employees.permissions')

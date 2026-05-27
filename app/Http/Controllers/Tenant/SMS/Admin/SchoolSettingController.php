@@ -66,6 +66,10 @@ class SchoolSettingController extends Controller
             'password_min_length' => ['nullable', 'integer', 'min:4', 'max:64'],
             'upload_max_mb'       => ['nullable', 'integer', 'min:1', 'max:100'],
             'session_lock_enabled'=> ['nullable', 'in:true,false'],
+            // WhatsApp Integration (Max plan)
+            'whatsapp_phone_number_id' => ['nullable', 'string', 'max:100'],
+            'whatsapp_access_token'    => ['nullable', 'string', 'max:500'],
+            'whatsapp_verify_token'    => ['nullable', 'string', 'max:100'],
         ]);
 
         // ── Toggle fields default to 'false' when unchecked (no checkbox value sent) ──

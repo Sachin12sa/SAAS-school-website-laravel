@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiModelPolicy;
 use App\Models\StudentAttendanceModel;
 use App\Models\StudentFee;
 use App\Models\User;
+use App\Services\AI\AiCreditService;
 use App\Services\AI\AIFeatures;
 use App\Services\AI\AIService;
 use App\Models\SiteSetting;
@@ -17,55 +19,20 @@ use Illuminate\Support\Facades\Session;
 /**
  * AI Copilot — conversational assistant for school admins (Max plan).
  *
- * The copilot gets a rich school context snapshot on every turn so it can
- * answer data-aware questions without storing history server-side.
- * Conversation history is kept in the PHP session (10 turns max) and sent
- * with each request as the multi-turn conversation context.
- *
- * Users can choose which AI model to use (Gemini, Groq, OpenAI, Claude)
- * directly from the chat UI — the selected provider is stored per-session.
+ * Uses a Virtual Credit System — schools pick a quality tier,
+ * the policy engine routes to the right provider behind the scenes.
  *
  * Routes:
  *   GET  admin/ai/copilot          → index()   — show chat page
- *   POST admin/ai/copilot/ask      → ask()     — send message, get reply (JSON)
+ *   POST admin/ai/copilot/ask      → ask()     — send message (JSON)
  *   POST admin/ai/copilot/clear    → clear()   — clear session history
+ *   GET  admin/ai/copilot/usage    → usage()   — credit snapshot (JSON)
  */
 class AiCopilotController extends Controller
 {
-    private const SESSION_KEY      = 'ai_copilot_history';
-    private const SESSION_PROVIDER = 'ai_copilot_provider';
-    private const MAX_TURNS        = 10;
-
-    /**
-     * Available models for the copilot selector.
-     * Each entry: [label, sub-label, provider slug, badge style]
-     */
-    public const MODELS = [
-        'gemini' => [
-            'label'    => 'Gemini 2.5 Flash',
-            'sub'      => 'Google · Free tier',
-            'provider' => 'gemini',
-            'badge'    => 'gemini',
-        ],
-        'groq' => [
-            'label'    => 'Llama 3.3 70B',
-            'sub'      => 'Groq · Always free',
-            'provider' => 'groq',
-            'badge'    => 'groq',
-        ],
-        'openai' => [
-            'label'    => 'GPT-4o Mini',
-            'sub'      => 'OpenAI · Paid',
-            'provider' => 'openai',
-            'badge'    => 'openai',
-        ],
-        'claude' => [
-            'label'    => 'Claude Haiku',
-            'sub'      => 'Anthropic · Paid',
-            'provider' => 'claude',
-            'badge'    => 'claude',
-        ],
-    ];
+    private const SESSION_KEY  = 'ai_copilot_history';
+    private const SESSION_TIER = 'ai_copilot_tier';
+    private const MAX_TURNS    = 10;
 
     public function __construct(
         private readonly AIService $aiService,
@@ -75,11 +42,28 @@ class AiCopilotController extends Controller
 
     public function index()
     {
-        $history         = Session::get(self::SESSION_KEY, []);
-        $selectedProvider = Session::get(self::SESSION_PROVIDER, 'gemini');
-        $models          = self::MODELS;
+        $history      = Session::get(self::SESSION_KEY, []);
+        $selectedTier = Session::get(self::SESSION_TIER, 'standard');
+        $tiers        = AIFeatures::QUALITY_TIERS;
 
-        return view('tenant.sms.admin.ai.copilot', compact('history', 'selectedProvider', 'models'));
+        // Enrich tiers with live policy data (credit weights from DB)
+        $policies = AiModelPolicy::allCached()->keyBy('quality_tier');
+        foreach ($tiers as $key => &$tier) {
+            $policy              = $policies->get($key);
+            $tier['credit_cost'] = $policy?->credit_weight ?? $tier['credit_cost'];
+            $tier['available']   = $policy ? $policy->enabled : false;
+        }
+        unset($tier);
+
+        // Credit snapshot for initial page render
+        $tenantId   = tenant('id');
+        $planSlug   = tenant('plan') ?? 'free';
+        $snapshot   = AiCreditService::usageSnapshot($tenantId, $planSlug);
+        $planBudget = AiCreditService::dailyBudget($planSlug);
+
+        return view('tenant.sms.admin.ai.copilot', compact(
+            'history', 'selectedTier', 'tiers', 'snapshot', 'planBudget'
+        ));
     }
 
     // ── Handle a user message ─────────────────────────────────────────────────
@@ -87,43 +71,39 @@ class AiCopilotController extends Controller
     public function ask(Request $request)
     {
         $request->validate([
-            'message'  => ['required', 'string', 'min:2', 'max:1000'],
-            'provider' => ['nullable', 'string', 'in:gemini,groq,openai,claude'],
+            'message'      => ['required', 'string', 'min:2', 'max:1000'],
+            'quality_tier' => ['nullable', 'string', 'in:standard,enhanced,premium'],
         ]);
 
-        $history      = Session::get(self::SESSION_KEY, []);
-        $userMsg      = trim($request->input('message'));
-        $providerSlug = $request->input('provider')
-                        ?? Session::get(self::SESSION_PROVIDER, 'gemini');
+        $history     = Session::get(self::SESSION_KEY, []);
+        $userMsg     = trim($request->input('message'));
+        $qualityTier = $request->input('quality_tier')
+                       ?? Session::get(self::SESSION_TIER, 'standard');
 
-        // Persist provider choice so the UI stays selected on reload.
-        Session::put(self::SESSION_PROVIDER, $providerSlug);
+        Session::put(self::SESSION_TIER, $qualityTier);
 
-        // Build school context snapshot for the system prompt.
         $context  = $this->buildContext();
         $messages = $this->buildMessages($context, $history, $userMsg);
 
         $response = $this->aiService->chat(
-            featureKey:    AIFeatures::COPILOT,
-            messages:      $messages,
-            maxTokens:     600,
-            temperature:   0.6,
-            userId:        Auth::id(),
-            forceProvider: $providerSlug,
+            featureKey:  AIFeatures::COPILOT,
+            messages:    $messages,
+            maxTokens:   600,
+            temperature: 0.6,
+            userId:      Auth::id(),
+            qualityTier: $qualityTier,
         );
 
         if (! $response->success) {
             return response()->json([
                 'success' => false,
-                'error'   => 'AI copilot error: ' . $response->error,
-            ], 500);
+                'error'   => $response->error,
+            ], 422);
         }
 
-        $assistantReply = $response->content;
-
-        // Append to history and trim to MAX_TURNS.
+        // Append to history, trim to MAX_TURNS
         $history[] = ['role' => 'user',      'content' => $userMsg];
-        $history[] = ['role' => 'assistant', 'content' => $assistantReply];
+        $history[] = ['role' => 'assistant', 'content' => $response->content];
 
         if (count($history) > self::MAX_TURNS * 2) {
             $history = array_slice($history, -self::MAX_TURNS * 2);
@@ -131,11 +111,44 @@ class AiCopilotController extends Controller
 
         Session::put(self::SESSION_KEY, $history);
 
+        // Return updated usage snapshot
+        $tenantId = tenant('id');
+        $planSlug = tenant('plan') ?? 'free';
+        $usage    = AiCreditService::usageSnapshot($tenantId, $planSlug);
+
         return response()->json([
-            'success'  => true,
-            'reply'    => $assistantReply,
-            'provider' => $response->provider,
-            'model'    => $response->model,
+            'success'      => true,
+            'reply'        => $response->content,
+            'quality_tier' => $qualityTier,
+            'usage'        => $usage,
+        ]);
+    }
+
+    // ── Credit usage snapshot ─────────────────────────────────────────────────
+
+    public function usage()
+    {
+        $tenantId = tenant('id');
+        $planSlug = tenant('plan') ?? 'free';
+
+        $snapshot = AiCreditService::usageSnapshot($tenantId, $planSlug);
+
+        $policies   = AiModelPolicy::allCached();
+        $tierStatus = [];
+        foreach (['standard', 'enhanced', 'premium'] as $tier) {
+            $policy = $policies->where('quality_tier', $tier)->where('enabled', true)->first();
+            $tierStatus[$tier] = [
+                'available'     => (bool) $policy,
+                'credit_weight' => $policy?->credit_weight ?? 1,
+            ];
+        }
+
+        return response()->json([
+            'success'      => true,
+            'usage'        => $snapshot,
+            'tiers'        => $tierStatus,
+            'plan'         => $planSlug,
+            'daily_budget' => AiCreditService::dailyBudget($planSlug),
         ]);
     }
 
@@ -149,7 +162,6 @@ class AiCopilotController extends Controller
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
-    /** Build a compact school context snapshot to inject into system prompt. */
     private function buildContext(): array
     {
         $today = now()->toDateString();
@@ -190,7 +202,6 @@ class AiCopilotController extends Controller
         ];
     }
 
-    /** Build the multi-turn messages array for the AI provider. */
     private function buildMessages(array $ctx, array $history, string $userMsg): array
     {
         $attNote = $ctx['today_att_rate'] !== null

@@ -60,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user_type'      => \App\Http\Middleware\CheckUserType::class,
             'check_feature'     => \App\Http\Middleware\CheckPlanFeature::class,
             'can_access'        => \App\Http\Middleware\CheckEmployeePermission::class,
+            'admin_access'      => \App\Http\Middleware\EnforceAdminRoutePermissions::class,
             'website.published' => \App\Http\Middleware\EnsureWebsitePublished::class,
             // Prevents cross-tenant session hijack via shared *.yoursaas.test cookie
             'tenant_auth'    => \App\Http\Middleware\EnsureUserBelongsToTenant::class,

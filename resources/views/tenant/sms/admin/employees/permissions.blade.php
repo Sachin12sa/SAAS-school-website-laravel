@@ -56,11 +56,25 @@
                                     <div class="fw-semibold">{{ $designation->name }}</div>
                                 </td>
                                 <td>
-                                    @php $count = count($designation->permissions ?? []); @endphp
+                                    @php
+                                        $activePermissionKeys = array_keys(\App\Support\PermissionList::all());
+                                        $storedPermissions = $designation->permissions ?? [];
+                                        $storedPermissionKeys = is_array($storedPermissions)
+                                            ? (array_is_list($storedPermissions) ? array_values($storedPermissions) : array_keys(array_filter($storedPermissions)))
+                                            : [];
+                                        $currentPermissions = array_values(array_intersect($storedPermissionKeys, $activePermissionKeys));
+                                        $legacyCount = count(array_diff($storedPermissionKeys, $activePermissionKeys));
+                                        $count = count($currentPermissions);
+                                    @endphp
                                     @if($count > 0)
                                         <span class="badge bg-success bg-opacity-10 text-success">
                                             {{ $count }} permission{{ $count === 1 ? '' : 's' }}
                                         </span>
+                                        @if($legacyCount > 0)
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1">
+                                                {{ $legacyCount }} old removed
+                                            </span>
+                                        @endif
                                     @else
                                         <span class="badge bg-warning bg-opacity-10 text-warning">
                                             No permissions set

@@ -16,9 +16,21 @@
         6 => 'Librarian',
         default => 'User',
     };
+
+    $__designationName = null;
+    $__departmentName = null;
+    $__permissionCount = null;
+
+    if ($__type == 2) {
+        $__designationName = $__u->designationModel()?->name ?: 'Employee';
+        $__departmentName = $__u->department?->name ?: ($__u->department_id ? optional($__u->department()->first())->name : null);
+        $__permissionCount = count($__u->effectivePermissions());
+        $__roleLabel = $__designationName;
+    }
+
     $__roleShort = match ($__type) {
         1 => 'Admin',
-        2 => 'Employee',
+        2 => $__designationName ?: 'Employee',
         3 => 'Student',
         4 => 'Parent',
         5 => 'Accountant',
@@ -839,6 +851,29 @@
         opacity: .85;
     }
 
+    .user-meta-line {
+        margin-top: 5px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .user-meta-chip {
+        max-width: 116px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, .12);
+        border: 1px solid rgba(148, 163, 184, .16);
+        color: rgba(226, 232, 240, .76);
+        font-size: .6rem;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     /* Nav section headers */
     .nav-header {
         font-size: .62rem !important;
@@ -1507,7 +1542,7 @@
                             class="html.dark:text-white/90">
                             {{ $__u->name }}
                         </div>
-                        <div style="font-size:.67rem;color:#6b7280;">{{ $__roleLabel }}</div>
+                        <div style="font-size:.67rem;color:#6b7280;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ $__roleLabel }}</div>
                     </div>
                     <i class="bi bi-chevron-down d-none d-md-block" style="font-size:.6rem;color:#9ca3af;"></i>
                 </a>
@@ -1526,6 +1561,14 @@
                                         {{ $__roleShort }}
                                     </span>
                                 </div>
+                                @if ($__type == 2 && ($__departmentName || $__permissionCount !== null))
+                                    <div class="user-meta-line" style="margin-top:7px;">
+                                        @if ($__departmentName)
+                                            <span class="user-meta-chip"><i class="bi bi-building me-1"></i>{{ $__departmentName }}</span>
+                                        @endif
+                                        <span class="user-meta-chip"><i class="bi bi-shield-check me-1"></i>{{ $__permissionCount }} access</span>
+                                    </div>
+                                @endif
                                 @if ($__u->email)
                                     <div
                                         style="font-size:.67rem;color:rgba(255,255,255,.7);margin-top:5px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -1633,6 +1676,14 @@
                 <span class="user-role-badge"
                     style="background:{{ $__roleBg }};color:{{ $__roleColor }};">{{ $__roleShort }}</span>
             </div>
+            @if ($__type == 2 && ($__departmentName || $__permissionCount !== null))
+                <div class="user-meta-line">
+                    @if ($__departmentName)
+                        <span class="user-meta-chip"><i class="bi bi-building me-1"></i>{{ $__departmentName }}</span>
+                    @endif
+                    <span class="user-meta-chip"><i class="bi bi-shield-check me-1"></i>{{ $__permissionCount }}</span>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -2255,8 +2306,9 @@
                         </ul>
                     </li>{{-- / Builders master --}}
 
+                    {{-- ── Chat System (gated: chat feature) ── --}}
+                    @canFeature('chat')
                     <li class="nav-header nav-group-header"><i class="bi bi-chat-dots-fill"></i> Chat System</li>
-
                     <li class="nav-item">
                         <a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}">
@@ -2264,10 +2316,13 @@
                             <p>Messages</p>
                         </a>
                     </li>
+                    @endcanFeature
 
+                    {{-- ── Communication & Web section (gated: communication feature) ── --}}
+                    @canFeature('communication')
                     <li class="nav-header nav-group-header"><i class="bi bi-broadcast"></i> Communication & Web</li>
 
-                    {{-- ── Communication (master dropdown) ── --}}
+                    {{-- ── Broadcasts (master dropdown) ── --}}
                     <li class="nav-item nav-section {{ $secCommunication ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $secCommunication ? 'active' : '' }}">
                             <i class="nav-icon bi bi-broadcast"></i>
@@ -2291,8 +2346,7 @@
                                     <p>Email</p>
                                 </a>
                             </li>
-                            {{-- Bulk SMS — gated by sms / communication feature --}}
-                            @canFeature('communication')
+                            {{-- Bulk SMS --}}
                             <li class="nav-item">
                                 <a href="{{ route('admin.communicate.send_sms') }}"
                                     class="nav-link {{ request()->is('admin/communicate/send-sms*') ? 'active' : '' }}">
@@ -2304,9 +2358,9 @@
                                     </p>
                                 </a>
                             </li>
-                            @endcanFeature
                         </ul>
-                    </li>{{-- / Communication master --}}
+                    </li>{{-- / Broadcasts master --}}
+                    @endcanFeature
 
                     @if ($showWorkspaceModulesInSms)
                     {{-- ── Website / CMS (master dropdown) ── --}}
@@ -2472,6 +2526,42 @@
                         </ul>
                     </li>{{-- / AI Suite --}}
                     @endif
+
+                    {{-- ── Smart Triggers (Pro/Max plan) ── --}}
+                    @canFeature('smart_triggers')
+                    @php $secSmartTriggers = request()->routeIs('admin.smart-triggers.*'); @endphp
+                    <li class="nav-header nav-group-header"><i class="bi bi-lightning-charge-fill"></i> Automation</li>
+                    <li class="nav-item {{ $secSmartTriggers ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secSmartTriggers ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-lightning-charge-fill"></i>
+                            <p>Smart Triggers <i class="nav-arrow bi bi-chevron-right"></i></p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="{{ route('admin.smart-triggers.index') }}"
+                                   class="nav-link {{ request()->routeIs('admin.smart-triggers.index') || request()->routeIs('admin.smart-triggers.create') || request()->routeIs('admin.smart-triggers.edit') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-sliders"></i>
+                                    <p>Manage Rules</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('admin.smart-triggers.inbox.index') }}"
+                                   class="nav-link {{ request()->routeIs('admin.smart-triggers.inbox.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-inbox-fill"></i>
+                                    <p>
+                                        AI Inbox
+                                        @if(($smartTriggerPendingCount ?? 0) > 0)
+                                            <span class="badge badge-warning right"
+                                                style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">
+                                                {{ $smartTriggerPendingCount }}
+                                            </span>
+                                        @endif
+                                    </p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    @endcanFeature
 
                     <li class="nav-header nav-group-header"><i class="bi bi-sliders"></i> School Settings</li>
 
@@ -2820,9 +2910,10 @@
                         </li>
                     @endif
 
-                    {{-- Communication --}}
-                    @if ($__u->canAccess('notification') || $__u->canAccess('send_sms'))
+                    {{-- Communication (gated: chat + communication features) --}}
+                    @if (($__u->canAccess('notice_board') || $__u->canAccess('notification') || $__u->canAccess('send_sms')) && (tenant()->hasFeature('chat') || tenant()->hasFeature('communication')))
                         <li class="nav-header">Communication</li>
+                        @if(tenant()->hasFeature('chat'))
                         <li class="nav-item">
                             <a href="{{ url('admin/chat') }}"
                                 class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}">
@@ -2830,7 +2921,8 @@
                                 <p>Messages</p>
                             </a>
                         </li>
-                        @if ($__u->canAccess('notification'))
+                        @endif
+                        @if ($__u->canAccess('notice_board') && tenant()->hasFeature('communication'))
                             <li class="nav-item">
                                 <a href="{{ url('admin/communicate/notice_board') }}"
                                     class="nav-link {{ request()->is('admin/communicate/notice_board*') ? 'active' : '' }}">
@@ -2935,12 +3027,14 @@
                     <li class="nav-header">Health</li>
                     <li class="nav-item"><a href="{{ url('sms/student/my_health') }}" class="nav-link {{ request()->is('sms/student/my_health*') ? 'active' : '' }}"><i class="nav-icon bi bi-heart-pulse-fill"></i><p>My Health</p></a></li>
                     @endif
+                    @if(tenant()->hasFeature('chat'))
                     <li class="nav-header">Communication</li>
                     <li class="nav-item"><a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-chat-dots-fill"></i>
                             <p>Messages</p>
                         </a></li>
+                    @endif
                     <li class="nav-item"><a href="{{ route('admin.notifications.index') }}"
                             class="nav-link {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-bell-fill"></i>
@@ -2980,12 +3074,14 @@
                     <li class="nav-item"><a href="{{ url('sms/parent/my_student') }}" class="nav-link {{ request()->is('sms/parent/my_student/health*') ? 'active' : '' }}"><i class="nav-icon bi bi-heart-pulse-fill"></i><p>Health</p></a></li>
                     @endif
                     @endif
+                    @if(tenant()->hasFeature('chat'))
                     <li class="nav-header">Communication</li>
                     <li class="nav-item"><a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-chat-dots-fill"></i>
                             <p>Messages</p>
                         </a></li>
+                    @endif
                     <li class="nav-item"><a href="{{ route('admin.notifications.index') }}"
                             class="nav-link {{ request()->routeIs('admin.notifications*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-bell-fill"></i>
@@ -3019,12 +3115,14 @@
                                 <p>{{ $l }}</p>
                             </a></li>
                     @endforeach
+                    @if(tenant()->hasFeature('chat'))
                     <li class="nav-header">Communication</li>
                     <li class="nav-item"><a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-chat-dots-fill"></i>
                             <p>Messages</p>
                         </a></li>
+                    @endif
                     <li class="nav-header">Account</li>
                     @foreach ([['sms/employee/account', 'bi-person-circle', 'My Account', 'sms/employee/account*'], ['sms/employee/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/employee/profile/change_password*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"
@@ -3062,12 +3160,14 @@
                             @endforeach
                         </ul>
                     </li>
+                    @if(tenant()->hasFeature('chat'))
                     <li class="nav-header">Communication</li>
                     <li class="nav-item"><a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
                                 class="nav-icon bi bi-chat-dots-fill"></i>
                             <p>Messages</p>
                         </a></li>
+                    @endif
                     <li class="nav-header">Account</li>
                     @foreach ([['sms/employee/account', 'bi-person-circle', 'My Account', 'sms/employee/account*'], ['sms/employee/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'sms/employee/profile/change_password*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"

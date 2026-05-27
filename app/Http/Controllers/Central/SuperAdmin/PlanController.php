@@ -31,7 +31,7 @@ class PlanController extends Controller
         $plans  = Plan::withCount('tenants')->orderBy('price')->get();
         $groups = self::FEATURE_GROUPS;
         $flat   = self::featuresFlat();
-        $addons = AddonCatalog::orderBy('sort_order')->get();
+        $addons = AddonCatalog::active()->orderBy('sort_order')->get();
         return view('central.superadmin.plans.index', compact('plans', 'groups', 'flat', 'addons'));
     }
 
@@ -53,10 +53,14 @@ class PlanController extends Controller
             'interval'        => ['required', 'in:month,year'],
             'period_type'     => ['required', 'in:days,months,years,lifetime'],
             'period_value'    => ['nullable', 'integer', 'min:1'],
+            // Per-role Shikshara AI daily limits (0 = disabled for that role)
             'student_limit'   => ['nullable', 'integer', 'min:0'],
             'parents_limit'   => ['nullable', 'integer', 'min:0'],
             'staff_limit'     => ['nullable', 'integer', 'min:0'],
             'teacher_limit'   => ['nullable', 'integer', 'min:0'],
+            'admin_limit'     => ['nullable', 'integer', 'min:0'],
+            // Max Groq response tokens — bigger plans allow longer reports (200–2000)
+            'ai_max_tokens'   => ['nullable', 'integer', 'min:200', 'max:2000'],
             'stripe_price_id' => ['nullable', 'string'],
             'is_recommended'  => ['nullable'],
             'is_free_trial'   => ['nullable'],
@@ -74,10 +78,13 @@ class PlanController extends Controller
             'interval'        => $data['interval'],
             'period_type'     => $data['period_type'],
             'period_value'    => $data['period_type'] === 'lifetime' ? 0 : ($data['period_value'] ?? 1),
-            'student_limit'   => $data['student_limit'] ?? 0,
-            'parents_limit'   => $data['parents_limit'] ?? 0,
-            'staff_limit'     => $data['staff_limit'] ?? 0,
-            'teacher_limit'   => $data['teacher_limit'] ?? 0,
+            // Per-role Shikshara AI limits
+            'student_limit'   => $data['student_limit'] ?? 5,
+            'parents_limit'   => $data['parents_limit'] ?? 5,
+            'staff_limit'     => $data['staff_limit'] ?? 5,
+            'teacher_limit'   => $data['teacher_limit'] ?? 10,
+            'admin_limit'     => $data['admin_limit'] ?? 20,
+            'ai_max_tokens'   => $data['ai_max_tokens'] ?? 500,
             'stripe_price_id' => $data['stripe_price_id'] ?? null,
             'is_recommended'  => $request->boolean('is_recommended'),
             'is_free_trial'   => $request->boolean('is_free_trial'),
@@ -106,10 +113,14 @@ class PlanController extends Controller
             'discount'        => ['nullable', 'numeric', 'min:0'],
             'period_type'     => ['required', 'in:days,months,years,lifetime'],
             'period_value'    => ['nullable', 'integer', 'min:1'],
+            // Per-role Shikshara AI daily limits (0 = disabled for that role)
             'student_limit'   => ['nullable', 'integer', 'min:0'],
             'parents_limit'   => ['nullable', 'integer', 'min:0'],
             'staff_limit'     => ['nullable', 'integer', 'min:0'],
             'teacher_limit'   => ['nullable', 'integer', 'min:0'],
+            'admin_limit'     => ['nullable', 'integer', 'min:0'],
+            // Max Groq response tokens — bigger plans allow longer reports (200–2000)
+            'ai_max_tokens'   => ['nullable', 'integer', 'min:200', 'max:2000'],
             'stripe_price_id' => ['nullable', 'string'],
             'is_active'       => ['nullable'],
             'is_recommended'  => ['nullable'],
@@ -125,10 +136,13 @@ class PlanController extends Controller
             'discount'        => $data['discount'] ?? 0,
             'period_type'     => $data['period_type'],
             'period_value'    => $data['period_type'] === 'lifetime' ? 0 : ($data['period_value'] ?? 1),
+            // Per-role Shikshara AI limits
             'student_limit'   => $data['student_limit'] ?? 0,
             'parents_limit'   => $data['parents_limit'] ?? 0,
             'staff_limit'     => $data['staff_limit'] ?? 0,
             'teacher_limit'   => $data['teacher_limit'] ?? 0,
+            'admin_limit'     => $data['admin_limit'] ?? 0,
+            'ai_max_tokens'   => $data['ai_max_tokens'] ?? 500,
             'stripe_price_id' => $data['stripe_price_id'] ?? null,
             'is_active'       => $request->boolean('is_active'),
             'is_recommended'  => $request->boolean('is_recommended'),
@@ -143,11 +157,24 @@ class PlanController extends Controller
     public function destroy(Plan $plan)
     {
         $plan->loadCount('tenants');
-        if ($plan->tenants_count > 0) {
-            return back()->with('error', 'Cannot delete a plan with active schools. Deactivate it instead.');
+        $affectedCount = $plan->tenants_count;
+
+        // Clear the plan reference for any schools still on this plan.
+        // plan column is NOT NULL — use empty string; admin can reassign a plan later.
+        if ($affectedCount > 0) {
+            \App\Models\Tenant::where('plan', $plan->slug)
+                ->update(['plan' => '', 'payment_status' => '']);
         }
+
         $plan->delete();
-        return redirect()->route('superadmin.plans.index')->with('success', 'Plan deleted.');
+
+        $suffix = $affectedCount > 0
+            ? " ({$affectedCount} school(s) removed from this plan — reassign them a new plan.)"
+            : '';
+
+        return redirect()
+            ->route('superadmin.plans.index')
+            ->with('success', "Plan deleted.{$suffix}");
     }
 
     /** AJAX — toggle active status. */

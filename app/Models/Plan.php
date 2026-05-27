@@ -9,7 +9,13 @@ class Plan extends Model
     protected $fillable = [
         'name', 'slug', 'stripe_price_id', 'khalti_product_id',
         'price', 'currency', 'interval', 'features', 'is_active',
-        'discount', 'student_limit', 'parents_limit', 'staff_limit', 'teacher_limit',
+        'discount',
+        // Per-role Shikshara AI daily message limits (0 = disabled for that role).
+        // Repurposed from user-count limits — plans never actually capped user counts.
+        'student_limit', 'parents_limit', 'staff_limit', 'teacher_limit', 'admin_limit',
+        // Max Groq response tokens for the Shikshara Bot on this plan (400–2000).
+        // Higher plans get longer, richer reports.
+        'ai_max_tokens',
         'period_type', 'period_value', 'is_recommended', 'is_free_trial', 'show_website',
     ];
 

@@ -57,7 +57,7 @@
 </div>
 
 {{-- ── Legend ───────────────────────────────────────────────────────── --}}
-<div class="flex items-center gap-4 mb-4">
+<div class="flex items-center gap-4 mb-4 flex-wrap">
     <div class="flex items-center gap-1.5">
         <div class="w-4 h-4 rounded flex items-center justify-center" style="background:rgba(0,212,160,.15);border:1px solid rgba(0,212,160,.3)">
             <svg class="w-2.5 h-2.5" fill="none" stroke="#00d4a0" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -75,6 +75,13 @@
     <div class="flex items-center gap-1.5">
         <div class="w-4 h-4 rounded" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)"></div>
         <span class="font-mono text-[9px]" style="color:#6b6b80">not enabled (click to grant)</span>
+    </div>
+    <div class="flex items-center gap-1.5 ml-auto">
+        <span class="font-mono text-[9px] px-2 py-0.5 rounded-full"
+            style="background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.2);color:#818cf8">
+            ✦ AI Tier
+        </span>
+        <span class="font-mono text-[9px]" style="color:#6b6b80">— selector replaces individual AI toggles</span>
     </div>
 </div>
 
@@ -118,6 +125,17 @@
                         </div>
                     </th>
                     @endforeach
+
+                    {{-- AI Tier column --}}
+                    <th style="padding:.75rem .75rem;text-align:center;font-family:monospace;font-size:.6rem;font-weight:600;white-space:nowrap;min-width:130px;border-left:1px solid rgba(99,102,241,.12)">
+                        <div class="flex flex-col items-center gap-1">
+                            <span style="color:#818cf8">✦ AI TIER</span>
+                            <span class="font-normal normal-case text-[9px]" style="color:#475569;letter-spacing:0">
+                                None / Starter / Pro / Unlimited
+                            </span>
+                        </div>
+                    </th>
+
                     <th style="padding:.75rem 1rem;text-align:center;font-family:monospace;font-size:.6rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.06em">
                         Actions
                     </th>
@@ -215,6 +233,46 @@
                     </td>
                     @endforeach
 
+                    {{-- AI Tier selector --}}
+                    @php
+                        $aiInfo    = $aiTierMap[$tenant->id] ?? ['effective' => 'none', 'plan' => 'none'];
+                        $aiCurrent = $aiInfo['effective'];
+                        $aiPlan    = $aiInfo['plan'];
+
+                        $tierColors = [
+                            'none'      => ['rgba(255,255,255,.03)', 'rgba(255,255,255,.08)', '#6b6b80'],
+                            'starter'   => ['rgba(16,185,129,.08)',  'rgba(16,185,129,.25)',  '#10b981'],
+                            'pro'       => ['rgba(59,130,246,.1)',   'rgba(59,130,246,.3)',   '#3b82f6'],
+                            'unlimited' => ['rgba(139,92,246,.12)',  'rgba(139,92,246,.3)',   '#8b5cf6'],
+                        ];
+                        [$tierBg, $tierBorder, $tierColor] = $tierColors[$aiCurrent];
+                    @endphp
+                    <td style="padding:.5rem .75rem;text-align:center;border-left:1px solid rgba(99,102,241,.08)">
+                        <div class="flex flex-col items-center gap-1">
+                            <select
+                                class="ai-tier-select"
+                                data-tenant="{{ $tenant->id }}"
+                                data-plan-tier="{{ $aiPlan }}"
+                                onchange="setAiTier(this)"
+                                style="
+                                    background:{{ $tierBg }};
+                                    border:1px solid {{ $tierBorder }};
+                                    color:{{ $tierColor }};
+                                    font-family:monospace;font-size:.65rem;font-weight:600;
+                                    padding:.3rem .45rem;border-radius:8px;cursor:pointer;
+                                    outline:none;min-width:90px;text-align:center;
+                                ">
+                                <option value="none"      {{ $aiCurrent === 'none'      ? 'selected' : '' }}>None</option>
+                                <option value="starter"   {{ $aiCurrent === 'starter'   ? 'selected' : '' }}>Starter</option>
+                                <option value="pro"       {{ $aiCurrent === 'pro'       ? 'selected' : '' }}>Pro</option>
+                                <option value="unlimited" {{ $aiCurrent === 'unlimited' ? 'selected' : '' }}>Unlimited</option>
+                            </select>
+                            @if($aiPlan !== 'none')
+                                <span class="font-mono text-[8px]" style="color:#475569">plan: {{ $aiPlan }}</span>
+                            @endif
+                        </div>
+                    </td>
+
                     {{-- Edit link --}}
                     <td style="padding:.5rem 1rem;text-align:center">
                         <a href="{{ route('superadmin.schools.edit', $tenant) }}"
@@ -247,7 +305,8 @@
         <div>
             <h2 class="font-head font-semibold text-sm" style="color:#e8e8f0">Paid Add-ons</h2>
             <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">
-                Health, Inventory, and AI tiers — purchased or manually granted per school.
+                Health, Inventory add-ons — purchased or manually granted per school.
+                <span style="color:#818cf8">AI access is controlled by the ✦ AI Tier column above.</span>
             </p>
         </div>
         <a href="{{ route('superadmin.addons.index') }}"
@@ -392,9 +451,55 @@
 </div>
 
 <script>
-const TOGGLE_URL = @json(route('superadmin.module-access.toggle'));
-const BULK_URL   = @json(route('superadmin.module-access.bulk'));
-const CSRF       = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+const TOGGLE_URL   = @json(route('superadmin.module-access.toggle'));
+const BULK_URL     = @json(route('superadmin.module-access.bulk'));
+const AI_TIER_URL  = @json(route('superadmin.module-access.set-ai-tier'));
+const CSRF         = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
+// ── AI Tier tier colors (keyed by tier name) ─────────────────────────────
+const TIER_STYLE = {
+    none:      { bg: 'rgba(255,255,255,.03)', border: 'rgba(255,255,255,.08)', color: '#6b6b80' },
+    starter:   { bg: 'rgba(16,185,129,.08)',  border: 'rgba(16,185,129,.25)',  color: '#10b981' },
+    pro:       { bg: 'rgba(59,130,246,.1)',   border: 'rgba(59,130,246,.3)',   color: '#3b82f6' },
+    unlimited: { bg: 'rgba(139,92,246,.12)',  border: 'rgba(139,92,246,.3)',   color: '#8b5cf6' },
+};
+
+function setAiTier(select) {
+    const tenantId = select.dataset.tenant;
+    const planTier = select.dataset.planTier;
+    const tier     = select.value;
+
+    const tierOrder = { none: 0, starter: 1, pro: 2, unlimited: 3 };
+    if (tierOrder[tier] < tierOrder[planTier]) {
+        showToast(`Cannot set below plan's AI tier (${planTier}).`, 'warn');
+        select.value = planTier; // revert
+        return;
+    }
+
+    select.disabled = true;
+
+    fetch(AI_TIER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
+        body: JSON.stringify({ tenant_id: tenantId, tier }),
+    })
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+        if (ok) {
+            // Restyle the select to match the new tier
+            const s = TIER_STYLE[tier] || TIER_STYLE.none;
+            select.style.background = s.bg;
+            select.style.borderColor = s.border;
+            select.style.color = s.color;
+            showToast(data.message);
+        } else {
+            showToast(data.message || 'Failed to set AI tier.', 'warn');
+            select.value = data.tier || planTier; // revert to server-returned tier
+        }
+    })
+    .catch(() => showToast('Request failed.', 'error'))
+    .finally(() => { select.disabled = false; });
+}
 
 // ── Toggle a single module for a school ──────────────────────────────────
 function toggleModule(btn) {

@@ -152,23 +152,62 @@
                     </div>
                 </div>
 
-                {{-- Limits row --}}
+                {{-- Shikshara AI daily limits per role --}}
                 <div class="col-span-2">
-                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#6b6b80">
-                        Limits <span class="font-mono text-[9px]">(0 = unlimited)</span>
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1" style="color:#6b6b80">
+                        🤖 Shikshara AI — Daily Messages per Role
+                        <span class="font-mono text-[9px]" style="color:#f59e0b">(0 = disabled for that role)</span>
                     </label>
-                    <div class="grid grid-cols-4 gap-3">
-                        @foreach([['student_limit','Students'],['parents_limit','Parents'],['staff_limit','Staff'],['teacher_limit','Teachers']] as [$n,$l])
+                    <p class="font-mono text-[9px] mb-3" style="color:#4b4b60">How many Shikshara AI messages each user type may send per day on this plan.</p>
+                    <div class="grid grid-cols-5 gap-3">
+                        @foreach([['admin_limit','Admin'],['teacher_limit','Teachers'],['staff_limit','Staff'],['parents_limit','Parents'],['student_limit','Students']] as [$n,$l])
                             <div>
                                 <label class="block font-mono text-[9px] mb-1" style="color:#6b6b80">{{ $l }}</label>
                                 <input type="number" name="{{ $n }}"
                                     value="{{ old($n, $plan->$n ?? 0) }}" min="0"
                                     class="w-full px-3 py-2 rounded-xl text-sm outline-none"
-                                    style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                                    onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
-                                    onblur="this.style.borderColor='rgba(255,255,255,.1)'">
+                                    style="background:#0a0a0f;border:1px solid rgba(245,158,11,.25);color:#e8e8f0"
+                                    onfocus="this.style.borderColor='rgba(245,158,11,.6)'"
+                                    onblur="this.style.borderColor='rgba(245,158,11,.25)'">
                             </div>
                         @endforeach
+                    </div>
+                </div>
+
+                {{-- Shikshara AI max response tokens --}}
+                <div class="col-span-2">
+                    <label class="block font-mono text-[10px] uppercase tracking-widest mb-1" style="color:#6b6b80">
+                        🤖 Shikshara AI — Max Response Length (tokens)
+                    </label>
+                    <p class="font-mono text-[9px] mb-3" style="color:#4b4b60">
+                        Controls how long Shikshara's answers can be. Bigger schools on higher plans need more tokens for full daily reports.
+                        Suggested: Free = 400 · Lite = 500 · Pro = 800 · Max = 1200. Range: 200–2000.
+                    </p>
+                    <div class="grid grid-cols-3 gap-5 items-end">
+                        <div class="col-span-1">
+                            <input type="number" name="ai_max_tokens"
+                                value="{{ old('ai_max_tokens', $plan->ai_max_tokens ?? 500) }}"
+                                min="200" max="2000" step="50"
+                                class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
+                                style="background:#0a0a0f;border:1px solid rgba(245,158,11,.25);color:#e8e8f0"
+                                onfocus="this.style.borderColor='rgba(245,158,11,.6)'"
+                                onblur="this.style.borderColor='rgba(245,158,11,.25)'">
+                            @error('ai_max_tokens')
+                                <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="col-span-2 flex gap-2">
+                            @foreach([['Free','400'],['Lite','500'],['Pro','800'],['Max','1200']] as [$t,$v])
+                                <button type="button"
+                                    onclick="document.querySelector('[name=ai_max_tokens]').value='{{ $v }}'"
+                                    class="px-3 py-1.5 rounded-lg font-mono text-[9px] transition-all"
+                                    style="border:1px solid rgba(245,158,11,.2);color:#f59e0b"
+                                    onmouseover="this.style.background='rgba(245,158,11,.08)'"
+                                    onmouseout="this.style.background=''">
+                                    {{ $t }} ({{ $v }})
+                                </button>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
 

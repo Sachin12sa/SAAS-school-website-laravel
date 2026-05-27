@@ -51,6 +51,25 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('tenant.*', TenantComposer::class);
 
+        // Share Smart Trigger pending draft count with all tenant views.
+        // Used by the sidebar badge on the AI Inbox nav item.
+        View::composer('tenant.*', function ($view) {
+            if (! tenancy()->initialized) {
+                $view->with('smartTriggerPendingCount', 0);
+                return;
+            }
+            try {
+                $count = \Illuminate\Support\Facades\Cache::remember(
+                    'smart_trigger_pending_' . tenant('id'),
+                    60, // 1-minute cache — stale-by-1-min is fine for a nav badge
+                    fn () => \App\Models\SmartTriggerDraft::where('status', 'pending')->count()
+                );
+                $view->with('smartTriggerPendingCount', $count);
+            } catch (\Throwable) {
+                $view->with('smartTriggerPendingCount', 0);
+            }
+        });
+
         // Share pending registration count with all super admin views
         View::composer('central.superadmin.*', function ($view) {
             try {

@@ -404,9 +404,11 @@ class User extends Authenticatable
             return [];
         }
 
-        return array_is_list($permissions)
+        $permissions = array_is_list($permissions)
             ? array_values($permissions)
             : array_keys(array_filter($permissions));
+
+        return array_values(array_intersect($permissions, array_keys(\App\Support\PermissionList::all())));
     }
 
     public function personalPermissions(): array
@@ -417,9 +419,11 @@ class User extends Authenticatable
             return [];
         }
 
-        return array_is_list($permissions)
+        $permissions = array_is_list($permissions)
             ? array_values($permissions)
             : array_keys(array_filter($permissions));
+
+        return array_values(array_intersect($permissions, array_keys(\App\Support\PermissionList::all())));
     }
 
     public function effectivePermissions(): array

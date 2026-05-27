@@ -1,6 +1,6 @@
-@extends('tenant.sms.layouts.student')
+@extends('tenant.sms.layouts.app')
 @section('content')
-    
+    <main class="app-main">
 
         <div class="app-content-header">
             <div class="container-fluid">
@@ -21,7 +21,7 @@
             </div>
         </div>
 
-        <div class="vs-page-body">
+        <div class="app-content">
             <div class="container-fluid">
                 <x-alert />
 
@@ -124,7 +124,7 @@
             </div>
         </div>
 
-    
+    </main>
 @endsection
 
 @section('script')

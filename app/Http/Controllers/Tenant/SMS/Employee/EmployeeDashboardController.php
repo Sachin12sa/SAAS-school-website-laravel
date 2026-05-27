@@ -141,14 +141,14 @@ class EmployeeDashboardController extends Controller
                 ['label' => 'Homework', 'value' => $homework, 'icon' => 'bi-clipboard2-check-fill', 'color' => '#f59e0b', 'url' => route('admin.homework.index')],
                 ['label' => 'Classes', 'value' => $classes, 'icon' => 'bi-building-fill', 'color' => '#2563eb', 'url' => route('admin.sms.classes.index')],
             ],
-            'employeeActions' => array_merge([
+            'employeeActions' => array_merge(array_values(array_filter([
                 ['label' => 'Students', 'icon' => 'bi-people-fill', 'url' => route('admin.students.index'), 'color' => '#16a34a'],
                 ['label' => 'Timetable', 'icon' => 'bi-calendar3-week-fill', 'url' => route('admin.class-timetables.teacher', ['teacher_id' => $user->id]), 'color' => '#0ea5e9'],
                 ['label' => 'Marks Register', 'icon' => 'bi-pencil-square', 'url' => url('sms/teacher/marks_register'), 'color' => '#ef4444'],
                 ['label' => 'Attendance', 'icon' => 'bi-person-check-fill', 'url' => route('admin.attendance.student'), 'color' => '#22c55e'],
                 ['label' => 'Homework', 'icon' => 'bi-clipboard2-fill', 'url' => route('admin.homework.index'), 'color' => '#f59e0b'],
-                ['label' => 'Notice Board', 'icon' => 'bi-megaphone-fill', 'url' => route('admin.communicate.notice_board'), 'color' => '#e11d48'],
-            ], $this->commonActions()),
+                $user->canAccess('notice_board') ? ['label' => 'Notice Board', 'icon' => 'bi-megaphone-fill', 'url' => route('admin.communicate.notice_board'), 'color' => '#e11d48'] : null,
+            ])), $this->commonActions()),
             'employeeOverview' => [
                 ['label' => 'Students', 'value' => $students, 'max' => max($students + $subjects + $homework, 1), 'color' => '#16a34a'],
                 ['label' => 'Subjects', 'value' => $subjects, 'max' => max($students + $subjects + $homework, 1), 'color' => '#0ea5e9'],
@@ -344,7 +344,7 @@ class EmployeeDashboardController extends Controller
             ['health', 'Health', 'bi-heart-pulse-fill', 'admin.health.dashboard', '#f43f5e'],
             ['certificate_print', 'Certificates', 'bi-patch-check-fill', 'admin.certificate.list', '#64748b'],
             ['card_print', 'ID Cards', 'bi-person-vcard-fill', 'admin.id-card.list', '#2563eb'],
-            ['notification', 'Notice Board', 'bi-megaphone-fill', 'admin.communicate.notice_board', '#e11d48'],
+            ['notice_board', 'Notice Board', 'bi-megaphone-fill', 'admin.communicate.notice_board', '#e11d48'],
         ];
 
         return collect($items)

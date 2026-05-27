@@ -6,43 +6,59 @@ use App\Models\Plan;
 use Illuminate\Database\Seeder;
 
 /**
- * VidyaSetu subscription plan seeder.
+ * VidyaSetu — Shikshara Plan Seeder
  *
  * Run:  php artisan db:seed --class=PlanSeeder
  * Safe to re-run — creates plan if missing, merges canonical features if exists.
  * Prices and limits are never overwritten on existing plans.
  *
- * ─── Tiers ───────────────────────────────────────────────────────────────────
- *  Free     NPR 0       14-day trial · Core SMS portal only
- *  Silver   NPR 2,499   Core school management · small schools
- *  Gold     NPR 4,999   Full academic + HR/Reception ← RECOMMENDED
- *  Premium  NPR 9,999   Gold + Finance, QR, Live class
- *  Pro      NPR 14,999  Premium + 6 AI generators + 3 AI insights (Groq)
- *  Max      NPR 29,999  Pro + AI copilot suite · unlimited AI usage
+ * ─── Shikshara Tiers ─────────────────────────────────────────────────────────
+ *  Shikshara Free   NPR 0        14-day trial · Core SMS portal only
+ *  Shikshara Lite   NPR 2,999    Core school management · no AI
+ *  Shikshara Pro    NPR 7,999    Full school + AI generators/insights/triggers ← RECOMMENDED
+ *  Shikshara Max    NPR 14,999   Pro + full AI copilot suite + WhatsApp Bot
  *
- * Health, Inventory, and the add-on AI tiers are still sold separately.
- * Pro and Max bundle AI generators and insights directly in the plan price.
+ * Health, Inventory, and Hostel are sold as add-ons on all plans.
+ * AI features are bundled into Pro and Max — add-ons let lower plans opt in.
  * All plans: unlimited students/parents/staff/teachers (0 = unlimited).
  * ─────────────────────────────────────────────────────────────────────────────
  */
 class PlanSeeder extends Seeder
 {
-    /** Features sold as add-ons — must never appear inside a plan's features. */
-    private const ADDON_FEATURES = [
+    /**
+     * Features always sold as add-ons — must never be stripped from Pro/Max
+     * by the cleanup step (they're added back from canonical defs),
+     * but must never appear in Free or Lite plan features.
+     *
+     * Note: smart_triggers and whatsapp_bot are NOT add-ons — they are bundled
+     * plan features (Pro gets smart_triggers; Max gets both).
+     */
+    private const ADDON_ONLY_FEATURES = [
         'health', 'inventory', 'hostel',
-        'ai_notices', 'ai_sms', 'ai_homework', 'ai_report_remarks', 'ai_website_content',
+    ];
+
+    /**
+     * AI features bundled into Pro/Max but sold as add-ons on Lite/Free.
+     * The cleanup step strips them from all plans, then the merge step
+     * re-adds them from the canonical Pro/Max definitions.
+     */
+    private const AI_FEATURES = [
+        'ai_notices', 'ai_sms', 'ai_homework', 'ai_report_remarks',
+        'ai_website_content', 'ai_leave_application',
         'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
         'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
     ];
 
     public function run(): void
     {
-        // Remove add-on features from every plan that currently has them.
-        // Safe to re-run — idempotent strip.
+        $stripFeatures = array_merge(self::ADDON_ONLY_FEATURES, self::AI_FEATURES);
+
+        // ── Step 1: strip add-on-only + AI features from every plan ──────────
+        // Safe to re-run — idempotent. Pro/Max get them back in step 2.
         foreach (Plan::all() as $plan) {
             $cleaned = array_values(array_filter(
                 $plan->features ?? [],
-                fn($f) => ! in_array($f, self::ADDON_FEATURES, strict: true),
+                fn ($f) => ! in_array($f, $stripFeatures, strict: true),
             ));
 
             if ($cleaned !== ($plan->features ?? [])) {
@@ -50,11 +66,12 @@ class PlanSeeder extends Seeder
             }
         }
 
-        // Create or merge canonical plan definitions.
+        // ── Step 2: create or merge canonical Shikshara plan definitions ─────
         foreach (self::plans() as $data) {
             $record = Plan::firstOrCreate(['slug' => $data['slug']], $data);
 
-            // Merge: add missing non-addon features without overwriting prices.
+            // Merge: add any canonical features missing from the stored plan.
+            // Never overwrites price, limits, or extra features admin added.
             $existing = $record->features ?? [];
             $merged   = array_values(array_unique(array_merge($existing, $data['features'])));
 
@@ -63,233 +80,146 @@ class PlanSeeder extends Seeder
             }
         }
 
-        $this->command->info('✓ Plans seeded: ' . implode(', ', array_column(self::plans(), 'name')));
-        $this->command->info('  Pro and Max bundle AI generators + insights in the plan price.');
-        $this->command->info('  Health, Inventory, and add-on AI tiers are sold separately.');
+        $this->command->info('✓ Shikshara plans seeded: ' . implode(', ', array_column(self::plans(), 'name')));
+        $this->command->info('  Pro bundles AI generators + insights + smart triggers (Groq — free).');
+        $this->command->info('  Max adds full AI copilot suite + WhatsApp Bot.');
+        $this->command->info('  Health, Inventory, Hostel remain add-ons on all plans.');
     }
 
     private static function plans(): array
     {
-        $unlimited = [
-            'student_limit' => 0,
-            'parents_limit' => 0,
-            'staff_limit'   => 0,
-            'teacher_limit' => 0,
+        // Default per-role Shikshara AI daily limits for Free plan.
+        // Pro and Max override these with higher values below.
+        $aiLimitsFree = [
+            'admin_limit'    => 20,
+            'teacher_limit'  => 10,
+            'staff_limit'    => 5,
+            'parents_limit'  => 5,
+            'student_limit'  => 5,
+            'ai_max_tokens'  => 400,   // short answers — trial plan
         ];
+        $aiLimitsLite = ['admin_limit' => 30, 'teacher_limit' => 15, 'staff_limit' => 8,  'parents_limit' => 8,  'student_limit' => 8,  'ai_max_tokens' => 500];
+        $aiLimitsPro  = ['admin_limit' => 50, 'teacher_limit' => 25, 'staff_limit' => 15, 'parents_limit' => 15, 'student_limit' => 15, 'ai_max_tokens' => 800];
+        $aiLimitsMax  = ['admin_limit' => 150,'teacher_limit' => 75, 'staff_limit' => 40, 'parents_limit' => 40, 'student_limit' => 40, 'ai_max_tokens' => 1200];
 
         return [
-            // ── Free (trial) ──────────────────────────────────────────────────
+            // ── Shikshara Free (trial) ────────────────────────────────────────
             [
-                'name'           => 'Free',
-                'slug'           => 'free',
-                'price'          => 0,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'days',
-                'period_value'   => 14,
-                'is_free_trial'  => true,
-                'is_recommended' => false,
-                'show_website'   => false,
-                'is_active'      => true,
+                'name'            => 'Shikshara Free',
+                'slug'            => 'free',
+                'price'           => 0,
+                'discount'        => 0,
+                'currency'        => 'NPR',
+                'interval'        => 'month',
+                'period_type'     => 'days',
+                'period_value'    => 14,
+                'is_free_trial'   => true,
+                'is_recommended'  => false,
+                'show_website'    => false,
+                'is_active'       => true,
                 'stripe_price_id' => null,
-                'features' => [
+                'features'        => [
+                    // Core trial: portal + attendance + fees + exams + homework only.
+                    // NO communication (notice board / bulk SMS/email) — that's Lite+.
                     'sms', 'attendance', 'fee_management',
-                    'examination', 'communication', 'homework',
+                    'examination', 'homework',
                 ],
-                ...$unlimited,
+                ...$aiLimitsFree,
             ],
 
-            // ── Silver ────────────────────────────────────────────────────────
+            // ── Shikshara Lite ────────────────────────────────────────────────
             [
-                'name'           => 'Silver',
-                'slug'           => 'silver',
-                'price'          => 2499,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
-                'is_recommended' => false,
-                'show_website'   => false,
-                'is_active'      => true,
+                'name'            => 'Shikshara Lite',
+                'slug'            => 'lite',
+                'price'           => 2999,
+                'discount'        => 0,
+                'currency'        => 'NPR',
+                'interval'        => 'month',
+                'period_type'     => 'months',
+                'period_value'    => 1,
+                'is_free_trial'   => false,
+                'is_recommended'  => false,
+                'show_website'    => true,
+                'is_active'       => true,
                 'stripe_price_id' => null,
-                'features' => [
+                'features'        => [
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
-                    'certificate', 'id_cards', 'chat',
-                ],
-                ...$unlimited,
-            ],
-
-            // ── Gold (Recommended) ────────────────────────────────────────────
-            [
-                'name'           => 'Gold',
-                'slug'           => 'gold',
-                'price'          => 4999,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
-                'is_recommended' => true,
-                'show_website'   => true,
-                'is_active'      => true,
-                'stripe_price_id' => null,
-                'features' => [
-                    // Core
-                    'sms', 'attendance', 'fee_management',
-                    'examination', 'communication', 'homework',
-                    // Website
                     'website',
-                    // Full Academic
-                    'library', 'live_class', 'certificate', 'id_cards',
-                    'multi_class', 'advanced_reports',
-                    'smart_timetable', 'timetable_conflicts',
-                    // Operations
+                    'library', 'certificate', 'id_cards', 'multi_class',
+                    'smart_timetable',
                     'human_resource', 'reception',
-                    // Chat
                     'chat',
                 ],
-                ...$unlimited,
+                ...$aiLimitsLite,
             ],
 
-            // ── Premium ───────────────────────────────────────────────────────
+            // ── Shikshara Pro (Recommended) ───────────────────────────────────
             [
-                'name'           => 'Premium',
-                'slug'           => 'premium',
-                'price'          => 9999,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
-                'is_recommended' => false,
-                'show_website'   => true,
-                'is_active'      => true,
+                'name'            => 'Shikshara Pro',
+                'slug'            => 'pro',
+                'price'           => 7999,
+                'discount'        => 0,
+                'currency'        => 'NPR',
+                'interval'        => 'month',
+                'period_type'     => 'months',
+                'period_value'    => 1,
+                'is_free_trial'   => false,
+                'is_recommended'  => true,
+                'show_website'    => true,
+                'is_active'       => true,
                 'stripe_price_id' => null,
-                'features' => [
-                    // Core
-                    'sms', 'attendance', 'fee_management',
-                    'examination', 'communication', 'homework',
-                    // Website
-                    'website',
-                    // Full Academic
-                    'library', 'live_class', 'certificate', 'id_cards',
-                    'multi_class', 'advanced_reports',
-                    'smart_timetable', 'timetable_conflicts',
-                    'schedule_substitution', 'schedule_exchange', 'workload_payroll',
-                    // Full Finance & Operations (inventory/health/hostel sold as add-ons)
-                    'human_resource', 'staff_contracts', 'office_accounting',
-                    'reception', 'transport',
-                    // Chat
-                    'chat',
-                    // Upcoming
-                    'qr_attendance',
-                ],
-                ...$unlimited,
-            ],
-
-            // ── Pro ───────────────────────────────────────────────────────────
-            // Everything in Premium, plus AI content generators and data insights
-            // bundled into the plan price.  During testing all AI runs on Groq
-            // (free provider) — no Claude/OpenAI API key required.
-            // When the school purchases an ai_pro or ai_unlimited add-on later,
-            // they automatically get Claude/OpenAI with no plan changes needed.
-            [
-                'name'           => 'Pro',
-                'slug'           => 'pro',
-                'price'          => 14999,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
-                'is_recommended' => false,
-                'show_website'   => true,
-                'is_active'      => true,
-                'stripe_price_id' => null,
-                'features' => [
-                    // ── All Premium features ──────────────────────────────────
+                'features'        => [
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
                     'website',
-                    'library', 'live_class', 'certificate', 'id_cards',
-                    'multi_class', 'advanced_reports',
-                    'smart_timetable', 'timetable_conflicts',
+                    'library', 'certificate', 'id_cards', 'multi_class',
+                    'smart_timetable', 'human_resource', 'reception', 'chat',
+                    'live_class', 'advanced_reports', 'timetable_conflicts',
                     'schedule_substitution', 'schedule_exchange', 'workload_payroll',
-                    'human_resource', 'staff_contracts', 'office_accounting',
-                    'reception', 'transport',
-                    'chat',
+                    'staff_contracts', 'office_accounting', 'transport',
                     'qr_attendance',
-                    // ── Bundled AI: Content Generators ────────────────────────
-                    'ai_notices',
-                    'ai_sms',
-                    'ai_homework',
-                    'ai_report_remarks',
-                    'ai_website_content',
-                    'ai_leave_application',
-                    // ── Bundled AI: Data Insights ─────────────────────────────
-                    'ai_attendance_insight',
-                    'ai_fee_insight',
-                    'ai_exam_insight',
+                    'smart_triggers',
+                    'ai_notices', 'ai_sms', 'ai_homework', 'ai_report_remarks',
+                    'ai_website_content', 'ai_leave_application',
+                    'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
                 ],
-                ...$unlimited,
+                ...$aiLimitsPro,
             ],
 
-            // ── Max ───────────────────────────────────────────────────────────
-            // Everything in Pro, plus the full AI copilot suite (copilot, risk
-            // analysis, knowledge base) and upcoming power features.
-            // AI usage is unlimited (PHP_INT_MAX in PLAN_LIMITS).
+            // ── Shikshara Max ─────────────────────────────────────────────────
             [
-                'name'           => 'Max',
-                'slug'           => 'max',
-                'price'          => 29999,
-                'discount'       => 0,
-                'currency'       => 'NPR',
-                'interval'       => 'month',
-                'period_type'    => 'months',
-                'period_value'   => 1,
-                'is_free_trial'  => false,
-                'is_recommended' => false,
-                'show_website'   => true,
-                'is_active'      => true,
+                'name'            => 'Shikshara Max',
+                'slug'            => 'max',
+                'price'           => 14999,
+                'discount'        => 0,
+                'currency'        => 'NPR',
+                'interval'        => 'month',
+                'period_type'     => 'months',
+                'period_value'    => 1,
+                'is_free_trial'   => false,
+                'is_recommended'  => false,
+                'show_website'    => true,
+                'is_active'       => true,
                 'stripe_price_id' => null,
-                'features' => [
-                    // ── All Pro features ──────────────────────────────────────
+                'features'        => [
                     'sms', 'attendance', 'fee_management',
                     'examination', 'communication', 'homework',
                     'website',
-                    'library', 'live_class', 'certificate', 'id_cards',
-                    'multi_class', 'advanced_reports',
-                    'smart_timetable', 'timetable_conflicts',
+                    'library', 'certificate', 'id_cards', 'multi_class',
+                    'smart_timetable', 'human_resource', 'reception', 'chat',
+                    'live_class', 'advanced_reports', 'timetable_conflicts',
                     'schedule_substitution', 'schedule_exchange', 'workload_payroll',
-                    'human_resource', 'staff_contracts', 'office_accounting',
-                    'reception', 'transport',
-                    'chat',
+                    'staff_contracts', 'office_accounting', 'transport',
                     'qr_attendance',
-                    'ai_notices',
-                    'ai_sms',
-                    'ai_homework',
-                    'ai_report_remarks',
-                    'ai_website_content',
-                    'ai_leave_application',
-                    'ai_attendance_insight',
-                    'ai_fee_insight',
-                    'ai_exam_insight',
-                    // ── Bundled AI: Copilot Suite ─────────────────────────────
-                    'ai_copilot',
-                    'ai_risk_analysis',
-                    'ai_knowledge_base',
-                    // ── Power / Upcoming ──────────────────────────────────────
-                    'custom_domain',
-                    'bulk_sms_email',
+                    'smart_triggers',
+                    'ai_notices', 'ai_sms', 'ai_homework', 'ai_report_remarks',
+                    'ai_website_content', 'ai_leave_application',
+                    'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
+                    'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
+                    'whatsapp_bot', 'custom_domain', 'bulk_sms_email',
                 ],
-                ...$unlimited,
+                ...$aiLimitsMax,
             ],
         ];
     }

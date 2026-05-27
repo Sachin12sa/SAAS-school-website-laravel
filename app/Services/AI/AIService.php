@@ -3,10 +3,12 @@
 namespace App\Services\AI;
 
 use App\Models\AiGeneratedDraft;
+use App\Models\AiModelPolicy;
 use App\Models\AiUsageLog;
 use App\Models\SiteSetting;
 use App\Models\TenantAddon;
 use App\Models\TenantFeature;
+use App\Services\AI\AiCreditService;
 use App\Services\AI\Prompts\PromptInterface;
 use App\Services\AI\Providers\AIProviderInterface;
 use App\Services\AI\Providers\ClaudeProvider;
@@ -42,16 +44,21 @@ class AIService
     /**
      * Multi-turn chat for the AI Copilot.
      *
-     * Runs the full guard chain (consent → plan → limits) then delegates to
-     * the provider's chat() method which accepts the full messages array.
+     * Runs the full guard chain (consent → plan → credit budget → limits) then
+     * delegates to the provider's chat() method.
      *
-     * @param  string       $featureKey      One of the AIFeatures constants.
-     * @param  array        $messages        Full conversation array.
-     * @param  int          $maxTokens       Max tokens for this turn's response.
-     * @param  float        $temperature     Creativity (0.0–1.0).
-     * @param  int|null     $userId          For audit log.
-     * @param  string|null  $forceProvider   Override provider: 'groq'|'gemini'|'openai'|'claude'
-     *                                       Used by the copilot model selector.
+     * Provider selection flow:
+     *   1. If $qualityTier given → look up AiModelPolicy for that tier.
+     *   2. Else if $forceProvider given (legacy) → use that provider directly.
+     *   3. Else → use preferredProviderName() (auto-routing).
+     *
+     * @param  string       $featureKey   One of the AIFeatures constants.
+     * @param  array        $messages     Full conversation array.
+     * @param  int          $maxTokens    Max tokens for this turn's response.
+     * @param  float        $temperature  Creativity (0.0–1.0).
+     * @param  int|null     $userId       For audit log.
+     * @param  string|null  $forceProvider  Legacy override: 'groq'|'gemini'|'openai'|'claude'
+     * @param  string|null  $qualityTier    New: 'standard'|'enhanced'|'premium'
      */
     public function chat(
         string  $featureKey,
@@ -60,6 +67,7 @@ class AIService
         float   $temperature  = 0.6,
         ?int    $userId       = null,
         ?string $forceProvider = null,
+        ?string $qualityTier  = null,
     ): AIResponse {
         // ── Guard 1: valid feature key ────────────────────────────────────────
         if (! AIFeatures::isValid($featureKey)) {
@@ -82,24 +90,61 @@ class AIService
             return $this->abort($limitCheck['message']);
         }
 
-        // ── Step 5: resolve provider — honour explicit override if given ──────
-        if ($forceProvider && array_key_exists($forceProvider, AIFeatures::DEFAULT_MODELS)) {
+        // ── Step 5: resolve provider via quality tier or explicit override ────
+        $policy       = null;
+        $creditsUsed  = 1;   // default
+        $tierUsed     = $qualityTier ?? 'standard';
+
+        if ($qualityTier) {
+            // New path: quality tier → policy engine picks provider
+            $policy = AiModelPolicy::bestForTier($qualityTier);
+
+            if (! $policy) {
+                return $this->abort('No AI provider is available for the selected quality tier. Please try Standard mode.');
+            }
+
+            $providerName = $policy->provider;
+            $model        = $policy->model_key;
+            $creditsUsed  = $policy->credit_weight;
+
+        } elseif ($forceProvider && array_key_exists($forceProvider, AIFeatures::DEFAULT_MODELS)) {
+            // Legacy path: explicit provider override
             $providerName = $forceProvider;
+            $model        = AIFeatures::DEFAULT_MODELS[$providerName];
+            // Look up credit weight from policy for accurate accounting
+            $pol = AiModelPolicy::allCached()->firstWhere('provider', $providerName);
+            $creditsUsed = $pol?->credit_weight ?? 1;
+
         } else {
             $providerName = $this->preferredProviderName($featureKey);
+            $model        = AIFeatures::DEFAULT_MODELS[$providerName] ?? AIFeatures::DEFAULT_MODELS['groq'];
+            $pol = AiModelPolicy::allCached()->firstWhere('provider', $providerName);
+            $creditsUsed = $pol?->credit_weight ?? 1;
         }
 
-        $model    = AIFeatures::DEFAULT_MODELS[$providerName] ?? AIFeatures::DEFAULT_MODELS['groq'];
-        $provider = $this->resolveProviderByName($providerName);
+        // ── Guard 5: daily credit budget ──────────────────────────────────────
+        $tenantId   = tenant('id');
+        $planSlug   = tenant('plan') ?? 'free';
+        $creditCheck = AiCreditService::canAfford($tenantId, $planSlug, $creditsUsed);
 
+        if (! $creditCheck['ok']) {
+            return $this->abort($creditCheck['message']);
+        }
+
+        // ── Step 6: call provider ─────────────────────────────────────────────
+        $provider = $this->resolveProviderByName($providerName);
         $response = $provider->chat($messages, $model, $maxTokens, $temperature);
 
-        // ── Step 6: audit log (always) ────────────────────────────────────────
-        $this->logUsage($featureKey, $response, $userId);
+        // Attach tier to response so caller/log knows what was used
+        $response->qualityTier = $tierUsed;
 
-        // ── Step 7: increment Redis counters (success only) ───────────────────
+        // ── Step 7: audit log (always) ────────────────────────────────────────
+        $this->logUsage($featureKey, $response, $userId, $creditsUsed, $tierUsed);
+
+        // ── Step 8: increment counters (success only) ─────────────────────────
         if ($response->success) {
             $this->incrementUsage($response->totalTokens());
+            AiCreditService::increment($tenantId, $creditsUsed);
         }
 
         return $response;
@@ -493,6 +538,8 @@ class AIService
         string $featureKey,
         AIResponse $response,
         ?int $userId,
+        int $creditsUsed = 0,
+        ?string $qualityTier = null,
     ): ?AiUsageLog {
         try {
             return AiUsageLog::create([
@@ -505,6 +552,8 @@ class AIService
                 'output_tokens'  => $response->completionTokens,
                 'total_tokens'   => $response->totalTokens(),
                 'estimated_cost' => $response->costUsd,
+                'credits_used'   => $creditsUsed,
+                'quality_tier'   => $qualityTier,
                 'duration_ms'    => max(0, $response->durationMs),
                 'status'         => $response->success ? 'success' : 'failed',
                 'error_message'  => $response->error,

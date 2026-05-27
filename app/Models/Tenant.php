@@ -60,13 +60,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public function hasFeature(string $feature): bool
     {
-        // ── Basic AI generators are free for every school ─────────────────────
-        // Homework, notice board, bulk SMS, and report remarks all run on Groq,
-        // which is completely free. No plan upgrade or add-on purchase needed.
-        // Consent is still enforced separately by the ai.consent middleware.
-        if (\App\Services\AI\AIFeatures::isBasic($feature)) {
-            return true;
-        }
+        // NOTE: Basic AI features (Groq generators) are NOT free for all schools.
+        // They are bundled into Pro/Max plans and available via AI Starter add-on.
+        // The Shikshara floating chatbot is the free hook — it bypasses hasFeature()
+        // entirely in ShiksharaController and uses Groq directly. That stays free.
+        // Everything below is the proper gated access chain.
 
         // 1. Plan-level features
         $plan = $this->planModel();

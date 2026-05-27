@@ -2015,6 +2015,11 @@
     </script>
     @endif
 
+    {{-- ── Shikshara Bot — floating AI assistant for all roles ── --}}
+    @auth
+        @include('tenant.sms.components.shikshara-bot')
+    @endauth
+
 </body>
 
 </html>

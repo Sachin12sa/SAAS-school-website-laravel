@@ -1,4 +1,4 @@
-@extends('tenant.sms.layouts.student')
+@extends('tenant.sms.layouts.app')
 
 @section('content')
     <x-operations.page :title="'Submit ' . $meta['single']" :subtitle="$task->title ?: $meta['single']" :icon="$meta['icon']">

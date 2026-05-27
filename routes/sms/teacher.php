@@ -3,6 +3,7 @@ use App\Http\Controllers\Tenant\SMS\Teacher\TeacherDashboardController;
 use App\Http\Controllers\Tenant\SMS\AccountController;
 use App\Http\Controllers\Tenant\SMS\Admin\AttendanceController;
 use App\Http\Controllers\Tenant\SMS\Admin\ClassTimeTableController;
+use App\Http\Controllers\Tenant\SMS\Admin\CommunicateController;
 use App\Http\Controllers\Tenant\SMS\Admin\ExaminationController;
 use App\Http\Controllers\Tenant\SMS\Admin\StudentController;
 use Illuminate\Support\Facades\Auth;
@@ -27,4 +28,4 @@ Route::post('submit_marks_register', [ExaminationController::class, 'submitMarks
 Route::get('attendance/student_attendance', [AttendanceController::class, 'studentAttendance'])->name('attendance.student');
 Route::post('attendance/student_attendance_save', [AttendanceController::class, 'saveStudentAttendance'])->name('attendance.student.save');
 Route::get('attendance/attendance_report', [AttendanceController::class, 'studentReport'])->name('attendance.report');
-Route::get('my_notice_board', fn () => redirect()->route('admin.communicate.notice_board'))->name('notices');
+Route::get('my_notice_board', [CommunicateController::class, 'myNoticeBoardTeacher'])->name('notices');
