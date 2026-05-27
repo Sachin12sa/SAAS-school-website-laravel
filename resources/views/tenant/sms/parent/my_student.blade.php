@@ -146,6 +146,24 @@
                                                             class="btn btn-sm btn-outline-primary">
                                                             <i class="bi bi-cash-coin me-1"></i>View Fees
                                                         </a>
+                                                        @if(tenant()->hasFeature('transport'))
+                                                        <a href="{{ route('sms.parent.children.transport', $value->id) }}"
+                                                            class="btn btn-sm btn-outline-dark fw-semibold" title="Transport">
+                                                            <i class="bi bi-bus-front-fill me-1"></i>Transport
+                                                        </a>
+                                                        @endif
+                                                        @if(tenant()->hasFeature('hostel'))
+                                                        <a href="{{ route('sms.parent.children.hostel', $value->id) }}"
+                                                            class="btn btn-sm btn-outline-success fw-semibold" title="Hostel">
+                                                            <i class="bi bi-house-fill me-1"></i>Hostel
+                                                        </a>
+                                                        @endif
+                                                        @if(tenant()->hasFeature('health'))
+                                                        <a href="{{ route('sms.parent.children.health', $value->id) }}"
+                                                            class="btn btn-sm btn-outline-danger fw-semibold" title="Health">
+                                                            <i class="bi bi-heart-pulse-fill me-1"></i>Health
+                                                        </a>
+                                                        @endif
                                                     </div>
                                                 </td>
                                             </tr>

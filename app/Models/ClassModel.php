@@ -81,6 +81,19 @@ class ClassModel extends Model
     }
 
     /**
+     * All non-deleted classes for section/subject management dropdowns.
+     * Includes inactive classes so admins can still add sections to them.
+     * This prevents the form dropdown from being empty when classes are
+     * marked inactive (status=1) but not yet deleted.
+     */
+    public static function allForDropdown()
+    {
+        return static::where('is_delete', 0)
+            ->orderBy('id', 'asc')
+            ->get(['id', 'name', 'status']);
+    }
+
+    /**
      * Total active classes count — for dashboard.
      */
     public static function getTotalClass(): int

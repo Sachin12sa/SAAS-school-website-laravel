@@ -725,7 +725,7 @@
             $content = str_replace('{last_name}', $emp->last_name ?? '', $content);
             $content = str_replace('{staff_id}', $emp->staff_id ?? '', $content);
             $content = str_replace('{department}', $emp->department ?? '', $content);
-            $content = str_replace('{designation}', $emp->designation ?? '', $content);
+            $content = str_replace('{designation}', $emp->staff_role ?? (is_string($emp->getAttributes()['designation'] ?? null) ? ($emp->getAttributes()['designation'] ?? '') : ''), $content);
             $content = str_replace('{mobile}', $emp->mobileno ?? '', $content);
             $content = str_replace('{email}', $emp->email ?? '', $content);
             $content = str_replace('{date}', $printDateFmt, $content);
@@ -854,8 +854,9 @@
 
                 {{-- Staff details row --}}
                 <div class="staff-details">
-                    @if (!empty($emp->designation))
-                        <div class="staff-detail-pill">{{ $emp->designation }}</div>
+                    @php $empStaffRole = $emp->staff_role ?? (is_string($emp->getAttributes()['designation'] ?? null) ? ($emp->getAttributes()['designation'] ?? '') : ''); @endphp
+                    @if (!empty($empStaffRole))
+                        <div class="staff-detail-pill">{{ $empStaffRole }}</div>
                         @if (!empty($emp->department) || !empty($emp->staff_id))
                             <div class="staff-detail-sep">·</div>
                         @endif

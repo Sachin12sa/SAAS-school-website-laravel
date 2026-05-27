@@ -1,12 +1,10 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.css" rel="stylesheet">
 @endsection
 
 @section('content')
-    <main class="app-main">
-
         <div class="app-content-header">
             <div class="container-fluid">
                 <div class="row align-items-center mb-4">
@@ -188,7 +186,6 @@
 
             </div>
         </div>
-    </main>
 @endsection
 
 @section('script')

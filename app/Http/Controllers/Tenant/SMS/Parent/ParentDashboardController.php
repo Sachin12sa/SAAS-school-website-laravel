@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Tenant\SMS\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\BusAllotment;
 use App\Models\ClassModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ClassSubjectTimetableModel;
 use App\Models\ExamScheduleModel;
+use App\Models\HostelAllotment;
 use App\Models\MarksRegisterModel;
 use App\Models\NoticeBoardModel;
 use App\Models\StudentAttendanceModel;
 use App\Models\StudentFee;
+use App\Models\StudentHealthRecord;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\WeekModel;
@@ -224,6 +227,53 @@ class ParentDashboardController extends Controller
             'getRecord'    => $records,
             'total_paid'   => $records->sum('paid_amount'),
             'total_due'    => $records->sum(fn ($f) => max(0, (float) $f->final_amount - (float) $f->paid_amount)),
+        ]);
+    }
+
+    public function transport(User $student)
+    {
+        $student  = $this->authorizeChild($student);
+        $allotment = BusAllotment::where('student_id', $student->id)
+            ->where('status', 1)
+            ->with(['bus', 'route', 'stop'])
+            ->latest()
+            ->first();
+
+        return view('tenant.sms.parent.my_student_transport', [
+            'header_title' => 'Transport',
+            'getStudent'   => $student,
+            'allotment'    => $allotment,
+        ]);
+    }
+
+    public function hostel(User $student)
+    {
+        $student  = $this->authorizeChild($student);
+        $allotment = HostelAllotment::where('student_id', $student->id)
+            ->where('status', 'Active')
+            ->with(['hostel', 'room'])
+            ->latest()
+            ->first();
+
+        return view('tenant.sms.parent.my_student_hostel', [
+            'header_title' => 'Hostel',
+            'getStudent'   => $student,
+            'allotment'    => $allotment,
+        ]);
+    }
+
+    public function health(User $student)
+    {
+        $student = $this->authorizeChild($student);
+        $records = StudentHealthRecord::where('student_id', $student->id)
+            ->latest('examined_date')
+            ->get();
+
+        return view('tenant.sms.parent.my_student_health', [
+            'header_title' => 'Health Records',
+            'getStudent'   => $student,
+            'records'      => $records,
+            'latest'       => $records->first(),
         ]);
     }
 

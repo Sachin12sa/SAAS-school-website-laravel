@@ -11,6 +11,13 @@
             <a href="{{ url('admin/communicate/send_email') }}" class="btn btn-outline-info">
                 <i class="bi bi-envelope me-1"></i>Email
             </a>
+            @canFeature('ai_notices')
+            <a href="{{ route('admin.communicate.notice_board.ai.create') }}"
+                class="btn btn-sm fw-semibold"
+                style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                <i class="bi bi-stars me-1"></i>Generate with AI
+            </a>
+            @endcanFeature
             <a href="{{ url('admin/communicate/notice_board/add') }}" class="btn btn-success">
                 <i class="bi bi-plus-circle me-1"></i>Add Notice
             </a>

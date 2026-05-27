@@ -59,6 +59,8 @@ class LandingSection extends Model
                 ['emoji'=>'🎓','title'=>'Student Management'],['emoji'=>'💰','title'=>'Fee Collection'],['emoji'=>'📝','title'=>'Examinations'],['emoji'=>'📊','title'=>'Results & Reports'],['emoji'=>'📅','title'=>'Attendance'],['emoji'=>'🚌','title'=>'Transport'],['emoji'=>'🏠','title'=>'Hostel'],['emoji'=>'📚','title'=>'Library'],['emoji'=>'🖥️','title'=>'E-Classroom'],['emoji'=>'📋','title'=>'Lesson Plans'],['emoji'=>'👨‍🏫','title'=>'Staff Management'],['emoji'=>'🔔','title'=>'Notifications'],['emoji'=>'📸','title'=>'Gallery'],['emoji'=>'📰','title'=>'News & Events'],['emoji'=>'🌐','title'=>'School Website'],['emoji'=>'📱','title'=>'Parent Portal'],['emoji'=>'🆔','title'=>'ID Cards'],['emoji'=>'📜','title'=>'Certificates'],['emoji'=>'⚖️','title'=>'Payroll'],['emoji'=>'🩺','title'=>'Health Records'],['emoji'=>'📊','title'=>'Analytics'],
             ]],
             ['key'=>'pricing','type'=>'pricing','eyebrow'=>'TRANSPARENT PRICING','title'=>'Simple, Honest Plans','subtitle'=>'No hidden fees. No long-term contracts. Choose the plan that works for your school and upgrade anytime.'],
+            ['key'=>'feature_details','type'=>'feature_details','eyebrow'=>'FULL FEATURE MAP','title'=>'Explore Every Module','subtitle'=>'See the complete Shikshara feature library by category, from daily school operations to higher education, finance, hostel, transport, and add-ons.','settings'=>['colors'=>['background'=>'#F7FAFC','surface'=>'#FFFFFF','text'=>'#10233F','muted'=>'#64748B','accent'=>'#534AB7','primary'=>'#0C447C']]],
+            ['key'=>'plan_details','type'=>'plan_details','eyebrow'=>'PLAN COMPARISON','title'=>'Compare Plans in Detail','subtitle'=>'Choose which live subscription plans appear here and compare every included module from your actual plan feature settings.','settings'=>['show_prices'=>true,'plan_ids'=>[],'colors'=>['background'=>'#F7FAFC','surface'=>'#FFFFFF','text'=>'#10233F','muted'=>'#64748B','accent'=>'#534AB7','primary'=>'#0C447C']]],
             ['key'=>'demo','type'=>'demo','eyebrow'=>'TRY BEFORE YOU BUY','title'=>'See Shikshara|in Action','subtitle'=>'Request a personalized demo. Our team will set up a live environment tailored to your school and walk you through every feature.','items'=>[
                 ['label'=>'Live walkthrough of the full admin dashboard'],['label'=>'See all modules relevant to your school type'],['label'=>'Q&A session with our product team'],['label'=>'No obligations — completely free'],['label'=>'Demo environment ready within 24 hours'],
             ],'settings'=>['quote'=>'The demo helped us understand exactly how Shikshara would work for our school. The setup was faster than expected and the support team has been outstanding.','quote_author'=>'Ram Prasad Shrestha','quote_role'=>'Principal, Shree Secondary School, Kathmandu']],
@@ -66,8 +68,8 @@ class LandingSection extends Model
                 ['label'=>'14-day free trial — no credit card required to start'],['label'=>'Your own subdomain — a dedicated URL just for your school'],['label'=>'All 21+ modules included — no feature lock-outs'],['label'=>'Data migration support — we help import existing records'],['label'=>'Free onboarding session — personalized training'],['label'=>'24/7 support — always available when you need help'],
             ],'settings'=>['next_steps'=>['You submit this registration form','Our team reviews your application within 24 hours','We provision your school portal','We email login credentials and subdomain','Your free trial begins']]],
             ['key'=>'footer','type'=>'footer','title'=>'Shikshara','subtitle'=>'Where schools find their flow.','items'=>[
-                ['group'=>'Product','links'=>[['label'=>'Features','url'=>'#features'],['label'=>'Modules','url'=>'#modules'],['label'=>'Pricing','url'=>'#pricing']]],
-                ['group'=>'Company','links'=>[['label'=>'Request Demo','url'=>'#demo'],['label'=>'Register','url'=>'#register'],['label'=>'School Login','url'=>'/login']]],
+                ['group'=>'Product','links'=>[['label'=>'Features','url'=>'/features'],['label'=>'Modules','url'=>'/modules'],['label'=>'Pricing','url'=>'/plans']]],
+                ['group'=>'Company','links'=>[['label'=>'Request Demo','url'=>'/#demo'],['label'=>'Contact','url'=>'/contact'],['label'=>'Register','url'=>'/#register'],['label'=>'School Login','url'=>'/login']]],
                 ['group'=>'Legal','links'=>[['label'=>'Privacy Policy','url'=>'#'],['label'=>'Terms','url'=>'#']]],
             ]],
         ];
@@ -78,6 +80,16 @@ class LandingSection extends Model
         if ($replace) static::query()->delete();
         foreach (static::defaults() as $i => $section) {
             static::updateOrCreate(['key'=>$section['key']], array_merge($section, ['sort_order'=>$i+1, 'is_visible'=>true]));
+        }
+    }
+
+    public static function ensureDefaults(): void
+    {
+        foreach (static::defaults() as $i => $section) {
+            static::firstOrCreate(
+                ['key' => $section['key']],
+                array_merge($section, ['sort_order' => $i + 1, 'is_visible' => true])
+            );
         }
     }
 }

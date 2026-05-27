@@ -1,7 +1,5 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
-    <main class="app-main">
-
         <div class="app-content-header">
             <div class="container-fluid">
 
@@ -298,5 +296,4 @@
             </div>
         </div>
 
-    </main>
 @endsection

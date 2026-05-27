@@ -140,7 +140,7 @@
                                     </td>
                                     <td>
                                         <div class="fw-semibold small">{{ $payslip->employee?->name }} {{ $payslip->employee?->last_name }}</div>
-                                        <div class="text-muted" style="font-size:.72rem;">{{ $payslip->employee?->designation?->name ?? 'Staff' }}{{ $payslip->employee?->department?->name ? ' / '.$payslip->employee?->department?->name : '' }}</div>
+                                        <div class="text-muted" style="font-size:.72rem;">{{ $payslip->employee?->designationModel()?->name ?? 'Staff' }}{{ $payslip->employee?->department?->name ? ' / '.$payslip->employee?->department?->name : '' }}</div>
                                     </td>
                                     <td class="small">{{ $payslip->month_name }}</td>
                                     <td class="text-end small">Rs. {{ number_format($payslip->total_earnings, 2) }}</td>

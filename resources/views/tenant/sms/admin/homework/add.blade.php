@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 
 @section('style')
     <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.css" rel="stylesheet">
@@ -58,8 +58,6 @@
 @endsection
 
 @section('content')
-    <main class="app-main">
-
         <div class="app-content-header">
             <div class="container-fluid">
                 <div class="row align-items-center mb-4">
@@ -79,6 +77,15 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-sm-6 text-end">
+                        @canFeature('ai_homework')
+                        <a href="{{ route('admin.homework.ai.create') }}"
+                            class="btn btn-sm fw-semibold"
+                            style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                            <i class="bi bi-stars me-1"></i>Generate with AI
+                        </a>
+                        @endcanFeature
+                    </div>
                 </div>
             </div>
         </div>
@@ -86,6 +93,20 @@
         <div class="app-content">
             <div class="container-fluid">
                 <x-alert />
+
+                {{-- AI pre-fill banner --}}
+                @if(session('ai_homework_content'))
+                <div class="d-flex align-items-start gap-3 mb-4 p-3 rounded-3"
+                     style="background:linear-gradient(135deg,#f5f3ff,#eef2ff);border:1.5px solid #c7d2fe;">
+                    <div style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                        <i class="bi bi-stars text-white" style="font-size:.8rem;"></i>
+                    </div>
+                    <div>
+                        <div class="fw-semibold" style="color:#4338ca;">AI-Generated Content Loaded</div>
+                        <div class="small text-muted">The description field below has been pre-filled with your AI draft. Fill in the class, subject, and dates, then save.</div>
+                    </div>
+                </div>
+                @endif
 
                 <div class="card border-0 shadow-sm">
                     <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
@@ -253,8 +274,13 @@
                                 <div class="col-12">
                                     <label class="form-label fw-semibold small text-secondary">
                                         Description / Instructions <span class="text-danger">*</span>
+                                        @if(session('ai_homework_content') && !old('message'))
+                                            <span class="badge ms-2" style="background:#e0e7ff;color:#4338ca;font-size:.7rem;">
+                                                <i class="bi bi-stars me-1"></i>AI Generated
+                                            </span>
+                                        @endif
                                     </label>
-                                    <textarea name="message" id="compose_textarea" class="form-control @error('message') is-invalid @enderror" required>{{ old('message') }}</textarea>
+                                    <textarea name="message" id="compose_textarea" class="form-control @error('message') is-invalid @enderror" required>{{ old('message', session('ai_homework_content', '')) }}</textarea>
                                     @error('message')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
@@ -283,7 +309,6 @@
 
             </div>
         </div>
-    </main>
 @endsection
 
 @section('script')

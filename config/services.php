@@ -62,11 +62,35 @@ return [
     ],
 
     'sms' => [
+        // Driver: log | sparrow | aakash | http
         'driver' => env('SMS_DRIVER', 'log'),
-        'url' => env('SMS_API_URL'),
-        'token' => env('SMS_API_TOKEN'),
-        'to_param' => env('SMS_TO_PARAM', 'to'),
+
+        // ── Sparrow SMS Nepal (sparrowsms.com) ──────────────────────────────
+        // Get token: Dashboard → Tools → API
+        'sparrow' => [
+            'token' => env('SPARROW_TOKEN'),
+            'from'  => env('SPARROW_FROM', 'VidyaSetu'),
+        ],
+
+        // ── Aakash SMS Nepal (aakashsms.com) ────────────────────────────────
+        // Get auth_token: Dashboard → API Credentials
+        'aakash' => [
+            'auth_token' => env('AAKASH_AUTH_TOKEN'),
+        ],
+
+        // ── Generic HTTP driver (legacy / custom providers) ──────────────────
+        'url'           => env('SMS_API_URL'),
+        'token'         => env('SMS_API_TOKEN'),
+        'to_param'      => env('SMS_TO_PARAM', 'to'),
         'message_param' => env('SMS_MESSAGE_PARAM', 'message'),
+    ],
+
+    // ── Web Push (VAPID — browser push notifications) ─────────────────────────
+    // Generate keys: php artisan webpush:vapid
+    'webpush' => [
+        'public_key'  => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+        'subject'     => env('VAPID_SUBJECT', 'mailto:admin@vidyasetu.app'),
     ],
 
     // ── Firebase Cloud Messaging (push notifications for mobile app) ──────────
@@ -75,6 +99,34 @@ return [
     'firebase' => [
         'server_key' => env('FIREBASE_SERVER_KEY', ''),
         'project_id' => env('FIREBASE_PROJECT_ID', ''),
+    ],
+
+    // ── AI Providers ──────────────────────────────────────────────────────────
+    // Active provider is selected via SiteSetting 'ai_provider' (default: claude).
+    // Only set the key for the provider you are using.
+
+    // Anthropic Claude — https://console.anthropic.com/settings/keys
+    'claude' => [
+        'key'     => env('ANTHROPIC_API_KEY'),
+        'version' => env('CLAUDE_API_VERSION', '2023-06-01'),
+    ],
+
+    // OpenAI — https://platform.openai.com/api-keys  (alternative provider)
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+    ],
+
+    // Groq — https://console.groq.com/keys  (FREE tier, no credit card needed)
+    // Supports Llama 3, Gemma 2, Mixtral. Compatible with OpenAI API format.
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+    ],
+
+    // Google Gemini — https://aistudio.google.com/app/apikey
+    // Uses the native Gemini REST API (NOT the OpenAI-compat endpoint — free tier has 0 quota there).
+    // Model: gemini-2.5-flash — 500 req/day free, fast, multi-turn capable.
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
     ],
 
 ];

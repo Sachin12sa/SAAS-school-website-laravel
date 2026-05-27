@@ -242,7 +242,8 @@ class AttendanceController extends Controller
             ->groupBy('attendance_date')
             ->get()
             ->mapWithKeys(fn ($r) => [
-                $r->attendance_date => $r->total > 0 ? round(($r->attended / $r->total) * 100) : 0,
+                // attendance_date is cast to Carbon — convert to string for use as array key
+                (string) $r->attendance_date->toDateString() => $r->total > 0 ? round(($r->attended / $r->total) * 100) : 0,
             ]);
 
         // ── Class-wise breakdown ──────────────────────────────────────────

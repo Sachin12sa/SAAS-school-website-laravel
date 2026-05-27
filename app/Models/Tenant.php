@@ -60,18 +60,36 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 
     public function hasFeature(string $feature): bool
     {
-        // 1. Check plan-level features first
+        // ── Basic AI generators are free for every school ─────────────────────
+        // Homework, notice board, bulk SMS, and report remarks all run on Groq,
+        // which is completely free. No plan upgrade or add-on purchase needed.
+        // Consent is still enforced separately by the ai.consent middleware.
+        if (\App\Services\AI\AIFeatures::isBasic($feature)) {
+            return true;
+        }
+
+        // 1. Plan-level features
         $plan = $this->planModel();
         if ($plan && in_array($feature, $plan->features ?? [], strict: true)) {
             return true;
         }
 
-        // 2. Check per-tenant granted features (super admin override)
-        //    These are stored in the central `tenant_features` table.
-        return \App\Models\TenantFeature::where('tenant_id', $this->id)
-            ->where('feature', $feature)
+        // 2. Super Admin granted features (TenantFeature override)
+        if (\App\Models\TenantFeature::where('tenant_id', $this->id)
+                ->where('feature', $feature)
+                ->active()
+                ->exists()) {
+            return true;
+        }
+
+        // 3. Purchased add-ons — check if any active add-on unlocks this feature
+        return \App\Models\TenantAddon::forTenant($this->id)
             ->active()
-            ->exists();
+            ->get()
+            ->contains(function ($addon) use ($feature) {
+                $catalog = $addon->catalog();
+                return $catalog && in_array($feature, $catalog->features ?? [], strict: true);
+            });
     }
 
     /** All per-tenant granted features (active only). */

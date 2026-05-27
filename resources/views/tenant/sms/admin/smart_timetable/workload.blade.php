@@ -120,7 +120,7 @@
                     <tr>
                         <td class="ps-3 fw-semibold">
                             {{ trim($row['teacher']->name.' '.$row['teacher']->last_name) }}
-                            <div class="text-muted small">{{ $row['teacher']->designation?->name ?? 'Teacher' }}</div>
+                            <div class="text-muted small">{{ $row['teacher']->designationModel()?->name ?? 'Teacher' }}</div>
                         </td>
                         <td>{{ number_format($row['regular_periods'], 0) }}</td>
                         <td>{{ number_format($row['substitute_periods'], 0) }}</td>

@@ -95,13 +95,40 @@
     .people-action-row { display:none; align-items:center; flex-wrap:wrap; gap:10px; padding:16px 12px 4px; }
     .people-action-row.active { display:flex; }
     .people-action-label { color:var(--people-subtle); font-size:1rem; font-weight:600; margin-right:8px; }
-    .people-pill, .people-action-row select, .people-action-row input[type="date"] { height:36px; border:1px solid var(--people-border); background:var(--people-surface); color:var(--people-muted); border-radius:8px; padding:0 12px; font-weight:650; }
+    .people-pill, .people-action-row select, .people-action-row input[type="date"] { height:36px; border:1px solid var(--people-border) !important; background:var(--people-surface) !important; color:var(--people-muted) !important; border-radius:8px; padding:0 12px; font-weight:650; }
+    .people-action-row select option { background:var(--people-surface); color:var(--people-text); }
     .people-pill { display:inline-flex; align-items:center; gap:7px; text-decoration:none; }
     .people-pill.primary { background:#4d7cff; color:#fff; border-color:#4d7cff; }
     .people-filters { padding:16px 0 0; }
+    /* ── Filter form: selects, inputs and reset button inside the filter bar ── */
+    .people-filters select,
+    .people-filters .form-select,
+    .people-filters .form-control,
+    .people-filters input:not([type="submit"]) {
+        height: 42px !important;
+        border: 1px solid var(--people-border) !important;
+        background: var(--people-surface) !important;
+        color: var(--people-text) !important;
+        border-radius: 8px !important;
+        padding: 0 12px !important;
+    }
+    .people-filters select option,
+    .people-filters .form-select option {
+        background: var(--people-surface);
+        color: var(--people-text);
+    }
+    .people-filters select::placeholder,
+    .people-filters .form-control::placeholder { color: var(--people-muted) !important; }
+    .people-filters select:focus,
+    .people-filters .form-select:focus,
+    .people-filters .form-control:focus {
+        border-color: #0d9488 !important;
+        box-shadow: 0 0 0 3px rgba(13,148,136,.18) !important;
+        outline: none;
+    }
     .people-search { position:relative; }
     .people-search .bi-search { position:absolute; left:16px; top:50%; transform:translateY(-50%); color:#98a2b3; }
-    .people-search input { height:42px; padding-left:44px; border-radius:8px; border:1px solid var(--people-border); background:var(--people-surface); color:var(--people-text); }
+    .people-search input { height:42px; padding-left:44px; border-radius:8px; border:1px solid var(--people-border) !important; background:var(--people-surface) !important; color:var(--people-text) !important; }
     .people-table { width:100%; min-width:1120px; }
     .people-table thead th { padding:11px 14px; border-bottom:1px solid var(--people-soft-border); color:var(--people-muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; background:var(--people-surface); white-space:nowrap; }
     .people-table tbody td { padding:12px 14px; border-bottom:1px solid var(--people-soft-border); vertical-align:middle; color:var(--people-text); }

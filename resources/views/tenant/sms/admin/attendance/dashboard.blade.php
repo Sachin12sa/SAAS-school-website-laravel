@@ -89,6 +89,13 @@ html.dark {
                class="btn btn-sm btn-outline-danger">
                 <i class="bi bi-exclamation-triangle-fill me-1"></i>Full At-Risk Report
             </a>
+            @if(auth()->user()->tenant?->hasFeature('ai_attendance_insight'))
+            <a href="{{ route('admin.attendance.ai-insight') }}"
+               class="btn btn-sm"
+               style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;border:none;display:inline-flex;align-items:center;gap:.4rem;">
+                <i class="bi bi-stars"></i> AI Insight
+            </a>
+            @endif
         </div>
     </div>
 

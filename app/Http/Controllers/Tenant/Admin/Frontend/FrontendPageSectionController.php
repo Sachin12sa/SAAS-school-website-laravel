@@ -8,6 +8,7 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PageHero;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -74,13 +75,16 @@ class FrontendPageSectionController extends Controller
             ]
         );
 
+        $brandColors = $this->brandColors();
+
         return view('tenant.admin.frontend.page-section.index', [
             'pages' => $pages,
             'page' => $currentPage,
             'hero' => $hero,
             'layouts' => self::LAYOUTS,
             'layoutGuides' => self::LAYOUT_GUIDES,
-            'layoutExamples' => self::layoutExamples(),
+            'layoutExamples' => self::layoutExamples($brandColors['accent']),
+            'brandColors' => $brandColors,
         ]);
     }
 
@@ -118,12 +122,15 @@ class FrontendPageSectionController extends Controller
         $pageModel = Page::where('slug', $page)->firstOrFail();
         abort_unless((int) $block->page_id === (int) $pageModel->id, 404);
 
+        $brandColors = $this->brandColors();
+
         return view('tenant.admin.frontend.page-section.edit', [
             'page' => $pageModel,
             'block' => $block,
             'layouts' => self::LAYOUTS,
             'layoutGuides' => self::LAYOUT_GUIDES,
-            'layoutExamples' => self::layoutExamples(),
+            'layoutExamples' => self::layoutExamples($brandColors['accent']),
+            'brandColors' => $brandColors,
             'extraJson' => json_encode($block->extra ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
             'settingsJson' => json_encode($block->settings ?? new \stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
         ]);
@@ -173,9 +180,16 @@ class FrontendPageSectionController extends Controller
 
         $pages = collect();
 
+        // Home page always appears first
+        $homePage = Page::firstOrCreate(
+            ['tenant_id' => tenant('id'), 'slug' => 'home'],
+            ['tenant_id' => tenant('id'), 'slug' => 'home', 'title' => 'Home', 'is_visible' => true]
+        );
+        $pages->push($homePage);
+
         foreach ($menuItems as $item) {
             $slug = $this->slugFromUrl($item->url);
-            if (! $slug || in_array($slug, $this->builtInPageSlugs(), true)) {
+            if (! $slug || $slug === 'home' || in_array($slug, $this->builtInPageSlugs(), true)) {
                 continue;
             }
 
@@ -184,7 +198,6 @@ class FrontendPageSectionController extends Controller
         }
 
         Page::where('tenant_id', tenant('id'))
-            ->where('slug', '!=', 'home')
             ->whereNotIn('slug', $this->builtInPageSlugs())
             ->whereNotIn('slug', $pages->pluck('slug')->all())
             ->orderBy('title')
@@ -248,71 +261,80 @@ class FrontendPageSectionController extends Controller
         return Str::slug($path);
     }
 
-    public static function layoutExamples(): array
+    public static function layoutExamples(string $accent = '#C9A227'): array
     {
         return [
-            'text' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'max_width' => 'narrow']],
-            'image_left' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'image_position' => 'left']],
-            'image_right' => ['extra' => [], 'settings' => ['background' => 'cream', 'accent' => '#C9A227', 'image_position' => 'right']],
-            'image_overlay' => ['extra' => [], 'settings' => ['background' => 'dark', 'accent' => '#C9A227', 'overlay' => 'dark', 'min_height' => '420px']],
+            'text' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => $accent, 'max_width' => 'narrow']],
+            'image_left' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => $accent, 'image_position' => 'left']],
+            'image_right' => ['extra' => [], 'settings' => ['background' => 'cream', 'accent' => $accent, 'image_position' => 'right']],
+            'image_overlay' => ['extra' => [], 'settings' => ['background' => 'dark', 'accent' => $accent, 'overlay' => 'dark', 'min_height' => '420px']],
             'cards' => ['extra' => ['items' => [
                 ['title' => 'Modern Classrooms', 'description' => 'Bright learning spaces with caring teachers.', 'icon' => 'book-open'],
                 ['title' => 'Activities', 'description' => 'Clubs, sports, arts, and leadership opportunities.', 'icon' => 'sparkles'],
                 ['title' => 'Student Support', 'description' => 'Guidance, mentoring, and regular communication.', 'icon' => 'heart'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'columns' => 3]],
+            ]], 'settings' => ['background' => 'white', 'accent' => $accent, 'columns' => 3]],
             'bullet_list' => ['extra' => ['items' => [
                 ['text' => 'Safe and supervised environment'],
                 ['text' => 'Regular communication with parents'],
                 ['text' => 'Balanced academic and activity routine'],
-            ]], 'settings' => ['background' => 'cream', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'cream', 'accent' => $accent]],
             'stats' => ['extra' => ['items' => [
                 ['value' => '500+', 'label' => 'Students'],
                 ['value' => '40+', 'label' => 'Teachers'],
                 ['value' => '26', 'label' => 'Years'],
                 ['value' => '3', 'label' => 'Programs'],
-            ]], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'navy', 'accent' => $accent]],
             'timeline' => ['extra' => ['items' => [
                 ['year' => '8:00 AM', 'title' => 'Arrival', 'text' => 'Students arrive and prepare for the day.'],
                 ['year' => '10:30 AM', 'title' => 'Learning Blocks', 'text' => 'Focused classroom learning and activities.'],
                 ['year' => '3:30 PM', 'title' => 'Departure', 'text' => 'Safe dispersal and transport coordination.'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'white', 'accent' => $accent]],
             'tabs' => ['extra' => ['items' => [
                 ['title' => 'Primary', 'badge' => 'Grades 1-5', 'description' => 'Strong foundations in core learning.'],
                 ['title' => 'Secondary', 'badge' => 'Grades 6-10', 'description' => 'Balanced academics and activities.'],
                 ['title' => '+2', 'badge' => 'Grades 11-12', 'description' => 'Focused preparation for higher studies.'],
-            ]], 'settings' => ['background' => 'cream', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'cream', 'accent' => $accent]],
             'steps' => ['extra' => ['items' => [
                 ['title' => 'Submit Enquiry', 'description' => 'Share student and parent details.'],
                 ['title' => 'Visit School', 'description' => 'Meet the admissions team.'],
                 ['title' => 'Confirm Admission', 'description' => 'Complete documents and payment.'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'white', 'accent' => $accent]],
             'routes' => ['extra' => ['items' => [
                 ['title' => 'Route A', 'area' => 'City Center', 'time' => '7:10 AM', 'description' => 'Main road pickup points.'],
                 ['title' => 'Route B', 'area' => 'North Zone', 'time' => '7:25 AM', 'description' => 'Residential pickup points.'],
                 ['title' => 'Route C', 'area' => 'South Zone', 'time' => '7:35 AM', 'description' => 'Dedicated bus assistant.'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'white', 'accent' => $accent]],
             'comparison' => ['extra' => ['items' => [
                 ['title' => 'Academic Support', 'basic' => 'Regular classes', 'premium' => 'Mentoring + progress tracking'],
                 ['title' => 'Activities', 'basic' => 'Weekly clubs', 'premium' => 'Clubs, sports, arts, leadership'],
                 ['title' => 'Parent Updates', 'basic' => 'Meetings', 'premium' => 'SMS/app updates and reports'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227', 'columns' => ['Feature', 'Standard', 'School Advantage']]],
+            ]], 'settings' => ['background' => 'white', 'accent' => $accent, 'columns' => ['Feature', 'Standard', 'School Advantage']]],
             'download_list' => ['extra' => ['items' => [
                 ['title' => 'Admission Form', 'description' => 'Download and submit at the school office.', 'url' => '/admissions'],
                 ['title' => 'Academic Calendar', 'description' => 'Important dates and holidays.', 'url' => '#'],
                 ['title' => 'Transport Form', 'description' => 'Request school transport service.', 'url' => '/transportation'],
-            ]], 'settings' => ['background' => 'cream', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'cream', 'accent' => $accent]],
             'fee_table' => ['extra' => ['items' => [
                 ['title' => 'Admission Fee', 'amount' => 'Contact office', 'note' => 'One-time charge'],
                 ['title' => 'Monthly Fee', 'amount' => 'By class', 'note' => 'Payable monthly/term wise'],
                 ['title' => 'Transport Fee', 'amount' => 'By route', 'note' => 'Optional service'],
-            ]], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
-            'quote' => ['extra' => ['author' => 'Principal', 'role' => 'School Leadership'], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
-            'media' => ['extra' => ['video_url' => 'https://www.youtube.com/embed/VIDEO_ID'], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
-            'cta' => ['extra' => [], 'settings' => ['background' => 'navy', 'accent' => '#C9A227']],
+            ]], 'settings' => ['background' => 'white', 'accent' => $accent]],
+            'quote' => ['extra' => ['author' => 'Principal', 'role' => 'School Leadership'], 'settings' => ['background' => 'navy', 'accent' => $accent]],
+            'media' => ['extra' => ['video_url' => 'https://www.youtube.com/embed/VIDEO_ID'], 'settings' => ['background' => 'navy', 'accent' => $accent]],
+            'cta' => ['extra' => [], 'settings' => ['background' => 'navy', 'accent' => $accent]],
             'notice_strip' => ['extra' => ['items' => [
                 ['label' => 'Admission Open', 'text' => 'Apply for the new academic session.'],
             ]], 'settings' => ['background' => 'gold', 'accent' => '#0D1B2E']],
-            'custom' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => '#C9A227']],
+            'custom' => ['extra' => [], 'settings' => ['background' => 'white', 'accent' => $accent]],
+        ];
+    }
+
+    private function brandColors(): array
+    {
+        return [
+            'accent'  => SiteSetting::get('accent_color', '#C9A227'),
+            'primary' => SiteSetting::get('primary_color', '#0D1B2E'),
+            'surface' => SiteSetting::get('surface_color', '#F8F5F0'),
         ];
     }
 

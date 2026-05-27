@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Channels\FcmChannel;
+use App\Events\DraftApproved;
 use App\Events\StudentMarkedAbsent;
+use App\Listeners\HandleDraftApproval;
+use App\Services\AI\AIService;
 use App\Http\ViewComposers\TenantComposer;
 use App\Listeners\NotifyParentOnAbsence;
 use App\Models\SchoolRegistration;
@@ -28,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->resolving(ChannelManager::class, function (ChannelManager $manager) {
             $manager->extend('fcm', fn () => new FcmChannel(app(FirebaseService::class)));
         });
+
+        // AIService — singleton so the Redis cache key is computed once per request.
+        $this->app->singleton(AIService::class);
     }
 
     public function boot(): void
@@ -35,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         Event::listen(StudentMarkedAbsent::class, NotifyParentOnAbsence::class);
+        Event::listen(DraftApproved::class,       HandleDraftApproval::class);
 
         Gate::define('manage-substitutions', [TimetablePolicy::class, 'markSubstitution']);
         Gate::define('approve-payroll', [TimetablePolicy::class, 'approveWorkload']);

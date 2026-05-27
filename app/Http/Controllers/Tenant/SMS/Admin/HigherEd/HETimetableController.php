@@ -184,7 +184,7 @@ class HETimetableController extends Controller
             'is_combined'             => $isCombined,
             'combine_label'           => $combineLabel,
             'combined_sections_count' => $isCombined ? count($extraSections) + 1 : 1,
-            'class_id'                => 0,
+            'class_id'                => null,
             'is_delete'               => 0,
             'created_at'              => now(),
             'updated_at'              => now(),

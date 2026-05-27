@@ -62,10 +62,19 @@ html.dark .gs-pill { background:rgba(255,255,255,.1); color:#cbd5e1; }
                         </span>
                     </div>
                 </div>
-                <a href="{{ url('admin/examination/exam/add') }}"
-                    class="btn px-4 shadow-sm fw-semibold text-white" style="background:#6f42c1;">
-                    <i class="bi bi-plus-circle-fill me-2"></i>Add New Exam
-                </a>
+                <div class="d-flex align-items-center gap-2">
+                    @canFeature('ai_report_remarks')
+                    <a href="{{ route('admin.report_remarks.ai.create') }}"
+                        class="btn btn-sm fw-semibold"
+                        style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                        <i class="bi bi-stars me-1"></i>AI Report Remarks
+                    </a>
+                    @endcanFeature
+                    <a href="{{ url('admin/examination/exam/add') }}"
+                        class="btn px-4 shadow-sm fw-semibold text-white" style="background:#6f42c1;">
+                        <i class="bi bi-plus-circle-fill me-2"></i>Add New Exam
+                    </a>
+                </div>
             </div>
 
             {{-- Filter ──────────────────────────────────────────────────── --}}

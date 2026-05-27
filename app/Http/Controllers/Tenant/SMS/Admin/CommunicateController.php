@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendBulkSmsJob;
 use App\Mail\SendEmailUserMail;
+use App\Models\ClassModel;
 use App\Models\HigherEd\Program as HEProgram;
 use App\Models\NoticeBoardMessageModel;
 use App\Models\NoticeBoardModel;
+use App\Models\SmsSendLog;
 use App\Models\User;
-use App\Services\Sms\SmsGateway;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -218,25 +220,91 @@ class CommunicateController extends Controller
         return back()->with('success', "Email sent to {$sent} selected recipient(s).");
     }
 
-    public function bulkSms(Request $request, SmsGateway $smsGateway)
+    /** GET — dedicated bulk SMS composer page */
+    public function sendSmsPage()
+    {
+        abort_unless(auth()->user()?->canAccess('send_sms'), 403);
+
+        return view('tenant.sms.admin.communicate.send_sms', [
+            'header_title' => 'Send Bulk SMS',
+            'classes'      => ClassModel::orderBy('name')->get(),
+            'userTypes'    => [
+                2 => 'Teachers',
+                3 => 'Students',
+                4 => 'Parents',
+                5 => 'Accountants',
+            ],
+            'smsDriver'    => config('services.sms.driver', 'log'),
+            'recentLogs'   => SmsSendLog::where('tenant_id', tenant('id'))
+                ->latest()
+                ->limit(10)
+                ->get(),
+        ]);
+    }
+
+    /** POST — dispatch bulk SMS job to the queue */
+    public function bulkSms(Request $request)
     {
         abort_unless(auth()->user()?->canAccess('send_sms'), 403);
 
         $validated = $request->validate([
-            'message' => ['required', 'string', 'max:1000'],
-            'user_ids' => ['required', 'array', 'min:1'],
-            'user_ids.*' => ['integer'],
+            'message'     => ['required', 'string', 'max:612'], // max 4 SMS units
+            'target'      => ['required', 'in:all,class,user_type,selected'],
+            'class_id'    => ['nullable', 'integer'],
+            'user_type'   => ['nullable', 'integer'],
+            'user_ids'    => ['nullable', 'array'],
+            'user_ids.*'  => ['integer'],
         ]);
 
-        $recipients = $this->recipients($validated['user_ids'], [], 'mobile_number');
-        $sent = 0;
+        // ── Build recipient query ─────────────────────────────────────────────
+        $query = User::where('is_delete', 0)
+            ->whereNotNull('mobile_number')
+            ->where('mobile_number', '!=', '');
 
-        foreach ($recipients as $recipient) {
-            $smsGateway->send($recipient->mobile_number, $validated['message']);
-            $sent++;
+        match ($validated['target']) {
+            'class' => $query->whereHas('studentRecord', fn ($q) =>
+                $q->where('class_id', $validated['class_id'])
+            ),
+            'user_type' => $query->where('user_type', $validated['user_type']),
+            'selected'  => $query->whereIn('id', $validated['user_ids'] ?? []),
+            default     => null, // 'all' — no extra filter
+        };
+
+        $phones = $query->pluck('mobile_number')->filter()->unique()->values()->toArray();
+
+        if (empty($phones)) {
+            return back()->with('error', 'No recipients found with a phone number for your selection.');
         }
 
-        return back()->with('success', "SMS sent to {$sent} selected recipient(s).");
+        // ── Build human-readable target label ────────────────────────────────
+        $targetLabel = match ($validated['target']) {
+            'all'       => 'Everyone',
+            'user_type' => ['Teachers', 'Students', 'Parents', 'Accountants'][$validated['user_type'] - 2] ?? 'By Role',
+            'class'     => 'Class: ' . (ClassModel::find($validated['class_id'])?->name ?? $validated['class_id']),
+            'selected'  => count($validated['user_ids'] ?? []) . ' specific user(s)',
+            default     => ucfirst($validated['target']),
+        };
+
+        SendBulkSmsJob::dispatch(
+            $phones,
+            $validated['message'],
+            tenant('id'),
+            Auth::id(),
+        );
+
+        // ── Log the send ──────────────────────────────────────────────────────
+        SmsSendLog::create([
+            'tenant_id'       => tenant('id'),
+            'sent_by'         => Auth::id(),
+            'message'         => $validated['message'],
+            'target_type'     => $validated['target'],
+            'target_label'    => $targetLabel,
+            'recipient_count' => count($phones),
+            'driver'          => config('services.sms.driver', 'log'),
+            'status'          => 'queued',
+        ]);
+
+        return back()->with('success', 'SMS queued for ' . count($phones) . ' recipient(s). It will be delivered in the background.');
     }
 
     private function recipients(array $ids, array $types, string $requiredColumn)

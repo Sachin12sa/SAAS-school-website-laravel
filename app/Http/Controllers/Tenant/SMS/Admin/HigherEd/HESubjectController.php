@@ -39,8 +39,9 @@ class HESubjectController extends Controller
                     fn ($level) => [$level->id => $subjects->where('program_level_id', $level->id)->values()]
                 );
 
-                // Library = subjects with no program_id (general/K-12 pool), not already in this HE program
-                $librarySubjects = Subject::whereNull('program_id')
+                // Library = the visible subject catalog. Already assigned HE subjects
+                // stay visible below, but the UI/backend prevent assigning them again.
+                $librarySubjects = Subject::with('programLevel.program')
                     ->where('is_delete', 0)
                     ->where('status', 0)
                     ->orderBy('name')
@@ -73,13 +74,58 @@ class HESubjectController extends Controller
             'weekly_periods'       => ['nullable', 'integer', 'min:0'],
         ]);
 
+        $name = trim($data['name']);
+        $code = blank($data['code'] ?? null) ? null : trim($data['code']);
+
+        $existing = Subject::where('name', $name)->first();
+
+        if ($existing) {
+            if ($code && Subject::where('code', $code)->where('id', '!=', $existing->id)->exists()) {
+                return redirect()
+                    ->route('admin.higher-ed.subjects.index', ['program_id' => $data['program_id']])
+                    ->with('error', "Subject code {$code} already exists in the subject library.");
+            }
+
+            if ($existing->program_level_id && (int) $existing->program_level_id !== (int) $data['program_level_id']) {
+                $levelLabel = $existing->programLevel?->label ?: 'another HE level';
+
+                return redirect()
+                    ->route('admin.higher-ed.subjects.index', ['program_id' => $data['program_id']])
+                    ->with('error', "{$name} already exists in the subject library and is assigned to {$levelLabel}.");
+            }
+
+            $existing->update([
+                'program_id'           => $data['program_id'],
+                'program_level_id'     => $data['program_level_id'],
+                'subject_type'         => 'core',
+                'type'                 => $data['type'],
+                'code'                 => $code ?: $existing->code,
+                'credit_hour'          => $data['credit_hour'] ?? $existing->credit_hour ?? 0,
+                'theory_full_marks'    => $data['theory_full_marks'] ?? $existing->theory_full_marks ?? 100,
+                'theory_pass_marks'    => $data['theory_pass_marks'] ?? $existing->theory_pass_marks ?? 40,
+                'practical_full_marks' => $data['practical_full_marks'] ?? $existing->practical_full_marks ?? 0,
+                'practical_pass_marks' => $data['practical_pass_marks'] ?? $existing->practical_pass_marks ?? 0,
+                'status'               => 0,
+                'is_delete'            => 0,
+            ]);
+
+            return redirect()->route('admin.higher-ed.subjects.index', ['program_id' => $data['program_id']])
+                ->with('success', 'Existing library subject assigned to this level.');
+        }
+
+        if ($code && Subject::where('code', $code)->exists()) {
+            return redirect()
+                ->route('admin.higher-ed.subjects.index', ['program_id' => $data['program_id']])
+                ->with('error', "Subject code {$code} already exists in the subject library.");
+        }
+
         Subject::create([
             'program_id'           => $data['program_id'],
             'program_level_id'     => $data['program_level_id'],
             'subject_type'         => 'core',
             'type'                 => $data['type'],
-            'name'                 => trim($data['name']),
-            'code'                 => $data['code'] ?? null,
+            'name'                 => $name,
+            'code'                 => $code,
             'credit_hour'          => $data['credit_hour'] ?? 0,
             'theory_full_marks'    => $data['theory_full_marks'] ?? 100,
             'theory_pass_marks'    => $data['theory_pass_marks'] ?? 40,
@@ -152,9 +198,10 @@ class HESubjectController extends Controller
             'subject_ids.*'    => ['integer', 'exists:subjects,id'],
         ]);
 
-        // Only update subjects that are still unassigned (no program_id) to prevent conflicts
+        // Only update subjects that are not already assigned to an HE level.
+        // Assigned subjects remain visible in the library as read-only context.
         $updated = Subject::whereIn('id', $data['subject_ids'])
-            ->whereNull('program_id')
+            ->whereNull('program_level_id')
             ->where('is_delete', 0)
             ->update([
                 'program_id'       => $data['program_id'],

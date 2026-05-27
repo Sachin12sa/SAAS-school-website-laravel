@@ -100,9 +100,10 @@
                                 <div class="fw-semibold small text-truncate">
                                     {{ $teacher->name }} {{ $teacher->last_name }}
                                 </div>
-                                @if($teacher->designation)
+                                @php $tDesig = $teacher->designationModel(); @endphp
+                                @if($tDesig)
                                 <div class="text-muted" style="font-size:.72rem">
-                                    {{ $teacher->designation->name ?? '' }}
+                                    {{ $tDesig->name }}
                                 </div>
                                 @endif
                             </div>

@@ -1,7 +1,5 @@
-@extends('layouts.app')
+@extends('tenant.sms.layouts.app')
 @section('content')
-    <main class="app-main">
-
         @php $heMode = request('he_mode', 'k12'); $isHE = $heMode === 'higher_ed'; @endphp
 
         <div class="app-content-header">
@@ -20,7 +18,14 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-sm-6 text-end">
+                    <div class="col-sm-6 text-end d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                        @canFeature('ai_homework')
+                        <a href="{{ route('admin.homework.ai.create') }}"
+                            class="btn btn-sm fw-semibold"
+                            style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                            <i class="bi bi-stars me-1"></i>Generate with AI
+                        </a>
+                        @endcanFeature
                         <a href="{{ url('admin/homework/homework/add') }}"
                             class="btn btn-secondary px-4 shadow-sm fw-semibold">
                             <i class="bi bi-plus-circle-fill me-2"></i>Add New Homework
@@ -301,5 +306,4 @@
             </div>
         </div>
 
-    </main>
 @endsection

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClassSubjectTimetableModel;
+use App\Models\User;
 use App\Models\WeekModel;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -29,11 +30,24 @@ class TimetableApiController extends Controller
             ->orderBy('week_id')
             ->orderBy('start_time');
 
-        if ((int) $user->user_type === 3) {
+        $userType = (int) $user->user_type;
+
+        if ($userType === 3) {
             // Student — scope to their class and section
             $query->where('class_id', $user->class_id)
                   ->where(fn($q) => $q->where('section_id', $user->section_id)->orWhereNull('section_id'));
-        } elseif ((int) $user->user_type === 2) {
+        } elseif ($userType === 4) {
+            // Parent with ?student_id= — scope to that child's class
+            if (! $request->filled('student_id')) {
+                return $this->error('student_id is required for parent timetable view.', 422);
+            }
+            $child = User::find((int) $request->input('student_id'));
+            if (! $child) {
+                return $this->error('Student not found.', 404);
+            }
+            $query->where('class_id', $child->class_id)
+                  ->where(fn($q) => $q->where('section_id', $child->section_id)->orWhereNull('section_id'));
+        } elseif ($userType === 2) {
             // Teacher — all slots they are assigned to
             $query->where('teacher_id', $user->id);
         } else {
@@ -44,26 +58,46 @@ class TimetableApiController extends Controller
                     $query->where('section_id', $request->input('section_id'));
                 }
             } else {
-                return $this->error('class_id is required for admin timetable view.', 422);
+                // Admin without class_id — return empty timetable (no error)
+                // so the Flutter screen shows empty state gracefully
+                return $this->success(['timetable' => [], 'hint' => 'Select a class to view timetable']);
             }
         }
 
-        $slots = $query->get();
+        try {
+            $slots = $query->get();
+        } catch (\Throwable $e) {
+            return $this->success(['timetable' => []]);
+        }
 
         // Group by day of week
-        $days = WeekModel::orderBy('id')->get(['id', 'name']);
+        try {
+            $days = WeekModel::orderBy('id')->get(['id', 'name']);
+        } catch (\Throwable $e) {
+            // WeekModel table may not be set up — return empty timetable
+            return $this->success(['timetable' => []]);
+        }
+
+        if ($days->isEmpty()) {
+            // No week data — build default Mon-Sun structure with empty slots
+            $defaultDays = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+            $grouped = collect($defaultDays)->mapWithKeys(fn($d) => [$d => []]);
+            return $this->success(['timetable' => $grouped]);
+        }
+
         $grouped = $days->mapWithKeys(function ($day) use ($slots) {
             $daySlots = $slots->where('week_id', $day->id)->values()->map(function ($slot) {
                 return [
                     'id'          => $slot->id,
-                    'subject'     => $slot->subject?->name ?? $slot->title,
-                    'teacher'     => $slot->teacher ? trim($slot->teacher->name . ' ' . ($slot->teacher->last_name ?? '')) : null,
-                    'class'       => $slot->classModel?->name ?? null,
-                    'section'     => $slot->section?->name ?? null,
+                    'subject_name'=> $slot->subject?->name ?? $slot->title ?? 'Class',
+                    'teacher_name'=> $slot->teacher ? trim($slot->teacher->name . ' ' . ($slot->teacher->last_name ?? '')) : null,
+                    'class_name'  => $slot->classModel?->name ?? null,
+                    'section_name'=> $slot->section?->name ?? null,
                     'start_time'  => $slot->start_time,
                     'end_time'    => $slot->end_time,
-                    'room_number' => $slot->room_number,
-                    'is_break'    => (bool) $slot->is_break,
+                    'room'        => $slot->room_number,
+                    'is_break'    => (bool) ($slot->is_break ?? false),
+                    'period_number' => $slot->period_number ?? null,
                 ];
             });
             return [$day->name => $daySlots];

@@ -28,6 +28,11 @@ class AttendanceApiController extends Controller
         $from = $request->input('from', now()->startOfMonth()->toDateString());
         $to   = $request->input('to',   now()->endOfMonth()->toDateString());
 
+        // Parent with ?student_id= → single-child view (same as student view)
+        if ((int) $user->user_type === 4 && $request->filled('student_id')) {
+            return $this->studentAttendance((int) $request->input('student_id'), $from, $to);
+        }
+
         return match ((int) $user->user_type) {
             3       => $this->studentAttendance($user->id, $from, $to),
             4       => $this->parentAttendance($user, $from, $to),
@@ -124,6 +129,85 @@ class AttendanceApiController extends Controller
         }
 
         return $this->success(['marked' => $saved], "Attendance saved for {$saved} student(s).");
+    }
+
+    /**
+     * GET /api/v1/attendance/overview
+     * Admin / Principal — school-wide attendance for a given date (default: today).
+     * Does NOT require class_id. Returns totals + per-class breakdown + recent records.
+     */
+    public function overview(Request $request): JsonResponse
+    {
+        try {
+            $user = $request->user();
+            if (! in_array((int) $user->user_type, [1, 2]) &&
+                ! in_array($user->designation ?? '', ['principal', 'vice_principal'])) {
+                return $this->error('Not authorised.', 403);
+            }
+
+            $date = $request->input('date', now()->toDateString());
+
+            // Join attendance with users + classes + sections (all tenant-scoped via HasTenantScope on the base model)
+            $records = StudentAttendanceModel::join('users',         'users.id',          '=', 'student_attendances.student_id')
+                ->join('classes',         'classes.id',         '=', 'student_attendances.class_id')
+                ->leftJoin('class_sections', 'class_sections.id', '=', 'student_attendances.section_id')
+                ->where('student_attendances.attendance_date', $date)
+                ->where('users.is_delete', 0)
+                ->select(
+                    'student_attendances.student_id',
+                    'student_attendances.attendance_type',
+                    'student_attendances.class_id',
+                    'student_attendances.section_id',
+                    'users.name',
+                    'users.last_name',
+                    'users.roll_number',
+                    'classes.name as class_name',
+                    'class_sections.name as section_name'
+                )
+                ->get();
+
+            $total   = $records->count();
+            $present = $records->where('attendance_type', 1)->count();
+            $absent  = $records->where('attendance_type', 2)->count();
+            $late    = $records->where('attendance_type', 3)->count();
+
+            // Per-class summary
+            $byClass = $records->groupBy('class_id')->map(function ($gr) {
+                $first = $gr->first();
+                return [
+                    'class_id'   => $first->class_id,
+                    'class_name' => $first->class_name,
+                    'total'      => $gr->count(),
+                    'present'    => $gr->where('attendance_type', 1)->count(),
+                    'absent'     => $gr->where('attendance_type', 2)->count(),
+                    'late'       => $gr->where('attendance_type', 3)->count(),
+                ];
+            })->values();
+
+            // Recent records (first 60 for display)
+            $typeLabels = [1 => 'present', 2 => 'absent', 3 => 'late', 4 => 'half_day'];
+            $recent = $records->take(60)->map(fn ($r) => [
+                'student_id'   => $r->student_id,
+                'name'         => trim($r->name . ' ' . ($r->last_name ?? '')),
+                'roll_number'  => $r->roll_number,
+                'class_name'   => $r->class_name,
+                'section_name' => $r->section_name,
+                'status'       => $typeLabels[(int) $r->attendance_type] ?? 'unknown',
+            ]);
+
+            return $this->success([
+                'date'           => $date,
+                'total'          => $total,
+                'present'        => $present,
+                'absent'         => $absent,
+                'late'           => $late,
+                'percentage'     => $total > 0 ? round(($present / $total) * 100, 1) : 0,
+                'by_class'       => $byClass,
+                'recent_records' => $recent,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->error('Failed to fetch attendance overview: ' . $e->getMessage(), 500);
+        }
     }
 
     // ── Private helpers ──────────────────────────────────────────────

@@ -13,6 +13,9 @@ Route::get('my_student/my_exam_result/{student}', [ParentDashboardController::cl
 Route::get('my_student/my_attendance/{student}', [ParentDashboardController::class, 'attendance'])->name('children.attendance');
 Route::get('my_student/calendar/{student}', [ParentDashboardController::class, 'calendar'])->name('children.calendar');
 Route::get('my_student/fees/{student}', [ParentDashboardController::class, 'fees'])->name('children.fees');
+Route::get('my_student/transport/{student}', [ParentDashboardController::class, 'transport'])->name('children.transport');
+Route::get('my_student/hostel/{student}', [ParentDashboardController::class, 'hostel'])->name('children.hostel');
+Route::get('my_student/health/{student}', [ParentDashboardController::class, 'health'])->name('children.health');
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');

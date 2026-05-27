@@ -14,6 +14,9 @@ Route::get('my_calender', [StudentDashboardController::class, 'calendar'])->name
 Route::get('library/my_books', [StudentDashboardController::class, 'books'])->name('library.books');
 Route::get('library/my_fines', [StudentDashboardController::class, 'libraryFines'])->name('library.fines');
 Route::get('my_fees', [StudentDashboardController::class, 'fees'])->name('fees');
+Route::get('my_transport', [StudentDashboardController::class, 'transport'])->name('transport');
+Route::get('my_hostel', [StudentDashboardController::class, 'hostel'])->name('hostel');
+Route::get('my_health', [StudentDashboardController::class, 'health'])->name('health');
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');

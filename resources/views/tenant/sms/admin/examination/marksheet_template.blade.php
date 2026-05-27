@@ -894,12 +894,20 @@
         ];
     @endphp
 
-    <main class="app-main">
         <div class="app-content-header">
             <div class="container-fluid">
-                <h4 class="mb-4 fw-semibold text-dark">
-                    <i class="bi bi-file-earmark-richtext text-danger me-2"></i>Report Card Builder
-                </h4>
+                <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+                    <h4 class="mb-0 fw-semibold text-dark">
+                        <i class="bi bi-file-earmark-richtext text-danger me-2"></i>Report Card Builder
+                    </h4>
+                    @canFeature('ai_report_remarks')
+                    <a href="{{ route('admin.report_remarks.ai.create') }}"
+                        class="btn btn-sm fw-semibold"
+                        style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                        <i class="bi bi-stars me-1"></i>AI Report Remarks
+                    </a>
+                    @endcanFeature
+                </div>
             </div>
         </div>
 
@@ -1321,7 +1329,6 @@
                 </div>
             </div>
         </div>
-    </main>
 
     <div class="modal fade" id="templatePreviewModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">

@@ -115,6 +115,7 @@
         --admin-accent: {{ $__adminTheme['light_accent'] }};
         --admin-success: {{ $__adminTheme['light_success'] }};
         --admin-sidebar: {{ $__adminTheme['light_sidebar'] }};
+        --admin-bg: {{ $__adminTheme['light_bg'] }};
         --admin-primary-rgb: {{ $__hexToRgb($__adminTheme['light_primary']) }};
         --admin-accent-rgb: {{ $__hexToRgb($__adminTheme['light_accent']) }};
         --admin-success-rgb: {{ $__hexToRgb($__adminTheme['light_success']) }};
@@ -136,6 +137,7 @@
         --admin-accent-rgb: {{ $__hexToRgb($__adminTheme['dark_accent']) }};
         --admin-success-rgb: {{ $__hexToRgb($__adminTheme['dark_success']) }};
         --admin-sidebar-rgb: {{ $__hexToRgb($__adminTheme['dark_sidebar']) }};
+        --admin-bg: {{ $__adminTheme['dark_bg'] }};
         --glass-light: rgba(0, 0, 0, 0.30);
         --glass-medium: rgba(0, 0, 0, 0.45);
         --glass-border: rgba(255, 255, 255, 0.08);
@@ -1717,8 +1719,14 @@
                         $secCommunication = request()->is([
                             'admin/communicate/notice_board*',
                             'admin/communicate/send_email*',
+                            'admin/communicate/send-sms*',
+                            'admin/communicate/sms*',
                         ]);
                         $secWebsite = request()->routeIs('admin.frontend.*');
+                        $secAI = request()->routeIs('admin.ai.*')
+                              || request()->routeIs('admin.attendance.ai-insight*')
+                              || request()->routeIs('admin.fee.ai-insight*')
+                              || request()->routeIs('admin.examination.ai-insight*');
                         $secSupport = request()->routeIs('admin.support-access.*');
                         $secSettings = request()->routeIs('admin.settings*') || request()->routeIs('admin.user-login-logs.*');
                         $secAccount = request()->is(['admin/account*', 'admin/profile*', 'admin/change_password*']);
@@ -2267,15 +2275,36 @@
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/communicate/notice_board', 'bi-pin-angle-fill', 'Notice Board'], ['admin/communicate/send_email', 'bi-envelope-fill', 'Email']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
+                            {{-- Notice Board --}}
+                            <li class="nav-item">
+                                <a href="{{ url('admin/communicate/notice_board') }}"
+                                    class="nav-link {{ request()->is('admin/communicate/notice_board*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-pin-angle-fill"></i>
+                                    <p>Notice Board</p>
+                                </a>
+                            </li>
+                            {{-- Email --}}
+                            <li class="nav-item">
+                                <a href="{{ url('admin/communicate/send_email') }}"
+                                    class="nav-link {{ request()->is('admin/communicate/send_email*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-envelope-fill"></i>
+                                    <p>Email</p>
+                                </a>
+                            </li>
+                            {{-- Bulk SMS — gated by sms / communication feature --}}
+                            @canFeature('communication')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.communicate.send_sms') }}"
+                                    class="nav-link {{ request()->is('admin/communicate/send-sms*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-chat-dots-fill"></i>
+                                    <p>Bulk SMS
+                                        @canFeature('ai_sms')
+                                        <span class="badge ms-1" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:.6rem;padding:.15rem .4rem;border-radius:999px;vertical-align:middle;">AI</span>
+                                        @endcanFeature
+                                    </p>
+                                </a>
+                            </li>
+                            @endcanFeature
                         </ul>
                     </li>{{-- / Communication master --}}
 
@@ -2311,6 +2340,137 @@
 
                         </ul>
                     </li>{{-- / Website master --}}
+                    @endif
+
+                    {{-- ── AI Suite (Pro / Max plan) ──────────────────────────── --}}
+                    @php
+                        $hasAnyAI = auth()->user()?->user_type === 1 && (
+                            tenant()?->hasFeature('ai_notices')
+                            || tenant()?->hasFeature('ai_attendance_insight')
+                            || tenant()?->hasFeature('ai_fee_insight')
+                            || tenant()?->hasFeature('ai_exam_insight')
+                            || tenant()?->hasFeature('ai_copilot')
+                            || tenant()?->hasFeature('ai_risk_analysis')
+                            || tenant()?->hasFeature('ai_knowledge_base')
+                        );
+                    @endphp
+                    @if($hasAnyAI)
+                    <li class="nav-header nav-group-header">
+                        <i class="bi bi-stars"></i> AI Suite
+                    </li>
+                    <li class="nav-item nav-section {{ $secAI ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $secAI ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-robot"></i>
+                            <p>
+                                <span class="nav-sec-title">AI Features</span>
+                                <i class="right bi bi-chevron-left"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            {{-- AI Generators (Pro+) --}}
+                            @canFeature('ai_notices')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.communicate.notice_board.ai.create') }}"
+                                   class="nav-link {{ request()->routeIs('admin.communicate.notice_board.ai.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-megaphone"></i>
+                                    <p>Notice Generator</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_sms')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.communicate.sms.ai.create') }}"
+                                   class="nav-link {{ request()->routeIs('admin.communicate.sms.ai.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-chat-dots"></i>
+                                    <p>SMS Generator</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_homework')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.homework.ai.create') }}"
+                                   class="nav-link {{ request()->routeIs('admin.homework.ai.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-pencil-square"></i>
+                                    <p>Homework Generator</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_website_content')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.frontend.ai.website-content.create') }}"
+                                   class="nav-link {{ request()->routeIs('admin.frontend.ai.website-content.*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-globe2"></i>
+                                    <p>Website Copy</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            {{-- AI Insights (Pro+) --}}
+                            @canFeature('ai_attendance_insight')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.attendance.ai-insight') }}"
+                                   class="nav-link {{ request()->routeIs('admin.attendance.ai-insight*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-calendar-check"></i>
+                                    <p>Attendance Insight</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_fee_insight')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.fee.ai-insight') }}"
+                                   class="nav-link {{ request()->routeIs('admin.fee.ai-insight*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-cash-coin"></i>
+                                    <p>Fee Insight</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_exam_insight')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.examination.ai-insight') }}"
+                                   class="nav-link {{ request()->routeIs('admin.examination.ai-insight*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-mortarboard"></i>
+                                    <p>Exam Insight</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            {{-- AI Copilot Suite (Max plan) --}}
+                            @canFeature('ai_risk_analysis')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.ai.risk-analysis') }}"
+                                   class="nav-link {{ request()->routeIs('admin.ai.risk-analysis*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-shield-exclamation"></i>
+                                    <p>Risk Analysis</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_copilot')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.ai.copilot') }}"
+                                   class="nav-link {{ request()->routeIs('admin.ai.copilot*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-robot"></i>
+                                    <p>AI Copilot</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+
+                            @canFeature('ai_knowledge_base')
+                            <li class="nav-item">
+                                <a href="{{ route('admin.ai.knowledge-base') }}"
+                                   class="nav-link {{ request()->routeIs('admin.ai.knowledge-base*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-journal-bookmark"></i>
+                                    <p>Knowledge Base</p>
+                                </a>
+                            </li>
+                            @endcanFeature
+                        </ul>
+                    </li>{{-- / AI Suite --}}
                     @endif
 
                     <li class="nav-header nav-group-header"><i class="bi bi-sliders"></i> School Settings</li>
@@ -2763,6 +2923,18 @@
                                 <p>{{ $l }}</p>
                             </a></li>
                     @endforeach
+                    @if(tenant()->hasFeature('transport'))
+                    <li class="nav-header">Transport</li>
+                    <li class="nav-item"><a href="{{ url('sms/student/my_transport') }}" class="nav-link {{ request()->is('sms/student/my_transport*') ? 'active' : '' }}"><i class="nav-icon bi bi-bus-front-fill"></i><p>My Transport</p></a></li>
+                    @endif
+                    @if(tenant()->hasFeature('hostel'))
+                    <li class="nav-header">Hostel</li>
+                    <li class="nav-item"><a href="{{ url('sms/student/my_hostel') }}" class="nav-link {{ request()->is('sms/student/my_hostel*') ? 'active' : '' }}"><i class="nav-icon bi bi-house-fill"></i><p>My Hostel</p></a></li>
+                    @endif
+                    @if(tenant()->hasFeature('health'))
+                    <li class="nav-header">Health</li>
+                    <li class="nav-item"><a href="{{ url('sms/student/my_health') }}" class="nav-link {{ request()->is('sms/student/my_health*') ? 'active' : '' }}"><i class="nav-icon bi bi-heart-pulse-fill"></i><p>My Health</p></a></li>
+                    @endif
                     <li class="nav-header">Communication</li>
                     <li class="nav-item"><a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i
@@ -2796,6 +2968,18 @@
                                 <p>{{ $l }}</p>
                             </a></li>
                     @endforeach
+                    @if(tenant()->hasFeature('transport') || tenant()->hasFeature('hostel') || tenant()->hasFeature('health'))
+                    <li class="nav-header">Services</li>
+                    @if(tenant()->hasFeature('transport'))
+                    <li class="nav-item"><a href="{{ url('sms/parent/my_student') }}" class="nav-link {{ request()->is('sms/parent/my_student/transport*') ? 'active' : '' }}"><i class="nav-icon bi bi-bus-front-fill"></i><p>Transport</p></a></li>
+                    @endif
+                    @if(tenant()->hasFeature('hostel'))
+                    <li class="nav-item"><a href="{{ url('sms/parent/my_student') }}" class="nav-link {{ request()->is('sms/parent/my_student/hostel*') ? 'active' : '' }}"><i class="nav-icon bi bi-house-fill"></i><p>Hostel</p></a></li>
+                    @endif
+                    @if(tenant()->hasFeature('health'))
+                    <li class="nav-item"><a href="{{ url('sms/parent/my_student') }}" class="nav-link {{ request()->is('sms/parent/my_student/health*') ? 'active' : '' }}"><i class="nav-icon bi bi-heart-pulse-fill"></i><p>Health</p></a></li>
+                    @endif
+                    @endif
                     <li class="nav-header">Communication</li>
                     <li class="nav-item"><a href="{{ url('admin/chat') }}"
                             class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i

@@ -14,7 +14,7 @@ class HomeworkResource extends JsonResource
             'id'              => $this->id,
             'title'           => $this->title,
             'task_type'       => $this->task_type       ?? null,
-            'class'           => $this->classModel?->name ?? $this->class_name ?? null,
+            'class'           => $this->classRoom?->name ?? $this->class_name ?? null,
             'section'         => $this->section?->name    ?? $this->section_name ?? null,
             'subject'         => $this->subject?->name    ?? $this->subject_name ?? null,
             'homework_date'   => $this->homework_date instanceof \Carbon\Carbon
@@ -24,8 +24,8 @@ class HomeworkResource extends JsonResource
                                      ? $this->submission_date->toDateString()
                                      : $this->submission_date,
             'max_marks'       => $this->max_marks ?? null,
-            'created_by'      => $this->creator
-                                     ? trim($this->creator->name . ' ' . ($this->creator->last_name ?? ''))
+            'created_by'      => $this->createdBy
+                                     ? trim($this->createdBy->name . ' ' . ($this->createdBy->last_name ?? ''))
                                      : null,
             // Full details — always included (null when not loaded)
             'description'     => $this->description   ?? null,

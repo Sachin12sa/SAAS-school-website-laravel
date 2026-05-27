@@ -21,6 +21,7 @@ use App\Http\Controllers\Tenant\Admin\Frontend\FrontendHomepageBlockController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendTestimonialController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendDashboardController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendEventController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiWebsiteContentController;
 use App\Http\Controllers\Tenant\Auth\LoginController;
 use App\Http\Controllers\Tenant\SMS\AcademicSessionController;
 use App\Http\Controllers\Tenant\SMS\AccountController;
@@ -90,10 +91,17 @@ use App\Http\Controllers\Tenant\SMS\Admin\ReceptionController;
 use App\Http\Controllers\Tenant\SMS\Admin\StaffPayslipController;
 use App\Http\Controllers\Tenant\SMS\Admin\StaffPayrollController;
 use App\Http\Controllers\Tenant\SMS\Admin\StudentPromotionController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiNoticeController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiSmsController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiHomeworkController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiReportRemarkController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiInsightController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\SchoolSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\UserLoginLogController;
 use App\Http\Controllers\Tenant\SMS\Admin\StudentController;
 use App\Http\Controllers\Tenant\SMS\Admin\SupportAccessController;
+use App\Http\Controllers\Tenant\SMS\Admin\PushSubscriptionController;
 use App\Http\Controllers\Tenant\SMS\Admin\TeacherController;
 use App\Models\HomeworkModel;
 use App\Models\HomeworkSubmitModel;
@@ -155,6 +163,10 @@ Route::get('/reports/transport-finance', [OperationalReportController::class, 't
 // ── School Settings (SMS-level) ────────────────────────────────────────────────
 Route::get ('settings',        [SchoolSettingController::class, 'index']) ->name('settings');
 Route::post('settings',        [SchoolSettingController::class, 'update'])->name('settings.update');
+
+// ── AI Settings ────────────────────────────────────────────────────────────────
+Route::get ('settings/ai',     [AiSettingController::class, 'edit'])  ->name('settings.ai');
+Route::post('settings/ai',     [AiSettingController::class, 'update'])->name('settings.ai.update');
 
 // ── User Login Logs ────────────────────────────────────────────────────────────
 Route::get   ('user-login-logs',        [UserLoginLogController::class, 'index'])->name('user-login-logs.index');
@@ -292,6 +304,38 @@ Route::middleware('check_feature:chat')->group(function () {
     Route::get ('chat/global-unread',      [ChatController::class, 'globalUnread'])        ->name('chat.global_unread');
 });
 
+// ── AI Notice Generator ───────────────────────────────────────────────────────
+Route::middleware(['check_feature:ai_notices', 'ai.consent'])->group(function () {
+    Route::get ('communicate/notice_board/ai-generate',                 [AiNoticeController::class, 'create'])   ->name('communicate.notice_board.ai.create');
+    Route::post('communicate/notice_board/ai-generate',                 [AiNoticeController::class, 'generate']) ->name('communicate.notice_board.ai.generate');
+    Route::post('communicate/notice_board/ai-generate/{draft}/approve', [AiNoticeController::class, 'approve'])  ->name('communicate.notice_board.ai.approve');
+    Route::post('communicate/notice_board/ai-generate/{draft}/reject',  [AiNoticeController::class, 'reject'])   ->name('communicate.notice_board.ai.reject');
+});
+
+// ── AI SMS Generator ──────────────────────────────────────────────────────────
+Route::middleware(['check_feature:ai_sms', 'ai.consent'])->group(function () {
+    Route::get ('communicate/sms/ai-generate',                 [AiSmsController::class, 'create'])   ->name('communicate.sms.ai.create');
+    Route::post('communicate/sms/ai-generate',                 [AiSmsController::class, 'generate']) ->name('communicate.sms.ai.generate');
+    Route::post('communicate/sms/ai-generate/{draft}/approve', [AiSmsController::class, 'approve'])  ->name('communicate.sms.ai.approve');
+    Route::post('communicate/sms/ai-generate/{draft}/reject',  [AiSmsController::class, 'reject'])   ->name('communicate.sms.ai.reject');
+});
+
+// ── AI Homework Generator ─────────────────────────────────────────────────────
+Route::middleware(['check_feature:ai_homework', 'ai.consent'])->group(function () {
+    Route::get ('homework/ai-generate',                 [AiHomeworkController::class, 'create'])   ->name('homework.ai.create');
+    Route::post('homework/ai-generate',                 [AiHomeworkController::class, 'generate']) ->name('homework.ai.generate');
+    Route::post('homework/ai-generate/{draft}/approve', [AiHomeworkController::class, 'approve'])  ->name('homework.ai.approve');
+    Route::post('homework/ai-generate/{draft}/reject',  [AiHomeworkController::class, 'reject'])   ->name('homework.ai.reject');
+});
+
+// ── AI Report Remarks Generator ───────────────────────────────────────────────
+Route::middleware(['check_feature:ai_report_remarks', 'ai.consent'])->group(function () {
+    Route::get ('report-remarks/ai-generate',                 [AiReportRemarkController::class, 'create'])   ->name('report_remarks.ai.create');
+    Route::post('report-remarks/ai-generate',                 [AiReportRemarkController::class, 'generate']) ->name('report_remarks.ai.generate');
+    Route::post('report-remarks/ai-generate/{draft}/approve', [AiReportRemarkController::class, 'approve'])  ->name('report_remarks.ai.approve');
+    Route::post('report-remarks/ai-generate/{draft}/reject',  [AiReportRemarkController::class, 'reject'])   ->name('report_remarks.ai.reject');
+});
+
 // ── Communication — notices and email ────────────────────────────────────────
 Route::middleware('check_feature:communication')->group(function () {
     Route::get ('communicate/notice_board',             [CommunicateController::class, 'noticeBoard'])       ->name('communicate.notice_board');
@@ -303,8 +347,16 @@ Route::middleware('check_feature:communication')->group(function () {
     Route::get ('communicate/send_email',               [CommunicateController::class, 'sendEmail'])         ->name('communicate.send_email');
     Route::post('communicate/send_email',               [CommunicateController::class, 'sendEmailUser'])     ->name('communicate.send_email.send');
     Route::post('communicate/bulk-email',               [CommunicateController::class, 'bulkEmail'])         ->name('communicate.bulk_email');
+    Route::get ('communicate/send-sms',                 [CommunicateController::class, 'sendSmsPage'])       ->name('communicate.send_sms');
     Route::post('communicate/bulk-sms',                 [CommunicateController::class, 'bulkSms'])           ->name('communicate.bulk_sms');
     Route::get ('communicate/search_user',              [CommunicateController::class, 'searchEmail'])       ->name('communicate.search_user');
+});
+
+// ── Web Push subscription endpoints ──────────────────────────────────────────
+Route::middleware(['auth'])->prefix('push')->name('push.')->group(function () {
+    Route::get ('vapid-key',    [PushSubscriptionController::class, 'vapidKey'])   ->name('vapid_key');
+    Route::post('subscribe',    [PushSubscriptionController::class, 'subscribe'])  ->name('subscribe');
+    Route::post('unsubscribe',  [PushSubscriptionController::class, 'unsubscribe'])->name('unsubscribe');
 });
 
 Route::get ('notifications',           [NotificationCenterController::class, 'index'])       ->name('notifications.index');
@@ -414,6 +466,13 @@ Route::middleware('check_feature:attendance')->group(function () {
     Route::get ('attendance/he-subject',                       [AttendanceController::class, 'heSubjectAttendance'])->name('attendance.he-subject');
     Route::post('attendance/he-subject/save',                  [AttendanceController::class, 'saveHeSubjectAttendance'])->name('attendance.he-subject.save');
     Route::get ('attendance/he-subject/summary',               [AttendanceController::class, 'heStudentSubjectSummary'])->name('attendance.he-subject.summary');
+
+    // ── AI Attendance Insight (Pro/Max) ───────────────────────────────────
+    Route::middleware(['check_feature:ai_attendance_insight', 'ai.consent'])->group(function () {
+        Route::get ('attendance/ai-insight',          fn () => app(AiInsightController::class)->show('attendance'))    ->name('attendance.ai-insight');
+        Route::post('attendance/ai-insight/generate', fn () => app(AiInsightController::class)->generate('attendance'))->name('attendance.ai-insight.generate');
+        Route::post('attendance/ai-insight/discard',  fn () => app(AiInsightController::class)->discard('attendance')) ->name('attendance.ai-insight.discard');
+    });
 });
 
 // ── Examination ─────────────────────────────────────────────────────────────
@@ -462,6 +521,13 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::get('marks_grade/edit/{id}', [ExaminationController::class, 'marks_grade_edit'])->name('marks-grade.edit');
     Route::post('marks_grade/edit/{id}', [ExaminationController::class, 'marks_grade_update'])->name('marks-grade.update');
     Route::get('marks_grade/delete/{id}', [ExaminationController::class, 'marks_grade_delete'])->name('marks-grade.delete');
+
+    // ── AI Exam Insight (Pro/Max) ─────────────────────────────────────────
+    Route::middleware(['check_feature:ai_exam_insight', 'ai.consent'])->group(function () {
+        Route::get ('ai-insight',          fn () => app(AiInsightController::class)->show('exam'))    ->name('ai-insight');
+        Route::post('ai-insight/generate', fn () => app(AiInsightController::class)->generate('exam'))->name('ai-insight.generate');
+        Route::post('ai-insight/discard',  fn () => app(AiInsightController::class)->discard('exam')) ->name('ai-insight.discard');
+    });
 });
 
 // ── Staff Payroll & Advanced Finance Reports ────────────────────────────────
@@ -730,6 +796,13 @@ Route::middleware('check_feature:fee_management')->group(function () {
     Route::get('fee/ajax/students',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentsByClass'])  ->name('fee.ajax.students');
     Route::get('fee/ajax/sections',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'sectionsByClass'])  ->name('fee.ajax.sections');
     Route::get('fee/ajax/student/{id}/fees',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentFeesJson'])  ->name('fee.ajax.student-fees');
+
+    // ── AI Fee Insight (Pro/Max) ──────────────────────────────────────────────
+    Route::middleware(['check_feature:ai_fee_insight', 'ai.consent'])->group(function () {
+        Route::get ('fee/ai-insight',          fn () => app(AiInsightController::class)->show('fee'))    ->name('fee.ai-insight');
+        Route::post('fee/ai-insight/generate', fn () => app(AiInsightController::class)->generate('fee'))->name('fee.ai-insight.generate');
+        Route::post('fee/ai-insight/discard',  fn () => app(AiInsightController::class)->discard('fee')) ->name('fee.ai-insight.discard');
+    });
 });
 
 // ── Parents ────────────────────────────────────────────────────────────────────
@@ -1046,6 +1119,14 @@ Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website'
     Route::put   ('heroes/{hero}',             [FrontendHeroController::class, 'update'])      ->name('heroes.update');
     Route::delete('heroes/{hero}/image',       [FrontendHeroController::class, 'removeImage']) ->name('heroes.remove-image');
 
+    // ── AI Website Content Generator (Pro/Max plan feature) ─────────────────
+    Route::middleware(['check_feature:ai_website_content', 'ai.consent'])->group(function () {
+        Route::get ('ai/website-content',                        [AiWebsiteContentController::class, 'create']) ->name('ai.website-content.create');
+        Route::post('ai/website-content',                        [AiWebsiteContentController::class, 'generate'])->name('ai.website-content.generate');
+        Route::post('ai/website-content/{draft}/publish',        [AiWebsiteContentController::class, 'publish']) ->name('ai.website-content.publish');
+        Route::post('ai/website-content/{draft}/reject',         [AiWebsiteContentController::class, 'reject'])  ->name('ai.website-content.reject');
+    });
+
     // News
     Route::get   ('news',                       [FrontendNewsController::class, 'index'])        ->name('news.index');
     Route::post  ('news',                       [FrontendNewsController::class, 'store'])        ->name('news.store');
@@ -1062,6 +1143,32 @@ Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website'
     Route::patch ('events/{event}/toggle',        [FrontendEventController::class, 'toggleWebsite'])->name('events.toggle-website');
     Route::delete('events/{event}',               [FrontendEventController::class, 'destroy'])      ->name('events.destroy');
 
+});
+
+// ── AI Copilot Suite (Max plan) ────────────────────────────────────────────────
+
+// AI Risk Analysis
+Route::middleware(['check_feature:ai_risk_analysis', 'ai.consent'])->group(function () {
+    Route::get ('ai/risk-analysis',          fn () => app(AiInsightController::class)->show('risk'))     ->name('ai.risk-analysis');
+    Route::post('ai/risk-analysis/generate', fn () => app(AiInsightController::class)->generate('risk')) ->name('ai.risk-analysis.generate');
+    Route::post('ai/risk-analysis/discard',  fn () => app(AiInsightController::class)->discard('risk'))  ->name('ai.risk-analysis.discard');
+});
+
+// AI Copilot (chat)
+Route::middleware(['check_feature:ai_copilot', 'ai.consent'])->group(function () {
+    Route::get ('ai/copilot',       [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'index']) ->name('ai.copilot');
+    Route::post('ai/copilot/ask',   [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'ask'])   ->name('ai.copilot.ask');
+    Route::post('ai/copilot/clear', [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'clear']) ->name('ai.copilot.clear');
+});
+
+// AI Knowledge Base
+Route::middleware(['check_feature:ai_knowledge_base', 'ai.consent'])->group(function () {
+    Route::get   ('ai/knowledge-base',              [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'index'])   ->name('ai.knowledge-base');
+    Route::post  ('ai/knowledge-base',              [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'store'])   ->name('ai.knowledge-base.store');
+    Route::get   ('ai/knowledge-base/{entry}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'edit'])    ->name('ai.knowledge-base.edit');
+    Route::put   ('ai/knowledge-base/{entry}',      [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'update'])  ->name('ai.knowledge-base.update');
+    Route::delete('ai/knowledge-base/{entry}',      [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'destroy']) ->name('ai.knowledge-base.destroy');
+    Route::post  ('ai/knowledge-base/ask',          [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'ask'])     ->name('ai.knowledge-base.ask');
 });
 
 // ── Logout ─────────────────────────────────────────────────────────────────────
@@ -1102,6 +1209,14 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
         Route::post('account', [AccountController::class, 'update'])->name('account.update');
         Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
         Route::post('profile/change_password', [AccountController::class, 'updatePassword'])->name('password.update');
+
+        // ── AI Leave Application Draft ──────────────────────────────────────
+        Route::middleware(['check_feature:ai_leave_application', 'ai.consent'])->group(function () {
+            Route::get ('leaves/ai-draft',                 [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'create'])   ->name('leaves.ai.create');
+            Route::post('leaves/ai-draft',                 [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'generate']) ->name('leaves.ai.generate');
+            Route::post('leaves/ai-draft/{draft}/approve', [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'approve'])  ->name('leaves.ai.approve');
+            Route::post('leaves/ai-draft/{draft}/reject',  [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'reject'])   ->name('leaves.ai.reject');
+        });
     });
 });
 

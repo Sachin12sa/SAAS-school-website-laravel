@@ -15,6 +15,8 @@ use App\Http\Controllers\Central\SuperAdmin\PlatformSettingController;
 use App\Http\Controllers\Central\SuperAdmin\SchoolRegistrationController;
 use App\Http\Controllers\Central\SuperAdmin\SubscriptionController;
 use App\Http\Controllers\Central\SuperAdmin\SystemHealthController;
+use App\Http\Controllers\Central\SuperAdmin\AddonCatalogController;
+use App\Http\Controllers\Central\SuperAdmin\AiUsageDashboardController;
 use App\Http\Controllers\Central\SuperAdmin\ModuleAccessController;
 use App\Http\Controllers\Central\SuperAdmin\TenantController;
 use App\Http\Controllers\Central\UnifiedLoginController;
@@ -23,10 +25,15 @@ use Illuminate\Support\Facades\Route;
 
 // ── Public ────────────────────────────────────────────────────────
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::get('/features', [LandingController::class, 'features'])->name('landing.features');
+Route::get('/modules', [LandingController::class, 'modules'])->name('landing.modules');
+Route::get('/plans', [LandingController::class, 'plans'])->name('landing.plans');
+Route::get('/contact', [LandingController::class, 'contact'])->name('landing.contact');
 
 // ── Public registration & demo ────────────────────────────────────
 Route::post('/register-school', [RegistrationController::class, 'store'])->name('central.register.store');
 Route::post('/request-demo', [RegistrationController::class, 'demo'])->name('central.demo.store');
+Route::post('/contact', [RegistrationController::class, 'contact'])->name('central.contact.store');
 
 // ── Unified login (used by EVERYONE) ─────────────────────────────
 Route::get('/login', [UnifiedLoginController::class, 'show'])->name('login');
@@ -98,6 +105,10 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
 
     Route::resource('plans', PlanController::class);
     Route::patch('plans/{plan}/toggle-active', [PlanController::class, 'toggleActive'])->name('plans.toggle-active');
+
+    // ── Add-on Catalog ────────────────────────────────────────────────────────
+    Route::get ('addons',         [AddonCatalogController::class, 'index'])          ->name('addons.index');
+    Route::put ('addons/{addon}', [AddonCatalogController::class, 'update'])         ->name('addons.update');
     Route::resource('admins', AdminUserController::class);
 
     // ── Global Broadcasts ─────────────────────────────────────────────────────
@@ -113,6 +124,9 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     Route::post('/health/flush-all', [SystemHealthController::class, 'flushAll'])->name('health.flush-all');
     Route::post('/health/retry/{uuid}', [SystemHealthController::class, 'retryJob'])->name('health.retry');
     Route::post('/health/delete-job/{uuid}', [SystemHealthController::class, 'deleteJob'])->name('health.delete-job');
+
+    // ── AI Usage Dashboard ────────────────────────────────────────────────────
+    Route::get('/ai-usage', [AiUsageDashboardController::class, 'index'])->name('ai-usage.index');
 
     // ── School Registrations (from landing page) ──────────────────────────────
     Route::get('/registrations', [SchoolRegistrationController::class, 'index'])->name('registrations.index');

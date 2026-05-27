@@ -346,7 +346,7 @@ class EmployeeController extends Controller
             ->map(fn ($employee) => [
                 trim($employee->name.' '.$employee->last_name),
                 $employee->department?->name ?? '—',
-                $employee->designation?->name ?? '—',
+                $employee->designationModel()?->name ?? '—',
                 self::ROLE_LABELS[$employee->user_type] ?? 'Staff',
                 $employee->email ?? '—',
                 $employee->username ?? '—',

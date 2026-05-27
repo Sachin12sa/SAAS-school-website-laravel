@@ -32,7 +32,7 @@
                 <tr>
                     <td class="ps-3 fw-semibold">
                         {{ $member->name }}
-                        <div class="small text-muted">{{ $member->designation ?? '' }}</div>
+                        <div class="small text-muted">{{ $member->staff_role ?? (is_string($member->getAttributes()['designation'] ?? null) ? ($member->getAttributes()['designation'] ?? '') : '') }}</div>
                     </td>
                     <td>{{ $hr?->blood_group ?? '—' }}</td>
                     <td>{{ $hr?->height ? $hr->height . ' cm' : '—' }}</td>

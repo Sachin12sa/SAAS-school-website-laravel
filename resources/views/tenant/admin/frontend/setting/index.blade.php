@@ -67,6 +67,7 @@
             <button type="button" data-settings-tab="footer"><i class="fas fa-shoe-prints"></i> Footer</button>
             <button type="button" data-settings-tab="social"><i class="fas fa-share-nodes"></i> Social Media</button>
             <button type="button" data-settings-tab="analytics"><i class="fas fa-magnifying-glass-chart"></i> SEO & Scripts</button>
+            <button type="button" data-settings-tab="security"><i class="fas fa-shield-halved"></i> Security & Legal</button>
         </div>
 
         {{-- ── Website Settings Card ── --}}
@@ -90,6 +91,7 @@
                 <p class="settings-panel-note" data-settings-note="footer">Footer copy and copyright text without changing the footer design.</p>
                 <p class="settings-panel-note" data-settings-note="social">Social links used by the website header/footer.</p>
                 <p class="settings-panel-note" data-settings-note="analytics">Google Analytics or verification scripts.</p>
+                <p class="settings-panel-note" data-settings-note="security">Cookie consent banner and legal page links shown on the public website.</p>
 
                 {{-- CMS Title --}}
                 <div class="form-row-label">
@@ -750,6 +752,95 @@
                 </div>
                 @endforeach
 
+                {{-- ── Security & Legal ─────────────────────────────────────────── --}}
+                {{-- Cookie Consent Enabled --}}
+                <div class="form-row-label">
+                    <label>Cookie Consent Banner</label>
+                    <div>
+                        <select name="cookie_consent_enabled" class="form-control" style="max-width:200px;">
+                            <option value="disabled" @selected(($settings['cookie_consent_enabled'] ?? 'disabled') === 'disabled')>Disabled</option>
+                            <option value="enabled" @selected(($settings['cookie_consent_enabled'] ?? '') === 'enabled')>Enabled</option>
+                        </select>
+                        <small class="text-muted d-block mt-1">Show a cookie consent banner on the public website.</small>
+                    </div>
+                </div>
+
+                {{-- Cookie Consent Position --}}
+                <div class="form-row-label">
+                    <label>Banner Position</label>
+                    <select name="cookie_consent_position" class="form-control" style="max-width:200px;">
+                        <option value="bottom" @selected(($settings['cookie_consent_position'] ?? 'bottom') === 'bottom')>Bottom</option>
+                        <option value="top" @selected(($settings['cookie_consent_position'] ?? '') === 'top')>Top</option>
+                    </select>
+                </div>
+
+                {{-- Cookie Consent Style --}}
+                <div class="form-row-label">
+                    <label>Banner Style</label>
+                    <select name="cookie_consent_style" class="form-control" style="max-width:200px;">
+                        <option value="banner" @selected(($settings['cookie_consent_style'] ?? 'banner') === 'banner')>Banner (full-width bar)</option>
+                        <option value="compact" @selected(($settings['cookie_consent_style'] ?? '') === 'compact')>Compact (small corner)</option>
+                        <option value="modal" @selected(($settings['cookie_consent_style'] ?? '') === 'modal')>Modal (centered popup)</option>
+                    </select>
+                </div>
+
+                {{-- Cookie Consent Title --}}
+                <div class="form-row-label">
+                    <label>Banner Title</label>
+                    <input type="text" name="cookie_consent_title" class="form-control"
+                           value="{{ old('cookie_consent_title', $settings['cookie_consent_title'] ?? 'We use cookies') }}"
+                           placeholder="We use cookies" maxlength="120">
+                </div>
+
+                {{-- Cookie Consent Text --}}
+                <div class="form-row-label">
+                    <label>Banner Message</label>
+                    <textarea name="cookie_consent_text" class="form-control" rows="3"
+                              placeholder="We use cookies to improve your experience on our website. By accepting, you agree to our use of cookies.">{{ old('cookie_consent_text', $settings['cookie_consent_text'] ?? '') }}</textarea>
+                </div>
+
+                {{-- Accept button text --}}
+                <div class="form-row-label">
+                    <label>Accept Button Text</label>
+                    <input type="text" name="cookie_consent_accept_text" class="form-control"
+                           value="{{ old('cookie_consent_accept_text', $settings['cookie_consent_accept_text'] ?? 'Accept All') }}"
+                           placeholder="Accept All" maxlength="60">
+                </div>
+
+                {{-- Show reject button --}}
+                <div class="form-row-label">
+                    <label>Show Reject Button</label>
+                    <select name="cookie_consent_show_reject" class="form-control" style="max-width:200px;">
+                        <option value="enabled" @selected(($settings['cookie_consent_show_reject'] ?? 'enabled') === 'enabled')>Yes</option>
+                        <option value="disabled" @selected(($settings['cookie_consent_show_reject'] ?? '') === 'disabled')>No</option>
+                    </select>
+                </div>
+
+                {{-- Reject button text --}}
+                <div class="form-row-label">
+                    <label>Reject Button Text</label>
+                    <input type="text" name="cookie_consent_reject_text" class="form-control"
+                           value="{{ old('cookie_consent_reject_text', $settings['cookie_consent_reject_text'] ?? 'Reject Non-Essential') }}"
+                           placeholder="Reject Non-Essential" maxlength="60">
+                </div>
+
+                {{-- Privacy Policy URL --}}
+                <div class="form-row-label">
+                    <label>Privacy Policy URL</label>
+                    <input type="text" name="privacy_policy_url" class="form-control"
+                           value="{{ old('privacy_policy_url', $settings['privacy_policy_url'] ?? '/privacy') }}"
+                           placeholder="/privacy" maxlength="300">
+                    <small class="text-muted">Leave empty to hide the link in the banner.</small>
+                </div>
+
+                {{-- Terms URL --}}
+                <div class="form-row-label">
+                    <label>Terms & Conditions URL</label>
+                    <input type="text" name="terms_url" class="form-control"
+                           value="{{ old('terms_url', $settings['terms_url'] ?? '/terms') }}"
+                           placeholder="/terms" maxlength="300">
+                </div>
+
                 {{-- Save --}}
                 <div class="save-row">
                     <button type="submit" class="btn btn-save">
@@ -799,6 +890,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ['footer',    /Footer About Text|Dynamic Footer Content|Copyright Text/i],
         ['social',    /Facebook|Twitter|Youtube|Google Plus|Linkedin|Pinterest|Instagram/i],
         ['analytics', /Google Analytics/i],
+        ['security',  /Cookie Consent|Privacy Policy|Terms & Conditions|Banner Position|Banner Style|Banner Title|Banner Message|Accept Button|Reject Button/i],
     ];
 
     function rowSection(row) {

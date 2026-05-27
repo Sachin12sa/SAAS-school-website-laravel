@@ -133,7 +133,7 @@
                                                     </td>
                                                     <td class="small text-muted">{{ $s->email }}</td>
                                                     <td class="small">{{ $s->mobile_number ?? '—' }}</td>
-                                                    <td class="small">{{ $s->designation?->name ?? '—' }}</td>
+                                                    <td class="small">{{ $s->designationModel()?->name ?? '—' }}</td>
                                                 </tr>
                                             @endforeach
                                         </tbody>

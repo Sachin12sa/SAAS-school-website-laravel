@@ -74,5 +74,6 @@
 document.addEventListener('DOMContentLoaded',()=>{const b=document.querySelector('[data-plus-menu-toggle]'),m=document.querySelector('[data-plus-mobile-menu]');b&&m&&b.addEventListener('click',()=>m.classList.toggle('open'));const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -50px'});document.querySelectorAll('.reveal').forEach(el=>io.observe(el));document.querySelectorAll('[data-tilt]').forEach(card=>{card.addEventListener('mousemove',e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform=`perspective(900px) rotateX(${y*-6}deg) rotateY(${x*7}deg) translateY(-5px)`});card.addEventListener('mouseleave',()=>card.style.transform='')})});
 </script>
 @stack('scripts')
+    @include('tenant.website.partials.cookie-banner')
 </body>
 </html>

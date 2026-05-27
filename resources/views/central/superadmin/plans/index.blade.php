@@ -161,6 +161,100 @@
     </div>
 @endforelse
 
+{{-- ════════════════════════════════════════════════════════════════════════════
+     EXTRA ADD-ONS CATALOG
+     ══════════════════════════════════════════════════════════════════════════ --}}
+<div class="mt-10">
+
+    <div class="flex items-center justify-between mb-4">
+        <div>
+            <h2 class="font-head font-semibold text-sm" style="color:#e8e8f0">Extra Add-ons</h2>
+            <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">
+                Sold separately from plans — any school on any plan can purchase these.
+            </p>
+        </div>
+        <a href="{{ route('superadmin.addons.index') }}"
+            class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
+            style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
+            onmouseover="this.style.background='rgba(0,212,160,.08)'" onmouseout="this.style.background=''">
+            Manage Add-ons →
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3">
+    @forelse($addons as $addon)
+    @php
+        $badgeColors = [
+            'New'        => ['rgba(16,185,129,.12)', '#10b981'],
+            'Popular'    => ['rgba(245,158,11,.12)',  '#f59e0b'],
+            'Best Value' => ['rgba(139,92,246,.12)',  '#8b5cf6'],
+        ];
+        [$badgeBg, $badgeColor] = $badgeColors[$addon->badge] ?? ['rgba(99,102,241,.12)', '#818cf8'];
+    @endphp
+    <div class="rounded-xl px-5 py-4 flex items-center gap-5"
+        style="background:#111118;border:1px solid {{ $addon->is_active ? 'rgba(255,255,255,.07)' : 'rgba(255,77,77,.1)' }};
+               {{ !$addon->is_active ? 'opacity:.55' : '' }}">
+
+        {{-- Status dot --}}
+        <div class="w-2 h-2 rounded-full flex-shrink-0"
+            style="background:{{ $addon->is_active ? '#00d4a0' : '#ff4d4d' }}"></div>
+
+        {{-- Name + desc --}}
+        <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-semibold" style="color:#e8e8f0">{{ $addon->name }}</span>
+                @if($addon->badge)
+                    <span class="font-mono text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider"
+                        style="background:{{ $badgeBg }};color:{{ $badgeColor }}">{{ $addon->badge }}</span>
+                @endif
+                @if(!$addon->is_active)
+                    <span class="font-mono text-[9px] px-1.5 py-0.5 rounded-full"
+                        style="background:rgba(255,77,77,.1);color:#ff4d4d">Inactive</span>
+                @endif
+            </div>
+            <p class="text-[11px] mt-0.5 truncate" style="color:#6b6b80">{{ $addon->description }}</p>
+        </div>
+
+        {{-- Feature slugs --}}
+        <div class="hidden lg:flex flex-wrap gap-1 max-w-xs">
+            @foreach(array_slice($addon->features, 0, 4) as $slug)
+                <span class="font-mono text-[9px] px-1.5 py-0.5 rounded"
+                    style="background:rgba(99,102,241,.08);color:#818cf8;border:1px solid rgba(99,102,241,.12)">
+                    {{ $slug }}
+                </span>
+            @endforeach
+            @if(count($addon->features) > 4)
+                <span class="font-mono text-[9px] px-1.5 py-0.5 rounded" style="color:#475569">
+                    +{{ count($addon->features) - 4 }} more
+                </span>
+            @endif
+        </div>
+
+        {{-- Price --}}
+        <div class="text-right flex-shrink-0">
+            <div class="font-mono font-bold text-sm" style="color:#00d4a0">
+                NPR {{ number_format($addon->price) }}
+            </div>
+            <div class="font-mono text-[10px]" style="color:#475569">/ {{ $addon->billing_interval }}</div>
+        </div>
+
+        {{-- Edit link --}}
+        <a href="{{ route('superadmin.addons.index') }}#edit-{{ $addon->id }}"
+            class="flex-shrink-0 px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
+            style="border:1px solid rgba(255,255,255,.07);color:#6b6b80"
+            onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
+            onmouseout="this.style.borderColor='rgba(255,255,255,.07)';this.style.color='#6b6b80'">
+            Edit
+        </a>
+    </div>
+    @empty
+        <div class="rounded-xl p-8 text-center" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+            <p class="font-mono text-xs" style="color:#6b6b80">No add-ons in catalog yet.</p>
+        </div>
+    @endforelse
+    </div>
+</div>
+
 @push('scripts')
 <script>
 function togglePlan(id, btn) {

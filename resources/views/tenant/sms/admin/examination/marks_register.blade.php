@@ -42,6 +42,15 @@
                                 <span class="text-muted small">Select exam &amp; class to enter student marks</span>
                             </div>
                         </div>
+                        @if(auth()->user()->tenant?->hasFeature('ai_exam_insight'))
+                        <div class="ms-auto">
+                            <a href="{{ route('admin.examination.ai-insight') }}"
+                               class="btn btn-sm"
+                               style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;border:none;display:inline-flex;align-items:center;gap:.4rem;">
+                                <i class="bi bi-stars"></i> AI Insight
+                            </a>
+                        </div>
+                        @endif
                     </div>
                 </div>
 

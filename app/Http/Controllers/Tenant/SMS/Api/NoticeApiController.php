@@ -41,6 +41,41 @@ class NoticeApiController extends Controller
     }
 
     /**
+     * POST /api/v1/notices
+     * Admin / Teacher can post a new notice.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! in_array((int) $user->user_type, [1, 2])) {
+            return $this->error('You do not have permission to post notices.', 403);
+        }
+
+        $request->validate([
+            'title'   => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+        ]);
+
+        $notice = NoticeBoardModel::create([
+            'tenant_id'    => tenant('id'),
+            'title'        => $request->input('title'),
+            'message'      => $request->input('message'),
+            'notice_date'  => now()->toDateString(),
+            'publish_date' => now()->toDateString(),
+            'is_delete'    => 0,
+            'created_by'   => $user->id,
+        ]);
+
+        // Re-query with the joined user name for the resource
+        $notice = NoticeBoardModel::select('notice_boards.*', 'users.name as created_by_name')
+            ->join('users', 'users.id', '=', 'notice_boards.created_by')
+            ->where('notice_boards.id', $notice->id)
+            ->first();
+
+        return $this->success(new NoticeResource($notice), 'Notice posted successfully.');
+    }
+
+    /**
      * GET /api/v1/notices/{id}
      */
     public function show(int $id): JsonResponse

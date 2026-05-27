@@ -1,119 +1,174 @@
-@extends('tenant.sms.layouts.app')
+@extends('tenant.sms.layouts.student')
+
+@section('style')
+<style>
+  .vs-day-strip {
+    display: flex; gap: 6px; overflow-x: auto;
+    padding: 0 16px 16px; scrollbar-width: none;
+  }
+  .vs-day-strip::-webkit-scrollbar { display: none; }
+
+  .vs-day-btn {
+    flex-shrink: 0; display: flex; flex-direction: column;
+    align-items: center; gap: 2px; cursor: pointer;
+    padding: 8px 10px; border-radius: 14px;
+    background: var(--vs-card); border: 1px solid var(--vs-border);
+    min-width: 46px; text-decoration: none;
+    transition: all 0.15s;
+  }
+  .vs-day-btn.active {
+    background: var(--vs-teal); border-color: var(--vs-teal);
+  }
+  .vs-day-btn .day-name {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.3px; color: var(--vs-muted);
+  }
+  .vs-day-btn.active .day-name { color: #07111C; }
+  .vs-day-btn .day-num {
+    font-size: 17px; font-weight: 800; color: var(--vs-text);
+  }
+  .vs-day-btn.active .day-num { color: #07111C; }
+  .vs-day-btn .day-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--vs-teal);
+  }
+  .vs-day-btn.active .day-dot { background: #07111C; }
+
+  /* Slot row */
+  .vs-slot-row {
+    display: flex; gap: 12px; align-items: stretch; margin-bottom: 8px;
+  }
+  .vs-slot-time {
+    width: 44px; flex-shrink: 0; text-align: right;
+    padding-top: 4px;
+  }
+  .vs-slot-card {
+    flex: 1; background: var(--vs-card);
+    border: 1px solid var(--vs-border); border-radius: 14px;
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .vs-slot-card.active-slot {
+    border-color: rgba(0,200,168,0.4);
+    background: rgba(0,200,168,0.07);
+  }
+  .vs-slot-bar { width: 4px; align-self: stretch; border-radius: 4px; flex-shrink: 0; min-height: 36px; }
+
+  /* Break divider */
+  .vs-break-div {
+    display: flex; align-items: center; gap: 10px; margin: 6px 0;
+  }
+  .vs-break-line { flex: 1; height: 1px; background: var(--vs-border); }
+  .vs-break-pill {
+    padding: 3px 14px; border-radius: 99px;
+    background: var(--vs-surface); border: 1px solid var(--vs-border);
+    font-size: 11px; color: var(--vs-muted); font-weight: 600;
+  }
+</style>
+@endsection
+
 @section('content')
-    <main class="app-main">
+@php
+  $slotColors = ['#00C8A8','#60A5FA','#FB923C','#F87171','#34D399','#FCD34D','#A78BFA'];
+  $todayIndex = null;
+  foreach ($getRecord as $i => $day) {
+    if ($day['is_today'] ?? false) { $todayIndex = $i; break; }
+  }
+  $activeIndex = (int) request('day', $todayIndex ?? 0);
+  // Generate week strip dates
+  $weekStart = now()->startOfWeek(\Carbon\Carbon::SUNDAY);
+@endphp
 
-        <div class="app-content-header">
-            <div class="container-fluid">
-                <div class="row align-items-center mb-4">
-                    <div class="col-sm-6">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center
-                             justify-content-center flex-shrink-0"
-                                style="width:46px;height:46px;font-size:1.4rem;">
-                                <i class="bi bi-clock-fill"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-0 fw-semibold text-dark">My Timetable</h4>
-                                <span class="text-muted small">Weekly class schedule</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div style="padding-top:16px; display:flex; flex-direction:column; gap:0;">
+
+  {{-- Page title --}}
+  <div style="padding: 0 16px 14px;">
+    <div class="vs-page-title">Class Schedule</div>
+  </div>
+
+  {{-- ── Day strip ── --}}
+  <div class="vs-day-strip">
+    @foreach($getRecord as $i => $day)
+    @php
+      $dayDate = $weekStart->copy()->addDays($i);
+    @endphp
+    <a href="?day={{ $i }}" class="vs-day-btn {{ $i === $activeIndex ? 'active' : '' }}">
+      <div class="day-name">{{ strtoupper(substr($day['week_name'] ?? 'Day', 0, 3)) }}</div>
+      <div class="day-num">{{ $dayDate->format('d') }}</div>
+      @if(count($day['slots'] ?? []) > 0)
+        <div class="day-dot"></div>
+      @endif
+    </a>
+    @endforeach
+  </div>
+
+  {{-- ── Schedule for active day ── --}}
+  <div style="padding: 0 16px 16px;">
+    @php
+      $activeDay = $getRecord[$activeIndex] ?? null;
+      $slots = $activeDay['slots'] ?? [];
+      $colorIdx = 0;
+    @endphp
+
+    @if(count($slots))
+      @php $prevEndTime = null; @endphp
+      @foreach($slots as $si => $slot)
+        @php
+          $color = $slotColors[$colorIdx % count($slotColors)];
+          $colorIdx++;
+          $isActive = ($slot['is_active'] ?? false) || ($slot['is_now'] ?? false);
+
+          // Insert break if gap > 0 between slots
+          $showBreak = false;
+          if ($si > 0 && $prevEndTime !== null && isset($slot['start_time'])) {
+            if (strtotime($slot['start_time']) > strtotime($prevEndTime) + 60) {
+              $showBreak = true;
+            }
+          }
+          $prevEndTime = $slot['end_time'] ?? null;
+        @endphp
+
+        @if($showBreak)
+        <div class="vs-break-div" style="padding: 0 0 8px;">
+          <div class="vs-break-line"></div>
+          <div class="vs-break-pill">Break</div>
+          <div class="vs-break-line"></div>
         </div>
+        @endif
 
-        <div class="app-content">
-            <div class="container-fluid">
-                <x-alert />
-
-                {{-- Day tabs --}}
-                <ul class="nav nav-pills gap-2 mb-4" id="dayTabs">
-                    @foreach ($getRecord as $i => $day)
-                        <li class="nav-item">
-                            <button
-                                class="nav-link d-flex align-items-center gap-1
-                                       {{ $day['is_today'] ? 'active' : '' }}"
-                                data-day="{{ $i }}" onclick="showDay({{ $i }})">
-                                @if ($day['is_today'])
-                                    <span class="badge bg-warning text-dark me-1" style="font-size:.6rem;">TODAY</span>
-                                @endif
-                                {{ $day['week_name'] }}
-                                @if (count($day['slots']) > 0)
-                                    <span class="badge bg-white bg-opacity-25 ms-1"
-                                        style="font-size:.65rem;">{{ count($day['slots']) }}</span>
-                                @endif
-                            </button>
-                        </li>
-                    @endforeach
-                </ul>
-
-                {{-- Day panels --}}
-                @foreach ($getRecord as $i => $day)
-                    <div class="day-panel" id="panel-{{ $i }}"
-                        style="{{ $day['is_today'] ? '' : 'display:none;' }}">
-
-                        @if ($day['is_today'])
-                            <div class="alert alert-warning border-0 d-flex align-items-center gap-2 mb-3 py-2">
-                                <i class="bi bi-sun-fill"></i>
-                                <span class="small fw-semibold">Today is {{ $day['week_name'] }}</span>
-                            </div>
-                        @endif
-
-                        @if (count($day['slots']) > 0)
-                            <div class="row g-3">
-                                @foreach ($day['slots'] as $slot)
-                                    <div class="col-md-4 col-sm-6">
-                                        <div class="card border-0 shadow-sm h-100">
-                                            <div class="card-body">
-                                                <div class="d-flex align-items-start justify-content-between">
-                                                    <div>
-                                                        <div class="fw-semibold text-dark mb-1">
-                                                            {{ $slot['subject_name'] }}
-                                                        </div>
-                                                        <div class="text-success small fw-semibold">
-                                                            <i class="bi bi-clock me-1"></i>
-                                                            {{ date('h:i A', strtotime($slot['start_time'])) }}
-                                                            –
-                                                            {{ date('h:i A', strtotime($slot['end_time'])) }}
-                                                        </div>
-                                                        @if ($slot['room_number'])
-                                                            <div class="text-muted small mt-1">
-                                                                <i class="bi bi-door-open me-1"></i>
-                                                                Room {{ $slot['room_number'] }}
-                                                            </div>
-                                                        @endif
-                                                    </div>
-                                                    <span class="badge bg-info bg-opacity-10 text-info px-2">
-                                                        <i class="bi bi-book-fill" style="font-size:.65rem;"></i>
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="card border-0 shadow-sm">
-                                <div class="card-body text-center py-5">
-                                    <i class="bi bi-emoji-smile d-block mb-2 text-muted"
-                                        style="font-size:2.5rem;opacity:.3;"></i>
-                                    <div class="fw-semibold small text-muted">No classes on {{ $day['week_name'] }}</div>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                @endforeach
-
+        <div class="vs-slot-row">
+          <div class="vs-slot-time">
+            <div style="font-size:12px; font-weight:700; color:{{ $isActive ? 'var(--vs-teal)' : 'var(--vs-muted)' }};">
+              {{ isset($slot['start_time']) ? date('g:i', strtotime($slot['start_time'])) : '' }}
             </div>
+            <div style="font-size:9px; color:var(--vs-muted);">
+              {{ isset($slot['end_time']) ? date('g:i', strtotime($slot['end_time'])) : '' }}
+            </div>
+          </div>
+          <div class="vs-slot-card {{ $isActive ? 'active-slot' : '' }}">
+            <div class="vs-slot-bar" style="background:{{ $color }};"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:14px; font-weight:700; color:var(--vs-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                {{ $slot['subject_name'] ?? $slot['subject'] ?? 'Class' }}
+              </div>
+              <div style="font-size:11px; color:var(--vs-sub); margin-top:2px;">
+                {{ $slot['teacher_name'] ?? '' }}{{ isset($slot['room']) ? ' · ' . $slot['room'] : '' }}
+              </div>
+            </div>
+            @if($isActive)
+              <span class="vs-pill" style="color:#00C8A8; background:rgba(0,200,168,0.15); flex-shrink:0; font-size:10px;">Now</span>
+            @endif
+          </div>
         </div>
-    </main>
+      @endforeach
+    @else
+      <div style="text-align:center; padding:48px 0;">
+        <div style="font-size:40px; margin-bottom:12px; opacity:0.4;">📅</div>
+        <div style="font-size:15px; font-weight:700; color:var(--vs-text); margin-bottom:6px;">No classes today</div>
+        <div style="font-size:12px; color:var(--vs-muted);">Enjoy your free day!</div>
+      </div>
+    @endif
+  </div>
 
-    <script>
-        function showDay(index) {
-            document.querySelectorAll('.day-panel').forEach(p => p.style.display = 'none');
-            document.querySelectorAll('#dayTabs .nav-link').forEach(b => b.classList.remove('active'));
-            document.getElementById('panel-' + index).style.display = '';
-            document.querySelector('[data-day="' + index + '"]').classList.add('active');
-        }
-    </script>
+</div>
 @endsection

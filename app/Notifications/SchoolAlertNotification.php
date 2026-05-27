@@ -61,6 +61,20 @@ class SchoolAlertNotification extends Notification implements ShouldQueue
         return $message;
     }
 
+    /**
+     * SMS text sent via SmsChannel.
+     * Kept under 160 chars so it fits a single SMS unit.
+     */
+    public function toSms(object $notifiable): string
+    {
+        $school = \App\Models\SiteSetting::get('school_name', config('app.name'));
+        $body   = $this->body ? ' — ' . $this->body : '';
+        $msg    = "[{$school}] {$this->title}{$body}";
+
+        // Truncate to 160 chars (standard single SMS length)
+        return mb_substr($msg, 0, 160);
+    }
+
     /** Payload sent as FCM push notification. FcmChannel calls this automatically. */
     public function toFcm(object $notifiable): array
     {
@@ -74,6 +88,22 @@ class SchoolAlertNotification extends Notification implements ShouldQueue
                 'icon'     => $this->icon,
                 'tone'     => $this->tone,
             ]),
+        ];
+    }
+
+    /**
+     * Payload sent to WebPushChannel.
+     * Becomes the `event.data.json()` object inside the Service Worker.
+     */
+    public function toWebPush(object $notifiable): array
+    {
+        return [
+            'title' => $this->title,
+            'body'  => $this->body ?? '',
+            'icon'  => '/images/pwa-icon-192.png',
+            'badge' => '/images/pwa-badge-72.png',
+            'url'   => $this->url ?? '/admin',
+            'tag'   => 'school-alert-' . $this->category,
         ];
     }
 

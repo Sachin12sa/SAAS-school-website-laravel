@@ -28,10 +28,10 @@ class CheckUserType
             return $next($request);
         }
 
-        $designationValue = $user->getAttribute('designation');
-        $designation = is_object($designationValue)
-            ? ($designationValue->name ?? '')
-            : ($designationValue ?: optional($user->designation()->first())->name);
+        // staff_role = role code column (teacher, principal, etc.)
+        // designation() = relationship to Designation model (formal job title)
+        $staffRole   = $user->staff_role;
+        $designation = $staffRole ?: optional($user->designation()->first())->name;
         $designationKey = Str::of((string) $designation)
             ->lower()
             ->replace(['-', ' '], '_')

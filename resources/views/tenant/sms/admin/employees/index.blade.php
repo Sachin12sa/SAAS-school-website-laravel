@@ -167,7 +167,7 @@
                     <div class="people-muted">{{ $employee->gender ?: '—' }}</div>
                 </td>
                 <td>{{ $employee->department?->name ?? '—' }}</td>
-                <td>{{ $employee->designation?->name ?? '—' }}</td>
+                <td>{{ $employee->designationModel()?->name ?? '—' }}</td>
                 <td>
                     <div>{{ strtolower($roleLabel) }}</div>
                     @if($canEditEmployeePermissions)
@@ -221,7 +221,6 @@
             $inheritedPermissions = $employee->inheritedPermissions();
             $personalPermissions = $employee->personalPermissions();
             $effectivePermissions = $employee->effectivePermissions();
-            $designationName = $employee->designation?->name;
         @endphp
         <div class="modal fade employee-permission-modal" id="employeePermissionModal{{ $employee->id }}" tabindex="-1" aria-labelledby="employeePermissionModalLabel{{ $employee->id }}" aria-hidden="true">
             <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -234,7 +233,8 @@
                                 Permissions - {{ $employee->name }} {{ $employee->last_name }}
                             </h5>
                             <div class="permission-note">
-                                {{ $designationName ? 'Inherited from '.$designationName.' designation' : 'No designation assigned' }}.
+                                @php $desigModel = $employee->designationModel(); @endphp
+                                {{ $desigModel?->name ? 'Inherited from '.$desigModel->name.' designation' : 'No designation assigned' }}.
                                 Add personal permissions here when one employee needs extra access.
                             </div>
                         </div>

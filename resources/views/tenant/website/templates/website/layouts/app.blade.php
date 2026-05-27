@@ -318,6 +318,7 @@
     </script>
 
     @stack('scripts')
+    @include('tenant.website.partials.cookie-banner')
 </body>
 
 </html>

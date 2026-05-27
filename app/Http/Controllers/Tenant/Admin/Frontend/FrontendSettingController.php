@@ -118,6 +118,17 @@ class FrontendSettingController extends Controller
             'footer_highlights'   => ['nullable', 'string', 'max:1500'],
             'footer_legal_links'  => ['nullable', 'string', 'max:1500'],
             'copyright_text'     => ['nullable', 'string', 'max:300'],
+            // Security & Legal
+            'cookie_consent_enabled'     => ['nullable', 'in:enabled,disabled'],
+            'cookie_consent_position'    => ['nullable', 'in:top,bottom'],
+            'cookie_consent_style'       => ['nullable', 'in:banner,compact,modal'],
+            'cookie_consent_title'       => ['nullable', 'string', 'max:120'],
+            'cookie_consent_text'        => ['nullable', 'string', 'max:500'],
+            'cookie_consent_accept_text' => ['nullable', 'string', 'max:60'],
+            'cookie_consent_show_reject' => ['nullable', 'in:enabled,disabled'],
+            'cookie_consent_reject_text' => ['nullable', 'string', 'max:60'],
+            'privacy_policy_url'         => ['nullable', 'string', 'max:300'],
+            'terms_url'                  => ['nullable', 'string', 'max:300'],
             // Social
             'facebook_url'       => ['nullable', 'url', 'max:300'],
             'twitter_url'        => ['nullable', 'url', 'max:300'],

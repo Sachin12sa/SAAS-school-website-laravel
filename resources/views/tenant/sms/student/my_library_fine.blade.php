@@ -1,6 +1,6 @@
-@extends('tenant.sms.layouts.app')
+@extends('tenant.sms.layouts.student')
 @section('content')
-    <main class="app-main">
+    
         <div class="app-content-header">
             <div class="container-fluid">
                 <div class="row align-items-center py-1">
@@ -13,7 +13,7 @@
             </div>
         </div>
 
-        <div class="app-content">
+        <div class="vs-page-body">
             <div class="container-fluid">
 
                 {{-- Summary --}}
@@ -176,5 +176,5 @@
 
             </div>
         </div>
-    </main>
+    
 @endsection

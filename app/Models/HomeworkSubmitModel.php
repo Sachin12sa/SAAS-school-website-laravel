@@ -15,15 +15,18 @@ use Illuminate\Support\Facades\Auth;
  * All filter parameters are now accepted explicitly so controllers remain
  * the only HTTP-aware layer.
  *
- * Note: homework_submits table scoping is handled through the homework join
- * (homeworks.tenant_id) because submissions themselves may not carry tenant_id.
- * If you add a tenant_id column to homework_submits, add HasTenantScope here.
+ * TENANT FIX (2026-05-20): tenant_id column added via migration
+ * 2026_05_20_100000_add_tenant_id_to_homework_submits.php.
+ * HasTenantScope now applied — all queries directly tenant-scoped.
  */
 class HomeworkSubmitModel extends Model
 {
+    use HasTenantScope;
+
     protected $table = 'homework_submits';
 
     protected $fillable = [
+        'tenant_id',
         'homework_id',
         'student_id',
         'description',

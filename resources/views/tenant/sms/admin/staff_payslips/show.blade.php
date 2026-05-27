@@ -70,7 +70,7 @@
                                 <div class="row small">
                                     <div class="col-5 text-muted">Period</div><div class="col-7 fw-semibold">{{ $payslip->month_name }}</div>
                                     <div class="col-5 text-muted">Salary Dates</div><div class="col-7">{{ optional($payslip->salary_from)->format('d M Y') }} - {{ optional($payslip->salary_to)->format('d M Y') }}</div>
-                                    <div class="col-5 text-muted">Designation</div><div class="col-7">{{ $payslip->employee?->designation?->name ?? '-' }}</div>
+                                    <div class="col-5 text-muted">Designation</div><div class="col-7">{{ $payslip->employee?->designationModel()?->name ?? '-' }}</div>
                                     <div class="col-5 text-muted">Department</div><div class="col-7">{{ $payslip->employee?->department?->name ?? '-' }}</div>
                                 </div>
                             </div>

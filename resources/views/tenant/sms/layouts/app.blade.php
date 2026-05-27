@@ -1,30 +1,9 @@
 <!doctype html>
 {{-- ═══════════════════════════════════════════════════════════════════
-     Shikshara — School Management System
+     VidyaSetu — School Management System
      Global Layout with Glassmorphism Design System
      Dark mode toggled via html.dark class (persisted in localStorage)
      ═══════════════════════════════════════════════════════════════════ --}}
-@php
-    $__hexToRgb = static function (string $hex): string {
-        $hex = ltrim($hex, '#');
-        if (! preg_match('/^[0-9A-Fa-f]{6}$/', $hex)) {
-            return '24, 95, 165';
-        }
-
-        return hexdec(substr($hex, 0, 2)) . ', ' . hexdec(substr($hex, 2, 2)) . ', ' . hexdec(substr($hex, 4, 2));
-    };
-
-    $__adminTheme = [
-        'light_primary' => \App\Models\PlatformSetting::get('admin_theme_light_primary', '#185FA5'),
-        'light_accent' => \App\Models\PlatformSetting::get('admin_theme_light_accent', '#534AB7'),
-        'light_success' => \App\Models\PlatformSetting::get('admin_theme_light_success', '#1D9E75'),
-        'light_bg' => \App\Models\PlatformSetting::get('admin_theme_light_bg', '#F1EFE8'),
-        'dark_primary' => \App\Models\PlatformSetting::get('admin_theme_dark_primary', '#185FA5'),
-        'dark_accent' => \App\Models\PlatformSetting::get('admin_theme_dark_accent', '#534AB7'),
-        'dark_success' => \App\Models\PlatformSetting::get('admin_theme_dark_success', '#1D9E75'),
-        'dark_bg' => \App\Models\PlatformSetting::get('admin_theme_dark_bg', '#1D1D1B'),
-    ];
-@endphp
 <html lang="en">
 
 <head>
@@ -32,7 +11,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'VidyaSetu'))</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-    <meta name="theme-color" content="{{ $__adminTheme['light_success'] }}">
+    <meta name="theme-color" content="#0D9488">
 
     {{-- ── Anti-flash dark mode script — MUST be first in <head> ──────── --}}
     <script>
@@ -92,53 +71,50 @@
 
         /* ── CSS Custom Properties ─────────────────────────────────────── */
         :root {
-            --vs-bg-light: {{ $__adminTheme['light_bg'] }};
-            --vs-bg-dark: {{ $__adminTheme['dark_bg'] }};
+            /* Fallback gradients — overridden by --admin-bg from superadmin theme settings */
+            --vs-bg-light: linear-gradient(135deg, #f0d3bc 0%, #276862be 55%, #bfe2ea 100%);
+            --vs-bg-dark: linear-gradient(135deg, #0f0c29 0%, #0d1b2a 45%, #0a2e2e 100%);
             /* ── Milky cool-grey glass — opaque enough to read text on ── */
             --vs-glass-bg: rgba(241, 245, 249, 0.54);
             --vs-glass-border: rgba(255, 255, 255, 0.65);
             --vs-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-            --vs-text-primary: #111827;
-            --vs-text-secondary: #374151;
-            --vs-text-muted: #6b7280;
-            /* ── Inputs inside cards need more surface ── */
-            --vs-input-bg: rgba(255, 255, 255, 0.60);
+            /* ── Light-mode text defaults (dark text on light gradient bg) ── */
+            --vs-text-primary: #1e293b;
+            --vs-text-secondary: #475569;
+            --vs-text-muted: #94a3b8;
+            /* ── Inputs ── */
+            --vs-input-bg: rgba(255, 255, 255, 0.75);
             --vs-input-border: rgba(148, 163, 184, 0.55);
-            --vs-input-focus: rgba({{ $__hexToRgb($__adminTheme['light_primary']) }}, 0.50);
-            --vs-teal: {{ $__adminTheme['light_success'] }};
-            --vs-cyan: {{ $__adminTheme['light_accent'] }};
-            --vs-indigo: {{ $__adminTheme['light_primary'] }};
+            --vs-input-focus: rgba(6, 182, 212, 0.50);
+            --vs-teal: #0D9488;
+            --vs-cyan: #06B6D4;
+            --vs-indigo: #3730A3;
         }
 
         html.dark {
-            --vs-text-primary: #f8fafc;
+            /* ── Dark-mode text overrides (white text on dark gradient bg) ── */
+            --vs-text-primary: #e2e8f0;
             --vs-text-secondary: rgba(255, 255, 255, 0.75);
-            --vs-text-muted: rgba(255, 255, 255, 0.52);
-            --vs-input-focus: rgba({{ $__hexToRgb($__adminTheme['dark_primary']) }}, 0.50);
-            --vs-teal: {{ $__adminTheme['dark_success'] }};
-            --vs-cyan: {{ $__adminTheme['dark_accent'] }};
-            --vs-indigo: {{ $__adminTheme['dark_primary'] }};
+            --vs-text-muted: rgba(255, 255, 255, 0.50);
+            --vs-input-bg: rgba(255, 255, 255, 0.09);
+            --vs-input-border: rgba(255, 255, 255, 0.17);
             --vs-glass-bg: rgba(15, 20, 40, 0.68);
             --vs-glass-border: rgba(255, 255, 255, 0.11);
             --vs-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-            --vs-input-bg: rgba(255, 255, 255, 0.09);
-            --vs-input-border: rgba(255, 255, 255, 0.17);
         }
 
-        /* ── BODY: gradient background ─────────────────────────────────── */
+        /* ── BODY: background — uses superadmin theme setting, falls back to gradient ── */
         body.layout-fixed,
         body {
-            background: var(--vs-bg-light) !important;
+            background: var(--admin-bg, var(--vs-bg-light)) !important;
             background-attachment: fixed !important;
             min-height: 100vh;
-            color: var(--vs-text-primary);
         }
 
         html.dark body.layout-fixed,
         html.dark body {
-            background: var(--vs-bg-dark) !important;
+            background: var(--admin-bg, var(--vs-bg-dark)) !important;
             background-attachment: fixed !important;
-            color: var(--vs-text-primary);
         }
 
         /* ── App wrapper / content areas — transparent ─────────────────── */
@@ -275,7 +251,7 @@
             color: #f1f5f9 !important;
         }
 
-        /* ── Tables ───────────────────────────────────────────────────── */
+        /* ── Tables (default: white text on dark glass) ───────────────── */
         .table {
             color: var(--vs-text-primary) !important;
             border-color: rgba(255, 255, 255, 0.10) !important;
@@ -314,36 +290,6 @@
         .table-striped>tbody>tr:nth-of-type(odd)>* {
             background: rgba(255, 255, 255, 0.04) !important;
             color: var(--vs-text-primary) !important;
-        }
-
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge).text-white {
-            color: #111827 !important;
-        }
-
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color:#fff"],
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color: #fff"],
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color:white"],
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color: white"],
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color:rgba(255,255,255"],
-        body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge)[style*="color: rgba(255, 255, 255"] {
-            color: #111827 !important;
-        }
-
-        html.dark body:not(.ignore-theme-text) .app-main :where(h1,h2,h3,h4,h5,h6,p,label,span,div,small,strong,td,th):not(.btn):not(.badge).text-white {
-            color: #f8fafc !important;
-        }
-
-        .app-main .text-muted {
-            color: var(--vs-text-muted) !important;
-        }
-
-        .app-main .text-secondary {
-            color: var(--vs-text-secondary) !important;
-        }
-
-        .app-main .form-label,
-        .app-main label {
-            color: var(--vs-text-secondary);
         }
 
         .table-bordered {
@@ -1159,12 +1105,21 @@
         }
 
         .modal-header {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
-            background: rgba(255, 255, 255, 0.06) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.10) !important;
+            background: rgba(255, 255, 255, 0.30) !important;
             border-radius: 17px 17px 0 0 !important;
         }
 
+        html.dark .modal-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+        }
+
         .modal-footer {
+            border-top: 1px solid rgba(0, 0, 0, 0.10) !important;
+        }
+
+        html.dark .modal-footer {
             border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
         }
 
@@ -1343,16 +1298,21 @@
         .vs-page-title {
             font-size: 1.25rem;
             font-weight: 700;
-            color: #fff;
-            text-shadow: 0 1px 8px rgba(0, 0, 0, .25);
+            color: var(--vs-text-primary);
+            text-shadow: 0 1px 8px rgba(0, 0, 0, .15);
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
+        html.dark .vs-page-title {
+            color: #f1f5f9 !important;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
+        }
+
         .vs-page-sub {
             font-size: .83rem;
-            color: rgba(255, 255, 255, .55);
+            color: var(--vs-text-secondary);
             margin-top: 2px;
         }
 
@@ -1428,6 +1388,386 @@
 
         .main-header {
             background: transparent !important;
+        }
+
+        /* ══════════════════════════════════════════════════════════════════
+           LIGHT MODE OVERRIDES
+           Everything below runs only when html does NOT have class="dark".
+           Purpose: fix every element that hard-coded a white/rgba-white
+           colour — those were designed for dark backgrounds and look
+           invisible on the milky light gradient.
+           ══════════════════════════════════════════════════════════════════ */
+
+        /* ── Global form inputs ─────────────────────────────────────────── */
+        html:not(.dark) .form-control,
+        html:not(.dark) .form-select {
+            background: rgba(255, 255, 255, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.50) !important;
+            color: #1e293b !important;
+        }
+
+        /* Select option items — must be white bg/dark text in light mode
+           otherwise the native dropdown renders invisible (white text on white bg) */
+        html:not(.dark) .form-control option,
+        html:not(.dark) .form-select option,
+        html:not(.dark) select option {
+            background: #ffffff !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .form-control option:checked,
+        html:not(.dark) .form-select option:checked,
+        html:not(.dark) select option:checked {
+            background: rgba(13, 148, 136, 0.15) !important;
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) .form-control:focus,
+        html:not(.dark) .form-select:focus {
+            background: rgba(255, 255, 255, 0.96) !important;
+            border-color: var(--vs-teal) !important;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18) !important;
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) .form-control::placeholder {
+            color: #94a3b8 !important;
+        }
+
+        html:not(.dark) .input-group-text {
+            background: rgba(241, 245, 249, 0.85) !important;
+            border: 1px solid rgba(148, 163, 184, 0.50) !important;
+            color: #64748b !important;
+        }
+
+        html:not(.dark) .form-check-input {
+            background-color: rgba(255, 255, 255, 0.85) !important;
+            border-color: rgba(148, 163, 184, 0.55) !important;
+        }
+
+        /* ── Page titles & sub-titles ───────────────────────────────────── */
+        html:not(.dark) .vs-page-title {
+            color: #0f172a !important;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.12) !important;
+        }
+
+        html:not(.dark) .vs-page-sub {
+            color: #475569 !important;
+        }
+
+        /* ── Breadcrumbs ────────────────────────────────────────────────── */
+        html:not(.dark) .breadcrumb-item a {
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) .breadcrumb-item a:hover {
+            color: var(--vs-teal) !important;
+        }
+
+        html:not(.dark) .breadcrumb-item.active {
+            color: #64748b !important;
+        }
+
+        html:not(.dark) .breadcrumb-item+.breadcrumb-item::before {
+            color: #94a3b8 !important;
+        }
+
+        /* ── Pagination (outside cards) ─────────────────────────────────── */
+        html:not(.dark) .page-link {
+            background: rgba(255, 255, 255, 0.75) !important;
+            border-color: rgba(148, 163, 184, 0.40) !important;
+            color: #475569 !important;
+        }
+
+        html:not(.dark) .page-link:hover {
+            background: rgba(255, 255, 255, 0.96) !important;
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) .page-item.active .page-link {
+            background: linear-gradient(135deg, #0D9488, #06B6D4) !important;
+            border-color: transparent !important;
+            color: #fff !important;
+        }
+
+        html:not(.dark) .page-item.disabled .page-link {
+            background: rgba(241, 245, 249, 0.60) !important;
+            color: #94a3b8 !important;
+        }
+
+        /* ── Nav tabs (outside cards) ───────────────────────────────────── */
+        html:not(.dark) .nav-tabs {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.12) !important;
+        }
+
+        html:not(.dark) .nav-tabs .nav-link {
+            color: #475569 !important;
+        }
+
+        html:not(.dark) .nav-tabs .nav-link:hover {
+            color: #0f172a !important;
+            background: rgba(255, 255, 255, 0.45) !important;
+        }
+
+        html:not(.dark) .nav-tabs .nav-link.active {
+            background: rgba(255, 255, 255, 0.75) !important;
+            border-color: rgba(148, 163, 184, 0.35) rgba(148, 163, 184, 0.35) transparent !important;
+            color: #0f172a !important;
+        }
+
+        /* ── Nav pills (outside cards) ──────────────────────────────────── */
+        html:not(.dark) .nav-pills .nav-link {
+            color: #475569 !important;
+        }
+
+        /* ── Inline edit input ──────────────────────────────────────────── */
+        html:not(.dark) .vs-inline-input {
+            background: rgba(255, 255, 255, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.50) !important;
+            color: #1e293b !important;
+        }
+
+        /* ── DataTables (outside cards) ─────────────────────────────────── */
+        html:not(.dark) .dataTables_wrapper .dataTables_length label,
+        html:not(.dark) .dataTables_wrapper .dataTables_filter label,
+        html:not(.dark) .dataTables_wrapper .dataTables_info,
+        html:not(.dark) .dataTables_wrapper .dataTables_paginate .paginate_button {
+            color: #475569 !important;
+        }
+
+        html:not(.dark) .dataTables_wrapper .dataTables_filter input,
+        html:not(.dark) .dataTables_wrapper .dataTables_length select {
+            background: rgba(255, 255, 255, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.45) !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .dataTables_wrapper .dataTables_filter input::placeholder {
+            color: #94a3b8 !important;
+        }
+
+        html:not(.dark) .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+            background: rgba(255, 255, 255, 0.70) !important;
+            border-color: rgba(148, 163, 184, 0.40) !important;
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) table.dataTable > tbody > tr.odd > * {
+            background: rgba(241, 245, 249, 0.40) !important;
+        }
+
+        html:not(.dark) table.dataTable.no-footer {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+        }
+
+        /* ── Standalone tables (outside cards) ──────────────────────────── */
+        html:not(.dark) .table {
+            color: #1e293b !important;
+            border-color: rgba(0, 0, 0, 0.08) !important;
+        }
+
+        html:not(.dark) .table th,
+        html:not(.dark) .table thead th {
+            color: #475569 !important;
+            background: rgba(241, 245, 249, 0.70) !important;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08) !important;
+        }
+
+        html:not(.dark) .table td {
+            color: #1e293b !important;
+            border-color: rgba(0, 0, 0, 0.06) !important;
+        }
+
+        html:not(.dark) .table tbody tr:hover td {
+            background: rgba(6, 182, 212, 0.07) !important;
+        }
+
+        html:not(.dark) .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background: rgba(241, 245, 249, 0.45) !important;
+            color: #1e293b !important;
+        }
+
+        /* ── Alerts inside cards (light mode — readable on milky surface) ── */
+        html:not(.dark) .card .alert-success {
+            background: rgba(34, 197, 94, 0.12) !important;
+            border-color: rgba(34, 197, 94, 0.30) !important;
+            color: #166534 !important;
+        }
+
+        html:not(.dark) .card .alert-danger {
+            background: rgba(239, 68, 68, 0.10) !important;
+            border-color: rgba(239, 68, 68, 0.28) !important;
+            color: #991b1b !important;
+        }
+
+        html:not(.dark) .card .alert-warning {
+            background: rgba(245, 158, 11, 0.12) !important;
+            border-color: rgba(245, 158, 11, 0.30) !important;
+            color: #92400e !important;
+        }
+
+        html:not(.dark) .card .alert-info {
+            background: rgba(6, 182, 212, 0.10) !important;
+            border-color: rgba(6, 182, 212, 0.28) !important;
+            color: #164e63 !important;
+        }
+
+        /* ── Standalone alerts (outside cards, light mode) ──────────────── */
+        html:not(.dark) .alert-success {
+            background: rgba(34, 197, 94, 0.12) !important;
+            color: #166534 !important;
+        }
+
+        html:not(.dark) .alert-danger {
+            background: rgba(239, 68, 68, 0.10) !important;
+            color: #991b1b !important;
+        }
+
+        html:not(.dark) .alert-warning {
+            background: rgba(245, 158, 11, 0.12) !important;
+            color: #92400e !important;
+        }
+
+        html:not(.dark) .alert-info {
+            background: rgba(6, 182, 212, 0.10) !important;
+            color: #164e63 !important;
+        }
+
+        /* ── Modal: form inputs inside modals (light mode) ──────────────── */
+        html:not(.dark) .modal-content .form-control,
+        html:not(.dark) .modal-content .form-select {
+            background: rgba(241, 245, 249, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.45) !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .modal-content .form-label,
+        html:not(.dark) .modal-content label {
+            color: #374151 !important;
+        }
+
+        html:not(.dark) .modal-content .form-control::placeholder {
+            color: #94a3b8 !important;
+        }
+
+        html:not(.dark) .modal-content .input-group-text {
+            background: rgba(241, 245, 249, 0.90) !important;
+            border-color: rgba(148, 163, 184, 0.45) !important;
+            color: #64748b !important;
+        }
+
+        html:not(.dark) .modal-content .text-muted {
+            color: #64748b !important;
+        }
+
+        html:not(.dark) .modal-content .text-secondary {
+            color: #64748b !important;
+        }
+
+        /* ── btn-secondary / outline-secondary on light gradient bg ─────── */
+        html:not(.dark) .btn-secondary {
+            background: rgba(255, 255, 255, 0.65) !important;
+            border: 1px solid rgba(148, 163, 184, 0.45) !important;
+            color: #475569 !important;
+        }
+
+        html:not(.dark) .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.90) !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .btn-outline-secondary {
+            border-color: rgba(100, 116, 139, 0.55) !important;
+            color: #475569 !important;
+        }
+
+        html:not(.dark) .btn-outline-secondary:hover {
+            background: rgba(100, 116, 139, 0.10) !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .btn-light {
+            background: rgba(255, 255, 255, 0.75) !important;
+            border: 1px solid rgba(148, 163, 184, 0.40) !important;
+            color: #475569 !important;
+        }
+
+        /* ── Badge secondary — visible on both light and dark ───────────── */
+        html:not(.dark) .badge.bg-secondary {
+            background: rgba(100, 116, 139, 0.18) !important;
+            color: #475569 !important;
+        }
+
+        /* ── Scrollbar: dark track in light mode ────────────────────────── */
+        html:not(.dark) ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.30) !important;
+        }
+
+        html:not(.dark) ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.50) !important;
+        }
+
+        /* ── Select2 — light mode ───────────────────────────────────────── */
+        html:not(.dark) .select2-container--default .select2-selection--single,
+        html:not(.dark) .select2-container--default .select2-selection--multiple {
+            background: rgba(255, 255, 255, 0.80) !important;
+            border: 1px solid rgba(148, 163, 184, 0.50) !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .select2-container--default .select2-selection--single .select2-selection__arrow b {
+            border-top-color: #64748b !important;
+        }
+
+        html:not(.dark) .select2-dropdown {
+            background: rgba(255, 255, 255, 0.97) !important;
+            border: 1px solid rgba(148, 163, 184, 0.40) !important;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15) !important;
+            color: #1e293b !important;
+        }
+
+        html:not(.dark) .select2-container--default .select2-results__option {
+            color: #374151 !important;
+        }
+
+        html:not(.dark) .select2-container--default .select2-results__option--highlighted {
+            background: linear-gradient(90deg, rgba(13, 148, 136, .15), rgba(6, 182, 212, .15)) !important;
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) .select2-container--default .select2-results__option--selected {
+            background: rgba(13, 148, 136, 0.12) !important;
+        }
+
+        html:not(.dark) .select2-search--dropdown .select2-search__field {
+            background: rgba(241, 245, 249, 0.90) !important;
+            border: 1px solid rgba(148, 163, 184, 0.40) !important;
+            color: #1e293b !important;
+        }
+
+        /* ── Dropdown menus — light mode ────────────────────────────────── */
+        html:not(.dark) .dropdown-menu {
+            background: rgba(255, 255, 255, 0.97) !important;
+            border: 1px solid rgba(148, 163, 184, 0.30) !important;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12) !important;
+        }
+
+        html:not(.dark) .dropdown-item {
+            color: #374151 !important;
+        }
+
+        html:not(.dark) .dropdown-item:hover,
+        html:not(.dark) .dropdown-item:focus {
+            background: rgba(13, 148, 136, 0.08) !important;
+            color: #0f172a !important;
+        }
+
+        html:not(.dark) .dropdown-divider {
+            border-color: rgba(0, 0, 0, 0.08) !important;
         }
     </style>
 
@@ -1575,6 +1915,105 @@
     {{-- Per-page scripts ─────────────────────────────────────────────── --}}
     @yield('script')
     @stack('scripts')
+
+    {{-- ── Web Push / Service Worker registration ─────────────────────── --}}
+    @php
+        $vapidPublic = config('services.webpush.public_key');
+    @endphp
+    @if($vapidPublic && auth()->check())
+    <script>
+    (function () {
+        'use strict';
+
+        // Only run in secure contexts (HTTPS or localhost)
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+
+        const VAPID_PUBLIC_KEY = @json($vapidPublic);
+
+        /** Convert a base64url string to a Uint8Array (required by subscribe()) */
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64  = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const raw     = atob(base64);
+            return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+        }
+
+        /** POST a push subscription (or deletion) to the server */
+        function syncSubscription(endpoint, keys, action) {
+            const body = action === 'subscribe'
+                ? JSON.stringify({ endpoint, keys })
+                : JSON.stringify({ endpoint });
+
+            fetch('/admin/push/' + action, {
+                method:  'POST',
+                headers: {
+                    'Content-Type':  'application/json',
+                    'X-CSRF-TOKEN':  document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                    'Accept':        'application/json',
+                },
+                credentials: 'same-origin',
+                body,
+            }).catch(err => console.warn('[WebPush] sync failed:', err));
+        }
+
+        async function registerPush() {
+            try {
+                const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+
+                // Wait for the SW to be ready before accessing pushManager
+                await navigator.serviceWorker.ready;
+
+                // Check existing subscription
+                let sub = await reg.pushManager.getSubscription();
+
+                if (sub) {
+                    // Already subscribed — keep the server in sync (no-op if unchanged)
+                    const json = sub.toJSON();
+                    syncSubscription(json.endpoint, json.keys, 'subscribe');
+                    return;
+                }
+
+                // Ask for permission only if not already denied
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') return;
+
+                // Subscribe
+                sub = await reg.pushManager.subscribe({
+                    userVisibleOnly:      true,
+                    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+                });
+
+                const json = sub.toJSON();
+                syncSubscription(json.endpoint, json.keys, 'subscribe');
+
+            } catch (err) {
+                console.warn('[WebPush] registration error:', err);
+            }
+        }
+
+        // Run after the page has loaded to avoid blocking paint
+        if (document.readyState === 'complete') {
+            registerPush();
+        } else {
+            window.addEventListener('load', registerPush);
+        }
+
+        // Unsubscribe hook — call window.webPushUnsubscribe() on logout if needed
+        window.webPushUnsubscribe = async function () {
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                const sub = await reg.pushManager.getSubscription();
+                if (!sub) return;
+                const endpoint = sub.endpoint;
+                await sub.unsubscribe();
+                syncSubscription(endpoint, null, 'unsubscribe');
+            } catch (err) {
+                console.warn('[WebPush] unsubscribe error:', err);
+            }
+        };
+    })();
+    </script>
+    @endif
 
 </body>
 

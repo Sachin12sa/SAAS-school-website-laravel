@@ -15,6 +15,25 @@
     $demo = $sections['demo'] ?? null;
     $register = $sections['register'] ?? null;
     $footer = $sections['footer'] ?? null;
+    $sectionStyle = function ($section, array $fallback = []) {
+        $colors = array_merge([
+            'background' => $fallback['background'] ?? '#F1EFE8',
+            'surface' => $fallback['surface'] ?? '#FFFFFF',
+            'text' => $fallback['text'] ?? '#111827',
+            'muted' => $fallback['muted'] ?? '#6B7280',
+            'accent' => $fallback['accent'] ?? '#534AB7',
+            'primary' => $fallback['primary'] ?? '#0C447C',
+        ], $section?->settings['colors'] ?? []);
+
+        return collect([
+            '--section-bg:' . $colors['background'],
+            '--section-surface:' . $colors['surface'],
+            '--section-text:' . $colors['text'],
+            '--section-muted:' . $colors['muted'],
+            '--section-accent:' . $colors['accent'],
+            '--section-primary:' . $colors['primary'],
+        ])->implode(';');
+    };
 @endphp
     <title>{{ $landingSettings['landing_meta_title'] ?? 'Shikshara — The Complete School Management Platform' }}</title>
     <meta name="description" content="{{ $landingSettings['landing_meta_description'] ?? "Shikshara is a structured, trustworthy school management SaaS for modern schools." }}">
@@ -95,6 +114,81 @@
     .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
     .section { padding: 88px 0; }
     .section-alt { background: var(--light); }
+    .landing-dynamic { background: var(--section-bg); color: var(--section-text); position: relative; overflow: hidden; }
+    .landing-dynamic::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: .38;
+        background:
+            radial-gradient(circle at 11% 24%, color-mix(in srgb, var(--section-accent) 56%, transparent) 0 4px, transparent 4.8px),
+            radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--section-primary) 48%, transparent) 0 7px, transparent 7.8px),
+            radial-gradient(circle at 56% 62%, color-mix(in srgb, var(--section-accent) 44%, transparent) 0 3px, transparent 3.8px),
+            radial-gradient(circle at 27% 42%, color-mix(in srgb, var(--section-primary) 38%, transparent) 0 2.4px, transparent 3.2px),
+            linear-gradient(45deg, transparent 0 48%, color-mix(in srgb, var(--section-accent) 48%, transparent) 48% 52%, transparent 52%) 22% 78% / 34px 34px no-repeat,
+            linear-gradient(45deg, color-mix(in srgb, var(--section-primary) 36%, transparent), color-mix(in srgb, var(--section-accent) 28%, transparent)) 72% 68% / 18px 18px no-repeat,
+            linear-gradient(45deg, color-mix(in srgb, var(--section-accent) 30%, transparent), color-mix(in srgb, var(--section-primary) 22%, transparent)) 8% 72% / 13px 13px no-repeat,
+            conic-gradient(from 30deg, transparent 0 33%, color-mix(in srgb, var(--section-accent) 42%, transparent) 33% 66%, transparent 66%) 91% 50% / 32px 32px no-repeat,
+            conic-gradient(from 180deg, transparent 0 33%, color-mix(in srgb, var(--section-primary) 38%, transparent) 33% 66%, transparent 66%) 34% 16% / 24px 24px no-repeat;
+        animation: shapeDrift 12s ease-in-out infinite;
+    }
+    .landing-dynamic::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+        opacity: .26;
+        background:
+            radial-gradient(circle at 64% 30%, rgba(255,255,255,.62) 0 3px, transparent 3.8px),
+            radial-gradient(circle at 75% 76%, color-mix(in srgb, var(--section-primary) 34%, transparent) 0 2.5px, transparent 3.4px),
+            linear-gradient(45deg, color-mix(in srgb, var(--section-primary) 34%, transparent), color-mix(in srgb, var(--section-primary) 26%, transparent)) 14% 58% / 14px 14px no-repeat,
+            linear-gradient(45deg, color-mix(in srgb, var(--section-accent) 28%, transparent), color-mix(in srgb, var(--section-primary) 22%, transparent)) 42% 24% / 16px 16px no-repeat,
+            conic-gradient(from 45deg, transparent 0 33%, rgba(255,255,255,.44) 33% 66%, transparent 66%) 48% 84% / 22px 22px no-repeat,
+            linear-gradient(45deg, transparent 0 48%, color-mix(in srgb, var(--section-accent) 40%, transparent) 48% 52%, transparent 52%) 88% 84% / 28px 28px no-repeat;
+        animation: shapeDriftAlt 16s ease-in-out infinite;
+    }
+    .landing-dynamic > :not(.hero-bg-l):not(.hero-bg-r):not(.split-r-bg):not(.shape) { position: relative; z-index: 2; }
+    @keyframes shapeDrift {
+        0%, 100% { transform: translate3d(0,0,0); }
+        50% { transform: translate3d(26px,-22px,0); }
+    }
+    @keyframes shapeDriftAlt {
+        0%, 100% { transform: translate3d(0,0,0); }
+        50% { transform: translate3d(-22px,24px,0); }
+    }
+    .landing-dynamic .sec-title,
+    .landing-dynamic .sp-title,
+    .landing-dynamic .fc-title,
+    .landing-dynamic .feat-ttl,
+    .landing-dynamic .step-ttl,
+    .landing-dynamic .price-nm,
+    .landing-dynamic .price-amt { color: var(--section-primary); }
+    .landing-dynamic .sec-label,
+    .landing-dynamic .sp-label,
+    .landing-dynamic .hero-badge { color: var(--section-accent); }
+    .landing-dynamic .sec-sub,
+    .landing-dynamic .sp-sub,
+    .landing-dynamic .feat-desc,
+    .landing-dynamic .step-p,
+    .landing-dynamic .price-desc,
+    .landing-dynamic .fc-sub { color: var(--section-muted); }
+    .landing-dynamic .feat-card,
+    .landing-dynamic .step-box,
+    .landing-dynamic .mod-tile,
+    .landing-dynamic .price-card,
+    .landing-dynamic .form-card,
+    .landing-dynamic .testimonial,
+    .landing-dynamic .info-box { background: var(--section-surface); }
+    .landing-dynamic .btn-hero-p,
+    .landing-dynamic .btn-solid,
+    .landing-dynamic .btn-submit,
+    .landing-dynamic .bp-fill,
+    .landing-dynamic .step-n { background: var(--section-primary); }
+    .landing-dynamic .btn-hero-s,
+    .landing-dynamic .bp-outline { color: var(--section-primary); border-color: var(--section-primary); }
     .sec-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--orange); margin-bottom: 10px; }
     .sec-title { font-size: 40px; font-weight: 800; letter-spacing: -.025em; color: var(--navy); line-height: 1.12; margin-bottom: 14px; }
     .sec-sub { font-size: 17px; color: var(--muted); line-height: 1.7; max-width: 560px; }
@@ -139,8 +233,23 @@
     .trust-item i { color: var(--green); font-size: 14px; }
 
     /* Hero right — CSS dashboard mockup */
-    .hero-right { display: flex; justify-content: flex-end; align-items: center; }
-    .dash-mock { width: 440px; height: 320px; background: #fff; border-radius: 14px; box-shadow: 0 28px 72px rgba(0,0,0,.28), 0 4px 16px rgba(0,0,0,.1); overflow: hidden; display: flex; flex-shrink: 0; }
+    .hero-right { display: flex; justify-content: flex-end; align-items: center; position: relative; min-height: 410px; }
+    .book-stage { position: absolute; inset: -42px -46px -34px -68px; pointer-events: none; z-index: 2; }
+    .floating-book { position: absolute; width: 118px; height: 76px; perspective: 720px; animation: bookFloat 7.5s ease-in-out infinite; filter: drop-shadow(0 18px 24px rgba(5,19,48,.24)); }
+    .book-small { width: 72px; height: 46px; opacity: .72; animation-duration: 9s; }
+    .book-main { right: 54px; top: 8px; transform: rotate(-8deg); }
+    .book-one { left: 28px; bottom: 54px; transform: rotate(12deg); animation-delay: -2.4s; }
+    .book-two { right: 14px; bottom: 26px; transform: rotate(-18deg); animation-delay: -4.5s; }
+    .book-spine { position: absolute; left: 50%; top: 8%; width: 8%; height: 84%; transform: translateX(-50%); border-radius: 999px; background: color-mix(in srgb, var(--section-primary) 74%, #fff 26%); z-index: 4; }
+    .book-page { position: absolute; top: 0; width: 52%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,.88), rgba(255,255,255,.98)), repeating-linear-gradient(0deg, transparent 0 9px, rgba(12,68,124,.12) 10px 11px); border: 1px solid rgba(255,255,255,.58); transform-style: preserve-3d; }
+    .book-page.left { right: 50%; border-radius: 10px 3px 3px 10px; transform-origin: right center; animation: pageOpenLeft 4.8s ease-in-out infinite; }
+    .book-page.right { left: 50%; border-radius: 3px 10px 10px 3px; transform-origin: left center; animation: pageOpenRight 4.8s ease-in-out infinite; }
+    .book-cover { position: absolute; inset: -6px; border-radius: 12px; background: linear-gradient(135deg, var(--section-accent), var(--section-primary)); opacity: .8; transform: translateZ(-3px); }
+    .book-spark { position: absolute; width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.86); box-shadow: 0 0 18px rgba(255,255,255,.72); animation: sparkLift 5.6s ease-in-out infinite; }
+    .spark-a { top: 36px; left: 120px; }
+    .spark-b { right: 92px; bottom: 126px; animation-delay: -1.8s; }
+    .spark-c { left: 78px; top: 142px; animation-delay: -3.1s; }
+    .dash-mock { width: 440px; height: 320px; background: #fff; border-radius: 14px; box-shadow: 0 28px 72px rgba(0,0,0,.28), 0 4px 16px rgba(0,0,0,.1); overflow: hidden; display: flex; flex-shrink: 0; position: relative; z-index: 4; animation: dashboardFloat 8s ease-in-out infinite; }
     .dash-side { width: 144px; background: #0F2847; padding: 0; flex-shrink: 0; display: flex; flex-direction: column; }
     .dash-side-logo { padding: 14px 14px 12px; font-size: 12px; font-weight: 800; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; gap: 6px; }
     .dash-menu { flex: 1; padding: 8px 0; }
@@ -162,6 +271,26 @@
     .mk { display: inline-block; padding: 1px 6px; border-radius: 100px; font-size: 8px; font-weight: 600; }
     .mk-g { background: #DCFCE7; color: #166534; }
     .mk-y { background: #FEF9C3; color: #854D0E; }
+    @keyframes dashboardFloat {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+    @keyframes bookFloat {
+        0%, 100% { translate: 0 0; }
+        50% { translate: 0 -18px; }
+    }
+    @keyframes pageOpenLeft {
+        0%, 100% { transform: rotateY(34deg); }
+        50% { transform: rotateY(64deg); }
+    }
+    @keyframes pageOpenRight {
+        0%, 100% { transform: rotateY(-34deg); }
+        50% { transform: rotateY(-64deg); }
+    }
+    @keyframes sparkLift {
+        0%, 100% { transform: translateY(0) scale(.86); opacity: .35; }
+        50% { transform: translateY(-24px) scale(1.15); opacity: .9; }
+    }
 
     /* ─── Stats Bar ───────────────────────────── */
     .stats-bar { background: var(--navy); padding: 36px 0; }
@@ -297,6 +426,8 @@
         .hero-wrap { grid-template-columns: 1fr; }
         .hero-bg-r { display: none; }
         .dash-mock { display: none; }
+        .hero-right { min-height: 260px; justify-content: center; }
+        .book-stage { inset: -18px 0; }
         .shape { display: none; }
         .feat-grid { grid-template-columns: 1fr 1fr; }
         .mod-grid { grid-template-columns: repeat(3, 1fr); }
@@ -314,10 +445,22 @@
         .mod-grid { grid-template-columns: repeat(2, 1fr); }
         .f-row { grid-template-columns: 1fr; }
         .hero-ctas { flex-direction: column; }
+        .floating-book { transform: scale(.72); }
+        .book-main { right: 4px; top: 4px; }
+        .book-one { left: 4px; bottom: 64px; }
+        .book-two { display: none; }
         .ft-grid { grid-template-columns: 1fr; }
         .plan-radios { grid-template-columns: 1fr 1fr; }
         .form-card { padding: 24px 18px; }
         .ft-bottom { flex-direction: column; gap: 6px; text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .landing-dynamic::before,
+        .landing-dynamic::after,
+        .floating-book,
+        .book-page,
+        .book-spark,
+        .dash-mock { animation: none !important; }
     }
     </style>
 </head>
@@ -345,10 +488,11 @@
             <span class="nav-logo-name">{{ str_replace($brandAccent, '', $brandName) }}<em>{{ $brandAccent }}</em></span>
         </a>
         <ul class="nav-links">
-            <li><a href="#features">Features</a></li>
-            <li><a href="#modules">Modules</a></li>
-            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="{{ route('landing.features') }}">Features</a></li>
+            <li><a href="{{ route('landing.modules') }}">Modules</a></li>
+            <li><a href="{{ route('landing.plans') }}">Pricing</a></li>
             <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="{{ route('landing.contact') }}">Contact</a></li>
         </ul>
         <div class="nav-btns">
             <a href="{{ url('/login') }}" class="btn-ghost">School Login</a>
@@ -359,9 +503,9 @@
 
 {{-- ── Hero ─────────────────────────────────────────── --}}
 @if($hero)
-<section class="hero">
+<section class="hero landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>'#F1EFE8']) }}">
     <div class="hero-bg-l"></div>
-    <div class="hero-bg-r"></div>
+    <div class="hero-bg-r" style="background:linear-gradient(140deg,var(--section-primary) 0%,var(--section-accent) 64%,var(--section-primary) 100%)"></div>
     <div class="shape s1"></div><div class="shape s2"></div><div class="shape s3"></div>
     <div class="shape s4"></div><div class="shape s5"></div><div class="shape s6"></div>
     <div class="shape s7"></div><div class="shape s8"></div>
@@ -390,6 +534,29 @@
 
         {{-- Right — CSS Dashboard Mockup --}}
         <div class="hero-right">
+            <div class="book-stage" aria-hidden="true">
+                <div class="floating-book book-main">
+                    <div class="book-cover"></div>
+                    <div class="book-page left"></div>
+                    <div class="book-page right"></div>
+                    <div class="book-spine"></div>
+                </div>
+                <div class="floating-book book-small book-one">
+                    <div class="book-cover"></div>
+                    <div class="book-page left"></div>
+                    <div class="book-page right"></div>
+                    <div class="book-spine"></div>
+                </div>
+                <div class="floating-book book-small book-two">
+                    <div class="book-cover"></div>
+                    <div class="book-page left"></div>
+                    <div class="book-page right"></div>
+                    <div class="book-spine"></div>
+                </div>
+                <span class="book-spark spark-a"></span>
+                <span class="book-spark spark-b"></span>
+                <span class="book-spark spark-c"></span>
+            </div>
             <div class="dash-mock">
                 <div class="dash-side">
                     <div class="dash-side-logo">🎓 {{ $brandName }}</div>
@@ -427,7 +594,7 @@
 
 {{-- ── Stats Bar ─────────────────────────────────────── --}}
 @if($stats)
-<div class="stats-bar">
+<div class="stats-bar landing-dynamic" style="{{ $sectionStyle($stats, ['background'=>'#0C447C','text'=>'#FFFFFF','muted'=>'#DDE7F3','primary'=>'#FFFFFF']) }}">
     <div class="stats-grid">
         @foreach($stats?->items ?? [] as $item)
         @php $value = str_replace('{school_count}', (string) $schoolCount, $item['value'] ?? ''); @endphp
@@ -439,7 +606,7 @@
 
 {{-- ── Features ─────────────────────────────────────── --}}
 @if($features)
-<section class="section" id="features">
+<section class="section landing-dynamic" id="features" style="{{ $sectionStyle($features) }}">
     <div class="container">
         <div class="sec-label">{{ $features?->eyebrow }}</div>
         <h2 class="sec-title">{{ $features?->title }}</h2>
@@ -463,7 +630,7 @@
 
 {{-- ── How It Works ─────────────────────────────────── --}}
 @if($steps)
-<section class="section section-alt" id="how-it-works">
+<section class="section section-alt landing-dynamic" id="how-it-works" style="{{ $sectionStyle($steps, ['background'=>'#E6F1FB']) }}">
     <div class="container">
         <div class="sec-label">{{ $steps?->eyebrow }}</div>
         <h2 class="sec-title">{{ $steps?->title }}</h2>
@@ -485,7 +652,7 @@
 
 {{-- ── Modules Grid ─────────────────────────────────── --}}
 @if($modules)
-<section class="section" id="modules">
+<section class="section landing-dynamic" id="modules" style="{{ $sectionStyle($modules) }}">
     <div class="container">
         <div class="sec-label">{{ $modules?->eyebrow }}</div>
         <h2 class="sec-title">{{ $modules?->title }}</h2>
@@ -506,27 +673,47 @@
 
 {{-- ── Pricing ─────────────────────────────────────── --}}
 @if($pricing)
-<section class="section section-alt" id="pricing">
+<section class="section section-alt landing-dynamic" id="pricing" style="{{ $sectionStyle($pricing, ['background'=>'#E6F1FB']) }}">
     <div class="container">
         <div class="sec-label">{{ $pricing?->eyebrow }}</div>
         <h2 class="sec-title">{{ $pricing?->title }}</h2>
         <p class="sec-sub">{{ $pricing?->subtitle }}</p>
 
+        @php
+            $selectedPlanIds = collect($pricing?->settings['plan_ids'] ?? [])->map(fn ($id) => (int) $id)->all();
+            $pricingPlans = empty($selectedPlanIds)
+                ? $plans
+                : $plans->filter(fn ($plan) => in_array($plan->id, $selectedPlanIds, true))->values();
+            $showPlanPrices = array_key_exists('show_prices', $pricing?->settings ?? [])
+                ? (bool) $pricing?->settings['show_prices']
+                : true;
+            $recommendedId = $pricingPlans->firstWhere('is_recommended', true)?->id;
+        @endphp
         <div class="price-grid">
-            @foreach($plans as $i => $plan)
-            @php $pop = $i === 1; @endphp
+            @foreach($pricingPlans as $i => $plan)
+            @php
+                $pop = $recommendedId ? $plan->id === $recommendedId : $i === 1;
+                $currency = $plan->currency ?: 'NPR';
+                $interval = $plan->interval ? '/' . ($plan->interval === 'month' ? 'mo' : $plan->interval) : '';
+            @endphp
             <div class="price-card {{ $pop ? 'pop' : '' }}">
                 @if($pop)<div class="pop-tag">Most Popular</div>@endif
                 <div class="price-nm">{{ $plan->name }}</div>
                 <div class="price-desc">{{ $plan->description ?? 'Perfect for growing schools' }}</div>
-                <div class="price-amt">NPR {{ number_format($plan->price) }}<span>/mo</span></div>
+                @if($showPlanPrices)
+                    <div class="price-amt">{{ $currency }} {{ number_format((float) $plan->price) }}<span>{{ $interval }}</span></div>
+                @else
+                    <div class="price-amt" style="font-size:34px">Contact us</div>
+                @endif
                 <hr class="price-divider">
                 <ul class="price-features">
                     @foreach(array_slice($plan->features ?? [], 0, 8) as $feat)
                     <li><i class="bi bi-check-circle-fill"></i>{{ ucwords(str_replace(['_','-'],' ', $feat)) }}</li>
                     @endforeach
                 </ul>
-                <a href="#register" class="btn-price {{ $pop ? 'bp-fill' : 'bp-outline' }}">Get Started</a>
+                <a href="{{ $showPlanPrices ? '#register' : '#demo' }}" class="btn-price {{ $pop ? 'bp-fill' : 'bp-outline' }}">
+                    {{ $showPlanPrices ? 'Get Started' : 'Request Pricing' }}
+                </a>
             </div>
             @endforeach
         </div>
@@ -536,8 +723,8 @@
 
 {{-- ── Demo Section ─────────────────────────────────── --}}
 @if($demo)
-<section class="split-sec" id="demo">
-    <div class="split-r-bg"></div>
+<section class="split-sec landing-dynamic" id="demo" style="{{ $sectionStyle($demo) }}">
+    <div class="split-r-bg" style="background:linear-gradient(155deg,var(--section-surface) 0%,var(--section-bg) 100%)"></div>
     <div class="split-wrap">
 
         {{-- Left --}}
@@ -630,7 +817,7 @@
 
 {{-- ── Register Section ─────────────────────────────── --}}
 @if($register)
-<section class="split-sec" id="register" style="background:#E6F1FB;">
+<section class="split-sec landing-dynamic" id="register" style="{{ $sectionStyle($register, ['background'=>'#E6F1FB']) }}">
     <div class="split-wrap" style="align-items:start;">
 
         {{-- Left --}}
@@ -813,39 +1000,7 @@
 </section>
 @endif
 
-{{-- ── Footer ───────────────────────────────────────── --}}
-@if($footer)
-<footer class="footer">
-    <div class="container">
-        <div class="ft-grid">
-            <div>
-                <div class="ft-brand">{{ str_replace($brandAccent, '', $brandName) }}<em>{{ $brandAccent }}</em></div>
-                <div class="ft-tagline">{{ $footer?->subtitle ?? '' }}</div>
-                <div class="ft-socials">
-                    @foreach(['facebook','twitter-x','linkedin','youtube'] as $s)
-                    <a href="#" class="ft-soc"><i class="bi bi-{{ $s }}"></i></a>
-                    @endforeach
-                </div>
-            </div>
-            @foreach($footer?->items ?? [] as $group)
-            <div>
-                <div class="ft-col-ttl">{{ $group['group'] ?? '' }}</div>
-                <ul class="ft-links">
-                    @foreach($group['links'] ?? [] as $link)
-                        <li><a href="{{ $link['url'] ?? '#' }}">{{ $link['label'] ?? '' }}</a></li>
-                    @endforeach
-                </ul>
-            </div>
-            @endforeach
-        </div>
-        <hr class="ft-divider">
-        <div class="ft-bottom">
-            <span>© {{ date('Y') }} {{ $brandName }}. All rights reserved. Built in Nepal.</span>
-            <span>Where schools find their flow.</span>
-        </div>
-    </div>
-</footer>
-@endif
+@include('central.partials.landing-footer')
 
 <script>
 // ── Password toggle

@@ -29,10 +29,18 @@ class FeeApiController extends Controller
             return $this->studentFees($user->id);
         }
         if ($type === 4) {
+            // With ?student_id= → single child view (same as student path)
+            if ($request->filled('student_id')) {
+                return $this->studentFees((int) $request->input('student_id'));
+            }
             return $this->parentFees($user);
         }
         if ($type === 1 || ($type === 2 && ($user->canAccess('fee_collection') || $user->canAccess('fee_report')))) {
-            return $this->adminFees($request);
+            // With student_id → specific student's fees; without → school-wide overview
+            if ($request->filled('student_id')) {
+                return $this->adminFees($request);
+            }
+            return $this->adminFeeOverview();
         }
 
         return $this->error('Fee data not available for your role.', 403);
@@ -72,6 +80,57 @@ class FeeApiController extends Controller
             'paid_count'     => $fees->where('status', 'paid')->count(),
             'pending_count'  => $fees->where('status', '!=', 'paid')->count(),
             'completion_pct' => $totalAmount > 0 ? round(($paidAmount / $totalAmount) * 100, 1) : 0,
+        ]);
+    }
+
+    /**
+     * POST /api/v1/fees/collect
+     * Record a fee payment. Admin (type 1) or accountant employee (type 2).
+     */
+    public function collect(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! in_array((int) $user->user_type, [1, 2])) {
+            return $this->error('Not authorized to collect fees.', 403);
+        }
+
+        $validated = $request->validate([
+            'fee_id'         => ['required', 'integer'],
+            'amount_paid'    => ['required', 'numeric', 'min:1'],
+            'payment_method' => ['nullable', 'string', 'max:50'],
+            'transaction_id' => ['nullable', 'string', 'max:100'],
+            'remarks'        => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $fee = StudentFee::findOrFail($validated['fee_id']);
+
+        if ($fee->status === 'paid') {
+            return $this->error('This fee is already fully paid.', 422);
+        }
+
+        $amountPaid  = (float) $validated['amount_paid'];
+        $prevPaid    = (float) ($fee->paid_amount ?? 0);
+        $newPaid     = $prevPaid + $amountPaid;
+        $finalAmount = (float) ($fee->final_amount ?? $fee->amount ?? 0);
+        $newStatus   = $newPaid >= $finalAmount ? 'paid' : 'partial';
+
+        $fee->update([
+            'paid_amount'    => $newPaid,
+            'status'         => $newStatus,
+            'payment_date'   => now()->toDateString(),
+            'payment_method' => $validated['payment_method'] ?? 'cash',
+            'transaction_id' => $validated['transaction_id'] ?? null,
+            'collected_by'   => $user->id,
+            'remarks'        => $validated['remarks'] ?? null,
+        ]);
+
+        return $this->success([
+            'message'     => 'Payment recorded successfully.',
+            'fee_id'      => $fee->id,
+            'amount_paid' => $amountPaid,
+            'new_status'  => $newStatus,
+            'total_paid'  => $newPaid,
+            'remaining'   => max(0.0, $finalAmount - $newPaid),
         ]);
     }
 
@@ -129,5 +188,74 @@ class FeeApiController extends Controller
             ->get();
 
         return $this->success(['fees' => FeeResource::collection($fees)]);
+    }
+
+    /**
+     * School-wide fee overview — no student_id required.
+     * Returns aggregate totals + overdue students for admin dashboard.
+     */
+    private function adminFeeOverview(): JsonResponse
+    {
+        try {
+            $all = StudentFee::where('is_delete', 0)->get(['final_amount', 'paid_amount', 'status', 'due_date', 'student_id']);
+
+            $totalCollected = $all->sum('paid_amount');
+            $totalFinal     = $all->sum('final_amount');
+            $totalPending   = max(0, $totalFinal - $totalCollected);
+            $now = now()->toDateString();
+
+            $overdueIds = $all->filter(fn ($f) =>
+                in_array($f->status, ['pending', 'partial']) &&
+                $f->due_date && (string) $f->due_date < $now
+            )->pluck('student_id')->unique();
+
+            $overdueCount = $overdueIds->count();
+
+            // Recent payments — last 20 paid/partial records
+            $recent = StudentFee::with('student:id,name,last_name')
+                ->where('is_delete', 0)
+                ->whereIn('status', ['paid', 'partial'])
+                ->orderByDesc('updated_at')
+                ->limit(20)
+                ->get()
+                ->map(fn ($f) => [
+                    'student_name' => trim(($f->student?->name ?? '') . ' ' . ($f->student?->last_name ?? '')),
+                    'amount'       => $f->paid_amount,
+                    'status'       => $f->status,
+                ]);
+
+            // Top overdue students
+            $overdueStudents = StudentFee::with('student:id,name,last_name')
+                ->where('is_delete', 0)
+                ->whereIn('status', ['pending', 'partial'])
+                ->where('due_date', '<', $now)
+                ->orderByDesc('final_amount')
+                ->limit(15)
+                ->get()
+                ->map(fn ($f) => [
+                    'student_id'   => $f->student_id,
+                    'student_name' => trim(($f->student?->name ?? '') . ' ' . ($f->student?->last_name ?? '')),
+                    'amount_due'   => max(0, $f->final_amount - $f->paid_amount),
+                    'status'       => $f->status,
+                ]);
+
+            return $this->success([
+                'view'            => 'dashboard',
+                'total_collected' => round($totalCollected, 2),
+                'total_pending'   => round($totalPending, 2),
+                'overdue_count'   => $overdueCount,
+                'overdue_students'=> $overdueStudents,
+                'recent_payments' => $recent,
+            ]);
+        } catch (\Throwable $e) {
+            return $this->success([
+                'view'            => 'dashboard',
+                'total_collected' => 0,
+                'total_pending'   => 0,
+                'overdue_count'   => 0,
+                'overdue_students'=> [],
+                'recent_payments' => [],
+            ]);
+        }
     }
 }

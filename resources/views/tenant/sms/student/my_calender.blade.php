@@ -1,4 +1,4 @@
-@extends('tenant.sms.layouts.app')
+@extends('tenant.sms.layouts.student')
 
 @section('style')
     <style>
@@ -64,7 +64,7 @@
 @endsection
 
 @section('content')
-    <main class="app-main">
+    
 
         <div class="app-content-header">
             <div class="container-fluid">
@@ -85,7 +85,7 @@
             </div>
         </div>
 
-        <div class="app-content">
+        <div class="vs-page-body">
             <div class="container-fluid">
 
                 {{-- Legend --}}
@@ -108,7 +108,7 @@
 
             </div>
         </div>
-    </main>
+    
 @endsection
 
 @section('script')

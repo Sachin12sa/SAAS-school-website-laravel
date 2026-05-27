@@ -1,316 +1,223 @@
-@extends('tenant.sms.layouts.app')
+@extends('tenant.sms.layouts.student')
+
+@section('style')
+<style>
+  .vs-stat-4 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+  .vs-att-stat {
+    background: var(--vs-card); border: 1px solid var(--vs-border);
+    border-radius: 16px; padding: 16px; text-align: center;
+  }
+  /* Calendar */
+  .vs-cal-wrap {
+    background: var(--vs-card); border: 1px solid var(--vs-border);
+    border-radius: 18px; overflow: hidden; margin-bottom: 16px;
+  }
+  .vs-cal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px 10px;
+  }
+  .vs-cal-month { font-size: 16px; font-weight: 800; color: var(--vs-text); }
+  .vs-cal-nav {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--vs-surface); border: 1px solid var(--vs-border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--vs-sub);
+  }
+  .vs-cal-grid {
+    padding: 0 12px 14px;
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+  }
+  .vs-cal-day-label {
+    text-align: center; font-size: 10px; font-weight: 700;
+    color: var(--vs-muted); padding: 4px 0; text-transform: uppercase;
+  }
+  .vs-cal-day {
+    aspect-ratio: 1; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    color: var(--vs-sub); cursor: default;
+    transition: all 0.12s;
+  }
+  .vs-cal-day.empty { background: transparent; }
+  .vs-cal-day.present { background: rgba(0,200,168,0.15); color: var(--vs-teal); border: 1px solid rgba(0,200,168,0.3); }
+  .vs-cal-day.absent  { background: rgba(248,113,113,0.15); color: var(--vs-red); border: 1px solid rgba(248,113,113,0.3); }
+  .vs-cal-day.late    { background: rgba(251,146,60,0.15); color: var(--vs-orange); border: 1px solid rgba(251,146,60,0.3); }
+  .vs-cal-day.holiday { background: rgba(61,102,128,0.18); color: var(--vs-muted); }
+  .vs-cal-day.today { outline: 2px solid var(--vs-teal); outline-offset: -2px; }
+  /* legend */
+  .vs-legend { display: flex; gap: 14px; justify-content: center; padding: 10px 0 14px; flex-wrap: wrap; }
+  .vs-legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--vs-sub); font-weight: 600; }
+  .vs-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  /* rate bar */
+  .vs-rate-bar {
+    background: var(--vs-card); border: 1px solid var(--vs-border);
+    border-radius: 16px; padding: 16px;
+  }
+  /* Table */
+  .vs-att-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0; border-bottom: 1px solid var(--vs-border);
+  }
+  .vs-att-row:last-child { border-bottom: none; }
+</style>
+@endsection
+
 @section('content')
-    <main class="app-main">
+@php
+  $present  = $overallPresent  ?? 0;
+  $absent   = $overallAbsent   ?? 0;
+  $late     = $overallLate     ?? 0;
+  $holiday  = $overallHoliday  ?? 0;
+  $total    = $overallTotal    ?? ($present + $absent + $late);
+  $percent  = $attendancePercent ?? ($total > 0 ? round(($present / $total) * 100) : 0);
+  $barColor = $percent >= 75 ? '#00C8A8' : ($percent >= 50 ? '#FB923C' : '#F87171');
 
-        <div class="app-content-header">
-            <div class="container-fluid">
-                <div class="row align-items-center mb-4">
-                    <div class="col-sm-6">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center flex-shrink-0"
-                                style="width:46px;height:46px;font-size:1.4rem;">
-                                <i class="bi bi-person-check-fill"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-0 fw-semibold text-dark">My Attendance</h4>
-                                <span class="text-muted small">
-                                    <i class="bi bi-collection me-1"></i>
-                                    {{ $getRecord->total() }} {{ Str::plural('record', $getRecord->total()) }}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+  // Build calendar data
+  $calMonth = request('month', date('n'));
+  $calYear  = request('year', date('Y'));
+  $firstDay = mktime(0,0,0,$calMonth,1,$calYear);
+  $daysInMonth = (int) date('t', $firstDay);
+  $startWeekday = (int) date('w', $firstDay); // 0=Sun
 
-                {{-- Overall Summary Stats --}}
-                @if(($overallTotal ?? 0) > 0)
-                <div class="row g-3 mb-4">
-                    @php
-                        $attPct = $attendancePercent ?? 0;
-                        $statusColor = $attPct >= 75 ? 'success' : ($attPct >= 50 ? 'warning' : 'danger');
-                    @endphp
-                    <div class="col-sm-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-3 h-100">
-                            <div class="card-body d-flex align-items-center gap-3 p-3">
-                                <div class="rounded-3 bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;font-size:1.15rem;"><i class="bi bi-check-circle-fill"></i></div>
-                                <div>
-                                    <div class="fw-bold fs-4 text-success lh-1">{{ $overallPresent ?? 0 }}</div>
-                                    <div class="text-muted small mt-1">Present</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-3 h-100">
-                            <div class="card-body d-flex align-items-center gap-3 p-3">
-                                <div class="rounded-3 bg-danger bg-opacity-10 text-danger d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;font-size:1.15rem;"><i class="bi bi-x-circle-fill"></i></div>
-                                <div>
-                                    <div class="fw-bold fs-4 text-danger lh-1">{{ $overallAbsent ?? 0 }}</div>
-                                    <div class="text-muted small mt-1">Absent</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-3 h-100">
-                            <div class="card-body d-flex align-items-center gap-3 p-3">
-                                <div class="rounded-3 bg-warning bg-opacity-10 text-warning d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;font-size:1.15rem;"><i class="bi bi-clock-fill"></i></div>
-                                <div>
-                                    <div class="fw-bold fs-4 lh-1" style="color:#b45309;">{{ $overallLate ?? 0 }}</div>
-                                    <div class="text-muted small mt-1">Late</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-6 col-md-3">
-                        <div class="card border-0 shadow-sm rounded-3 h-100">
-                            <div class="card-body p-3">
-                                <div class="d-flex align-items-center gap-2 mb-2">
-                                    <div class="rounded-3 bg-{{ $statusColor }} bg-opacity-10 text-{{ $statusColor }} d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;font-size:1.15rem;"><i class="bi bi-percent"></i></div>
-                                    <div>
-                                        <div class="fw-bold fs-4 text-{{ $statusColor }} lh-1">{{ $attPct }}%</div>
-                                        <div class="text-muted small mt-1">Attendance Rate</div>
-                                    </div>
-                                </div>
-                                <div class="progress" style="height:5px;border-radius:3px;">
-                                    <div class="progress-bar bg-{{ $statusColor }}" style="width:{{ $attPct }}%"></div>
-                                </div>
-                                <div class="mt-1" style="font-size:.7rem;color:var(--bs-{{ $statusColor }},#888)">
-                                    {{ $attPct >= 75 ? '✓ Meeting requirement' : 'Min. 75% required' }}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+  // Index attendance records by day
+  $attByDay = [];
+  if (!empty($getRecord)) {
+    foreach ($getRecord as $rec) {
+      if (isset($rec->date)) {
+        $d = (int) date('j', strtotime($rec->date));
+        $attByDay[$d] = $rec->attendance_type ?? 0;
+      } elseif (isset($rec->attendance_date)) {
+        $d = (int) date('j', strtotime($rec->attendance_date));
+        $attByDay[$d] = $rec->attendance_type ?? 0;
+      }
+    }
+  }
+  // attendance_type: 1=present, 2=absent, 3=late, 4=halfday, 5=holiday
+  $monthNames = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  $prevMonth = $calMonth == 1 ? ['m'=>12,'y'=>$calYear-1] : ['m'=>$calMonth-1,'y'=>$calYear];
+  $nextMonth = $calMonth == 12 ? ['m'=>1,'y'=>$calYear+1] : ['m'=>$calMonth+1,'y'=>$calYear];
+@endphp
 
-                {{-- Monthly Breakdown --}}
-                @if(!empty($monthlySummary) && $monthlySummary->isNotEmpty())
-                <div class="card border-0 shadow-sm rounded-3 mb-4">
-                    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
-                        <i class="bi bi-bar-chart-fill text-info"></i>
-                        <h6 class="mb-0 fw-semibold">Monthly Breakdown</h6>
-                        <span class="ms-auto badge bg-secondary bg-opacity-10 text-secondary">Last 6 months</span>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light text-uppercase text-secondary" style="font-size:.7rem;letter-spacing:.04em;">
-                                    <tr>
-                                        <th class="ps-4">Month</th>
-                                        <th class="text-success">Present</th>
-                                        <th class="text-danger">Absent</th>
-                                        <th class="text-warning">Late</th>
-                                        <th>Half Day</th>
-                                        <th class="pe-4">% Rate</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($monthlySummary as $m)
-                                        @php
-                                            $mPct = $m['total'] > 0 ? round(($m['present'] / $m['total']) * 100) : 0;
-                                            $mBar = $mPct >= 75 ? 'success' : ($mPct >= 50 ? 'warning' : 'danger');
-                                        @endphp
-                                        <tr>
-                                            <td class="ps-4 fw-semibold small text-dark">{{ $m['label'] }}</td>
-                                            <td><span class="badge bg-success bg-opacity-10 text-success px-2">{{ $m['present'] }}</span></td>
-                                            <td><span class="badge bg-danger bg-opacity-10 text-danger px-2">{{ $m['absent'] }}</span></td>
-                                            <td><span class="badge bg-warning bg-opacity-15 text-warning px-2">{{ $m['late'] }}</span></td>
-                                            <td><span class="badge bg-info bg-opacity-10 text-info px-2">{{ $m['half_day'] }}</span></td>
-                                            <td class="pe-4">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="progress flex-fill" style="height:6px;width:70px;min-width:70px;">
-                                                        <div class="progress-bar bg-{{ $mBar }}" style="width:{{ $mPct }}%"></div>
-                                                    </div>
-                                                    <span class="small fw-semibold text-{{ $mBar }}">{{ $mPct }}%</span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-                @endif
-                @endif
+<div style="padding:16px; display:flex; flex-direction:column; gap:0;">
 
-                {{-- Filter --}}
-                <div class="card border-0 shadow-sm mb-4">
-                    <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
-                        <i class="bi bi-funnel-fill text-info"></i>
-                        <h6 class="mb-0 fw-semibold">Filter Attendance</h6>
-                    </div>
-                    <div class="card-body bg-light bg-opacity-50">
-                        <form method="GET" action="">
-                            <div class="row g-3 align-items-end">
+  {{-- Page title --}}
+  <div style="margin-bottom:18px;">
+    <div class="vs-page-title">My Attendance</div>
+    <div class="vs-page-sub">{{ $total }} records total</div>
+  </div>
 
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold small text-secondary">
-                                        <i class="bi bi-building me-1"></i>Class
-                                    </label>
-                                    <select name="class_id" class="form-select">
-                                        <option value="">— All Classes —</option>
-                                        @foreach ($getClass as $value)
-                                            <option value="{{ $value->class_id }}"
-                                                {{ Request::get('class_id') == $value->class_id ? 'selected' : '' }}>
-                                                {{ $value->class_name }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
+  {{-- ── Stat boxes ── --}}
+  <div class="vs-stat-4">
+    <div class="vs-att-stat">
+      <div style="font-size:26px; font-weight:800; color:var(--vs-teal); line-height:1;">{{ $present }}</div>
+      <div style="font-size:11px; color:var(--vs-sub); margin-top:4px;">Present</div>
+    </div>
+    <div class="vs-att-stat">
+      <div style="font-size:26px; font-weight:800; color:var(--vs-red); line-height:1;">{{ $absent }}</div>
+      <div style="font-size:11px; color:var(--vs-sub); margin-top:4px;">Absent</div>
+    </div>
+    <div class="vs-att-stat">
+      <div style="font-size:26px; font-weight:800; color:var(--vs-muted); line-height:1;">{{ $holiday }}</div>
+      <div style="font-size:11px; color:var(--vs-sub); margin-top:4px;">Holiday</div>
+    </div>
+    <div class="vs-att-stat">
+      <div style="font-size:26px; font-weight:800; color:var(--vs-orange); line-height:1;">{{ $late }}</div>
+      <div style="font-size:11px; color:var(--vs-sub); margin-top:4px;">Late</div>
+    </div>
+  </div>
 
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold small text-secondary">
-                                        <i class="bi bi-calendar3 me-1"></i>Attendance Date
-                                    </label>
-                                    <input type="date" name="attendance_date" class="form-control"
-                                        value="{{ Request::get('attendance_date') }}">
-                                </div>
+  {{-- ── Calendar ── --}}
+  <div class="vs-cal-wrap" style="margin-bottom:16px;">
+    <div class="vs-cal-header">
+      <a href="?month={{ $prevMonth['m'] }}&year={{ $prevMonth['y'] }}" class="vs-cal-nav" style="text-decoration:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </a>
+      <div class="vs-cal-month">{{ $monthNames[$calMonth] }} {{ $calYear }}</div>
+      <a href="?month={{ $nextMonth['m'] }}&year={{ $nextMonth['y'] }}" class="vs-cal-nav" style="text-decoration:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+    </div>
 
-                                <div class="col-md-3">
-                                    <label class="form-label fw-semibold small text-secondary">
-                                        <i class="bi bi-filter me-1"></i>Attendance Type
-                                    </label>
-                                    <select name="attendance_type" class="form-select">
-                                        <option value="">— All Types —</option>
-                                        <option value="1" {{ Request::get('attendance_type') == 1 ? 'selected' : '' }}>
-                                            Present</option>
-                                        <option value="2" {{ Request::get('attendance_type') == 2 ? 'selected' : '' }}>
-                                            Absent</option>
-                                        <option value="3" {{ Request::get('attendance_type') == 3 ? 'selected' : '' }}>
-                                            Late</option>
-                                        <option value="4" {{ Request::get('attendance_type') == 4 ? 'selected' : '' }}>
-                                            Half Day</option>
-                                    </select>
-                                </div>
+    <div class="vs-cal-grid">
+      {{-- Day labels --}}
+      @foreach(['S','M','T','W','T','F','S'] as $dl)
+        <div class="vs-cal-day-label">{{ $dl }}</div>
+      @endforeach
 
-                                <div class="col-md-3 d-flex gap-2">
-                                    <button type="submit" class="btn btn-info text-white flex-fill fw-semibold">
-                                        <i class="bi bi-search me-1"></i>Search
-                                    </button>
-                                    <a href="{{ route('sms.student.attendance') }}"
-                                        class="btn btn-outline-secondary flex-fill">
-                                        <i class="bi bi-arrow-counterclockwise"></i>
-                                    </a>
-                                </div>
+      {{-- Empty cells before first day --}}
+      @for($e = 0; $e < $startWeekday; $e++)
+        <div class="vs-cal-day empty"></div>
+      @endfor
 
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
+      {{-- Days --}}
+      @for($d = 1; $d <= $daysInMonth; $d++)
+        @php
+          $type = $attByDay[$d] ?? null;
+          $cls = '';
+          if ($type == 1) $cls = 'present';
+          elseif ($type == 2) $cls = 'absent';
+          elseif ($type == 3 || $type == 4) $cls = 'late';
+          elseif ($type == 5) $cls = 'holiday';
+          $isToday = ($d == (int)date('j') && $calMonth == (int)date('n') && $calYear == (int)date('Y'));
+        @endphp
+        <div class="vs-cal-day {{ $cls }} {{ $isToday ? 'today' : '' }}">{{ $d }}</div>
+      @endfor
+    </div>
+
+    {{-- Legend --}}
+    <div class="vs-legend">
+      <div class="vs-legend-item"><div class="vs-legend-dot" style="background:#00C8A8;"></div> Present</div>
+      <div class="vs-legend-item"><div class="vs-legend-dot" style="background:#F87171;"></div> Absent</div>
+      <div class="vs-legend-item"><div class="vs-legend-dot" style="background:#FB923C;"></div> Late</div>
+      <div class="vs-legend-item"><div class="vs-legend-dot" style="background:#3D6680;"></div> Holiday</div>
+    </div>
+  </div>
+
+  {{-- ── Attendance Rate ── --}}
+  <div class="vs-rate-bar" style="margin-bottom:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <div style="font-size:14px; font-weight:700; color:var(--vs-text);">Attendance Rate</div>
+      <div style="font-size:20px; font-weight:800; color:{{ $barColor }};">{{ $percent }}%</div>
+    </div>
+    <div style="height:8px; border-radius:99px; background:rgba(255,255,255,0.06); overflow:hidden;">
+      <div style="height:100%; width:{{ $percent }}%; background:{{ $barColor }}; border-radius:99px; transition:width 0.4s;"></div>
+    </div>
+    <div style="font-size:11px; color:{{ $barColor }}; margin-top:8px;">
+      {{ $percent >= 75 ? "Min. 75% required · You're above threshold ✓" : "Min. 75% required · Below threshold — attend more classes" }}
+    </div>
+  </div>
+
+  {{-- ── Recent records list ── --}}
+  @if(!empty($getRecord) && count($getRecord))
+  <div class="vs-card" style="padding:16px; margin-bottom:16px;">
+    <div class="vs-section-label" style="margin-bottom:12px;">Recent Records</div>
+    @foreach($getRecord->take(15) as $rec)
+    @php
+      $rType = $rec->attendance_type ?? 0;
+      $rColor = match((int)$rType) { 1=>'var(--vs-teal)', 2=>'var(--vs-red)', 3=>'var(--vs-orange)', 4=>'var(--vs-orange)', 5=>'var(--vs-muted)', default=>'var(--vs-muted)' };
+      $rLabel = match((int)$rType) { 1=>'Present', 2=>'Absent', 3=>'Late', 4=>'Half Day', 5=>'Holiday', default=>'—' };
+      $rDate  = $rec->date ?? $rec->attendance_date ?? null;
+    @endphp
+    <div class="vs-att-row">
+      <div style="width:42px; height:42px; border-radius:12px; background:{{ $rColor }}18; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        @if((int)$rType===1)<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ $rColor }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        @elseif((int)$rType===2)<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ $rColor }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        @else<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ $rColor }}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4m0 4h.01"/></svg>
+        @endif
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:13px; font-weight:600; color:var(--vs-text);">
+          {{ $rDate ? date('d M Y', strtotime($rDate)) : '—' }}
         </div>
-
-        <div class="app-content">
-            <div class="container-fluid">
-                <x-alert />
-
-                <div class="card border-0 shadow-sm">
-                    <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
-                        <h6 class="mb-0 fw-semibold">
-                            <i class="bi bi-table me-2 text-info"></i>Attendance Records
-                        </h6>
-                        <span class="badge bg-info bg-opacity-10 text-info">
-                            {{ $getRecord->total() }} {{ Str::plural('entry', $getRecord->total()) }}
-                        </span>
-                    </div>
-
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead>
-                                    <tr class="table-light text-uppercase text-secondary"
-                                        style="font-size:.72rem;letter-spacing:.05em;">
-                                        <th class="ps-4" width="60">#</th>
-                                        <th>Class</th>
-                                        <th>Status</th>
-                                        <th>Attendance Date</th>
-                                        <th class="pe-4">Recorded On</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($getRecord as $value)
-                                        @php
-                                            $attMap = [
-                                                1 => [
-                                                    'label' => 'Present',
-                                                    'color' => 'success',
-                                                    'icon' => 'bi-check-circle-fill',
-                                                ],
-                                                2 => [
-                                                    'label' => 'Absent',
-                                                    'color' => 'danger',
-                                                    'icon' => 'bi-x-circle-fill',
-                                                ],
-                                                3 => [
-                                                    'label' => 'Late',
-                                                    'color' => 'warning',
-                                                    'icon' => 'bi-clock-fill',
-                                                ],
-                                                4 => [
-                                                    'label' => 'Half Day',
-                                                    'color' => 'info',
-                                                    'icon' => 'bi-circle-half',
-                                                ],
-                                            ];
-                                            $att = $attMap[$value->attendance_type] ?? [
-                                                'label' => 'Unknown',
-                                                'color' => 'secondary',
-                                                'icon' => 'bi-question-circle',
-                                            ];
-                                        @endphp
-                                        <tr>
-                                            <td class="ps-4 text-muted small">{{ $loop->iteration }}</td>
-                                            <td>
-                                                <span class="badge bg-primary bg-opacity-10 text-primary px-2">
-                                                    {{ $value->class_name }}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <span
-                                                    class="badge rounded-pill bg-{{ $att['color'] }} bg-opacity-10 text-{{ $att['color'] }} px-3 py-1">
-                                                    <i class="bi {{ $att['icon'] }} me-1"
-                                                        style="font-size:.65rem;"></i>{{ $att['label'] }}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div class="small fw-semibold text-dark">
-                                                    {{ date('d M Y', strtotime($value->attendance_date)) }}
-                                                </div>
-                                                <div class="text-muted" style="font-size:.72rem;">
-                                                    {{ date('l', strtotime($value->attendance_date)) }}
-                                                </div>
-                                            </td>
-                                            <td class="pe-4 small text-muted">
-                                                {{ date('d M Y, h:i A', strtotime($value->created_at)) }}
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="5" class="text-center py-5">
-                                                <i class="bi bi-person-check d-block mb-2 text-muted"
-                                                    style="font-size:2.5rem;opacity:.3;"></i>
-                                                <div class="fw-semibold small text-muted">No attendance records found</div>
-                                                <div class="text-muted" style="font-size:.78rem;">Try adjusting your
-                                                    filters.</div>
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="card-footer d-flex align-items-center justify-content-between py-3">
-                        <span class="text-muted small">
-                            Showing {{ $getRecord->firstItem() }}–{{ $getRecord->lastItem() }} of
-                            {{ $getRecord->total() }}
-                        </span>
-                        {{ $getRecord->appends(request()->query())->links() }}
-                    </div>
-                </div>
-
-            </div>
+        <div style="font-size:11px; color:var(--vs-sub);">
+          {{ $rec->week_name ?? date('l', strtotime($rDate ?? 'now')) }}
         </div>
-    </main>
+      </div>
+      <span class="vs-pill" style="color:{{ $rColor }}; background:{{ $rColor }}18; flex-shrink:0;">{{ $rLabel }}</span>
+    </div>
+    @endforeach
+  </div>
+  @endif
+
+</div>
 @endsection

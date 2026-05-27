@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\LandingSection;
+use App\Models\Plan;
 use App\Models\PlatformSetting;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,10 +13,15 @@ class LandingPageController extends Controller
 {
     public function index()
     {
-        if (! LandingSection::exists()) LandingSection::seedDefaults();
+        LandingSection::ensureDefaults();
         $sections = LandingSection::ordered()->get();
         $settings = PlatformSetting::all()->pluck('value', 'key');
-        return view('central.superadmin.landing.index', compact('sections', 'settings'));
+        $plans = Plan::where('is_active', true)
+            ->whereNotIn('slug', ['demo'])
+            ->orderBy('price')
+            ->orderBy('name')
+            ->get();
+        return view('central.superadmin.landing.index', compact('sections', 'settings', 'plans'));
     }
 
     public function store(Request $request)
@@ -70,19 +76,34 @@ class LandingPageController extends Controller
     {
         $data = $request->validate([
             'key' => ['required','string','max:80', Rule::unique('landing_sections','key')->ignore($section?->id)],
-            'type' => ['required', Rule::in(['hero','stats','features','steps','modules','pricing','demo','register','footer'])],
+            'type' => ['required', Rule::in(['hero','stats','features','steps','modules','pricing','feature_details','plan_details','demo','register','footer'])],
             'eyebrow' => ['nullable','string','max:255'],
             'title' => ['nullable','string','max:255'],
             'subtitle' => ['nullable','string'],
             'content' => ['nullable','string'],
             'items_json' => ['nullable','json'],
             'settings_json' => ['nullable','json'],
+            'colors' => ['nullable', 'array'],
+            'colors.*' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'pricing_plan_ids' => ['nullable', 'array'],
+            'pricing_plan_ids.*' => ['integer', 'exists:plans,id'],
+            'pricing_show_prices' => ['nullable', 'boolean'],
             'is_visible' => ['nullable','boolean'],
         ]);
         $data['items'] = filled($data['items_json'] ?? null) ? json_decode($data['items_json'], true) : null;
         $data['settings'] = filled($data['settings_json'] ?? null) ? json_decode($data['settings_json'], true) : null;
+        $settings = is_array($data['settings']) ? $data['settings'] : [];
+        $colors = collect($data['colors'] ?? [])
+            ->filter(fn ($value) => filled($value))
+            ->only(['background', 'surface', 'text', 'muted', 'accent', 'primary'])
+            ->all();
+        $data['settings'] = array_merge($settings, ['colors' => $colors]);
+        if (in_array($data['type'] ?? null, ['pricing', 'plan_details'], true)) {
+            $data['settings']['plan_ids'] = array_values(array_map('intval', $data['pricing_plan_ids'] ?? []));
+            $data['settings']['show_prices'] = $request->boolean('pricing_show_prices');
+        }
         $data['is_visible'] = $request->boolean('is_visible');
-        unset($data['items_json'], $data['settings_json']);
+        unset($data['items_json'], $data['settings_json'], $data['colors'], $data['pricing_plan_ids'], $data['pricing_show_prices']);
         return $data;
     }
 }

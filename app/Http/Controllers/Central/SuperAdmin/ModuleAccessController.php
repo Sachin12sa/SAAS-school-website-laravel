@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Central\SuperAdmin\TenantController;
+use App\Models\AddonCatalog;
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\TenantAddon;
 use App\Models\TenantFeature;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -51,12 +53,20 @@ class ModuleAccessController extends Controller
             }
         }
 
-        $modules  = $this->toggleable();
+        $modules      = $this->toggleable();
         $totalModules = count($modules);
+
+        // Paid add-ons overview
+        $addonCatalog  = AddonCatalog::active()->get();
+        $allTenantAddons = TenantAddon::whereIn('tenant_id', $tenants->pluck('id'))
+            ->active()
+            ->get()
+            ->groupBy('tenant_id');
 
         return view('central.superadmin.module-access.index', compact(
             'tenants', 'allOverrides', 'planFeatureCache',
-            'modules', 'totalModules', 'search', 'filter'
+            'modules', 'totalModules', 'search', 'filter',
+            'addonCatalog', 'allTenantAddons'
         ));
     }
 

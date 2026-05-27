@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Tenant\SMS\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\BookIssue;
+use App\Models\BusAllotment;
+use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ClassSubjectTimetableModel;
 use App\Models\ExamScheduleModel;
 use App\Models\HomeworkModel;
+use App\Models\HostelAllotment;
 use App\Models\MarksRegisterModel;
 use App\Models\NoticeBoardModel;
 use App\Models\StudentAttendanceModel;
+use App\Models\StudentCategory;
 use App\Models\StudentFee;
+use App\Models\StudentHealthRecord;
 use App\Models\WeekModel;
 use App\Services\GradingService;
 use Illuminate\Support\Carbon;
@@ -38,19 +43,30 @@ class StudentDashboardController extends Controller
         $upcomingExams = ExamScheduleModel::getExamTimetableDashboard($student->class_id);
         $recentNotices = NoticeBoardModel::getRecordUser($student->user_type);
 
+        // Section and category names for the welcome card
+        $sectionName  = $student->section_id
+            ? optional(ClassSectionModel::find($student->section_id))->name
+            : null;
+        $categoryName = $student->category_id
+            ? optional(StudentCategory::find($student->category_id))->name
+            : null;
+
         return view('tenant.sms.student.dashboard', [
-            'header_title' => 'Student Dashboard',
-            'TotalSubject' => $subjects->count(),
-            'TotalHomework' => $pendingHomework->total(),
-            'TotalExam' => $upcomingExams->count(),
+            'header_title'    => 'Student Dashboard',
+            'TotalSubject'    => $subjects->count(),
+            'TotalHomework'   => $pendingHomework->total(),
+            'TotalExam'       => $upcomingExams->count(),
             'AttendancePercent' => $totalAttendance > 0 ? round(($present / $totalAttendance) * 100) : 0,
-            'PresentCount' => $present,
-            'AbsentCount' => $absent,
-            'LateCount' => $late,
-            'HalfDayCount' => $halfDay,
+            'PresentCount'    => $present,
+            'AbsentCount'     => $absent,
+            'LateCount'       => $late,
+            'HalfDayCount'    => $halfDay,
             'getRecentHomework' => $pendingHomework->getCollection()->take(5),
-            'getUpcomingExams' => $upcomingExams,
-            'getRecentNotice' => $recentNotices->getCollection()->take(5),
+            'getUpcomingExams'  => $upcomingExams,
+            'getRecentNotice'   => $recentNotices->getCollection()->take(5),
+            'getSubjects'       => $subjects,
+            'sectionName'       => $sectionName,
+            'categoryName'      => $categoryName,
         ]);
     }
 
@@ -296,6 +312,47 @@ class StudentDashboardController extends Controller
             'header_title' => 'My Calendar',
             'getTimetable' => $timetable,
             'getExamTimetable' => $this->examTimetableData(),
+        ]);
+    }
+
+    public function transport()
+    {
+        $allotment = BusAllotment::where('student_id', Auth::id())
+            ->where('status', 1)
+            ->with(['bus', 'route', 'stop'])
+            ->latest()
+            ->first();
+
+        return view('tenant.sms.student.my_transport', [
+            'header_title' => 'My Transport',
+            'allotment'    => $allotment,
+        ]);
+    }
+
+    public function hostel()
+    {
+        $allotment = HostelAllotment::where('student_id', Auth::id())
+            ->where('status', 'Active')
+            ->with(['hostel', 'room'])
+            ->latest()
+            ->first();
+
+        return view('tenant.sms.student.my_hostel', [
+            'header_title' => 'My Hostel',
+            'allotment'    => $allotment,
+        ]);
+    }
+
+    public function health()
+    {
+        $records = StudentHealthRecord::where('student_id', Auth::id())
+            ->latest('examined_date')
+            ->get();
+
+        return view('tenant.sms.student.my_health', [
+            'header_title' => 'My Health Records',
+            'records'      => $records,
+            'latest'       => $records->first(),
         ]);
     }
 

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AddonCatalog;
 use App\Models\ImpersonationLog;
 use App\Models\ImpersonationRequest;
 use App\Models\Tenant;
+use App\Models\TenantAddon;
 use App\Models\TenantFeature;
 use App\Models\Plan;
 use App\Models\User;
@@ -242,14 +244,16 @@ class TenantController extends Controller
         return view('central.superadmin.schools.show', compact('tenant', 'tenantStats', 'recentAdmissions'));
     }
 
-    /** All per-tenant toggleable features (slug => label). */
+    /**
+     * Free per-tenant module overrides (slug => label).
+     * Super admin can grant these without charge — via TenantFeature.
+     * Health and Inventory are NOT here — they are paid add-ons (AddonCatalog).
+     */
     public const TOGGLEABLE_FEATURES = [
         'higher_education' => 'Higher Education (Bachelors / Masters)',
         'hostel'           => 'Hostel Management',
         'library'          => 'Library Management',
         'transport'        => 'Transport / Bus Management',
-        'health'           => 'Health Records',
-        'inventory'        => 'Inventory Management',
     ];
 
     public function edit(Tenant $tenant)
@@ -261,22 +265,29 @@ class TenantController extends Controller
         }
 
         // Features already granted via plan (non-editable here — managed at plan level)
-        $selectedPlan     = Plan::where('slug', $tenant->plan)->first();
-        $planFeatures     = $selectedPlan?->features ?? [];
+        $selectedPlan = Plan::where('slug', $tenant->plan)->first();
+        $planFeatures = $selectedPlan?->features ?? [];
 
-        // Per-tenant overrides from tenant_features table
-        $grantedFeatures  = TenantFeature::where('tenant_id', $tenant->id)
+        // Per-tenant free overrides (TenantFeature)
+        $grantedFeatures = TenantFeature::where('tenant_id', $tenant->id)
             ->active()
             ->pluck('feature')
             ->toArray();
 
+        // Paid add-on catalog + which ones are active for this tenant
+        $addonCatalog  = AddonCatalog::active()->get();
+        $activeAddons  = TenantAddon::forTenant($tenant->id)->active()->pluck('addon_slug')->toArray();
+
         return view('central.superadmin.schools.edit', compact(
-            'tenant', 'plans', 'planHasWebsite', 'planFeatures', 'grantedFeatures'
+            'tenant', 'plans', 'planHasWebsite', 'planFeatures', 'grantedFeatures',
+            'addonCatalog', 'activeAddons'
         ));
     }
 
     public function update(Request $request, Tenant $tenant)
     {
+        $validAddonSlugs = AddonCatalog::pluck('slug')->implode(',');
+
         $data = $request->validate([
             'name'             => ['required', 'string', 'max:150'],
             'email'            => ['required', 'email'],
@@ -288,6 +299,8 @@ class TenantController extends Controller
             'website_template' => ['nullable', 'in:template_1,template_2'],
             'extra_features'   => ['nullable', 'array'],
             'extra_features.*' => ['string', 'in:' . implode(',', array_keys(self::TOGGLEABLE_FEATURES))],
+            'addon_slugs'      => ['nullable', 'array'],
+            'addon_slugs.*'    => ['string', 'in:' . $validAddonSlugs],
         ]);
 
         // Upload new logo if provided
@@ -315,20 +328,43 @@ class TenantController extends Controller
 
         $tenant->update($updateData);
 
-        // ── Sync per-tenant features ──────────────────────────────────────────
-        $requested = $data['extra_features'] ?? [];
+        // ── Sync free module overrides (TenantFeature) ───────────────────────
+        $requestedFeatures = $data['extra_features'] ?? [];
 
-        // Remove features that were unchecked
         TenantFeature::where('tenant_id', $tenant->id)
             ->whereIn('feature', array_keys(self::TOGGLEABLE_FEATURES))
-            ->whereNotIn('feature', $requested)
+            ->whereNotIn('feature', $requestedFeatures)
             ->delete();
 
-        // Add newly checked features
-        foreach ($requested as $feature) {
+        foreach ($requestedFeatures as $feature) {
             TenantFeature::updateOrCreate(
                 ['tenant_id' => $tenant->id, 'feature' => $feature],
                 ['granted_by' => Auth::id(), 'expires_at' => null, 'note' => 'Enabled by super admin']
+            );
+        }
+
+        // ── Sync paid add-ons (TenantAddon — manual grants only) ─────────────
+        $requestedAddons = $data['addon_slugs'] ?? [];
+
+        // Cancel manually granted add-ons that were unchecked
+        TenantAddon::where('tenant_id', $tenant->id)
+            ->where('payment_method', 'manual')
+            ->whereNotIn('addon_slug', $requestedAddons)
+            ->update(['status' => 'cancelled']);
+
+        // Grant newly checked add-ons
+        foreach ($requestedAddons as $addonSlug) {
+            TenantAddon::updateOrCreate(
+                ['tenant_id' => $tenant->id, 'addon_slug' => $addonSlug, 'payment_method' => 'manual'],
+                [
+                    'price_paid'  => 0,
+                    'currency'    => 'NPR',
+                    'starts_at'   => now(),
+                    'expires_at'  => null,
+                    'status'      => 'active',
+                    'granted_by'  => Auth::id(),
+                    'note'        => 'Manually granted by super admin',
+                ]
             );
         }
         // ─────────────────────────────────────────────────────────────────────

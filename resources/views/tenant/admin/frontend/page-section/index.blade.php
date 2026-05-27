@@ -42,7 +42,11 @@
         @foreach($pages as $builderPage)
             <a href="{{ route('admin.frontend.page-section.index', $builderPage->slug) }}"
                class="builder-page {{ $page->slug === $builderPage->slug ? 'active' : '' }}">
-                <span class="builder-dot"></span>
+                @if($builderPage->slug === 'home')
+                    <i class="bi bi-house-fill" style="font-size:13px;"></i>
+                @else
+                    <span class="builder-dot"></span>
+                @endif
                 <span>{{ $builderPage->title }}</span>
             </a>
         @endforeach
@@ -104,15 +108,16 @@
 
         <section class="add-panel" id="addSection">
             <h3 class="builder-title" style="font-size:18px;margin-bottom:14px;">Add New Section</h3>
-            <form method="POST" action="{{ route('admin.frontend.page-section.sections.store', $page->slug) }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('admin.frontend.page-section.sections.store', $page->slug) }}" enctype="multipart/form-data" class="js-homepage-form">
                 @csrf
                 @include('tenant.admin.frontend.page-section.partials.section-form', [
                     'block' => null,
                     'layouts' => $layouts,
                     'layoutGuides' => $layoutGuides,
                     'layoutExamples' => $layoutExamples,
+                    'brandColors' => $brandColors,
                     'extraJson' => "{\n    \"items\": []\n}",
-                    'settingsJson' => "{\n    \"background\": \"white\",\n    \"accent\": \"#C9A227\"\n}",
+                    'settingsJson' => json_encode(['background' => 'white', 'accent' => $brandColors['accent']], JSON_PRETTY_PRINT),
                     'submitLabel' => 'Add Section',
                 ])
             </form>
@@ -124,3 +129,7 @@
     </main>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/homepage-builder.js') }}"></script>
+@endpush

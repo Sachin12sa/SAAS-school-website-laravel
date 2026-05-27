@@ -273,6 +273,13 @@
                             target="_blank" class="btn-print-report">
                             🖨️ Print Report Invoice
                         </a>
+                        @if(auth()->user()->tenant?->hasFeature('ai_fee_insight'))
+                        <a href="{{ route('admin.fee.ai-insight') }}"
+                           class="btn btn-sm"
+                           style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;border:none;display:inline-flex;align-items:center;gap:.4rem;">
+                            <i class="bi bi-stars"></i> AI Insight
+                        </a>
+                        @endif
                         <a href="{{ url($prefix . '/fee/list') }}" class="btn btn-outline-secondary btn-sm">
                             <i class="bi bi-arrow-left me-1"></i> Back
                         </a>

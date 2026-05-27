@@ -63,6 +63,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'website.published' => \App\Http\Middleware\EnsureWebsitePublished::class,
             // Prevents cross-tenant session hijack via shared *.yoursaas.test cookie
             'tenant_auth'    => \App\Http\Middleware\EnsureUserBelongsToTenant::class,
+            // AI consent gate — school must opt-in before any generation route is hit
+            'ai.consent'     => \App\Http\Middleware\CheckAIConsent::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [

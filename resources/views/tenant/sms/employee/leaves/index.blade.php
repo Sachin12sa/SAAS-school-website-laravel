@@ -5,13 +5,36 @@
 @section('content')
 <div class="app-content-header">
     <div class="container-fluid">
-        <h4 class="fw-semibold mb-0"><i class="bi bi-calendar2-check-fill text-success me-2"></i>My Leave Request</h4>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <h4 class="fw-semibold mb-0"><i class="bi bi-calendar2-check-fill text-success me-2"></i>My Leave Request</h4>
+            @canFeature('ai_leave_application')
+            <a href="{{ route('sms.employee.leaves.ai.create') }}"
+               class="btn btn-sm fw-semibold"
+               style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                <i class="bi bi-stars me-1"></i>Draft Reason with AI
+            </a>
+            @endcanFeature
+        </div>
     </div>
 </div>
 
 <div class="app-content">
     <div class="container-fluid">
         <x-alert />
+
+        {{-- AI pre-fill banner --}}
+        @if(session('ai_leave_reason'))
+        <div class="d-flex align-items-start gap-3 mb-3 p-3 rounded-3"
+             style="background:linear-gradient(135deg,#f5f3ff,#eef2ff);border:1.5px solid #c7d2fe;">
+            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-stars text-white" style="font-size:.8rem;"></i>
+            </div>
+            <div>
+                <div class="fw-semibold" style="color:#4338ca;">AI Reason Loaded</div>
+                <div class="small text-muted">The reason field below has been pre-filled. Select your leave category and dates, then save.</div>
+            </div>
+        </div>
+        @endif
 
         <div class="hr-panel mb-4">
             <div class="panel-head">
@@ -44,8 +67,22 @@
                         <input name="end_date" type="date" class="form-control" required>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Reason</label>
-                        <textarea name="reason" rows="4" class="form-control"></textarea>
+                        <label class="form-label d-flex align-items-center justify-content-between">
+                            <span>
+                                Reason
+                                @if(session('ai_leave_reason'))
+                                <span class="badge ms-1" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:.6rem;padding:.2rem .45rem;border-radius:999px;vertical-align:middle;">AI Generated</span>
+                                @endif
+                            </span>
+                            @canFeature('ai_leave_application')
+                            <a href="{{ route('sms.employee.leaves.ai.create') }}"
+                               class="small text-decoration-none"
+                               style="color:#6366f1;font-size:.75rem;">
+                                <i class="bi bi-stars me-1"></i>Draft with AI
+                            </a>
+                            @endcanFeature
+                        </label>
+                        <textarea name="reason" rows="4" class="form-control">{{ old('reason', session('ai_leave_reason', '')) }}</textarea>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Attachment</label>

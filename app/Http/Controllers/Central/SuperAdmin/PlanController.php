@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AddonCatalog;
 use App\Models\Plan;
 use App\Support\PlanFeatureCatalog;
 use Illuminate\Http\Request;
@@ -30,7 +31,8 @@ class PlanController extends Controller
         $plans  = Plan::withCount('tenants')->orderBy('price')->get();
         $groups = self::FEATURE_GROUPS;
         $flat   = self::featuresFlat();
-        return view('central.superadmin.plans.index', compact('plans', 'groups', 'flat'));
+        $addons = AddonCatalog::orderBy('sort_order')->get();
+        return view('central.superadmin.plans.index', compact('plans', 'groups', 'flat', 'addons'));
     }
 
     public function create()

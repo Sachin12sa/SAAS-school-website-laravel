@@ -95,8 +95,13 @@ class NotificationPreference extends Model
 
     /**
      * Returns the list of Laravel notification channels that are enabled.
-     * The 'fcm' channel is only included when push is enabled AND the user
-     * has a registered FCM token (checked in FcmChannel::send()).
+     *
+     * Channels:
+     *  - 'database'                         → in-app bell notifications
+     *  - 'mail'                             → email (production only)
+     *  - \App\Channels\SmsChannel::class    → SMS via Sparrow/Aakash
+     *  - 'fcm'                              → Firebase mobile push (FcmChannel)
+     *  - \App\Channels\WebPushChannel::class → browser push (VAPID)
      */
     public function enabledChannels(): array
     {
@@ -110,8 +115,17 @@ class NotificationPreference extends Model
             $channels[] = 'mail';
         }
 
+        if ($this->sms_enabled && config('services.sms.driver') !== 'log') {
+            $channels[] = \App\Channels\SmsChannel::class;
+        }
+
         if ($this->push_enabled) {
+            // Mobile push via Firebase
             $channels[] = 'fcm';
+            // Browser push via VAPID (only when VAPID keys are configured)
+            if (config('services.webpush.public_key')) {
+                $channels[] = \App\Channels\WebPushChannel::class;
+            }
         }
 
         return $channels ?: ['database'];

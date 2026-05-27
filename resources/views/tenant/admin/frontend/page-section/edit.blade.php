@@ -19,7 +19,7 @@
     <div class="edit-card">
         <div class="text-muted">{{ $page->title }}</div>
         <h2 class="edit-title">Edit Section</h2>
-        <form method="POST" action="{{ route('admin.frontend.page-section.sections.update', [$page->slug, $block]) }}" enctype="multipart/form-data">
+        <form method="POST" action="{{ route('admin.frontend.page-section.sections.update', [$page->slug, $block]) }}" enctype="multipart/form-data" class="js-homepage-form">
             @csrf
             @method('PUT')
             @include('tenant.admin.frontend.page-section.partials.section-form', [
@@ -27,6 +27,7 @@
                 'layouts' => $layouts,
                 'layoutGuides' => $layoutGuides,
                 'layoutExamples' => $layoutExamples,
+                'brandColors' => $brandColors,
                 'extraJson' => $extraJson,
                 'settingsJson' => $settingsJson,
                 'submitLabel' => 'Update Section',
@@ -35,3 +36,7 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/homepage-builder.js') }}"></script>
+@endpush

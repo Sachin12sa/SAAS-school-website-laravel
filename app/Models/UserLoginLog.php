@@ -104,13 +104,13 @@ class UserLoginLog extends Model
 
     private static function derivedRoleLabel(User $user): string
     {
-        $user->loadMissing('designation');
+        $user->loadMissing('designation');  // Designation model (formal job title)
 
         return match ((int) $user->user_type) {
             1 => 'Admin',
             3 => 'Student',
             4 => 'Parent',
-            2 => trim((string) ($user->designation?->name ?? '')) ?: 'Staff',
+            2 => trim((string) ($user->designationModel()?->name ?? $user->staff_role ?? '')) ?: 'Staff',
             5, 6 => 'Staff',
             default => 'User',
         };

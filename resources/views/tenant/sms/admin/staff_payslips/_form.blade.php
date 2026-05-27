@@ -20,7 +20,7 @@
                             <option value="">Select employee</option>
                             @foreach ($employees as $employee)
                                 <option value="{{ $employee->id }}" {{ old('employee_id', $record->employee_id ?? request('employee_id')) == $employee->id ? 'selected' : '' }}>
-                                    {{ $employee->name }} {{ $employee->last_name }}{{ $employee->designation?->name ? ' - '.$employee->designation->name : '' }}
+                                    {{ $employee->name }} {{ $employee->last_name }}{{ $employee->designationModel()?->name ? ' - '.$employee->designationModel()?->name : '' }}
                                 </option>
                             @endforeach
                         </select>

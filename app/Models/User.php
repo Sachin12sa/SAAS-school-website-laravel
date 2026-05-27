@@ -34,6 +34,7 @@ class User extends Authenticatable
         'username',
         'joining_date',
         'department_id',    'designation_id',
+        'staff_role',                               // mobile-app role code: teacher|principal|...
         'total_experience',
         'facebook',         'twitter',          'linkedin',
         'skip_bank_details',
@@ -54,7 +55,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'date_of_birth'     => 'date',
-            'date_of_joining'   => 'date',
+            'joining_date'      => 'date',   // actual column name used in fillable
+            'date_of_joining'   => 'date',   // keep for any legacy code
             'admission_date'    => 'date',
             'password'          => 'hashed',
             'permissions'       => 'array',
@@ -75,6 +77,34 @@ class User extends Authenticatable
     public function designation()
     {
         return $this->belongsTo(Designation::class);
+    }
+
+    /**
+     * Safe accessor that always returns the Designation MODEL (never the string column).
+     *
+     * Problem: the `users` table has BOTH a `designation` string column (role codes
+     * like "teacher") AND a `designation()` Eloquent relationship. Laravel's
+     * getAttribute() checks columns first, so $user->designation returns the string,
+     * not the model. This method bypasses that by reading the relations array directly.
+     *
+     * Works with or without eager loading — falls back to a DB lookup via designation_id.
+     */
+    public function designationModel(): ?\App\Models\Designation
+    {
+        // If the relationship was eager-loaded, use that (no extra query)
+        if ($this->relationLoaded('designation')) {
+            $rel = $this->getRelation('designation');
+            return $rel instanceof \App\Models\Designation ? $rel : null;
+        }
+
+        // Otherwise load via the FK (single query, cached in relations after first call)
+        if ($this->designation_id) {
+            $this->load('designation');
+            $rel = $this->getRelation('designation');
+            return $rel instanceof \App\Models\Designation ? $rel : null;
+        }
+
+        return null;
     }
 
     public function staffPayslips()
@@ -258,7 +288,9 @@ class User extends Authenticatable
             ->when(request('admission_number'), fn($q) => $q->where('users.admission_number', 'like', '%'.request('admission_number').'%'))
             ->when(request('class_id'),   fn($q) => $q->where('users.class_id',   request('class_id')))
             ->when(request('section_id'), fn($q) => $q->where('users.section_id', request('section_id')))
-            ->orderByDesc('users.id')->paginate(10);
+            ->orderByDesc('users.id')
+            // Respect ?per_page from the request (Flutter admin sends 500). Cap at 500.
+            ->paginate(min((int) request('per_page', 50), 500));
     }
 
     static public function getStudents() // unpaginated version
@@ -366,7 +398,7 @@ class User extends Authenticatable
 
     public function inheritedPermissions(): array
     {
-        $permissions = $this->designation?->permissions ?? [];
+        $permissions = $this->designationModel()?->permissions ?? [];
 
         if (! is_array($permissions)) {
             return [];

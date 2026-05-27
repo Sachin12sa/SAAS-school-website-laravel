@@ -237,6 +237,160 @@
 </div>
 @endif
 
+{{-- ════════════════════════════════════════════════════════════════════════════
+     PAID ADD-ONS OVERVIEW
+     Shows which schools have which add-ons active (manually granted or purchased)
+     ══════════════════════════════════════════════════════════════════════════ --}}
+<div class="mt-10">
+
+    <div class="flex items-center justify-between mb-4">
+        <div>
+            <h2 class="font-head font-semibold text-sm" style="color:#e8e8f0">Paid Add-ons</h2>
+            <p class="font-mono text-[10px] mt-0.5" style="color:#6b6b80">
+                Health, Inventory, and AI tiers — purchased or manually granted per school.
+            </p>
+        </div>
+        <a href="{{ route('superadmin.addons.index') }}"
+            class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
+            style="border:1px solid rgba(99,102,241,.2);color:#818cf8"
+            onmouseover="this.style.background='rgba(99,102,241,.08)'" onmouseout="this.style.background=''">
+            Edit Add-on Catalog →
+        </a>
+    </div>
+
+    @if($tenants->isEmpty())
+        <div class="rounded-xl p-8 text-center" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+            <p class="font-mono text-xs" style="color:#6b6b80">No schools found.</p>
+        </div>
+    @else
+    <div class="rounded-xl overflow-hidden" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+        <div class="overflow-x-auto">
+            <table style="width:100%;border-collapse:collapse;min-width:600px">
+                <thead>
+                    <tr style="border-bottom:1px solid rgba(255,255,255,.07)">
+                        <th style="padding:.75rem 1.25rem;text-align:left;font-family:monospace;font-size:.6rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.08em;font-weight:600;min-width:220px">
+                            School
+                        </th>
+                        @foreach($addonCatalog as $addon)
+                        <th style="padding:.75rem .75rem;text-align:center;font-family:monospace;font-size:.6rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.06em;font-weight:600;white-space:nowrap">
+                            {{ $addon->name }}
+                            @if($addon->badge)
+                                <span class="block text-[8px] mt-0.5 font-normal normal-case tracking-normal"
+                                    style="color:#475569">{{ $addon->badge }}</span>
+                            @endif
+                        </th>
+                        @endforeach
+                        <th style="padding:.75rem 1rem;text-align:center;font-family:monospace;font-size:.6rem;color:#6b6b80;text-transform:uppercase;letter-spacing:.06em">
+                            Actions
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($tenants as $i => $tenant)
+                    @php
+                        $tenantActiveAddons = $allTenantAddons->get($tenant->id, collect())->pluck('addon_slug')->toArray();
+                        $rowBg = $i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,.015)';
+                    @endphp
+                    <tr style="background:{{ $rowBg }};border-bottom:1px solid rgba(255,255,255,.04)"
+                        onmouseover="this.style.background='rgba(99,102,241,.03)'"
+                        onmouseout="this.style.background='{{ $rowBg }}'">
+
+                        {{-- School Info --}}
+                        <td style="padding:.75rem 1.25rem">
+                            <div class="flex items-center gap-2.5">
+                                @if($tenant->system_logo)
+                                    <img src="{{ $tenant->system_logo }}" alt=""
+                                        class="w-7 h-7 rounded-lg object-cover flex-shrink-0"
+                                        style="border:1px solid rgba(255,255,255,.08)">
+                                @else
+                                    <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                                        style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.15)">
+                                        <span class="font-mono font-bold text-[9px]" style="color:#818cf8">
+                                            {{ strtoupper(substr($tenant->name, 0, 2)) }}
+                                        </span>
+                                    </div>
+                                @endif
+                                <div>
+                                    <a href="{{ route('superadmin.schools.show', $tenant) }}"
+                                       class="text-xs font-semibold" style="color:#e8e8f0;text-decoration:none"
+                                       onmouseover="this.style.color='#818cf8'" onmouseout="this.style.color='#e8e8f0'">
+                                        {{ $tenant->name }}
+                                    </a>
+                                    <div class="flex items-center gap-1.5 mt-0.5">
+                                        <span class="font-mono text-[9px]" style="color:#6b6b80">{{ $tenant->subdomain }}</span>
+                                        <span class="font-mono text-[8px] px-1 py-0.5 rounded-full"
+                                            style="background:rgba(255,255,255,.05);color:#475569">{{ $tenant->plan ?? 'no plan' }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+                        {{-- Add-on cells --}}
+                        @foreach($addonCatalog as $addon)
+                        @php $hasAddon = in_array($addon->slug, $tenantActiveAddons, true); @endphp
+                        <td style="padding:.5rem .75rem;text-align:center">
+                            <div class="inline-flex items-center justify-center w-7 h-7 rounded-lg mx-auto"
+                                title="{{ $hasAddon ? 'Active — ' . $addon->name : 'Not active' }}"
+                                style="{{ $hasAddon
+                                    ? 'background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3)'
+                                    : 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)' }}">
+                                @if($hasAddon)
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="#818cf8" viewBox="0 0 24 24" stroke-width="2.5">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                @else
+                                    <svg class="w-3 h-3" fill="none" stroke="#2d2d3f" viewBox="0 0 24 24" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/>
+                                    </svg>
+                                @endif
+                            </div>
+                        </td>
+                        @endforeach
+
+                        {{-- Edit school --}}
+                        <td style="padding:.5rem 1rem;text-align:center">
+                            <a href="{{ route('superadmin.schools.edit', $tenant) }}"
+                               title="Edit school add-ons"
+                               class="inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all"
+                               style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#6b6b80"
+                               onmouseover="this.style.borderColor='rgba(99,102,241,.3)';this.style.color='#818cf8'"
+                               onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                </svg>
+                            </a>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- Legend --}}
+    <div class="flex items-center gap-4 mt-3">
+        <div class="flex items-center gap-1.5">
+            <div class="w-4 h-4 rounded flex items-center justify-center"
+                style="background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3)">
+                <svg class="w-2.5 h-2.5" fill="none" stroke="#818cf8" viewBox="0 0 24 24" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            <span class="font-mono text-[9px]" style="color:#6b6b80">active (manual or purchased)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <div class="w-4 h-4 rounded"
+                style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)"></div>
+            <span class="font-mono text-[9px]" style="color:#6b6b80">not active</span>
+        </div>
+        <span class="font-mono text-[9px] ml-2" style="color:#475569">
+            To grant or revoke — use the edit button on each row.
+        </span>
+    </div>
+    @endif
+</div>
+
 <script>
 const TOGGLE_URL = @json(route('superadmin.module-access.toggle'));
 const BULK_URL   = @json(route('superadmin.module-access.bulk'));

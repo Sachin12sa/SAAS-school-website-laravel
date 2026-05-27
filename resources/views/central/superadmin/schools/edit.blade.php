@@ -215,7 +215,7 @@
             </div>
         </div>
 
-        {{-- ── Per-Tenant Feature Overrides ────────────────────────────────── --}}
+        {{-- ── Free Module Overrides ────────────────────────────────────────── --}}
         <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
             <div class="flex items-center gap-3 mb-4">
                 <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -224,7 +224,7 @@
                 </div>
                 <div>
                     <h3 class="font-mono text-[10px] uppercase tracking-widest" style="color:#8b5cf6">Module Overrides</h3>
-                    <p class="text-[10px] mt-0.5" style="color:#6b6b80">Grant extra modules beyond what the plan includes. Off by default.</p>
+                    <p class="text-[10px] mt-0.5" style="color:#6b6b80">Grant extra modules for free — beyond what the plan includes.</p>
                 </div>
             </div>
 
@@ -232,10 +232,8 @@
                 $toggleable = [
                     'higher_education' => ['Higher Education', 'bi-mortarboard-fill', '#f59e0b', 'Bachelors / Masters programs (BBS, BBA, BSc CSIT, MBA…)'],
                     'hostel'           => ['Hostel Management', 'bi-house-door-fill', '#3b82f6', 'Dormitory & boarding management'],
-                    'library'          => ['Library',           'bi-book-half',        '#10b981', 'Book lending & catalog management'],
-                    'transport'        => ['Transport / Bus',   'bi-bus-front-fill',   '#6366f1', 'Bus routes, drivers & maintenance'],
-                    'health'           => ['Health Records',    'bi-heart-pulse-fill', '#ef4444', 'Student & staff health records'],
-                    'inventory'        => ['Inventory',         'bi-box-seam-fill',    '#f97316', 'Stock & asset management'],
+                    'library'          => ['Library',           'bi-book-half',       '#10b981', 'Book lending & catalog management'],
+                    'transport'        => ['Transport / Bus',   'bi-bus-front-fill',  '#6366f1', 'Bus routes, drivers & maintenance'],
                 ];
             @endphp
 
@@ -249,31 +247,20 @@
                     <div class="flex items-start gap-3 p-3 rounded-xl transition-all"
                         style="cursor:{{ $inPlan ? 'default' : 'pointer' }}"
                         x-data="{ on: {{ $isEnabled ? 'true' : 'false' }} }"
-                        :style="on
-                            ? 'background:#16161f;border:1px solid rgba(0,212,160,.3)'
-                            : 'background:#16161f;border:1px solid rgba(255,255,255,.05)'"
+                        :style="on ? 'background:#16161f;border:1px solid rgba(0,212,160,.3)' : 'background:#16161f;border:1px solid rgba(255,255,255,.05)'"
                         @if(! $inPlan) @click="on = !on" @endif>
 
-                        {{--
-                            x-effect runs immediately on init and after every change to `on`.
-                            It sets the actual DOM .checked property (not just the HTML attribute),
-                            which is what the browser reads when the form is submitted.
-                        --}}
-                        <input type="checkbox"
-                               name="extra_features[]"
-                               value="{{ $slug }}"
+                        <input type="checkbox" name="extra_features[]" value="{{ $slug }}"
                                x-effect="$el.checked = on"
                                style="position:absolute;opacity:0;pointer-events:none;width:0;height:0"
                                {{ $inPlan ? 'disabled' : '' }}>
 
-                        {{-- Toggle pill (visual only — pointer-events:none so click bubbles to card div) --}}
                         <div class="flex-shrink-0 mt-0.5" style="pointer-events:none">
                             <div class="w-9 h-5 rounded-full relative"
                                 :style="on ? 'background:#00d4a0' : 'background:#2a2a38'">
                                 <div class="w-3.5 h-3.5 rounded-full absolute top-0.5"
                                     style="background:#fff;transition:transform .18s ease"
-                                    :style="on ? 'transform:translateX(18px)' : 'transform:translateX(2px)'">
-                                </div>
+                                    :style="on ? 'transform:translateX(18px)' : 'transform:translateX(2px)'"></div>
                             </div>
                         </div>
 
@@ -299,6 +286,129 @@
                 <i class="bi bi-info-circle me-1"></i>
                 Features included in the school's plan are shown as <span style="color:#00d4a0">via plan</span> and cannot be removed here — change the plan instead.
             </p>
+        </div>
+
+        {{-- ── Extra Add-ons (Paid) ─────────────────────────────────────────── --}}
+        @php
+            $currentPlan     = $plans->firstWhere('slug', $tenant->plan);
+            $planPrice       = $currentPlan?->price ?? 0;
+            $addonPricesJson = $addonCatalog->pluck('price', 'slug')->toJson();
+            $activeAddonsJson = json_encode(array_values(old('addon_slugs', $activeAddons ?? [])));
+        @endphp
+
+        <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)"
+            x-data="addonPicker({{ $planPrice }}, {{ $addonPricesJson }}, {{ $activeAddonsJson }})">
+
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style="background:rgba(99,102,241,.15)">
+                        <i class="bi bi-stars text-sm" style="color:#818cf8"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-mono text-[10px] uppercase tracking-widest" style="color:#818cf8">Extra Add-ons</h3>
+                        <p class="text-[10px] mt-0.5" style="color:#6b6b80">Paid modules — manually grant for free or let the school purchase.</p>
+                    </div>
+                </div>
+
+                {{-- Live total --}}
+                <div class="text-right">
+                    <div class="font-mono text-[10px] mb-0.5" style="color:#6b6b80">Est. monthly total</div>
+                    <div class="font-mono font-bold text-sm" style="color:#00d4a0">
+                        NPR <span x-text="total().toLocaleString()">{{ number_format($planPrice) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Plan base row --}}
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg mb-3"
+                style="background:rgba(0,212,160,.05);border:1px solid rgba(0,212,160,.1)">
+                <span class="text-xs" style="color:#6b6b80">
+                    Base plan:
+                    <span style="color:#e8e8f0">{{ $currentPlan?->name ?? 'None' }}</span>
+                </span>
+                <span class="font-mono text-xs font-semibold" style="color:#00d4a0">
+                    NPR {{ number_format($planPrice) }}/mo
+                </span>
+            </div>
+
+            {{-- Add-on cards grid --}}
+            <div class="grid grid-cols-1 gap-2.5 mb-4">
+                @foreach($addonCatalog as $addon)
+                @php
+                    $isActive  = in_array($addon->slug, $activeAddons ?? []);
+                    $badgeColors = [
+                        'New'        => ['rgba(16,185,129,.12)', '#10b981'],
+                        'Popular'    => ['rgba(245,158,11,.12)',  '#f59e0b'],
+                        'Best Value' => ['rgba(139,92,246,.12)',  '#8b5cf6'],
+                    ];
+                    [$badgeBg, $badgeColor] = $badgeColors[$addon->badge] ?? ['rgba(99,102,241,.12)', '#818cf8'];
+                @endphp
+                <div class="flex items-center gap-3 p-3 rounded-xl transition-all cursor-pointer select-none"
+                    x-data
+                    :style="isSelected('{{ $addon->slug }}')
+                        ? 'background:#16161f;border:1px solid rgba(99,102,241,.4)'
+                        : 'background:#16161f;border:1px solid rgba(255,255,255,.05)'"
+                    @click="toggle('{{ $addon->slug }}')">
+
+                    {{-- Hidden checkbox for form submission --}}
+                    <input type="checkbox" name="addon_slugs[]" value="{{ $addon->slug }}"
+                        x-effect="$el.checked = isSelected('{{ $addon->slug }}')"
+                        style="position:absolute;opacity:0;pointer-events:none;width:0;height:0">
+
+                    {{-- Toggle pill --}}
+                    <div class="flex-shrink-0" style="pointer-events:none">
+                        <div class="w-9 h-5 rounded-full relative transition-colors"
+                            :style="isSelected('{{ $addon->slug }}') ? 'background:#6366f1' : 'background:#2a2a38'">
+                            <div class="w-3.5 h-3.5 rounded-full absolute top-0.5 bg-white transition-transform"
+                                :style="isSelected('{{ $addon->slug }}') ? 'transform:translateX(18px)' : 'transform:translateX(2px)'">
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Info --}}
+                    <div class="flex-1 min-w-0" style="pointer-events:none">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-medium" style="color:#e8e8f0">{{ $addon->name }}</span>
+                            @if($addon->badge)
+                                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-full font-bold"
+                                    style="background:{{ $badgeBg }};color:{{ $badgeColor }}">{{ $addon->badge }}</span>
+                            @endif
+                            <template x-if="isSelected('{{ $addon->slug }}')">
+                                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded"
+                                    style="background:rgba(99,102,241,.15);color:#818cf8">granted</span>
+                            </template>
+                        </div>
+                        <p class="text-[10px] mt-0.5 truncate" style="color:#6b6b80">{{ $addon->description }}</p>
+                    </div>
+
+                    {{-- Price --}}
+                    <div class="flex-shrink-0 text-right" style="pointer-events:none">
+                        <div class="font-mono text-xs font-semibold"
+                            :style="isSelected('{{ $addon->slug }}') ? 'color:#818cf8' : 'color:#6b6b80'">
+                            + NPR {{ number_format($addon->price) }}
+                        </div>
+                        <div class="font-mono text-[9px]" style="color:#475569">/month</div>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+
+            {{-- Total breakdown --}}
+            <div class="rounded-lg px-4 py-3 flex items-center justify-between"
+                style="background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.15)">
+                <div>
+                    <p class="font-mono text-[10px]" style="color:#6b6b80">
+                        Plan + <span x-text="selected.length">0</span> add-on<span x-if="selected.length !== 1">s</span>
+                    </p>
+                    <p class="font-mono text-[10px] mt-0.5" style="color:#475569">
+                        Manually granted add-ons are given at NPR 0 (no charge tracked)
+                    </p>
+                </div>
+                <div class="font-mono font-bold" style="color:#818cf8">
+                    NPR <span x-text="total().toLocaleString()"></span>/mo
+                </div>
+            </div>
         </div>
 
         {{-- ── Tenant Meta (read-only) ─────────────────────────────────────── --}}
@@ -369,6 +479,33 @@ function editSchoolForm() {
 
         syncTemplate() {
             this.showTemplate = !! planMap[this.selectedPlan];
+        },
+    };
+}
+
+function addonPicker(planPrice, prices, initial) {
+    return {
+        selected: initial || [],
+        prices:   prices  || {},
+        planPrice: planPrice || 0,
+
+        isSelected(slug) {
+            return this.selected.includes(slug);
+        },
+
+        toggle(slug) {
+            if (this.isSelected(slug)) {
+                this.selected = this.selected.filter(s => s !== slug);
+            } else {
+                this.selected.push(slug);
+            }
+        },
+
+        total() {
+            const addonSum = this.selected.reduce((sum, slug) => {
+                return sum + (this.prices[slug] || 0);
+            }, 0);
+            return this.planPrice + addonSum;
         },
     };
 }

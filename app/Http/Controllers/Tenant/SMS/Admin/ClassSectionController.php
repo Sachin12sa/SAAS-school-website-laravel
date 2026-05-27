@@ -16,7 +16,7 @@ class ClassSectionController extends Controller
     {
         return view('tenant.sms.admin.class_section.index', [
             'getRecord' => ClassSectionModel::getRecord(),
-            'getClass'  => ClassModel::getClass(),
+            'getClass'  => ClassModel::allForDropdown(),
         ]);
     }
 
@@ -24,7 +24,7 @@ class ClassSectionController extends Controller
     public function create()
     {
         return view('tenant.sms.admin.class_section.create', [
-            'getClass' => ClassModel::getClass(),
+            'getClass' => ClassModel::allForDropdown(),
             'selectedClassId' => request('class_id'),
         ]);
     }
@@ -33,7 +33,7 @@ class ClassSectionController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))->where('is_delete', 0)],
             'name'     => ['required', 'string', 'max:100'],
             'capacity' => ['required', 'integer', 'min:1'],
         ]);
@@ -65,7 +65,7 @@ class ClassSectionController extends Controller
     public function edit(int $id)
     {
         $section = ClassSectionModel::findOrFail($id);
-        $getClass = ClassModel::getClass();
+        $getClass = ClassModel::allForDropdown();
 
         return view('tenant.sms.admin.class_section.edit', compact('section', 'getClass'));
     }
@@ -76,7 +76,7 @@ class ClassSectionController extends Controller
         $section = ClassSectionModel::findOrFail($id);
 
         $request->validate([
-            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+            'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))->where('is_delete', 0)],
             'name'     => ['required', 'string', 'max:100'],
             'capacity' => ['required', 'integer', 'min:1'],
             'status'   => ['required', 'in:0,1'],

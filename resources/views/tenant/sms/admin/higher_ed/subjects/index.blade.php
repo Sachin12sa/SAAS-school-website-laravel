@@ -21,6 +21,14 @@
     background: rgba(139,92,246,.10);
     border-color: rgba(139,92,246,.40);
 }
+.lib-subject-label.is-assigned {
+    cursor: not-allowed;
+    background: rgba(148,163,184,.10);
+    border-color: rgba(148,163,184,.25);
+}
+.lib-subject-label.is-assigned .lib-subject-body {
+    color: #64748b;
+}
 
 html.dark .lib-subject-label {
     border-color: rgba(255,255,255,.08);
@@ -82,6 +90,41 @@ html.dark .modal-content .modal-header {
 html:not(.dark) #addSubjectModal .modal-header {
     background: rgba(139,92,246,.05) !important;
     border-bottom: 1px solid rgba(139,92,246,.12) !important;
+}
+
+#addSubjectModal .modal-dialog {
+    height: calc(100vh - 2rem);
+}
+#addSubjectModal .modal-content {
+    max-height: 100%;
+    overflow: hidden;
+}
+#addSubjectModal .modal-header,
+#addSubjectModal .modal-footer,
+#addSubjectModal .nav {
+    flex-shrink: 0;
+}
+#addSubjectModal .tab-content {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+#addSubjectModal .tab-pane.active {
+    display: flex !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+}
+#addSubjectModal .tab-pane form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    width: 100%;
+}
+#addSubjectModal .modal-body {
+    overflow-y: auto;
 }
 </style>
 @endsection
@@ -524,17 +567,25 @@ html:not(.dark) #addSubjectModal .modal-header {
 
                                 <div class="small text-muted mb-2">
                                     <i class="bi bi-info-circle me-1"></i>
-                                    These are subjects from your main Subject section that haven't been assigned to any HE level yet. Selecting them moves them into this program level.
+                                    Assigned higher-ed subjects are shown for reference and cannot be selected for another level.
                                 </div>
 
                                 {{-- Subject grid --}}
                                 <div class="row g-2" id="lib-subject-grid">
                                     @foreach($librarySubjects as $sub)
+                                    @php
+                                        $assignedLevel = $sub->programLevel;
+                                        $isAssignedInHE = filled($sub->program_level_id);
+                                        $assignedText = $assignedLevel
+                                            ? 'Assigned to ' . ($assignedLevel->program?->name ? $assignedLevel->program->name . ' - ' : '') . $assignedLevel->label
+                                            : 'Assigned to another HE level';
+                                    @endphp
                                     <div class="col-md-4 col-lg-3 lib-item"
-                                         data-search="{{ strtolower($sub->name . ' ' . $sub->code) }}">
-                                        <label class="lib-subject-label d-flex align-items-start gap-2 p-2 h-100 w-100">
+                                         data-search="{{ strtolower($sub->name . ' ' . $sub->code . ' ' . ($isAssignedInHE ? $assignedText : '')) }}">
+                                        <label class="lib-subject-label {{ $isAssignedInHE ? 'is-assigned' : '' }} d-flex align-items-start gap-2 p-2 h-100 w-100">
                                             <input type="checkbox" name="subject_ids[]" value="{{ $sub->id }}"
-                                                   class="form-check-input mt-1 flex-shrink-0 lib-check">
+                                                   class="form-check-input mt-1 flex-shrink-0 lib-check"
+                                                   @disabled($isAssignedInHE)>
                                             <div class="lib-subject-body min-width-0">
                                                 <div class="fw-semibold small text-truncate">{{ $sub->name }}</div>
                                                 <div class="text-muted" style="font-size:.7rem">
@@ -547,6 +598,12 @@ html:not(.dark) #addSubjectModal .modal-header {
                                                       style="font-size:.62rem;background:rgba(139,92,246,.12);color:#8b5cf6">
                                                     {{ $sub->type == 0 ? 'Theory' : 'Practical' }}
                                                 </span>
+                                                @if($isAssignedInHE)
+                                                    <span class="badge mt-1 bg-secondary bg-opacity-10 text-secondary"
+                                                          style="font-size:.62rem">
+                                                        {{ $assignedText }}
+                                                    </span>
+                                                @endif
                                             </div>
                                         </label>
                                     </div>
@@ -615,7 +672,7 @@ if (libSearch) {
 
 // ── Library: select / deselect all ────────────────────────────────
 document.getElementById('lib-select-all')?.addEventListener('click', function () {
-    document.querySelectorAll('#lib-subject-grid .lib-item:not([style*="none"]) .lib-check')
+    document.querySelectorAll('#lib-subject-grid .lib-item:not([style*="none"]) .lib-check:not(:disabled)')
         .forEach(cb => cb.checked = true);
     updateLibCount();
 });
@@ -626,7 +683,7 @@ document.getElementById('lib-deselect-all')?.addEventListener('click', function 
 
 // ── Library: update selection count ───────────────────────────────
 function updateLibCount() {
-    const count = document.querySelectorAll('.lib-check:checked').length;
+    const count = document.querySelectorAll('.lib-check:not(:disabled):checked').length;
     const el = document.getElementById('lib-selected-count');
     if (el) el.textContent = `${count} subject${count !== 1 ? 's' : ''} selected`;
 }
@@ -637,7 +694,7 @@ document.querySelectorAll('.lib-check').forEach(cb => {
 // ── Library: validate before submit ───────────────────────────────
 function validateLibraryForm() {
     const levelId = document.getElementById('lib_level_id').value;
-    const checked = document.querySelectorAll('.lib-check:checked').length;
+    const checked = document.querySelectorAll('.lib-check:not(:disabled):checked').length;
     if (!levelId) {
         alert('Please select a Level / Semester first.');
         return false;

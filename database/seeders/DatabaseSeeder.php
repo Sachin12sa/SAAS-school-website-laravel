@@ -24,7 +24,13 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // ── 2. Demo School Tenant + all website content ───────────────────────
+        // ── 2. Subscription plans ─────────────────────────────────────────────
+        $this->call(PlanSeeder::class);
+
+        // ── 3. Add-on catalog (health, inventory, AI tiers) ───────────────────
+        $this->call(AddonCatalogSeeder::class);
+
+        // ── 4. Demo School Tenant + all website content ───────────────────────
         $this->call(TenantWebsiteSeeder::class);
     }
 }

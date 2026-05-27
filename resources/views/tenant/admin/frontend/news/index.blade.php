@@ -17,8 +17,15 @@ html.dark .note-dropdown-item:hover       { background:var(--fe-border); }
 
 @section('content')
 <div class="page-wrap">
-    <div class="page-header">
+    <div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
         <span class="page-title"><i class="fas fa-newspaper" style="color:var(--red);margin-right:6px;"></i>News</span>
+        @if(auth()->user()->tenant?->hasFeature('ai_website_content'))
+        <a href="{{ route('admin.frontend.ai.website-content.create') }}"
+            class="btn btn-sm"
+            style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;border:none;display:inline-flex;align-items:center;gap:.4rem;">
+            <i class="bi bi-stars"></i> Generate with AI
+        </a>
+        @endif
     </div>
 
     @if(session('success'))

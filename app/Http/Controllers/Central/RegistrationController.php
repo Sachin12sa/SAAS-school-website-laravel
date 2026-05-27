@@ -108,4 +108,30 @@ class RegistrationController extends Controller
         return redirect(route('landing').'#demo')
             ->with('demo_success', "Demo request received! We'll contact you at {$data['email']} to schedule your walkthrough.");
     }
+
+    public function contact(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email'],
+            'phone' => ['required', 'string', 'max:20'],
+            'school_name' => ['nullable', 'string', 'max:150'],
+            'message' => ['required', 'string', 'max:2000'],
+        ]);
+
+        SchoolRegistration::create([
+            'school_name' => $data['school_name'] ?: 'Contact inquiry',
+            'subdomain' => 'contact-'.Str::random(10),
+            'admin_name' => $data['name'],
+            'admin_email' => $data['email'],
+            'admin_phone' => $data['phone'],
+            'admin_password' => Hash::make(Str::random(16)),
+            'request_type' => 'demo',
+            'status' => 'pending',
+            'notes' => "Contact page inquiry:\n\n".$data['message'],
+        ]);
+
+        return redirect(route('landing.contact'))
+            ->with('contact_success', "Message received! We'll contact you at {$data['email']}.");
+    }
 }

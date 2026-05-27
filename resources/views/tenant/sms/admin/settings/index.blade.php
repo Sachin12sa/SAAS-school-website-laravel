@@ -247,6 +247,23 @@
                     </div>
             </x-account.panel>
 
+            {{-- AI Settings shortcut --}}
+            <div class="alert d-flex align-items-center gap-3 mb-4"
+                style="background:#f5f3ff;border:1.5px solid #e0e7ff;border-radius:10px;">
+                <i class="bi bi-stars fs-4" style="color:#6366f1;"></i>
+                <div class="flex-grow-1">
+                    <strong style="color:#4338ca;">AI Features</strong>
+                    <span class="d-block small text-muted">
+                        Enable AI-powered notice drafts, SMS generators, homework creators, and report remarks.
+                    </span>
+                </div>
+                <a href="{{ route('admin.settings.ai') }}"
+                    class="btn btn-sm fw-semibold flex-shrink-0"
+                    style="background:#6366f1;color:#fff;white-space:nowrap;">
+                    <i class="bi bi-arrow-right-circle me-1"></i> AI Settings
+                </a>
+            </div>
+
             <div class="d-flex justify-content-end gap-2 pb-4">
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
                 <button type="submit" class="btn btn-success px-5 fw-bold">
