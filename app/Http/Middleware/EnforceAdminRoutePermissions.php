@@ -16,6 +16,10 @@ class EnforceAdminRoutePermissions
         'admin.chat.*',
         'admin.notifications.*',
         'admin.push.*',
+        // Students & parents can view their own attendance portal
+        'admin.attendance.student-portal',
+        'admin.attendance.calendar-data',
+        'admin.attendance.he-subject-summary',
     ];
 
     private const ADMIN_ONLY_PATHS = [

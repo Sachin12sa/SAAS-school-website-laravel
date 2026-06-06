@@ -13,11 +13,13 @@ class TenantAddon extends Model
         'starts_at', 'expires_at', 'status',
         'payment_method', 'payment_reference',
         'granted_by', 'note',
+        'settings',
     ];
 
     protected $casts = [
         'starts_at'  => 'datetime',
         'expires_at' => 'datetime',
+        'settings'   => 'array',
     ];
 
     // ── Scopes ────────────────────────────────────────────────────────────────

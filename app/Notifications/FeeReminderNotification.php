@@ -86,6 +86,7 @@ class FeeReminderNotification extends Notification implements ShouldQueue
                 'student_id'    => (string) $this->student->id,
                 'total_due'     => (string) $this->totalDue,
                 'overdue_count' => (string) $this->overdueCount,
+                'deep_link'     => 'shikshara://fees',
             ],
         ];
     }

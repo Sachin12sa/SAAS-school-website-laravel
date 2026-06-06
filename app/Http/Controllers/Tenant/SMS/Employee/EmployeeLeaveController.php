@@ -38,7 +38,19 @@ class EmployeeLeaveController extends Controller
 
         $category = $this->availableCategories($user)->findOrFail($data['staff_leave_category_id']);
         $start = Carbon::parse($data['start_date']);
-        $end = Carbon::parse($data['end_date']);
+        $end   = Carbon::parse($data['end_date']);
+
+        // Audit S6 FIX: count only working days (Mon–Fri), skip weekends
+        // A 7-day leave spanning a weekend = 5 working days, not 7
+        $workingDays = 0;
+        $cursor = $start->copy();
+        while ($cursor->lte($end)) {
+            if (! $cursor->isWeekend()) {
+                $workingDays++;
+            }
+            $cursor->addDay();
+        }
+        $days = $workingDays > 0 ? $workingDays : 1;
 
         if ($request->hasFile('attachment')) {
             $data['attachment'] = $request->file('attachment')->store('tenant/'.tenant('id').'/leave', 'public');
@@ -48,8 +60,8 @@ class EmployeeLeaveController extends Controller
             'employee_id' => $user->id,
             'staff_leave_category_id' => $category->id,
             'start_date' => $data['start_date'],
-            'end_date' => $data['end_date'],
-            'days' => $start->diffInDays($end) + 1,
+            'end_date'   => $data['end_date'],
+            'days'       => $days,  // working days only (Sat/Sun excluded)
             'status' => 'pending',
             'reason' => $data['reason'] ?? null,
             'comments' => $data['comments'] ?? null,

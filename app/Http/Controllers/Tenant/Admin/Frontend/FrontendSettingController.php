@@ -42,7 +42,7 @@ class FrontendSettingController extends Controller
             'receive_email_to'   => ['nullable', 'email', 'max:150'],
             'captcha_status'     => ['nullable', 'in:enable,disable'],
             'working_hours'      => ['nullable', 'string', 'max:500'],
-            'logo'               => ['nullable', 'image', 'max:2048'],
+            'logo'               => ['nullable', 'image', 'max:8192'],
             'fav_icon'           => ['nullable', 'image', 'max:512'],
             'address'            => ['nullable', 'string', 'max:500'],
             'map_address'        => ['nullable', 'string', 'max:500'],

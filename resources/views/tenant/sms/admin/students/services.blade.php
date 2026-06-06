@@ -8,7 +8,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h4 class="fw-bold mb-0"><i class="bi bi-person-badge-fill me-2 text-primary"></i>Student Service Allocation</h4>
-            <p class="text-muted small mb-0">Set transport mode and accommodation type for each student</p>
+            <p class="text-muted small mb-0">Set transport, accommodation, coaching and canteen for each student</p>
         </div>
         <button class="btn btn-success btn-sm" id="btnSaveAll">
             <span id="saveSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
@@ -41,6 +41,14 @@
         </div>
     </div>
 
+    {{-- Legend --}}
+    <div class="d-flex flex-wrap gap-3 mb-3 small text-muted">
+        <span><i class="bi bi-bus-front-fill text-primary me-1"></i>Transport</span>
+        <span><i class="bi bi-house-fill text-warning me-1"></i>Accommodation / Hostel</span>
+        <span><i class="bi bi-mortarboard-fill text-info me-1"></i>Coaching Center</span>
+        <span><i class="bi bi-cup-hot-fill text-danger me-1"></i>Canteen</span>
+    </div>
+
     {{-- Table --}}
     <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
@@ -52,42 +60,65 @@
                             <th>Student</th>
                             <th>Adm. No.</th>
                             <th>Class</th>
-                            <th>Transport Mode</th>
-                            <th>Accommodation Type</th>
+                            <th><i class="bi bi-bus-front-fill text-primary me-1"></i>Transport</th>
+                            <th><i class="bi bi-house-fill text-warning me-1"></i>Accommodation</th>
+                            <th><i class="bi bi-mortarboard-fill text-info me-1"></i>Coaching</th>
+                            <th class="text-center"><i class="bi bi-cup-hot-fill text-danger me-1"></i>Canteen</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($students as $student)
                         <tr data-student-id="{{ $student->id }}">
                             <td class="ps-4 text-muted small">{{ $loop->iteration }}</td>
-                            <td class="fw-semibold">
-                                {{ trim($student->name . ' ' . $student->last_name) }}
-                            </td>
+                            <td class="fw-semibold">{{ trim($student->name . ' ' . $student->last_name) }}</td>
                             <td class="text-muted small">{{ $student->admission_number ?? '—' }}</td>
                             <td>{{ $classMap[$student->class_id] ?? '—' }}</td>
-                            <td style="min-width:170px;">
+
+                            {{-- Transport Mode --}}
+                            <td style="min-width:160px;">
                                 <select class="form-select form-select-sm transport-select" data-id="{{ $student->id }}">
                                     <option value="">— Not set —</option>
-                                    <option value="bus"               {{ $student->transport_mode === 'bus'               ? 'selected' : '' }}>Bus</option>
-                                    <option value="walking"           {{ $student->transport_mode === 'walking'           ? 'selected' : '' }}>Walking</option>
-                                    <option value="dropped_by_parent" {{ $student->transport_mode === 'dropped_by_parent' ? 'selected' : '' }}>Dropped by Parent</option>
-                                    <option value="personal_vehicle"  {{ $student->transport_mode === 'personal_vehicle'  ? 'selected' : '' }}>Personal Vehicle</option>
+                                    <option value="bus"               {{ $student->transport_mode === 'bus'               ? 'selected' : '' }}>🚌 Bus</option>
+                                    <option value="walking"           {{ $student->transport_mode === 'walking'           ? 'selected' : '' }}>🚶 Walking</option>
+                                    <option value="dropped_by_parent" {{ $student->transport_mode === 'dropped_by_parent' ? 'selected' : '' }}>🚗 Dropped by Parent</option>
+                                    <option value="personal_vehicle"  {{ $student->transport_mode === 'personal_vehicle'  ? 'selected' : '' }}>🛵 Personal Vehicle</option>
                                     <option value="other"             {{ $student->transport_mode === 'other'             ? 'selected' : '' }}>Other</option>
                                 </select>
                             </td>
-                            <td style="min-width:170px;">
+
+                            {{-- Accommodation / Hostel --}}
+                            <td style="min-width:148px;">
                                 <select class="form-select form-select-sm accommodation-select" data-id="{{ $student->id }}">
                                     <option value="">— Not set —</option>
-                                    <option value="hostel"      {{ $student->accommodation_type === 'hostel'      ? 'selected' : '' }}>Hostel</option>
                                     <option value="day_scholar" {{ $student->accommodation_type === 'day_scholar' ? 'selected' : '' }}>Day Scholar</option>
+                                    <option value="hostel"      {{ $student->accommodation_type === 'hostel'      ? 'selected' : '' }}>🏠 Hostel</option>
                                     <option value="boarding"    {{ $student->accommodation_type === 'boarding'    ? 'selected' : '' }}>Boarding</option>
                                     <option value="other"       {{ $student->accommodation_type === 'other'       ? 'selected' : '' }}>Other</option>
                                 </select>
                             </td>
+
+                            {{-- Coaching Center --}}
+                            <td style="min-width:165px;">
+                                <select class="form-select form-select-sm coaching-select" data-id="{{ $student->id }}">
+                                    <option value="">— Not set —</option>
+                                    <option value="none"            {{ $student->coaching_center === 'none'            ? 'selected' : '' }}>None</option>
+                                    <option value="school_coaching" {{ $student->coaching_center === 'school_coaching' ? 'selected' : '' }}>📚 School Coaching</option>
+                                    <option value="external"        {{ $student->coaching_center === 'external'        ? 'selected' : '' }}>External</option>
+                                </select>
+                            </td>
+
+                            {{-- Canteen Toggle --}}
+                            <td class="text-center" style="min-width:80px;">
+                                <div class="form-check form-switch mb-0 d-flex justify-content-center">
+                                    <input class="form-check-input canteen-toggle" type="checkbox" role="switch"
+                                        data-id="{{ $student->id }}"
+                                        {{ $student->canteen_enrolled ? 'checked' : '' }}>
+                                </div>
+                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
+                            <td colspan="8" class="text-center py-5 text-muted">
                                 <i class="bi bi-people fs-3 d-block mb-2"></i>
                                 No students found.
                             </td>
@@ -124,13 +155,15 @@ function showToast(message, type = 'success') {
 }
 
 document.getElementById('btnSaveAll').addEventListener('click', async () => {
-    const rows    = document.querySelectorAll('#servicesTable tbody tr[data-student-id]');
+    const rows = document.querySelectorAll('#servicesTable tbody tr[data-student-id]');
     if (!rows.length) { showToast('No students to save.', 'danger'); return; }
 
     const services = Array.from(rows).map(row => ({
         id:                 parseInt(row.dataset.studentId),
-        transport_mode:     row.querySelector('.transport-select').value || null,
+        transport_mode:     row.querySelector('.transport-select').value     || null,
         accommodation_type: row.querySelector('.accommodation-select').value || null,
+        coaching_center:    row.querySelector('.coaching-select').value      || null,
+        canteen_enrolled:   row.querySelector('.canteen-toggle').checked ? 1 : 0,
     }));
 
     const spinner = document.getElementById('saveSpinner');
@@ -143,11 +176,7 @@ document.getElementById('btnSaveAll').addEventListener('click', async () => {
             body:    JSON.stringify({ services }),
         });
         const data = await res.json();
-        if (data.success) {
-            showToast(data.message);
-        } else {
-            showToast(data.message || 'Save failed.', 'danger');
-        }
+        showToast(data.message, data.success ? 'success' : 'danger');
     } catch (e) {
         showToast('Network error.', 'danger');
     } finally {

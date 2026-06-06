@@ -79,7 +79,7 @@ class FrontendEventController extends Controller
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'status' => ['required', 'in:upcoming,ongoing,completed,cancelled'],
             'is_featured' => ['nullable'],
-            'featured_image' => ['nullable', 'image', 'max:4096'],
+            'featured_image' => ['nullable', 'image', 'max:10240'],
         ]);
     }
 }

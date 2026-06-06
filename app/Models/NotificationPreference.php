@@ -10,14 +10,15 @@ class NotificationPreference extends Model
     use HasTenantScope;
 
     public const CATEGORIES = [
-        'general'    => 'General',
-        'attendance' => 'Attendance',
-        'homework'   => 'Homework',
-        'assignment' => 'Assignments',
-        'exam'       => 'Exams & Results',
-        'fee'        => 'Fees',
-        'notice'     => 'Notices',
-        'emergency'  => 'Emergency',
+        'general'     => 'General',
+        'attendance'  => 'Attendance',
+        'homework'    => 'Homework',
+        'assignment'  => 'Assignments',
+        'exam'        => 'Exams & Results',
+        'fee'         => 'Fees',
+        'notice'      => 'Notices',
+        'emergency'   => 'Emergency',
+        'ai_briefing' => 'AI Morning Briefing',
     ];
 
     protected $fillable = [
@@ -45,6 +46,14 @@ class NotificationPreference extends Model
     public static function defaultsFor(string $category): array
     {
         return match ($category) {
+            // AI briefing: in-app + push on (it's a daily digest for admins)
+            'ai_briefing' => [
+                'database_enabled' => true,
+                'mail_enabled'     => false,
+                'sms_enabled'      => false,
+                'push_enabled'     => true,
+                'digest_enabled'   => false,
+            ],
             // High-urgency: push + email on by default
             'attendance', 'emergency' => [
                 'database_enabled' => true,
@@ -61,8 +70,16 @@ class NotificationPreference extends Model
                 'push_enabled'     => true,
                 'digest_enabled'   => false,
             ],
-            // Low-urgency: digest + in-app only
-            'homework', 'assignment', 'notice' => [
+            // Notices: push on — parents check their phones more than the portal
+            'notice' => [
+                'database_enabled' => true,
+                'mail_enabled'     => false,
+                'sms_enabled'      => false,
+                'push_enabled'     => true,   // mobile parents & students should get notice pushes
+                'digest_enabled'   => true,
+            ],
+            // Low-urgency: digest + in-app only (no push for these)
+            'homework', 'assignment' => [
                 'database_enabled' => true,
                 'mail_enabled'     => false,
                 'sms_enabled'      => false,

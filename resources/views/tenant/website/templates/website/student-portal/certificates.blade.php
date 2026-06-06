@@ -1,6 +1,17 @@
 @extends('tenant.website.templates.website.layouts.app')
 @section('title', 'Certificates')
 
+@push('styles')
+<style>
+@media print {
+    nav, footer, #scroll-top, form, .bg-navy:first-child,
+    .cookie-banner { display: none !important; }
+    body { background: white !important; }
+    .certificate-card { break-inside: avoid; }
+}
+</style>
+@endpush
+
 @section('content')
 
 @php

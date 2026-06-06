@@ -9,6 +9,7 @@ use App\Models\NoticeBoardModel;
 use App\Services\AI\AIFeatures;
 use App\Services\AI\AIService;
 use App\Services\AI\Prompts\NoticePrompt;
+use App\Services\NoticeBoardNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -27,6 +28,7 @@ class AiNoticeController extends Controller
 {
     public function __construct(
         private readonly AIService $aiService,
+        private readonly NoticeBoardNotificationService $notifService,
     ) {}
 
     // ── 1. Show form + pending draft ──────────────────────────────────────────
@@ -120,12 +122,17 @@ class AiNoticeController extends Controller
         ]);
 
         // Assign recipients.
+        $messageToInts = [];
         foreach ($validated['message_to'] ?? [] as $messageTo) {
             NoticeBoardMessageModel::create([
                 'notice_board_id' => $notice->id,
                 'message_to'      => (int) $messageTo,
             ]);
+            $messageToInts[] = (int) $messageTo;
         }
+
+        // ── Dispatch bell notification to admin + staff ───────────────────────
+        $this->notifService->dispatch($notice, $messageToInts);
 
         // Mark draft published — no event needed; creation was synchronous.
         $draft->update([

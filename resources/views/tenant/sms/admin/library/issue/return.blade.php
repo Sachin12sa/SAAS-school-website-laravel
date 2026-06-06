@@ -68,24 +68,39 @@
                             <i class="bi bi-clipboard-check me-1 text-success"></i>Book Condition on Return
                         </label>
                         <select name="book_condition" id="book_condition" class="form-select" onchange="calcFine()">
-                            <option value="good">Good — back to stock</option>
-                            <option value="damaged">Damaged — back to stock + damage charge</option>
-                            <option value="torn">Torn — removed from stock</option>
-                            <option value="lost">Lost — removed from stock</option>
+                            <option value="good"    {{ old('book_condition') === 'good'    ? 'selected' : '' }}>Good — back to stock</option>
+                            <option value="damaged" {{ old('book_condition') === 'damaged' ? 'selected' : '' }}>Damaged — back to stock + damage charge</option>
+                            <option value="torn"    {{ old('book_condition') === 'torn'    ? 'selected' : '' }}>Torn — removed from stock</option>
+                            <option value="lost"    {{ old('book_condition') === 'lost'    ? 'selected' : '' }}>Lost — removed from stock</option>
                         </select>
+                        <div class="form-text text-muted small mt-1">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>Damaged</strong> = copy returned to shelf + extra damage charge.<br>
+                            <strong>Torn / Lost</strong> = copy permanently removed from catalog.
+                        </div>
                     </div>
 
+                    {{-- Damage charge — shown only when condition = 'damaged' --}}
                     <div class="col-md-6" id="damageRow" style="display:none">
                         <label class="form-label fw-semibold small text-secondary">
-                            <i class="bi bi-exclamation-triangle me-1 text-warning"></i>Damage Charge (Rs.)
+                            <i class="bi bi-exclamation-triangle me-1 text-warning"></i>Damage Charge (Rs.) <span class="text-danger">*</span>
                         </label>
-                        <input type="number" step="0.01" name="damage_charge" id="damage_charge" class="form-control"
-                               value="0" min="0" onchange="calcFine()">
+                        <div class="input-group">
+                            <span class="input-group-text text-muted small">Rs.</span>
+                            <input type="number" step="0.01" name="damage_charge" id="damage_charge" class="form-control"
+                                   value="{{ old('damage_charge', 0) }}" min="0" onchange="calcFine()" oninput="calcFine()">
+                        </div>
+                        <div class="form-text text-muted small">Extra charge for book damage beyond normal wear.</div>
                     </div>
 
+                    {{-- Damage / condition note — shown for damaged/torn/lost --}}
                     <div class="col-md-6" id="damageNoteRow" style="display:none">
-                        <label class="form-label fw-semibold small text-secondary">Damage Note</label>
-                        <input type="text" name="damage_note" class="form-control" placeholder="Describe the damage…">
+                        <label class="form-label fw-semibold small text-secondary">
+                            <i class="bi bi-pencil me-1"></i>Condition Note
+                        </label>
+                        <input type="text" name="damage_note" class="form-control"
+                               value="{{ old('damage_note') }}"
+                               placeholder="Describe the damage or reason for removal…">
                     </div>
 
                     <div class="col-md-6">

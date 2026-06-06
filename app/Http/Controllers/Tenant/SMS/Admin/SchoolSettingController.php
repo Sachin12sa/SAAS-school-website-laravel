@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 class SchoolSettingController extends Controller
@@ -70,6 +69,52 @@ class SchoolSettingController extends Controller
             'whatsapp_phone_number_id' => ['nullable', 'string', 'max:100'],
             'whatsapp_access_token'    => ['nullable', 'string', 'max:500'],
             'whatsapp_verify_token'    => ['nullable', 'string', 'max:100'],
+
+            // ── School Identity extras ──
+            'school_website'           => ['nullable', 'url', 'max:255'],
+            'institute_name'           => ['nullable', 'string', 'max:200'],  // canonical alias for school_name
+            'institute_address'        => ['nullable', 'string', 'max:500'],
+            'institute_phone'          => ['nullable', 'string', 'max:30'],
+            'institute_email'          => ['nullable', 'email', 'max:150'],
+            'institute_tagline'        => ['nullable', 'string', 'max:200'],
+
+            // ── Academic Settings ──
+            'academic_year_start_month'  => ['nullable', 'integer', 'min:1', 'max:12'],
+            'academic_year_end_month'    => ['nullable', 'integer', 'min:1', 'max:12'],
+            'default_grading_system'     => ['nullable', 'in:neb_marks_grade,neb_gpa,neb_marks,percentage,letter'],
+            'default_pass_percentage'    => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'promotion_mode'             => ['nullable', 'in:manual,exam_based'],
+            'result_publish_policy'      => ['nullable', 'in:admin_only,auto'],
+
+            // ── Attendance Settings ──
+            'attendance_cutoff_time'       => ['nullable', 'string', 'max:10'],   // HH:MM
+            'attendance_late_threshold_min'=> ['nullable', 'integer', 'min:0', 'max:120'],
+            'attendance_notify_parents'    => ['nullable', 'in:true,false'],
+            'attendance_notify_channel'    => ['nullable', 'in:sms,email,both,none'],
+
+            // ── Admission Settings ──
+            'admission_number_format'      => ['nullable', 'string', 'max:50'],
+            'admission_default_password'   => ['nullable', 'in:dob,mobile,random,custom'],
+            'admission_custom_password'    => ['nullable', 'string', 'max:50'],
+
+            // ── Finance & Fee Settings ──
+            'fee_late_fine_per_day'        => ['nullable', 'numeric', 'min:0'],
+            'fee_tax_percent'              => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'fee_bank_details'             => ['nullable', 'string', 'max:500'],
+
+            // ── Security Settings ──
+            'login_max_attempts'           => ['nullable', 'integer', 'min:1', 'max:20'],
+            'session_timeout_minutes'      => ['nullable', 'integer', 'min:5', 'max:1440'],
+            'require_2fa_admin'            => ['nullable', 'in:true,false'],
+
+            // ── SMS Gateway (Nepal) ──
+            'sms_gateway_provider'         => ['nullable', 'in:sparrow,aakash,ncell,none'],
+            'sms_gateway_token'            => ['nullable', 'string', 'max:500'],
+            'sms_gateway_sender_id'        => ['nullable', 'string', 'max:30'],
+
+            // Audit C5 FIX: map_embed must only contain an iframe tag (Google Maps)
+            // Prevents admin from injecting <script> tags via the map field
+            'map_embed' => ['nullable', 'string', 'max:1000', 'regex:/^(\s*<iframe[^>]*><\/iframe>\s*)?$/i'],
         ]);
 
         // ── Toggle fields default to 'false' when unchecked (no checkbox value sent) ──
@@ -79,6 +124,7 @@ class SchoolSettingController extends Controller
             'allow_parent_child_switching', 'require_parent_email',
             'show_student_fee_to_parent', 'show_student_attendance_to_parent',
             'leave_auto_notify', 'session_lock_enabled',
+            'attendance_notify_parents', 'require_2fa_admin',
         ];
         foreach ($toggleKeys as $key) {
             if (! isset($validated[$key])) {
@@ -86,11 +132,27 @@ class SchoolSettingController extends Controller
             }
         }
 
-        // ── Logo upload ──
+        // Keep institute_name in sync with school_name (canonical alias used by builders)
+        if (! empty($validated['school_name'])) {
+            $validated['institute_name'] = $validated['school_name'];
+        }
+        if (! empty($validated['school_address'])) {
+            $validated['institute_address'] = $validated['school_address'];
+        }
+        if (! empty($validated['school_phone'])) {
+            $validated['institute_phone'] = $validated['school_phone'];
+        }
+        if (! empty($validated['school_email'])) {
+            $validated['institute_email'] = $validated['school_email'];
+        }
+
+        // ── Logo upload — store under 'school_logo' to match ID card + report card readers ──
         if ($request->hasFile('logo')) {
-            $old = SiteSetting::get('logo');
-            if ($old) Storage::disk('public')->delete($old);
-            $validated['logo'] = $request->file('logo')->store('tenant/media', 'public');
+            $old = SiteSetting::get('school_logo') ?: SiteSetting::get('logo');
+            if ($old && !str_starts_with($old, '/')) Storage::disk('public')->delete($old);
+            $path = $request->file('logo')->store('tenant/media', 'public');
+            $validated['school_logo'] = $path;   // canonical key
+            $validated['logo']        = $path;   // legacy key for backwards compat
         } else {
             unset($validated['logo']);
         }
@@ -125,11 +187,18 @@ class SchoolSettingController extends Controller
         unset($validated['login_background_images'], $validated['remove_login_background_images']);
 
         // ── Persist all remaining validated fields ──
+        // Security: skip whatsapp_access_token if empty (keep existing value, don't expose in HTML)
+        if (empty($validated['whatsapp_access_token'])) {
+            unset($validated['whatsapp_access_token']);
+        }
+        if (empty($validated['sms_gateway_token'])) {
+            unset($validated['sms_gateway_token']);
+        }
+
         foreach ($validated as $key => $value) {
             SiteSetting::set($key, $value ?? '');
         }
-
-        Cache::forget('settings_' . tenant('id'));
+        // Cache is busted automatically by SiteSetting::set()
 
         return back()->with('success', 'School settings saved successfully.');
     }

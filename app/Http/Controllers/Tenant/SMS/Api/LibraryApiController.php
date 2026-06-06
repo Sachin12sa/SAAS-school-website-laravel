@@ -266,7 +266,7 @@ class LibraryApiController extends Controller
             'status'      => 'returned',
             'return_date' => $today,
             'fine_amount' => $fineAmount,
-            'fine_status' => $fineAmount > 0 ? 'unpaid' : 'na',
+            'fine_status' => $fineAmount > 0 ? 'unpaid' : 'none',   // BUG 7 FIX: 'na' is invalid
             'returned_by' => $user->id,
         ]);
 

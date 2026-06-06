@@ -19,10 +19,21 @@ trait Exportable
 {
     public function export()
     {
-        $data     = $this->getExportData();
+        // Allow controllers to add a pre-export guard (e.g. block teachers)
+        if (method_exists($this, 'beforeExport')) {
+            $this->beforeExport();
+        }
+
+        // If specific IDs were posted, pass them to getExportData
+        $ids      = request()->input('ids', []);
+        $data     = $this->getExportData($ids);
         $columns  = $this->exportColumns();
         $filename = $this->exportFilename();
         $format   = request('format', 'csv');
+
+        if (empty($data) || (is_countable($data) && count($data) === 0)) {
+            return back()->with('error', 'No students selected to export.');
+        }
 
         return ExportHelper::download($data, $columns, $filename, $format);
     }

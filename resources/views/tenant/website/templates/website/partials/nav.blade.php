@@ -105,6 +105,59 @@
                 @endforeach
             @endif
 
+            {{-- Calendar dropdown in navbar --}}
+            <div class="relative nav-dropdown">
+                <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
+                        aria-haspopup="true" aria-expanded="false">
+                    <i class="bi bi-calendar3"></i>
+                    Calendar
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </button>
+                <div class="nav-dropdown-panel absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-2" id="calendarDropdown">
+                    <div class="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
+                        <span class="text-xs font-bold text-navy uppercase tracking-wider">Upcoming Events</span>
+                        <a href="{{ route('calendar.index') }}" class="text-xs text-gold hover:underline font-medium">View full →</a>
+                    </div>
+                    <div id="calendarDropdownItems" class="px-2 py-1">
+                        <div class="text-xs text-gray-400 px-2 py-3 text-center">Loading...</div>
+                    </div>
+                    <div class="px-4 pt-2 pb-1 border-t border-gray-100">
+                        <a href="{{ route('calendar.index') }}"
+                           class="block w-full text-center py-2 rounded-lg bg-navy text-white text-xs font-semibold hover:bg-navy/90 transition-colors">
+                            <i class="bi bi-calendar3-week me-1"></i>Open Full Calendar
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Student portal links --}}
+            <div class="relative nav-dropdown">
+                <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
+                        aria-haspopup="true">
+                    <i class="bi bi-person-circle"></i>
+                    Portal
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </button>
+                <div class="nav-dropdown-panel absolute top-full right-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
+                    <a href="{{ route('tenant.login') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
+                        <i class="bi bi-box-arrow-in-right text-gold"></i>Student Login
+                    </a>
+                    <a href="{{ route('admit-card') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
+                        <i class="bi bi-card-heading text-gold"></i>Admit Card
+                    </a>
+                    <a href="{{ route('exam-results') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
+                        <i class="bi bi-clipboard2-check text-gold"></i>Exam Results
+                    </a>
+                    <a href="{{ route('certificates') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
+                        <i class="bi bi-award text-gold"></i>Certificates
+                    </a>
+                </div>
+            </div>
+
             @if (!empty($settings['admission_open']) && $settings['admission_open'] === 'true')
                 <a href="{{ route('admissions') }}"
                    class="ml-3 px-5 py-2.5 rounded-lg bg-gold hover:bg-gold-light text-navy text-sm font-semibold
@@ -155,6 +208,45 @@
             </div>
         </div>
     @endif
+
+    @push('scripts')
+    <script>
+    // Load upcoming calendar events into navbar dropdown
+    (function () {
+        const dropdown = document.getElementById('calendarDropdown');
+        const items    = document.getElementById('calendarDropdownItems');
+        if (!dropdown || !items) return;
+
+        let loaded = false;
+        dropdown.closest('.nav-dropdown').addEventListener('mouseenter', function () {
+            if (loaded) return;
+            loaded = true;
+            fetch('{{ route('calendar.upcoming.json') }}')
+                .then(r => r.json())
+                .then(function (events) {
+                    if (!events.length) {
+                        items.innerHTML = '<p class="text-xs text-gray-400 px-2 py-3 text-center">No upcoming events.</p>';
+                        return;
+                    }
+                    items.innerHTML = events.map(function (e) {
+                        return `<div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer" onclick="location.href='{{ route('calendar.index') }}'">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style="background:${e.color}22">
+                                <i class="bi ${e.icon}" style="color:${e.color};font-size:13px"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs font-semibold text-navy truncate">${e.title}</p>
+                                <p class="text-[10px] text-gray-400">${e.day}, ${e.date}${e.is_holiday ? ' · <span style=\'color:#16a34a\'>Holiday</span>' : ''}</p>
+                            </div>
+                        </div>`;
+                    }).join('');
+                })
+                .catch(function () {
+                    items.innerHTML = '<p class="text-xs text-gray-400 px-2 py-3 text-center">Unable to load events.</p>';
+                });
+        });
+    })();
+    </script>
+    @endpush
 
     {{-- Mobile menu (animated via CSS max-height) --}}
     <div id="mobile-menu" class="lg:hidden" style="background:color-mix(in srgb,var(--c-nav-bg),var(--c-navy) 8%)" aria-label="Mobile navigation">

@@ -548,10 +548,40 @@ class AcademicTaskController extends Controller
 
     private function notifyCreatedTasks($tasks, string $type): void
     {
-        $meta = $this->meta($type);
-        $service = app(SchoolNotificationService::class);
+        $meta     = $this->meta($type);
+        $service  = app(SchoolNotificationService::class);
         $category = $type === 'assignment' ? 'assignment' : 'homework';
-        $tone = $type === 'assignment' ? 'fee' : 'success';
+        $tone     = $type === 'assignment' ? 'fee' : 'success';
+        $subdomain = ['subdomain' => tenant('subdomain') ?? tenant('id')];
+
+        // ── Notify admins once (aggregated across all tasks) ─────────────────
+        $admins = User::where('user_type', 1)->where('is_delete', 0)->get();
+        if ($admins->isNotEmpty()) {
+            $firstTask  = $tasks->first();
+            $className  = $firstTask?->class_id
+                ? (ClassModel::find($firstTask->class_id)?->name ?? 'a class')
+                : 'a class';
+            $adminUrl   = $type === 'assignment'
+                ? route('admin.assignments.index', $subdomain)
+                : route('admin.homework.index',    $subdomain);
+            $adminIcon  = $type === 'assignment' ? 'bi-pencil-square' : 'bi-book-fill';
+            $adminTitle = $type === 'assignment'
+                ? '📝 New Assignment in ' . $className
+                : '📚 New Homework in '   . $className;
+            $adminBody  = $tasks->count() > 1
+                ? $tasks->count() . ' ' . $meta['plural'] . ' assigned'
+                : Str::limit(strip_tags($firstTask?->description ?? ''), 100);
+
+            $service->alert(
+                recipients: $admins,
+                category:   $category,
+                title:      $adminTitle,
+                body:       $adminBody,
+                url:        $adminUrl,
+                icon:       $adminIcon,
+                tone:       $tone,
+            );
+        }
 
         foreach ($tasks as $task) {
             $students = User::query()
@@ -569,24 +599,24 @@ class AcademicTaskController extends Controller
                 ? Carbon::parse($task->submission_date)->format('M d, Y')
                 : null;
 
-            $title = $meta['single'] . ': ' . $task->title;
-            $body = trim(($due ? 'Due ' . $due . '. ' : '') . Str::limit(strip_tags($task->description), 110));
+            $title      = $meta['single'] . ': ' . $task->title;
+            $body       = trim(($due ? 'Due ' . $due . '. ' : '') . Str::limit(strip_tags($task->description), 110));
             $studentUrl = $type === 'assignment' ? route('student.assignments.index') : route('student.homework.index');
 
             $students->chunk(100)->each(function ($chunk) use ($service, $category, $title, $body, $studentUrl, $meta, $tone) {
                 $service->alert(
                     recipients: $chunk,
-                    category: $category,
-                    title: $title,
-                    body: $body,
-                    url: $studentUrl,
-                    icon: $meta['icon'],
-                    tone: $tone,
+                    category:   $category,
+                    title:      $title,
+                    body:       $body,
+                    url:        $studentUrl,
+                    icon:       $meta['icon'],
+                    tone:       $tone,
                 );
             });
 
-            $studentIds = $students->pluck('id');
-            $parentIds = $students->pluck('parent_id')->filter();
+            $studentIds     = $students->pluck('id');
+            $parentIds      = $students->pluck('parent_id')->filter();
             $pivotParentIds = DB::table('student_parent')
                 ->whereIn('student_id', $studentIds)
                 ->pluck('parent_id');
@@ -608,16 +638,16 @@ class AcademicTaskController extends Controller
 
                 $parentUrl = $type === 'assignment'
                     ? route('parent.assignments.index', $student?->id ?? $students->first()->id)
-                    : route('parent.homework.index', $student?->id ?? $students->first()->id);
+                    : route('parent.homework.index',    $student?->id ?? $students->first()->id);
 
                 $service->alert(
                     recipients: $parent,
-                    category: $category,
-                    title: $title,
-                    body: $body,
-                    url: $parentUrl,
-                    icon: $meta['icon'],
-                    tone: $tone,
+                    category:   $category,
+                    title:      $title,
+                    body:       $body,
+                    url:        $parentUrl,
+                    icon:       $meta['icon'],
+                    tone:       $tone,
                 );
             }
         }

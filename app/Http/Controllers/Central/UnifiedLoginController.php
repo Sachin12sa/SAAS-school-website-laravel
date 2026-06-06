@@ -66,6 +66,14 @@ class UnifiedLoginController extends Controller
             Auth::guard('web')->login($user, $request->boolean('remember'));
             $request->session()->regenerate();
 
+            // We are about to redirect to a DIFFERENT subdomain (the tenant).
+            // Persist the session synchronously NOW so it exists before the
+            // browser's first request to the subdomain. Otherwise, with the
+            // file driver, the session is written only at end-of-request (after
+            // the response is flushed), the tenant sees no session, and the user
+            // has to refresh to "land" in the admin area.
+            $request->session()->save();
+
             return redirect($this->tenantUserUrl($tenant, (int) $user->user_type));
         }
 

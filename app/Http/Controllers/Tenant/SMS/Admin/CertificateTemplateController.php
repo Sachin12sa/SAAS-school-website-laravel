@@ -21,8 +21,9 @@ class CertificateTemplateController extends Controller
 
     public function list()
     {
-        $data['getRecord']    = CertificateTemplate::getRecord();
-        $data['header_title'] = 'Certificate Templates';
+        $data['getRecord']      = CertificateTemplate::getRecord();
+        $data['idCardTemplates']= \App\Models\IdCardTemplate::getAll();   // FIX: was never passed — ID card tab always empty
+        $data['header_title']   = 'Document Builder';
         return view('tenant.sms.admin.certificate.list', $data);
     }
 

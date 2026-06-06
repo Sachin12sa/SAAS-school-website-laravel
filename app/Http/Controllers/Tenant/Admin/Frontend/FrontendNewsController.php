@@ -21,7 +21,7 @@ class FrontendNewsController extends Controller
             'title'           => 'required|string|max:255',
             'news_date'       => 'nullable|date',
             'body'            => 'required|string',
-            'featured_image'  => 'nullable|image|max:2048',
+            'featured_image'  => 'nullable|image|max:8192',
             'show_on_website' => 'nullable',
         ]);
 
@@ -53,7 +53,7 @@ class FrontendNewsController extends Controller
             'title'           => 'required|string|max:255',
             'news_date'       => 'nullable|date',
             'body'            => 'required|string',
-            'featured_image'  => 'nullable|image|max:2048',
+            'featured_image'  => 'nullable|image|max:8192',
             'show_on_website' => 'nullable',
         ]);
 

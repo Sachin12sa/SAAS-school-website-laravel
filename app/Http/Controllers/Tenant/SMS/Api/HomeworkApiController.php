@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\HomeworkResource;
 use App\Models\HomeworkModel;
 use App\Models\HomeworkSubmitModel;
+use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,17 +44,17 @@ class HomeworkApiController extends Controller
             $query->withCount('submissions as submitted_count');
             $query->where('created_by', $user->id);
         } elseif ((int) $user->user_type === 4) {
-            if ($request->filled('student_id')) {
-                $studentId = (int) $request->input('student_id');
-                $student   = \App\Models\User::find($studentId);
-                if ($student) {
-                    $query->addSelect(
-                        DB::raw("(SELECT COUNT(*) FROM homework_submits WHERE homework_submits.homework_id = homeworks.id AND homework_submits.student_id = {$studentId} LIMIT 1) as submitted")
-                    );
-                    $query->where('class_id', $student->class_id)
-                          ->where(fn ($q) => $q->where('section_id', $student->section_id)->orWhereNull('section_id'));
-                }
+            $student = $this->childForParent($user, (int) $request->input('student_id'));
+            if (! $student) {
+                return $this->error('student_id is required and must belong to this parent.', 422);
             }
+
+            $studentId = (int) $student->id;
+            $query->addSelect(
+                DB::raw("(SELECT COUNT(*) FROM homework_submits WHERE homework_submits.homework_id = homeworks.id AND homework_submits.student_id = {$studentId} LIMIT 1) as submitted")
+            );
+            $query->where('class_id', $student->class_id)
+                  ->where(fn ($q) => $q->where('section_id', $student->section_id)->orWhereNull('section_id'));
         } elseif ((int) $user->user_type === 1) {
             // Admin: show submission counts
             $query->withCount('submissions as submitted_count');
@@ -102,6 +103,10 @@ class HomeworkApiController extends Controller
             $validated['class_id'] = $user->class_id ?? null;
         }
 
+        if ((int) $user->user_type === 2 && ! $this->teacherCanManageClass($user, (int) ($validated['class_id'] ?? 0))) {
+            return $this->error('You are not assigned to this class.', 403);
+        }
+
         $hw = HomeworkModel::create(array_merge($validated, [
             'tenant_id'     => tenant('id'),
             'created_by'    => $user->id,
@@ -116,7 +121,7 @@ class HomeworkApiController extends Controller
     /**
      * GET /api/v1/homework/{id}
      */
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
         $hw = HomeworkModel::with(['classRoom', 'section', 'subject', 'createdBy'])
             ->where('task_type', 'homework')
@@ -125,6 +130,10 @@ class HomeworkApiController extends Controller
 
         if (! $hw) {
             return $this->error('Homework not found.', 404);
+        }
+
+        if (! $this->canViewTask($request->user(), $hw, (int) $request->input('student_id'))) {
+            return $this->error('Not authorized.', 403);
         }
 
         return $this->success(new HomeworkResource($hw));
@@ -144,6 +153,10 @@ class HomeworkApiController extends Controller
         $hw = HomeworkModel::where('task_type', 'homework')->where('is_delete', 0)->find($id);
         if (! $hw) {
             return $this->error('Homework not found.', 404);
+        }
+
+        if (! $this->taskAppliesToStudent($hw, $user)) {
+            return $this->error('This homework is not assigned to you.', 403);
         }
 
         $existing = HomeworkSubmitModel::where('homework_id', $id)
@@ -192,6 +205,10 @@ class HomeworkApiController extends Controller
             return $this->error('Homework not found.', 404);
         }
 
+        if (! $this->canManageTask($user, $hw)) {
+            return $this->error('Not authorized.', 403);
+        }
+
         $submissions = HomeworkSubmitModel::with(['student', 'evaluatedBy'])
             ->where('homework_id', $id)
             ->orderByDesc('id')
@@ -230,6 +247,15 @@ class HomeworkApiController extends Controller
             return $this->error('Not authorized.', 403);
         }
 
+        $hw = HomeworkModel::where('task_type', 'homework')->where('is_delete', 0)->find($id);
+        if (! $hw) {
+            return $this->error('Homework not found.', 404);
+        }
+
+        if (! $this->canManageTask($user, $hw)) {
+            return $this->error('Not authorized.', 403);
+        }
+
         $submission = HomeworkSubmitModel::where('homework_id', $id)->find($subId);
         if (! $submission) {
             return $this->error('Submission not found.', 404);
@@ -254,5 +280,60 @@ class HomeworkApiController extends Controller
             'status'       => $submission->fresh()->status,
             'evaluated_at' => $submission->fresh()->evaluated_at?->toDateTimeString(),
         ]);
+    }
+
+    private function canViewTask(User $user, HomeworkModel $task, int $studentId = 0): bool
+    {
+        return match ((int) $user->user_type) {
+            1 => true,
+            2 => $this->canManageTask($user, $task),
+            3 => $this->taskAppliesToStudent($task, $user),
+            4 => $studentId > 0
+                ? (($student = $this->childForParent($user, $studentId)) && $this->taskAppliesToStudent($task, $student))
+                : $user->students()->get()->contains(fn (User $student) => $this->taskAppliesToStudent($task, $student)),
+            default => false,
+        };
+    }
+
+    private function canManageTask(User $user, HomeworkModel $task): bool
+    {
+        if ((int) $user->user_type === 1) {
+            return true;
+        }
+
+        return (int) $user->user_type === 2
+            && ((int) $task->created_by === (int) $user->id || $this->teacherCanManageClass($user, (int) $task->class_id));
+    }
+
+    private function teacherCanManageClass(User $teacher, int $classId): bool
+    {
+        if ($classId <= 0) {
+            return false;
+        }
+
+        return in_array($classId, $teacher->teacherScope()->assignedClassIds(), true);
+    }
+
+    private function taskAppliesToStudent(HomeworkModel $task, User $student): bool
+    {
+        return (int) $student->user_type === 3
+            && (int) $task->class_id === (int) $student->class_id
+            && (! $task->section_id || (int) $task->section_id === (int) $student->section_id);
+    }
+
+    private function childForParent(User $parent, int $studentId): ?User
+    {
+        if ((int) $parent->user_type !== 4 || $studentId <= 0) {
+            return null;
+        }
+
+        return User::query()
+            ->where('id', $studentId)
+            ->where('user_type', 3)
+            ->where('is_delete', 0)
+            ->where(fn ($query) => $query
+                ->where('parent_id', $parent->id)
+                ->orWhereHas('parents', fn ($parents) => $parents->where('users.id', $parent->id)))
+            ->first();
     }
 }

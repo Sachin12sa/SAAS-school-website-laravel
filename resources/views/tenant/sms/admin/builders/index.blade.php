@@ -1,30 +1,189 @@
 @extends('tenant.sms.layouts.app')
 @section('page-title', 'Builder Studio')
+
 @section('style')
 <style>
-.builder-studio{--bs-card:rgba(255,255,255,.72);--bs-soft:rgba(255,255,255,.42);--bs-border:rgba(15,23,42,.1);--bs-text:#0f172a;--bs-muted:#64748b;min-height:calc(100vh - 60px);padding:24px}
-html.dark .builder-studio{--bs-card:rgba(15,23,42,.74);--bs-soft:rgba(255,255,255,.06);--bs-border:rgba(255,255,255,.12);--bs-text:#f8fafc;--bs-muted:rgba(226,232,240,.68)}
-.bs-hero,.bs-card,.bs-locked,.bs-note{background:var(--bs-card);border:1px solid var(--bs-border);box-shadow:var(--vs-glass-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)}
-.bs-hero{border-radius:22px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:18px;background:radial-gradient(circle at top right,rgba(139,92,246,.18),transparent 30%),radial-gradient(circle at bottom left,rgba(236,72,153,.14),transparent 28%),var(--bs-card)}
-.bs-kicker{color:#8b5cf6;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.74rem}.bs-hero h1{color:var(--bs-text);margin:6px 0 4px;font-size:clamp(1.5rem,2vw,2.15rem);font-weight:850}.bs-hero p{color:var(--bs-muted);margin:0;max-width:720px}.bs-count{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:250px}.bs-pill{border-radius:16px;padding:14px;background:var(--bs-soft);border:1px solid var(--bs-border)}.bs-pill strong{display:block;color:var(--bs-text);font-size:1.4rem}.bs-pill span{color:var(--bs-muted);font-weight:700;font-size:.78rem}
-.bs-note{border-radius:18px;padding:16px 18px;color:var(--bs-muted);margin-bottom:18px;display:flex;gap:12px;align-items:flex-start}.bs-note i{color:#8b5cf6;font-size:1.1rem}.bs-section{margin-top:18px}.bs-section h2{color:var(--bs-text);font-size:1rem;font-weight:850;margin:0 0 12px}.bs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bs-card{border-radius:18px;padding:18px;display:grid;gap:16px}.bs-top{display:flex;gap:12px;align-items:flex-start}.bs-icon{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:0 0 48px}.tone-emerald .bs-icon{color:#059669;background:#d1fae5}.tone-rose .bs-icon{color:#e11d48;background:#ffe4e6}.tone-violet .bs-icon{color:#7c3aed;background:#ede9fe}.tone-sky .bs-icon{color:#0284c7;background:#e0f2fe}.bs-card h3{color:var(--bs-text);margin:0;font-size:1.04rem;font-weight:800}.bs-card p{color:var(--bs-muted);margin:5px 0 0;line-height:1.55}.bs-actions{display:flex;flex-wrap:wrap;gap:8px}.bs-action{min-height:38px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--bs-text);background:var(--bs-soft);border:1px solid var(--bs-border);font-weight:750}.bs-action.primary{color:#fff;background:linear-gradient(135deg,#8b5cf6,#ec4899);border-color:transparent}.bs-locked{border-radius:18px;padding:18px;display:flex;gap:12px;opacity:.74}.bs-locked h3{color:var(--bs-text);margin:0}.bs-locked p{color:var(--bs-muted);margin:4px 0 0}
-@media(max-width:900px){.bs-hero{grid-template-columns:1fr}.bs-count,.bs-grid{grid-template-columns:1fr}}
-@media(max-width:767px){.builder-studio{padding:16px}}
+.builder-page { padding: 24px; }
+
+/* ── Page header ── */
+.builder-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; gap: 16px; flex-wrap: wrap;
+}
+.builder-header-text h1 { font-size: 1.25rem; font-weight: 700; margin: 0 0 2px; color: var(--vs-text, #0f172a); }
+.builder-header-text p  { font-size: .86rem; color: var(--vs-muted, #64748b); margin: 0; }
+html.dark .builder-header-text h1 { color: #f1f5f9; }
+html.dark .builder-header-text p  { color: #94a3b8; }
+
+.builder-stats { display: flex; gap: 16px; }
+.builder-stat {
+    text-align: center; padding: 8px 16px;
+    border: 1px solid var(--vs-border, #e2e8f0); border-radius: 8px;
+    background: var(--vs-card-bg, #fff);
+}
+.builder-stat strong { display: block; font-size: 1.4rem; font-weight: 700; color: var(--vs-text, #0f172a); }
+.builder-stat span   { font-size: .72rem; color: var(--vs-muted, #64748b); font-weight: 600; }
+html.dark .builder-stat { background: #1e293b; border-color: #334155; }
+html.dark .builder-stat strong { color: #f1f5f9; }
+
+/* ── Section labels ── */
+.builder-section { margin-bottom: 28px; }
+.builder-section-title {
+    font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--vs-muted, #64748b);
+    margin-bottom: 12px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--vs-border, #e2e8f0);
+}
+html.dark .builder-section-title { border-color: #334155; color: #94a3b8; }
+
+/* ── Builder grid ── */
+.builder-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+}
+@media (max-width: 900px) { .builder-grid { grid-template-columns: 1fr; } }
+
+/* ── Builder card ── */
+.builder-card {
+    border: 1px solid var(--vs-border, #e2e8f0);
+    border-radius: 10px; padding: 16px;
+    background: var(--vs-card-bg, #fff);
+    display: flex; flex-direction: column; gap: 12px;
+}
+html.dark .builder-card { background: #1e293b; border-color: #334155; }
+.builder-card:hover { border-color: #94a3b8; }
+
+.builder-card-top { display: flex; align-items: flex-start; gap: 12px; }
+.builder-card-icon {
+    width: 40px; height: 40px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+    background: #f1f5f9; color: #475569;
+}
+html.dark .builder-card-icon { background: #334155; color: #94a3b8; }
+
+.builder-card-info h3 { font-size: .92rem; font-weight: 700; margin: 0 0 3px; color: var(--vs-text, #0f172a); }
+.builder-card-info p  { font-size: .8rem; color: var(--vs-muted, #64748b); margin: 0; line-height: 1.5; }
+html.dark .builder-card-info h3 { color: #f1f5f9; }
+html.dark .builder-card-info p  { color: #94a3b8; }
+
+.builder-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Primary action — solid, not gradient */
+.btn-builder-primary {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px; border-radius: 6px; font-size: .82rem; font-weight: 600;
+    background: #0f172a; color: #fff; text-decoration: none;
+    border: 1px solid #0f172a;
+    transition: background .15s;
+}
+.btn-builder-primary:hover { background: #1e293b; }
+html.dark .btn-builder-primary { background: #f1f5f9; color: #0f172a; border-color: #f1f5f9; }
+html.dark .btn-builder-primary:hover { background: #e2e8f0; }
+
+/* Secondary action — outline */
+.btn-builder-sec {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border-radius: 6px; font-size: .8rem; font-weight: 500;
+    border: 1px solid var(--vs-border, #e2e8f0);
+    color: var(--vs-text, #374151); background: transparent; text-decoration: none;
+}
+.btn-builder-sec:hover { background: #f8fafc; color: #0f172a; }
+html.dark .btn-builder-sec { border-color: #334155; color: #e2e8f0; }
+html.dark .btn-builder-sec:hover { background: #334155; }
+
+/* ── Locked card ── */
+.builder-locked {
+    border: 1px dashed var(--vs-border, #e2e8f0);
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    opacity: .6; background: transparent;
+}
+.builder-locked-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: #f1f5f9; color: #94a3b8; flex-shrink: 0;
+}
+.builder-locked h3 { font-size: .88rem; font-weight: 600; margin: 0 0 2px; color: var(--vs-text, #0f172a); }
+.builder-locked p  { font-size: .76rem; color: var(--vs-muted, #64748b); margin: 0; }
 </style>
 @endsection
+
 @section('content')
-<section class="builder-studio">
-<div class="bs-hero"><div><div class="bs-kicker">Creation Workspace</div><h1>Builder Studio</h1><p>Design the systems that shape the school experience: public website composition and academic output structures.</p></div><div class="bs-count"><div class="bs-pill"><strong>{{ $availableBuilders->count() }}</strong><span>Ready builders</span></div><div class="bs-pill"><strong>{{ $lockedBuilders->count() }}</strong><span>Locked builders</span></div></div></div>
-<div class="bs-note"><i class="bi bi-compass-fill"></i><div><strong>Clear boundary:</strong> certificates and ID cards stay in Documents, where they belong. Builder Studio is now reserved for reusable structures schools actively design and evolve.</div></div>
-@forelse($groups as $group => $items)
-<div class="bs-section"><h2>{{ $group }}</h2><div class="bs-grid">
-@foreach($items as $builder)
-<article class="bs-card tone-{{ $builder['tone'] }}"><div class="bs-top"><span class="bs-icon"><i class="bi {{ $builder['icon'] }}"></i></span><div><h3>{{ $builder['title'] }}</h3><p>{{ $builder['description'] }}</p></div></div><div class="bs-actions"><a class="bs-action primary" href="{{ $builder['url'] }}">Open Builder <i class="bi bi-arrow-up-right"></i></a>@foreach($builder['actions'] as $action)<a class="bs-action" href="{{ $action['url'] }}">{{ $action['label'] }}</a>@endforeach</div></article>
-@endforeach
-</div></div>
-@empty
-<div class="bs-locked">No builders are currently available for this plan or role.</div>
-@endforelse
-@if($lockedBuilders->isNotEmpty())<div class="bs-section"><h2>Currently unavailable</h2><div class="bs-grid">@foreach($lockedBuilders as $builder)<div class="bs-locked"><span class="bs-icon"><i class="bi bi-lock-fill"></i></span><div><h3>{{ $builder['title'] }}</h3><p>{{ $builder['locked_reason'] }}</p></div></div>@endforeach</div></div>@endif
-</section>
+<div class="container-fluid builder-page">
+
+    <div class="builder-header">
+        <div class="builder-header-text">
+            <h1><i class="bi bi-tools me-2 text-secondary"></i>Builder Studio</h1>
+            <p>Create and manage reusable structures: forms, timetables, report cards, workflows, and more.</p>
+        </div>
+        <div class="builder-stats">
+            <div class="builder-stat">
+                <strong>{{ $availableBuilders->count() }}</strong>
+                <span>Available</span>
+            </div>
+            @if($lockedBuilders->isNotEmpty())
+            <div class="builder-stat">
+                <strong>{{ $lockedBuilders->count() }}</strong>
+                <span>Locked</span>
+            </div>
+            @endif
+        </div>
+    </div>
+
+    <x-alert />
+
+    @forelse($groups as $group => $items)
+    <div class="builder-section">
+        <div class="builder-section-title">{{ $group }}</div>
+        <div class="builder-grid">
+            @foreach($items as $builder)
+            <div class="builder-card">
+                <div class="builder-card-top">
+                    <div class="builder-card-icon">
+                        <i class="bi {{ $builder['icon'] }}"></i>
+                    </div>
+                    <div class="builder-card-info">
+                        <h3>{{ $builder['title'] }}</h3>
+                        <p>{{ $builder['description'] }}</p>
+                    </div>
+                </div>
+                <div class="builder-card-actions">
+                    <a href="{{ $builder['url'] }}" class="btn-builder-primary">
+                        Open <i class="bi bi-arrow-right"></i>
+                    </a>
+                    @foreach($builder['actions'] as $action)
+                    <a href="{{ $action['url'] }}" class="btn-builder-sec">
+                        {{ $action['label'] }}
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @empty
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-tools fs-2 d-block mb-2"></i>
+        No builders are available for your current plan or role.
+    </div>
+    @endforelse
+
+    @if($lockedBuilders->isNotEmpty())
+    <div class="builder-section">
+        <div class="builder-section-title">Locked — upgrade to unlock</div>
+        <div class="builder-grid">
+            @foreach($lockedBuilders as $builder)
+            <div class="builder-locked">
+                <div class="builder-locked-icon"><i class="bi bi-lock-fill"></i></div>
+                <div>
+                    <h3>{{ $builder['title'] }}</h3>
+                    <p>{{ $builder['locked_reason'] }}</p>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
+</div>
 @endsection

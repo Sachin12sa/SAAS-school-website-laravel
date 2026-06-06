@@ -105,32 +105,40 @@ class ParentController extends Controller
         $parent = $this->findOrFail($id);
 
         $request->validate([
-            'name' => 'required|string|max:100',
-            'middle_name' => 'nullable|string|max:100',
-            'last_name' => 'required|string|max:100',
-            'gender' => 'required|in:Male,Female,Other',
-            'mobile_number' => 'required|string|max:15|min:8',
-            'blood_group' => 'nullable|string|max:10',
-            'occupation' => 'nullable|string|max:100',
-            'address' => 'nullable|string|max:255',
-            'status' => 'required|in:0,1',
-            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            'email' => [
+            'name'         => 'required|string|max:100',
+            'middle_name'  => 'nullable|string|max:100',
+            'last_name'    => 'required|string|max:100',
+            'gender'       => 'required|in:Male,Female,Other',
+            'mobile_number'=> 'required|string|max:15|min:8',
+            'blood_group'  => 'nullable|string|max:10',
+            'occupation'   => 'nullable|string|max:100',
+            'address'      => 'nullable|string|max:255',
+            'status'       => 'required|in:0,1',
+            'username'     => [
+                'nullable', 'string', 'max:100',
+                Rule::unique('users', 'username')->where('tenant_id', $tenantId)->ignore($id),
+            ],
+            'profile_pic'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'email'        => [
                 'nullable', 'email',
                 Rule::unique('users', 'email')->where('tenant_id', $tenantId)->ignore($id)->whereNotNull('email'),
             ],
         ]);
 
-        $parent->name = trim($request->name);
-        $parent->middle_name = trim($request->middle_name);
-        $parent->last_name = trim($request->last_name);
-        $parent->gender = $request->gender;
-        $parent->mobile_number = trim($request->mobile_number);
-        $parent->blood_group = trim($request->blood_group);
-        $parent->occupation = trim($request->occupation);
-        $parent->current_address = trim($request->address);
-        $parent->status = $request->status;
-        $parent->email = $request->filled('email') ? trim($request->email) : null;
+        $parent->name           = trim($request->name);
+        $parent->middle_name    = trim($request->middle_name);
+        $parent->last_name      = trim($request->last_name);
+        $parent->gender         = $request->gender;
+        $parent->mobile_number  = trim($request->mobile_number);
+        $parent->blood_group    = trim($request->blood_group);
+        $parent->occupation     = trim($request->occupation);
+        $parent->current_address= trim($request->address);
+        $parent->status         = $request->status;
+        $parent->email          = $request->filled('email') ? trim($request->email) : null;
+        // Update username only if provided (guard: cannot become empty, keep old if blank)
+        if ($request->filled('username')) {
+            $parent->username = trim($request->username);
+        }
 
         if ($request->filled('password')) {
             $parent->password = Hash::make($request->password);
@@ -170,20 +178,28 @@ class ParentController extends Controller
 
     public function assignStudent($parent_id, $student_id)
     {
-        User::where('id', $student_id)
+        $parent  = $this->findOrFail($parent_id);
+        $student = User::where('id', $student_id)
             ->where('tenant_id', tenant('id'))
-            ->firstOrFail()
-            ->update(['parent_id' => $parent_id]);
+            ->where('user_type', 3)
+            ->firstOrFail();
+
+        // Use the pivot relationship — attach only if not already linked
+        if (! $parent->students()->where('student_id', $student->id)->exists()) {
+            $parent->students()->attach($student->id);
+        }
 
         return back()->with('success', 'Student assigned to parent.');
     }
 
-    public function removeStudent($student_id)
+    public function removeStudent($parent_id, $student_id)
     {
-        User::where('id', $student_id)
+        $parent  = $this->findOrFail($parent_id);
+        $student = User::where('id', $student_id)
             ->where('tenant_id', tenant('id'))
-            ->firstOrFail()
-            ->update(['parent_id' => null]);
+            ->firstOrFail();
+
+        $parent->students()->detach($student->id);
 
         return back()->with('success', 'Student removed from parent.');
     }

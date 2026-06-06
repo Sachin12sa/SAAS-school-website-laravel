@@ -317,13 +317,50 @@
                                     </div>
 
                                     @if ($classStatuses->where('has_rule', true)->count() > 0)
-                                        <div class="mt-3 pt-3 border-top">
+                                        <div class="mt-3 pt-3 border-top d-flex flex-column gap-2">
                                             <a href="{{ url('admin/academic/preview') . '?' . http_build_query(['from' => request('from_session_id'), 'to' => request('to_session_id')]) }}"
                                                 class="btn w-100 fw-semibold text-white" style="background:#059669;">
                                                 <i class="bi bi-eye-fill me-2"></i>Preview All Students
                                             </a>
+                                            {{-- Sync from Exam Results --}}
+                                            <button type="button" class="btn btn-outline-primary btn-sm w-100"
+                                                data-bs-toggle="collapse" data-bs-target="#syncExamPanel">
+                                                <i class="bi bi-stars me-1"></i>Sync Promotion Status from Exam
+                                            </button>
                                         </div>
                                     @endif
+
+                                    {{-- Sync from Exam Panel --}}
+                                    <div class="collapse mt-2" id="syncExamPanel">
+                                        <div class="card card-body border-0 bg-primary bg-opacity-5 p-3">
+                                            <div class="small fw-semibold mb-2 text-primary">
+                                                <i class="bi bi-stars me-1"></i>Auto-set Pass/Fail from Exam Results
+                                            </div>
+                                            <form method="POST" action="{{ route('admin.academic.sync-from-exam') }}">
+                                                @csrf
+                                                <input type="hidden" name="session_id" value="{{ request('from_session_id') }}">
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold">Terminal Exam</label>
+                                                    <select name="exam_id" class="form-select form-select-sm" required>
+                                                        <option value="">— Select Exam —</option>
+                                                        @foreach(\App\Models\ExamModel::where('is_delete',0)->orderByDesc('id')->get(['id','name']) as $exam)
+                                                            <option value="{{ $exam->id }}">{{ $exam->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <label class="form-label small fw-semibold">Min. Pass % (optional, 0 = use per-subject pass marks)</label>
+                                                    <input type="number" name="pass_threshold" class="form-control form-control-sm" value="0" min="0" max="100" step="0.1">
+                                                </div>
+                                                <button type="submit" class="btn btn-primary btn-sm w-100">
+                                                    <i class="bi bi-arrow-repeat me-1"></i>Sync Now
+                                                </button>
+                                                <div class="text-muted mt-1" style="font-size:.7rem;">
+                                                    This reads marks and sets Pass/Fail/Conditional for each student. Manual overrides (Graduated, Left) are preserved.
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

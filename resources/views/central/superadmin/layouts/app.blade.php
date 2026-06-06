@@ -455,6 +455,24 @@
                         ['route' => 'superadmin.schools.create',      'label' => '+ New School',
                          'icon' => 'M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z'],
                     ],
+                    'Quiz' => [
+                        // type='group' tells the renderer to render a collapsible dropdown
+                        [
+                            'type'  => 'group',
+                            'label' => 'Quiz Management',
+                            'icon'  => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.546-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                            'children' => [
+                                ['route' => 'superadmin.quiz.questions.index',    'label' => 'Question Bank',        'icon' => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.546-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
+                                ['route' => 'superadmin.quiz.questions.review',   'label' => 'Review Queue',         'icon' => 'M9 12l2 2 4-4m5 2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                                ['route' => 'superadmin.quiz.curriculum.index',   'label' => 'Curriculum',           'icon' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5s3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18s-3.332.477-4.5 1.253'],
+                                ['route' => 'superadmin.quiz.competitions.index', 'label' => 'Global Championships', 'icon' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'],
+                                ['route' => 'superadmin.quiz.leaderboards.index', 'label' => 'Global Leaderboard',   'icon' => 'M3 13h4v8H3v-8zm7-6h4v14h-4V7zm7-4h4v18h-4V3z'],
+                                ['route' => 'superadmin.quiz.anti-cheat.index',   'label' => 'Anti-Cheat',           'icon' => 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'],
+                                ['route' => 'superadmin.quiz.analytics.index',    'label' => 'Analytics',            'icon' => 'M3 13h4v8H3v-8zm6-6h4v14H9V7zm6 4h4v10h-4V11z'],
+                                ['route' => 'superadmin.quiz.readiness.index',    'label' => 'Readiness',            'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'],
+                            ],
+                        ],
+                    ],
                     'AI Control' => [
                         ['route' => 'superadmin.ai-usage.index',    'label' => 'AI Usage',
                          'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
@@ -473,19 +491,63 @@
             @foreach ($nav as $section => $items)
                 <p class="nav-section-label">{{ $section }}</p>
                 @foreach ($items as $item)
-                    @php $active = request()->routeIs($item['route']) || request()->routeIs(str_replace('.index','.*',$item['route'])); @endphp
-                    <a href="{{ route($item['route']) }}" class="nav-link {{ $active ? 'active' : '' }}">
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
-                        </svg>
-                        {{ $item['label'] }}
-                        @if($item['route'] === 'superadmin.registrations.index' && ($pendingRegistrationCount ?? 0) > 0)
-                            <span class="ml-auto flex-shrink-0 font-mono font-bold"
-                                style="font-size:.55rem;padding:2px 6px;border-radius:20px;background:rgba(29,158,117,.15);color:#1D9E75;border:1px solid rgba(29,158,117,.3);animation:pulse 2s infinite">
-                                {{ $pendingRegistrationCount }}
-                            </span>
-                        @endif
-                    </a>
+                    @if(($item['type'] ?? '') === 'group')
+                        {{-- Collapsible dropdown group --}}
+                        @php
+                            $groupActive = collect($item['children'])->contains(fn($c) =>
+                                request()->routeIs($c['route']) ||
+                                request()->routeIs(str_replace('.index','.*',$c['route']))
+                            );
+                            $groupId = 'nav-group-' . Str::slug($item['label']);
+                        @endphp
+                        <div class="nav-group">
+                            {{-- Use <div role="button"> — avoids <button> browser default styling conflicts --}}
+                            <div role="button" tabindex="0"
+                                onclick="toggleNavGroup('{{ $groupId }}')"
+                                onkeydown="if(event.key==='Enter'||event.key===' ')toggleNavGroup('{{ $groupId }}')"
+                                id="{{ $groupId }}-btn"
+                                class="nav-link {{ $groupActive ? 'active' : '' }}"
+                                style="cursor:pointer;user-select:none;">
+                                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                                </svg>
+                                <span style="flex:1">{{ $item['label'] }}</span>
+                                <svg id="{{ $groupId }}-chevron"
+                                    style="width:9px;height:9px;opacity:.6;flex-shrink:0;transition:transform .2s ease;{{ $groupActive ? 'transform:rotate(180deg)' : '' }}"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </div>
+                            <div id="{{ $groupId }}"
+                                 style="{{ $groupActive ? '' : 'display:none;' }}overflow:hidden;padding-left:10px;">
+                                @foreach($item['children'] as $child)
+                                    @php $childActive = request()->routeIs($child['route']) || request()->routeIs(str_replace('.index','.*',$child['route'])); @endphp
+                                    <a href="{{ route($child['route']) }}"
+                                       class="nav-link {{ $childActive ? 'active' : '' }}"
+                                       style="font-size:.65rem;padding:4px 8px;">
+                                        <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $child['icon'] }}" />
+                                        </svg>
+                                        {{ $child['label'] }}
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @else
+                        @php $active = request()->routeIs($item['route']) || request()->routeIs(str_replace('.index','.*',$item['route'])); @endphp
+                        <a href="{{ route($item['route']) }}" class="nav-link {{ $active ? 'active' : '' }}">
+                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                            </svg>
+                            {{ $item['label'] }}
+                            @if($item['route'] === 'superadmin.registrations.index' && ($pendingRegistrationCount ?? 0) > 0)
+                                <span class="ml-auto flex-shrink-0 font-mono font-bold"
+                                    style="font-size:.55rem;padding:2px 6px;border-radius:20px;background:rgba(29,158,117,.15);color:#1D9E75;border:1px solid rgba(29,158,117,.3);animation:pulse 2s infinite">
+                                    {{ $pendingRegistrationCount }}
+                                </span>
+                            @endif
+                        </a>
+                    @endif
                 @endforeach
             @endforeach
 
@@ -754,6 +816,43 @@ function saImpersonate() {
     form.action = @json(url('/superadmin/schools')) + '/' + encodeURIComponent(schoolId) + '/impersonate';
     form.submit();
 }
+
+// ── Nav group dropdown toggle ─────────────────────────────────────────────
+function toggleNavGroup(groupId) {
+    const panel   = document.getElementById(groupId);
+    const chevron = document.getElementById(groupId + '-chevron');
+
+    if (!panel) return;
+
+    const isOpen = panel.style.display !== 'none';
+
+    if (isOpen) {
+        panel.style.display = 'none';
+        if (chevron) chevron.style.transform = '';
+    } else {
+        panel.style.display = '';
+        if (chevron) chevron.style.transform = 'rotate(180deg)';
+    }
+}
+
+// Auto-open any group containing the active page on load
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.nav-group').forEach(function (group) {
+        const chevronEl = group.querySelector('[id$="-chevron"]');
+        if (!chevronEl) return;
+        const groupId = chevronEl.id.replace('-chevron', '');
+        // Check if any child link is active
+        const childLinks = group.querySelectorAll('a.nav-link');
+        const hasActive  = Array.from(childLinks).some(function (a) {
+            return a.classList.contains('active');
+        });
+        if (hasActive) {
+            const p = document.getElementById(groupId);
+            if (p) p.style.display = '';
+            chevronEl.style.transform = 'rotate(180deg)';
+        }
+    });
+});
 </script>
 </body>
 </html>

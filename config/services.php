@@ -69,7 +69,7 @@ return [
         // Get token: Dashboard → Tools → API
         'sparrow' => [
             'token' => env('SPARROW_TOKEN'),
-            'from'  => env('SPARROW_FROM', 'VidyaSetu'),
+            'from'  => env('SPARROW_FROM', 'Shikshara'),
         ],
 
         // ── Aakash SMS Nepal (aakashsms.com) ────────────────────────────────
@@ -90,7 +90,7 @@ return [
     'webpush' => [
         'public_key'  => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),
-        'subject'     => env('VAPID_SUBJECT', 'mailto:admin@vidyasetu.app'),
+        'subject'     => env('VAPID_SUBJECT', 'mailto:admin@shikshara.app'),
     ],
 
     // ── Firebase Cloud Messaging (push notifications for mobile app) ──────────

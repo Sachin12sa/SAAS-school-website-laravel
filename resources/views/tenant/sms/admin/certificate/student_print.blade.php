@@ -616,9 +616,10 @@
         $printDate = $request->print_date ?? now()->toDateString();
         $printDateFmt = \Carbon\Carbon::parse($printDate)->format('d F Y');
 
-        // School name from config — fallback to env or generic
-        $schoolName = config('app.school_name', env('SCHOOL_NAME', 'Your School Name'));
-        $schoolTagline = config('app.school_tagline', env('SCHOOL_TAGLINE', 'Knowledge · Character · Excellence'));
+        // FIX: school name from SiteSetting (tenant-aware), not global config
+        $schoolName    = \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'Your School');
+        $schoolTagline = \App\Models\SiteSetting::get('institute_tagline', 'Knowledge · Character · Excellence');
+        $schoolAddress = \App\Models\SiteSetting::get('institute_address', '');
 
         // Corner SVG path (reusable)
         $cornerSvg = '<svg viewBox="0 0 60 60"><g stroke="#b8972a" stroke-width=".8" fill="none">
@@ -644,15 +645,34 @@
             $content = str_replace('{roll}', $student->roll_number ?? '', $content);
             $content = str_replace('{admission_no}', $student->admission_number ?? '', $content);
             $content = str_replace('{gender}', ucfirst($student->gender ?? ''), $content);
-            $content = str_replace('{mobile}', $student->mobileno ?? '', $content);
+            $content = str_replace('{mobile}', $student->mobile_number ?? '', $content);  // BUG FIX: was mobileno
             $content = str_replace(
                 '{father_name}',
                 trim(($student->father_name ?? '') . ' ' . ($student->father_last_name ?? '')),
                 $content,
             );
-            $content = str_replace('{date}', $printDateFmt, $content);
-            $content = str_replace('{print_date}', $printDateFmt, $content);
-            $content = str_replace('{school_name}', $schoolName, $content);
+            // Additional variables (previously missing)
+            $content = str_replace('{dob}',         $student->date_of_birth ? \Carbon\Carbon::parse($student->date_of_birth)->format('d F Y') : '', $content);
+            $content = str_replace('{blood_group}',  $student->blood_group ?? '', $content);
+            $content = str_replace('{religion}',     $student->religion ?? '', $content);
+            $content = str_replace('{category}',     $student->category_name ?? '', $content);
+            $content = str_replace('{year}',         now()->format('Y'), $content);
+            $content = str_replace('{date}',         $printDateFmt, $content);
+            $content = str_replace('{print_date}',   $printDateFmt, $content);
+            $content = str_replace('{school_name}',  $schoolName, $content);
+            $content = str_replace('{school_address}', $schoolAddress, $content);
+
+            // Photo placeholder: replaced with actual img tag
+            $photoUrl = $student->profile_pic
+                ? url(\Illuminate\Support\Facades\Storage::url($student->profile_pic))
+                : url('dist/assets/img/user.jpg');
+            $borderRadius = match($photoStyle) { 'circle' => '50%', 'rounded' => '12px', default => '4px' };
+            $photoHtml = "<img src=\"{$photoUrl}\" style=\"width:{$photoSize}px;height:{$photoSize}px;object-fit:cover;border-radius:{$borderRadius};\" alt=\"\">";
+            $content = str_replace('{photo}', $photoHtml, $content);
+
+            // XSS guard: strip dangerous tags from Summernote output before rendering
+            $allowedTags = '<p><br><b><strong><i><em><u><span><div><h1><h2><h3><h4><ul><ol><li><table><tr><td><th>';
+            $content = strip_tags($content, $allowedTags);
 
             $studentFullName = trim($student->name . ' ' . $student->last_name);
         @endphp

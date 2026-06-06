@@ -120,11 +120,24 @@
                                     <td>{{ $leave->end_date?->format('d M Y') }}</td>
                                     <td>{{ $leave->days }}</td>
                                     <td>
-                                        <span class="pay-badge bg-{{ ['pending' => 'warning', 'accepted' => 'success', 'rejected' => 'danger'][$leave->status] }} text-white">
+                                        <span class="pay-badge bg-{{ ['pending' => 'warning', 'accepted' => 'success', 'rejected' => 'danger', 'cancelled' => 'secondary'][$leave->status] ?? 'secondary' }} text-white">
                                             {{ ucfirst($leave->status) }}
                                         </span>
                                     </td>
                                     <td>{{ $leave->comments ?: '-' }}</td>
+                                    {{-- Fix S7: Cancel button for pending leaves that haven't started --}}
+                                    <td>
+                                        @if($leave->status === 'pending' && \Carbon\Carbon::parse($leave->start_date)->isFuture())
+                                            <form method="POST"
+                                                  action="{{ route('sms.employee.my.leave.cancel', $leave->id) }}"
+                                                  onsubmit="return confirm('Cancel this leave request?')">
+                                                @csrf
+                                                <button class="btn btn-xs btn-outline-danger" title="Cancel">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>

@@ -215,7 +215,7 @@
                                             <div class="text-muted" style="font-size:.72rem;">{{ \Carbon\Carbon::parse($student->created_at)->format('h:i A') }}</div>
                                         </td>
                                         <td class="text-center pe-4">
-                                            <form method="POST" action="{{ route('admin.parents.remove-student', $student->id) }}"
+                                            <form method="POST" action="{{ route('admin.parents.remove-student', [$parent_id, $student->id]) }}"
                                                 onsubmit="return confirm('Remove this student from {{ $getParent->name }}?')">
                                                 @csrf
                                                 @method('DELETE')

@@ -121,7 +121,7 @@ class UserLoginLog extends Model
         $agent = strtolower((string) $this->user_agent);
         $browser = strtolower((string) $this->browser);
 
-        if (str_contains($browser, 'mobile app') || str_contains($agent, 'vidyasetu-app') || str_contains($agent, 'school-app')) {
+        if (str_contains($browser, 'mobile app') || str_contains($agent, 'shikshara-app') || str_contains($agent, 'school-app')) {
             return 'Mobile App';
         }
 

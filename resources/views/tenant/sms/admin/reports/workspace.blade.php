@@ -52,8 +52,18 @@ html.dark .report-ws{--rp-card:rgba(15,23,42,.74);--rp-border:rgba(255,255,255,.
 @if(in_array('payment_method',$active['filters']))<div class="col-md-2"><label class="form-label">Method</label><select name="payment_method" class="form-select"><option value="">All</option>@foreach(['cash','bank','online'] as $m)<option value="{{ $m }}" @selected(request('payment_method')===$m)>{{ ucfirst($m) }}</option>@endforeach</select></div>@endif
 @if(in_array('month',$active['filters']))<div class="col-md-3"><label class="form-label">Month</label><input type="month" name="month" value="{{ $filtersData['month'] }}" class="form-control"></div>@endif
 @if(in_array('bus_id',$active['filters']))<div class="col-md-3"><label class="form-label">Bus</label><select name="bus_id" class="form-select"><option value="">All</option>@foreach($filtersData['buses'] as $b)<option value="{{ $b->id }}" @selected(request('bus_id')==$b->id)>{{ $b->bus_number }}</option>@endforeach</select></div>@endif
+{{-- New filter: exam_id --}}
+@if(in_array('exam_id',$active['filters']))<div class="col-md-3"><label class="form-label">Exam <span class="text-danger">*</span></label><select name="exam_id" class="form-select" required><option value="">— Select Exam —</option>@foreach($filtersData['exams'] ?? [] as $e)<option value="{{ $e->id }}" @selected(request('exam_id')==$e->id)>{{ $e->name }}</option>@endforeach</select></div>@endif
+{{-- New filter: department_id --}}
+@if(in_array('department_id',$active['filters']))<div class="col-md-3"><label class="form-label">Department</label><select name="department_id" class="form-select"><option value="">All</option>@foreach($filtersData['departments'] ?? [] as $d)<option value="{{ $d->id }}" @selected(request('department_id')==$d->id)>{{ $d->name }}</option>@endforeach</select></div>@endif
+{{-- New filter: designation_id --}}
+@if(in_array('designation_id',$active['filters']))<div class="col-md-3"><label class="form-label">Designation</label><select name="designation_id" class="form-select"><option value="">All</option>@foreach($filtersData['designations'] ?? [] as $d)<option value="{{ $d->id }}" @selected(request('designation_id')==$d->id)>{{ $d->name }}</option>@endforeach</select></div>@endif
+@if(in_array('status', $active['filters'] ?? []) && in_array($activeKey, ['staff_records']))<div class="col-md-2"><label class="form-label">Status</label><select name="status" class="form-select"><option value="">All</option><option value="1" @selected(request('status')==='1')>Active</option><option value="0" @selected(request('status')==='0')>Inactive</option></select></div>@endif
 <div class="col-md-2"><label class="form-label">Chart</label><select name="chart_type" class="form-select">@foreach(['bar'=>'Bar','line'=>'Line','doughnut'=>'Doughnut'] as $value=>$label)<option value="{{ $value }}" @selected($chartType===$value)>{{ $label }}</option>@endforeach</select></div>
 <div class="col-md-2"><button class="btn btn-primary w-100">Run Report</button></div></form></div>
+@if(!empty($reportError ?? ''))
+<div class="alert alert-warning mb-0"><i class="bi bi-exclamation-triangle me-2"></i>{{ $reportError }}</div>
+@endif
 <div class="rp-panel no-print">
     <div class="rp-tools">
         <div>
@@ -144,11 +154,71 @@ html.dark .report-ws{--rp-card:rgba(15,23,42,.74);--rp-border:rgba(255,255,255,.
                         @empty
                             <tr><td colspan="6" class="text-center text-muted">No records found.</td></tr>
                         @endforelse
-                    @else
+                    @elseif($activeKey === 'fee_collection')
+                        @forelse($rows as $r)
+                            <tr>
+                                <td>{{ trim(($r->student?->name ?? '').' '.($r->student?->last_name ?? '')) }}</td>
+                                <td>{{ $r->feeType?->name }}</td>
+                                <td>Rs. {{ number_format((float)$r->final_amount,2) }}</td>
+                                <td>Rs. {{ number_format((float)$r->paid_amount,2) }}</td>
+                                <td><span class="badge {{ $r->status==='paid'?'bg-success-subtle text-success':'bg-warning-subtle text-warning' }}">{{ ucfirst($r->status) }}</span></td>
+                                <td>{{ ucfirst($r->payment_method ?: '—') }}</td>
+                                <td>{{ $r->payment_date ?? '—' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="text-center text-muted">No records found.</td></tr>
+                        @endforelse
+                    @elseif($activeKey === 'exam_results')
+                        @forelse($rows as $r)
+                            <tr>
+                                <td>{{ trim($r->name.' '.$r->last_name) }}</td>
+                                <td>{{ $r->class_name ?? '—' }}</td>
+                                <td>{{ number_format($r->total_obtained,1) }} / {{ number_format($r->total_full_marks,0) }}</td>
+                                <td>{{ number_format($r->percentage,1) }}%</td>
+                                <td>{{ $r->gpa ? number_format($r->gpa,2) : '—' }}</td>
+                                <td><span class="badge {{ $r->is_absent?'bg-secondary':($r->is_pass?'bg-success':'bg-danger') }}">{{ $r->is_absent?'AB':($r->is_pass?'Pass':'Fail') }}</span></td>
+                                <td>{{ $r->class_rank ?? '—' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="text-center text-muted">{{ isset($payload['_error']) ? 'Select an exam to view results.' : 'No results generated yet. Use Generate Position first.' }}</td></tr>
+                        @endforelse
+                    @elseif($activeKey === 'staff_records')
+                        @forelse($rows as $r)
+                            <tr>
+                                <td>{{ trim($r->name.' '.$r->last_name) }}</td>
+                                <td class="font-monospace small">{{ $r->username }}</td>
+                                <td>{{ $r->designation?->name ?? '—' }}</td>
+                                <td>{{ $r->department?->name ?? '—' }}</td>
+                                <td>{{ $r->mobile_number }}</td>
+                                <td><span class="badge {{ $r->status?'bg-success-subtle text-success':'bg-secondary-subtle text-secondary' }}">{{ $r->status?'Active':'Inactive' }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-center text-muted">No staff records found.</td></tr>
+                        @endforelse
+                    @elseif($activeKey === 'fee_defaulters')
+                        @forelse($rows as $r)
+                            <tr>
+                                <td>{{ trim(($r->student?->name ?? '').' '.($r->student?->last_name ?? '')) }}</td>
+                                <td>{{ $r->student?->myClass?->name ?? '—' }}</td>
+                                <td>{{ $r->feeType?->name }}</td>
+                                <td class="text-danger fw-semibold">Rs. {{ number_format((float)$r->final_amount-(float)$r->paid_amount,2) }}</td>
+                                <td class="{{ ($r->due_date && $r->due_date < now()->toDateString()) ? 'text-danger' : '' }}">{{ $r->due_date ?? '—' }}</td>
+                                <td><span class="badge bg-warning-subtle text-warning">{{ ucfirst($r->status) }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-center text-muted text-success">✓ No fee defaulters found!</td></tr>
+                        @endforelse
+                    @elseif($activeKey === 'transport_finance')
                         @forelse($rows as $r)
                             <tr><td>{{ $r->route }}</td><td>{{ $r->students }}</td><td>Rs. {{ number_format($r->billed,2) }}</td><td>Rs. {{ number_format($r->collected,2) }}</td><td>Rs. {{ number_format($r->pending,2) }}</td></tr>
                         @empty
                             <tr><td colspan="5" class="text-center text-muted">No records found.</td></tr>
+                        @endforelse
+                    @else
+                        @forelse($rows as $r)
+                            <tr><td colspan="{{ count($columns) }}" class="text-muted">{{ is_object($r) ? json_encode($r) : $r }}</td></tr>
+                        @empty
+                            <tr><td colspan="{{ count($columns) }}" class="text-center text-muted">No records found.</td></tr>
                         @endforelse
                     @endif
                 </tbody>

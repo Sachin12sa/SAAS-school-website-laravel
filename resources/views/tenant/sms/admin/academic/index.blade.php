@@ -102,6 +102,7 @@
                                             'ready' => $sessionCount > 0,
                                             'url' => route('admin.sms.academic-sessions.index'),
                                             'action' => 'Manage Sessions',
+                                            'create_url' => route('admin.sms.academic-sessions.create'),
                                         ],
                                         [
                                             'title' => 'Classes and Sections',
@@ -153,6 +154,11 @@
                                                     <i class="bi bi-hourglass-split me-1"></i>Needs setup
                                                 </span>
                                             @endif
+                                            @if(! empty($step['create_url']))
+                                                <a href="{{ $step['create_url'] }}" class="btn btn-sm btn-success">
+                                                    <i class="bi bi-plus-circle me-1"></i>Add New
+                                                </a>
+                                            @endif
                                             <a href="{{ $step['url'] }}" class="btn btn-sm btn-outline-{{ $step['color'] }}">
                                                 {{ $step['action'] }}
                                             </a>
@@ -196,7 +202,7 @@
                             </div>
                         </div>
 
-                        <div class="card border-0 shadow-sm">
+                        <div class="card border-0 shadow-sm mb-3">
                             <div class="card-body">
                                 <div class="fw-semibold text-dark mb-2">
                                     <i class="bi bi-people-fill me-2 text-secondary"></i>{{ $studentCount }} students in academic records
@@ -206,6 +212,29 @@
                                 </div>
                             </div>
                         </div>
+
+                        {{-- Higher Education Level Promotion --}}
+                        @if(tenant()->hasFeature('higher_education'))
+                        <div class="card border-0 shadow-sm"
+                            style="background:linear-gradient(135deg,rgba(99,102,241,.08),rgba(139,92,246,.06));border:1px solid rgba(99,102,241,.18)!important;">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="rounded-2 bg-indigo bg-opacity-10 d-flex align-items-center justify-content-center"
+                                        style="width:36px;height:36px;background:rgba(99,102,241,.15);">
+                                        <i class="bi bi-collection-fill" style="color:#6366f1;font-size:1rem;"></i>
+                                    </span>
+                                    <div class="fw-semibold text-dark">HE Level Promotion</div>
+                                </div>
+                                <div class="text-muted small mb-3">
+                                    Bulk-advance Higher Education students from one semester/level to the next. Supports promote, back-exam, and repeat-level decisions.
+                                </div>
+                                <a href="{{ route('admin.academic.he-promotion') }}" class="btn btn-sm w-100 fw-semibold"
+                                    style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;">
+                                    <i class="bi bi-mortarboard-fill me-2"></i>Open HE Level Promotion
+                                </a>
+                            </div>
+                        </div>
+                        @endif
                     </div>
                 </div>
             </div>

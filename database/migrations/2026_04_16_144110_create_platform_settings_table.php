@@ -24,7 +24,7 @@ return new class extends Migration
             ['key' => 'expired_alert_days',        'value' => '7', 'created_at' => now(), 'updated_at' => now()],
             ['key' => 'expired_reminder_message',  'value' => 'Your school subscription will expire in {days} days.', 'created_at' => now(), 'updated_at' => now()],
             ['key' => 'expired_message',           'value' => 'Your school subscription has already expired. Please renew the subscription.', 'created_at' => now(), 'updated_at' => now()],
-            ['key' => 'site_title',                'value' => 'VidyaSetu — Bridge of Education', 'created_at' => now(), 'updated_at' => now()],
+            ['key' => 'site_title',                'value' => 'Shikshara — Bridge of Education', 'created_at' => now(), 'updated_at' => now()],
             ['key' => 'meta_keywords',             'value' => 'School management, SaaS, School system', 'created_at' => now(), 'updated_at' => now()],
             ['key' => 'meta_description',          'value' => '', 'created_at' => now(), 'updated_at' => now()],
             ['key' => 'google_analytics',          'value' => '', 'created_at' => now(), 'updated_at' => now()],

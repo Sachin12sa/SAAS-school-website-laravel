@@ -2,10 +2,50 @@
 
 namespace App\Services;
 
+use App\Models\MarksGradeModel;
 use Illuminate\Support\Collection;
 
+/**
+ * GradingService — adapts to ANY school's grading model.
+ *
+ * Resolution order for a grade band:
+ *   1. The school's configured bands in `marks_grades` (name, grade_point, %range, remarks)
+ *   2. A built-in NEB letter-grade fallback (used only when no bands are configured)
+ *
+ * Supported grading_system values:
+ *   - 'letter' / 'neb_marks_grade' / 'gpa'  → letter grade + grade point (A+, A, B+ …)
+ *   - 'division'                            → Distinction / First / Second / Third / Fail
+ *   - 'percentage'                          → raw percentage, pass/fail only
+ *
+ * Pass marks are configurable per subject; the overall fail line is the floor
+ * of the lowest configured band (or 35% under the NEB fallback).
+ */
 class GradingService
 {
+    /** Cached configured bands for this request (null = not loaded yet). */
+    private ?Collection $bands = null;
+
+    // Built-in NEB fallback (used only when the school has not configured bands).
+    private const NEB_FALLBACK = [
+        ['min' => 90, 'name' => 'A+', 'gp' => 4.0, 'remark' => 'Outstanding'],
+        ['min' => 80, 'name' => 'A',  'gp' => 3.6, 'remark' => 'Excellent'],
+        ['min' => 70, 'name' => 'B+', 'gp' => 3.2, 'remark' => 'Very Good'],
+        ['min' => 60, 'name' => 'B',  'gp' => 2.8, 'remark' => 'Good'],
+        ['min' => 50, 'name' => 'C+', 'gp' => 2.4, 'remark' => 'Satisfactory'],
+        ['min' => 40, 'name' => 'C',  'gp' => 2.0, 'remark' => 'Acceptable'],
+        ['min' => 35, 'name' => 'D',  'gp' => 1.6, 'remark' => 'Basic/Pass'],
+    ];
+
+    // Standard division cutoffs (traditional percentage system).
+    private const DIVISIONS = [
+        ['min' => 80, 'name' => 'Distinction', 'remark' => 'Distinction'],
+        ['min' => 60, 'name' => 'First Division', 'remark' => 'First Division'],
+        ['min' => 45, 'name' => 'Second Division', 'remark' => 'Second Division'],
+        ['min' => 33, 'name' => 'Third Division', 'remark' => 'Third Division'],
+    ];
+
+    // ── Public API ────────────────────────────────────────────────────────────
+
     public function gradeSubject(
         float $theoryObtained,
         float $practicalObtained,
@@ -14,46 +54,46 @@ class GradingService
         float $creditHour = 4,
         bool $isAbsent = false,
         ?float $theoryPassMarks = null,
-        ?float $practicalPassMarks = null
+        ?float $practicalPassMarks = null,
+        ?string $gradingSystem = null
     ): array {
-        $theoryFullMarks = max($theoryFullMarks, 0);
+        $theoryFullMarks    = max($theoryFullMarks, 0);
         $practicalFullMarks = max($practicalFullMarks, 0);
-        $theoryPassMarks ??= $theoryFullMarks * 0.35;
+        $theoryPassMarks    ??= $theoryFullMarks * 0.35;
         $practicalPassMarks ??= $practicalFullMarks * 0.40;
-        $fullMarks = max($theoryFullMarks + $practicalFullMarks, 1);
-        $total = $isAbsent ? 0 : $theoryObtained + $practicalObtained;
+
+        $fullMarks  = max($theoryFullMarks + $practicalFullMarks, 1);
+        $total      = $isAbsent ? 0 : $theoryObtained + $practicalObtained;
         $percentage = round(($total / $fullMarks) * 100, 2);
 
-        $theoryPass = $theoryFullMarks <= 0 || $theoryObtained >= $theoryPassMarks;
+        $theoryPass    = $theoryFullMarks <= 0 || $theoryObtained >= $theoryPassMarks;
         $practicalPass = $practicalFullMarks <= 0 || $practicalObtained >= $practicalPassMarks;
 
         if ($isAbsent) {
             return $this->result('Abs', 0.0, 'Absent', $total, $percentage, $creditHour, false);
         }
 
-        if (! $theoryPass || ! $practicalPass || $percentage < 35) {
+        // Failing a component, or scoring below the pass line → Not Graded.
+        if (! $theoryPass || ! $practicalPass || $percentage < $this->failThreshold()) {
             return $this->result('NG', 0.0, 'Not Graded', $total, $percentage, $creditHour, false);
         }
 
-        return match (true) {
-            $percentage >= 90 => $this->result('A+', 4.0, 'Outstanding', $total, $percentage, $creditHour),
-            $percentage >= 80 => $this->result('A', 3.6, 'Excellent', $total, $percentage, $creditHour),
-            $percentage >= 70 => $this->result('B+', 3.2, 'Very Good', $total, $percentage, $creditHour),
-            $percentage >= 60 => $this->result('B', 2.8, 'Good', $total, $percentage, $creditHour),
-            $percentage >= 50 => $this->result('C+', 2.4, 'Satisfactory', $total, $percentage, $creditHour),
-            $percentage >= 40 => $this->result('C', 2.0, 'Acceptable', $total, $percentage, $creditHour),
-            default => $this->result('D', 1.6, 'Basic/Pass', $total, $percentage, $creditHour),
-        };
+        $band = $this->resolveBand($percentage, $gradingSystem);
+
+        return $this->result(
+            $band['name'], (float) $band['gp'], $band['remark'],
+            $total, $percentage, $creditHour, true
+        );
     }
 
     public function calculateSubjectGrade(
         float $theoryObtained,
         float $practicalObtained,
         object $subject,
-        bool $isAbsent = false
+        bool $isAbsent = false,
+        ?string $gradingSystem = null
     ): array {
         $creditHour = (float) (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0));
-
         if ($creditHour <= 0) {
             $creditHour = (float) ($subject->credit_hour ?? 0);
         }
@@ -66,26 +106,106 @@ class GradingService
             $creditHour > 0 ? $creditHour : 4,
             $isAbsent,
             (float) ($subject->theory_pass_marks ?? (($subject->theory_full_marks ?? 75) * 0.35)),
-            (float) ($subject->practical_pass_marks ?? (($subject->practical_full_marks ?? 25) * 0.40))
+            (float) ($subject->practical_pass_marks ?? (($subject->practical_full_marks ?? 25) * 0.40)),
+            $gradingSystem
         );
+    }
+
+    /**
+     * Convert an overall percentage to a grade/division NAME for the result row.
+     * (This is the method PositionService relies on.)
+     */
+    public function percentageToGrade(float $percentage, ?string $gradingSystem = null): string
+    {
+        if ($percentage < $this->failThreshold() && ! $this->isDivision($gradingSystem)) {
+            return 'NG';
+        }
+        return $this->resolveBand($percentage, $gradingSystem)['name'];
     }
 
     public function calculateGpa(Collection|array $subjectResults): array
     {
-        $results = collect($subjectResults);
-        $hasNg = $results->contains(fn ($result) => in_array($result['letter_grade'] ?? null, ['NG', 'Abs'], true));
-        $creditTotal = (float) $results->sum(fn ($result) => (float) ($result['credit_hour'] ?? 0));
+        $results     = collect($subjectResults);
+        $hasNg       = $results->contains(fn ($r) => in_array($r['letter_grade'] ?? null, ['NG', 'Abs'], true));
+        $creditTotal = (float) $results->sum(fn ($r) => (float) ($r['credit_hour'] ?? 0));
 
         if ($hasNg || $creditTotal <= 0) {
             return ['gpa' => 0.00, 'status' => 'NG'];
         }
 
         $weightedTotal = (float) $results->sum(
-            fn ($result) => (float) ($result['grade_point'] ?? 0) * (float) ($result['credit_hour'] ?? 0)
+            fn ($r) => (float) ($r['grade_point'] ?? 0) * (float) ($r['credit_hour'] ?? 0)
         );
 
         return ['gpa' => round($weightedTotal / $creditTotal, 2), 'status' => 'Graded'];
     }
+
+    // ── Band resolution (config-driven) ─────────────────────────────────────────
+
+    private function isDivision(?string $gradingSystem): bool
+    {
+        return $gradingSystem === 'division';
+    }
+
+    /**
+     * Resolve the grade band for a percentage.
+     * Division system → Distinction/First/Second/Third.
+     * Otherwise → school-configured bands, falling back to NEB.
+     */
+    private function resolveBand(float $percentage, ?string $gradingSystem): array
+    {
+        if ($this->isDivision($gradingSystem)) {
+            foreach (self::DIVISIONS as $div) {
+                if ($percentage >= $div['min']) {
+                    return ['name' => $div['name'], 'gp' => 0.0, 'remark' => $div['remark']];
+                }
+            }
+            return ['name' => 'Fail', 'gp' => 0.0, 'remark' => 'Fail'];
+        }
+
+        // Configured bands first.
+        foreach ($this->configuredBands() as $band) {
+            $from = (float) $band->percent_from;
+            $to   = (float) ($band->percent_to ?? 100);
+            if ($percentage >= $from && $percentage <= $to + 0.0001) {
+                return ['name' => $band->name, 'gp' => (float) $band->grade_point, 'remark' => $band->remarks ?? $band->name];
+            }
+        }
+
+        // NEB fallback.
+        foreach (self::NEB_FALLBACK as $band) {
+            if ($percentage >= $band['min']) {
+                return ['name' => $band['name'], 'gp' => $band['gp'], 'remark' => $band['remark']];
+            }
+        }
+
+        return ['name' => 'NG', 'gp' => 0.0, 'remark' => 'Not Graded'];
+    }
+
+    /** The overall pass line: floor of the lowest configured band, else 35. */
+    private function failThreshold(): float
+    {
+        $bands = $this->configuredBands();
+        if ($bands->isNotEmpty()) {
+            return (float) $bands->min('percent_from');
+        }
+        return 35.0;
+    }
+
+    /** Configured bands, ordered high→low, cached for the request. */
+    private function configuredBands(): Collection
+    {
+        if ($this->bands === null) {
+            try {
+                $this->bands = MarksGradeModel::orderByDesc('percent_from')->get();
+            } catch (\Throwable) {
+                $this->bands = collect();
+            }
+        }
+        return $this->bands;
+    }
+
+    // ── Result shape ────────────────────────────────────────────────────────────
 
     private function result(
         string $letterGrade,
@@ -98,12 +218,12 @@ class GradingService
     ): array {
         return [
             'letter_grade' => $letterGrade,
-            'grade_point' => $gradePoint,
-            'remark' => $remark,
-            'total' => $total,
-            'percentage' => $percentage,
-            'credit_hour' => $creditHour,
-            'passed' => $passed,
+            'grade_point'  => $gradePoint,
+            'remark'       => $remark,
+            'total'        => $total,
+            'percentage'   => $percentage,
+            'credit_hour'  => $creditHour,
+            'passed'       => $passed,
         ];
     }
 }

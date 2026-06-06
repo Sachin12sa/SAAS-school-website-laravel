@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ChatModel;
 use App\Models\User;
+use App\Services\FirebaseService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ChatController extends Controller
 {
     private const BASE = 'admin/chat';
+
+    public function __construct(private readonly FirebaseService $firebase) {}
 
     // ── Main view ─────────────────────────────────────────────────────────────
 
@@ -98,6 +102,9 @@ class ChatController extends Controller
         $chat->load('sender');
         $usage = $this->messageUsage(Auth::user());
 
+        // Push notification to the receiver's mobile device (silently swallow errors)
+        $this->pushChatMessage($chat);
+
         return response()->json([
             'status'  => true,
             'id'      => $chat->id,
@@ -169,6 +176,37 @@ class ChatController extends Controller
         $msg->update(['status' => 2, 'message' => '']);   // soft delete
 
         return response()->json(['status' => true]);
+    }
+
+    // ── FCM push for new chat message ─────────────────────────────────────────
+
+    private function pushChatMessage(ChatModel $chat): void
+    {
+        try {
+            $receiver = User::find($chat->receiver_id);
+            if (! $receiver || ! $receiver->fcm_token) {
+                return;
+            }
+
+            $sender      = $chat->sender;
+            $senderName  = $sender ? trim($sender->name . ' ' . $sender->last_name) : 'New message';
+            $preview     = $chat->message
+                ? Str::limit($chat->message, 80)
+                : ($chat->file_type === 'image' ? '📷 Photo' : ($chat->file_type === 'pdf' ? '📄 PDF' : '📎 File'));
+
+            $this->firebase->send(
+                token: $receiver->fcm_token,
+                title: $senderName,
+                body:  $preview,
+                data:  [
+                    'type'       => 'chat',
+                    'sender_id'  => (string) $chat->sender_id,
+                    'deep_link'  => 'shikshara://chat/' . $chat->sender_id,
+                ],
+            );
+        } catch (\Throwable $e) {
+            Log::debug('[Chat] FCM push failed (non-fatal)', ['error' => $e->getMessage()]);
+        }
     }
 
     // ── Sidebar contact search ────────────────────────────────────────────────

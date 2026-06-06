@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ClassSubjectModel;
 use App\Models\Subject;
 use App\Traits\Exportable;
 use Illuminate\Http\Request;
@@ -157,6 +158,19 @@ class SubjectController extends Controller
     public function destroy(int $id)
     {
         $subject = Subject::findOrFail($id);
+
+        // Prevent deletion if subject is still assigned to active classes
+        $assignedCount = ClassSubjectModel::where('subject_id', $id)
+            ->where('is_delete', 0)
+            ->count();
+
+        if ($assignedCount > 0) {
+            return back()->with('error',
+                "Cannot delete \"{$subject->name}\" — it is assigned to {$assignedCount} class(es). " .
+                'Remove it from all class assignments first.'
+            );
+        }
+
         $subject->update(['is_delete' => 1]);
 
         return redirect()->route('admin.sms.subjects.index')

@@ -67,10 +67,44 @@ class AccountController extends Controller
                 ->store('tenant/' . tenant('id') . '/profile', 'public');
         }
 
+        // Audit S4: Detect and log bank detail changes — salary redirection risk
+        $bankFields  = ['bank_name', 'holder_name', 'bank_branch', 'account_no', 'ifsc_code'];
+        $bankChanged = collect($bankFields)->filter(fn ($f) =>
+            isset($data[$f]) && (string) ($data[$f] ?? '') !== (string) ($user->getAttribute($f) ?? '')
+        )->keys()->all();
+
+        if (! empty($bankChanged)) {
+            \Illuminate\Support\Facades\Log::channel('stack')->warning('[AccountController] Bank details changed', [
+                'tenant_id'     => tenant('id'),
+                'user_id'       => $user->id,
+                'user_name'     => trim($user->name . ' ' . $user->last_name),
+                'changed_fields'=> $bankChanged,
+                'ip'            => $request->ip(),
+                'user_agent'    => $request->userAgent(),
+                'timestamp'     => now()->toIso8601String(),
+            ]);
+        }
+
+        // Audit S5: Warn if email is being changed (no reverification required — just flag)
+        if (isset($data['email']) && $data['email'] !== $user->email && ! empty($data['email'])) {
+            \Illuminate\Support\Facades\Log::channel('stack')->info('[AccountController] Email changed', [
+                'tenant_id' => tenant('id'),
+                'user_id'   => $user->id,
+                'old_email' => $user->email,
+                'new_email' => $data['email'],
+                'ip'        => $request->ip(),
+            ]);
+        }
+
         $user->fill($data);
         $user->save();
 
-        return back()->with('success', 'Account updated successfully.');
+        $msg = 'Account updated successfully.';
+        if (! empty($bankChanged)) {
+            $msg .= ' Bank details updated — this has been logged for security.';
+        }
+
+        return back()->with('success', $msg);
     }
 
     public function password()

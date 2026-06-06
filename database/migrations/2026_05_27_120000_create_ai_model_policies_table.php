@@ -54,17 +54,26 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // ── Seed sensible defaults ─────────────────────────────────────────────
+        // ── Seed defaults ──────────────────────────────────────────────────────
+        //
+        // Tier design:
+        //   standard  → Gemini 2.5 Flash  (free-tier, fast, good quality)
+        //   enhanced  → GPT-4o Mini       (paid, smarter reasoning)
+        //   premium   → Claude 3.5 Haiku  (paid, best quality)
+        //
+        // Groq is NOT in the Copilot tier system — basic features (notices, bot,
+        // SMS) call GroqProvider::chat() directly and bypass this table entirely.
+        // The groq row is kept only so the Super Admin panel can display/edit it.
         DB::table('ai_model_policies')->insert([
             [
                 'provider'           => 'groq',
-                'display_name'       => 'Groq (Llama 3.3 70B)',
+                'display_name'       => 'Groq Llama 3.3-70B',
                 'model_key'          => 'llama-3.3-70b-versatile',
-                'quality_tier'       => 'standard',
+                'quality_tier'       => 'basic',   // never selected for Copilot
                 'credit_weight'      => 1,
                 'daily_global_limit' => null,
-                'enabled'            => true,
-                'priority'           => 1,
+                'enabled'            => false,      // basic features bypass this table
+                'priority'           => 99,
                 'created_at'         => now(),
                 'updated_at'         => now(),
             ],
@@ -72,9 +81,9 @@ return new class extends Migration
                 'provider'           => 'gemini',
                 'display_name'       => 'Gemini 2.5 Flash',
                 'model_key'          => 'gemini-2.5-flash',
-                'quality_tier'       => 'enhanced',
-                'credit_weight'      => 3,
-                'daily_global_limit' => 400,   // Gemini free-tier: 500 RPD — keep 100 buffer
+                'quality_tier'       => 'standard', // 🟢 fast & free — default Copilot tier
+                'credit_weight'      => 1,
+                'daily_global_limit' => null,        // Gemini free-tier is generous
                 'enabled'            => true,
                 'priority'           => 1,
                 'created_at'         => now(),
@@ -84,9 +93,9 @@ return new class extends Migration
                 'provider'           => 'openai',
                 'display_name'       => 'GPT-4o Mini',
                 'model_key'          => 'gpt-4o-mini',
-                'quality_tier'       => 'premium',
-                'credit_weight'      => 8,
-                'daily_global_limit' => 200,
+                'quality_tier'       => 'enhanced',  // 🟡 smarter reasoning
+                'credit_weight'      => 3,
+                'daily_global_limit' => 500,
                 'enabled'            => true,
                 'priority'           => 1,
                 'created_at'         => now(),
@@ -96,11 +105,11 @@ return new class extends Migration
                 'provider'           => 'claude',
                 'display_name'       => 'Claude 3.5 Haiku',
                 'model_key'          => 'claude-3-5-haiku-20241022',
-                'quality_tier'       => 'premium',
-                'credit_weight'      => 10,
-                'daily_global_limit' => 100,
-                'enabled'            => false,  // Enable once Anthropic key is funded
-                'priority'           => 2,
+                'quality_tier'       => 'premium',   // 🔴 best quality
+                'credit_weight'      => 8,
+                'daily_global_limit' => 200,
+                'enabled'            => true,         // enable when ANTHROPIC_API_KEY is set
+                'priority'           => 1,
                 'created_at'         => now(),
                 'updated_at'         => now(),
             ],

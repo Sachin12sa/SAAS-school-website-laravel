@@ -16,6 +16,7 @@ class ImportBatch extends Model
         'tenant_id', 'user_id', 'filename', 'file_path',
         'status', 'mode', 'mapped_class_id', 'mapped_section_id',
         'csv_class_pairs', 'class_mapping',
+        'column_mapping', 'ai_analysis', 'column_map_confirmed',
         'total_rows', 'processed_rows', 'failed_rows',
         'errors', 'completed_at',
     ];
@@ -23,10 +24,13 @@ class ImportBatch extends Model
     protected function casts(): array
     {
         return [
-            'errors' => 'array',
-            'csv_class_pairs' => 'array',
-            'class_mapping' => 'array',
-            'completed_at' => 'datetime',
+            'errors'               => 'array',
+            'csv_class_pairs'      => 'array',
+            'class_mapping'        => 'array',
+            'column_mapping'       => 'array',
+            'ai_analysis'          => 'array',
+            'column_map_confirmed' => 'boolean',
+            'completed_at'         => 'datetime',
         ];
     }
 

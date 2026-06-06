@@ -39,7 +39,14 @@
                 </div>
                 <div class="plus-frame" style="margin-top:30px;min-height:280px;display:grid;place-items:center">
                     @if(!empty($settings['map_embed']))
-                        {!! $settings['map_embed'] !!}
+                        {{-- Audit C5: map_embed is admin-set iframe code — kept raw but
+                             validated on save to only allow iframe tags (see SchoolSettingController).
+                             CSP frame-src restricts to maps.google.com for public pages. --}}
+                        @php
+                            // Strip everything except iframe tags to prevent JS injection
+                            $safeEmbed = preg_replace('/<(?!\/?(iframe)\b)[^>]+>/i', '', $settings['map_embed'] ?? '');
+                        @endphp
+                        {!! $safeEmbed !!}
                     @else
                         <p class="plus-copy" style="text-align:center;padding:30px">Add Google Maps embed from school settings.</p>
                     @endif

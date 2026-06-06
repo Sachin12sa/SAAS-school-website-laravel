@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\SMS\Admin\Academic;
+
+use App\Http\Controllers\Controller;
+use App\Models\Academic\CoursePlan;
+use App\Models\Academic\CoursePlanUnit;
+use App\Models\AcademicSessionModel;
+use App\Models\ClassModel;
+use App\Models\ClassSubjectModel;
+use App\Models\ExamTerm;
+use App\Services\Academic\CoursePlanAnalyticsService;
+use App\Services\Academic\CoursePlanService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class CoursePlanController extends Controller
+{
+    public function __construct(
+        private CoursePlanService $service,
+        private CoursePlanAnalyticsService $analytics
+    ) {}
+
+    /** List course plans for the current teacher or all (coordinator). */
+    public function index(Request $request)
+    {
+        $user = Auth::user();
+        $sessionId = (int)request('session_id', AcademicSessionModel::getCurrent()?->id);
+
+        $query = CoursePlan::with(['subject:id,name', 'classModel:id,name', 'teacher:id,name'])
+            ->where('academic_session_id', $sessionId);
+
+        // Teachers see only their own plans; admins see all
+        if ($user->user_type === 2) {
+            $query->where('teacher_id', $user->id);
+        }
+
+        if ($request->filled('class_id')) {
+            $query->where('class_id', $request->class_id);
+        }
+
+        $plans    = $query->latest()->paginate(20)->withQueryString();
+        $sessions = AcademicSessionModel::orderByDesc('start_date')->get();
+        $classes  = ClassModel::where('is_delete', 0)->where('status', 0)->orderBy('id')->get();
+
+        return view('tenant.sms.admin.academic.course_plan.index', compact('plans', 'sessions', 'classes', 'sessionId'));
+    }
+
+    /** Create form. */
+    public function create()
+    {
+        $classSubjects = ClassSubjectModel::with(['classModel', 'subject'])
+            ->where('is_delete', 0)->get();
+        $sessions = AcademicSessionModel::orderByDesc('start_date')->get();
+        $currentSession = AcademicSessionModel::getCurrent();
+
+        return view('tenant.sms.admin.academic.course_plan.create', compact('classSubjects', 'sessions', 'currentSession'));
+    }
+
+    /** Store a new course plan. */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'class_subject_id'      => 'required|exists:class_subjects,id',
+            'academic_session_id'   => 'required|exists:academic_sessions,id',
+            'title'                 => 'required|string|max:200',
+            'description'           => 'nullable|string',
+            'total_planned_periods' => 'nullable|integer|min:1',
+            'total_weightage_marks' => 'nullable|integer|min:0|max:100',
+        ]);
+
+        $plan = $this->service->create($data, Auth::id());
+        return redirect()->route('admin.academic.course-plans.show', $plan)->with('success', 'Course plan created. Now add units/chapters.');
+    }
+
+    /** Show a plan with its units and progress. */
+    public function show(CoursePlan $coursePlan)
+    {
+        $this->authorizeView($coursePlan);
+        $coursePlan->load(['units.targetTerm', 'teacher:id,name', 'subject:id,name', 'classModel:id,name', 'feedbacks.from']);
+
+        $progress = $this->analytics->progressReport($coursePlan);
+        $examTerms = ExamTerm::orderBy('sort_order')->get();
+
+        return view('tenant.sms.admin.academic.course_plan.show', compact('coursePlan', 'progress', 'examTerms'));
+    }
+
+    /** Store a unit within a plan. */
+    public function storeUnit(Request $request, CoursePlan $coursePlan)
+    {
+        $track = $coursePlan->level_track;
+
+        $rules = [
+            'title'                        => 'required|string|max:255',
+            'sort_order'                   => 'nullable|integer|min:1',
+            'estimated_teaching_periods'   => 'required|integer|min:1',
+            'exam_weightage_marks'         => 'nullable|integer|min:0|max:100',
+            'target_term_id'               => 'nullable|exists:exam_terms,id',
+            'target_completion_date'       => 'nullable|date',
+            'description'                  => 'nullable|string',
+            'learning_resources'           => 'nullable|array',
+        ];
+
+        if ($track === CoursePlan::TRACK_ACADEMIC) {
+            $rules += [
+                'board_competency_code' => 'nullable|string|max:80',
+                'sub_topics'            => 'nullable|string',
+                'textbook_reference'    => 'nullable|string|max:255',
+            ];
+        } else {
+            $rules += [
+                'theme'                 => 'nullable|string|max:100',
+                'sensory_activities'    => 'nullable|array',
+                'behavioral_objectives' => 'nullable|array',
+                'storybook_reference'   => 'nullable|string|max:255',
+            ];
+        }
+
+        $data = $request->validate($rules);
+        $data['created_by'] = Auth::id();
+
+        $unit = $this->service->saveUnit($coursePlan, $data, $request->integer('unit_id') ?: null);
+        $this->service->recalculateTotals($coursePlan);
+
+        return back()->with('success', "Unit \"{$unit->title}\" saved.");
+    }
+
+    /** Delete a unit. */
+    public function destroyUnit(CoursePlan $coursePlan, CoursePlanUnit $unit)
+    {
+        abort_if($unit->course_plan_id !== $coursePlan->id, 404);
+        $unit->delete();
+        $this->service->recalculateTotals($coursePlan);
+        return back()->with('success', 'Unit deleted.');
+    }
+
+    /** Teacher submits plan for coordinator review. */
+    public function submitForReview(CoursePlan $coursePlan)
+    {
+        abort_unless($coursePlan->teacher_id === Auth::id(), 403);
+        abort_unless($coursePlan->isDraft(), 422, 'Only draft plans can be submitted.');
+        $coursePlan->update(['status' => CoursePlan::STATUS_PENDING_REVIEW]);
+        return back()->with('success', 'Plan submitted for coordinator review.');
+    }
+
+    /** Coordinator approves or requests revision. */
+    public function review(Request $request, CoursePlan $coursePlan)
+    {
+        $data = $request->validate([
+            'decision' => 'required|in:approved,revision_required',
+            'feedback' => 'nullable|string|max:2000',
+        ]);
+
+        $this->service->submitReview($coursePlan, Auth::id(), $data['decision'], $data['feedback'] ?? null);
+        $label = $data['decision'] === 'approved' ? 'approved ✓' : 'sent back for revision';
+        return back()->with('success', "Course plan {$label}.");
+    }
+
+    /** Reorder units via drag-and-drop (AJAX). */
+    public function reorderUnits(Request $request, CoursePlan $coursePlan)
+    {
+        $order = $request->validate(['order' => 'required|array'])['order'];
+        $this->service->reorderUnits($coursePlan, $order);
+        return response()->json(['success' => true]);
+    }
+
+    /** Coordinator analytics dashboard. */
+    public function coordinatorDashboard(Request $request)
+    {
+        $sessionId = (int)request('session_id', AcademicSessionModel::getCurrent()?->id);
+        $classId   = (int)request('class_id', 0);
+        $classes   = ClassModel::where('is_delete', 0)->where('status', 0)->orderBy('id')->get();
+        $sessions  = AcademicSessionModel::orderByDesc('start_date')->get();
+        $pending   = app(CoursePlanAnalyticsService::class)->pendingApprovals();
+
+        $overview = $classId
+            ? $this->analytics->classOverview($classId, $sessionId)
+            : collect();
+
+        return view('tenant.sms.admin.academic.course_plan.coordinator', compact('overview', 'classes', 'sessions', 'sessionId', 'classId', 'pending'));
+    }
+
+    private function authorizeView(CoursePlan $plan): void
+    {
+        $user = Auth::user();
+        // Admin/coordinator sees all; teacher sees own
+        if ($user->user_type === 2 && $plan->teacher_id !== $user->id) {
+            abort(403, 'You can only view your own course plans.');
+        }
+    }
+}

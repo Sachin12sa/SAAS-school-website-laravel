@@ -8,8 +8,10 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ImportBatch;
 use App\Models\User;
+use App\Services\AI\AIImportAnalyzer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class AdmissionImportController extends Controller
 {
@@ -71,11 +73,9 @@ class AdmissionImportController extends Controller
                 'total_rows' => $totalRows,
             ]);
 
-            ProcessStudentImportJob::dispatchSync($batch->id, $tenantId);
-
-            return back()->with('success',
-                "Class-wise import complete — {$totalRows} student(s) processed."
-            );
+            // Route through AI review for column mapping
+            return redirect()->route('admin.admission.import.ai-review', $batch->id)
+                ->with('info', 'AI is analysing your CSV — confirm column mapping before importing.');
         }
 
         // ── Bulk mode — parse CSV for unique class/section pairs ─────────────────
@@ -127,8 +127,9 @@ class AdmissionImportController extends Controller
             return back()->with('success', "Import complete — {$totalRows} student(s) processed (no class column found).");
         }
 
-        return redirect()->route('admin.admission.import.mapping', $batch->id)
-            ->with('info', 'Map the class and section names from your CSV to the school\'s classes below.');
+        // ── Route through AI review first ────────────────────────────────────
+        return redirect()->route('admin.admission.import.ai-review', $batch->id)
+            ->with('info', 'AI is analysing your CSV — review the column mapping before importing.');
     }
 
     // ── Mapping — show the class/section mapping form ────────────────────────────
@@ -176,6 +177,83 @@ class AdmissionImportController extends Controller
 
         return redirect()->route('admin.admission.import')
             ->with('success', "Bulk import complete — {$batch->total_rows} student(s) processed.");
+    }
+
+    // ── AI Review — analyse columns and show mapping UI ──────────────────────
+    public function aiReview(int $id, AIImportAnalyzer $analyzer)
+    {
+        $batch = ImportBatch::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->whereIn('status', ['mapping', 'queued'])
+            ->firstOrFail();
+
+        // Run analysis if not done yet (or re-run on refresh)
+        if (! $batch->ai_analysis || ! $batch->column_mapping) {
+            $filePath = Storage::path($batch->file_path);
+            $analysis = $analyzer->analyze($filePath);
+
+            $batch->update([
+                'column_mapping' => $analysis['column_mapping'],
+                'ai_analysis'    => [
+                    'headers'     => $analysis['headers'],
+                    'preview'     => $analysis['preview'],
+                    'issues'      => $analysis['issues'],
+                    'suggestions' => $analysis['suggestions'],
+                    'ai_used'     => $analysis['ai_used'],
+                ],
+            ]);
+            $batch->refresh();
+        }
+
+        $classes  = ClassModel::getClass();
+        $sections = ClassSectionModel::where('is_delete', 0)
+            ->get(['id', 'class_id', 'name'])
+            ->groupBy('class_id');
+
+        return view('tenant.sms.admin.admission.import_ai_review', [
+            'batch'        => $batch,
+            'systemFields' => AIImportAnalyzer::SYSTEM_FIELDS,
+            'classes'      => $classes,
+            'sections'     => $sections,
+        ]);
+    }
+
+    // ── AI Confirm — save user-adjusted mapping and run import ────────────────
+    public function aiConfirm(Request $request, int $id)
+    {
+        $batch = ImportBatch::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->whereIn('status', ['mapping', 'queued'])
+            ->firstOrFail();
+
+        $tenantId = tenant('id');
+
+        // Save the (potentially admin-adjusted) column mapping
+        $columnMapping = $request->input('column_mapping', []);
+        $batch->update([
+            'column_mapping'       => $columnMapping,
+            'column_map_confirmed' => true,
+        ]);
+
+        // If bulk mode, also handle class/section mapping
+        if ($batch->mode === 'bulk' && ! empty($batch->csv_class_pairs)) {
+            $raw     = $request->input('mapping', []);
+            $mapping = [];
+            foreach ($raw as $key => $ids) {
+                $mapping[urldecode($key)] = [
+                    'class_id'   => ! empty($ids['class_id'])   ? (int) $ids['class_id']   : null,
+                    'section_id' => ! empty($ids['section_id']) ? (int) $ids['section_id'] : null,
+                ];
+            }
+            $batch->update(['status' => 'queued', 'class_mapping' => $mapping]);
+        } else {
+            $batch->update(['status' => 'queued']);
+        }
+
+        ProcessStudentImportJob::dispatchSync($batch->id, $tenantId);
+
+        return redirect()->route('admin.admission.import')
+            ->with('success', "Import complete — {$batch->total_rows} student(s) processed.");
     }
 
     // ── Rollback — delete all students created by this batch ─────────────────────
@@ -231,7 +309,9 @@ class AdmissionImportController extends Controller
     // ── Status JSON (for polling) ────────────────────────────────────────────────
     public function show(int $id)
     {
-        $batch = ImportBatch::findOrFail($id);
+        $batch = ImportBatch::where('id', $id)
+            ->where('user_id', Auth::id())   // only own batches — prevent intra-tenant info leak
+            ->firstOrFail();
 
         return response()->json([
             'status' => $batch->status,

@@ -1,28 +1,165 @@
 @extends('tenant.sms.layouts.app')
 @section('page-title', 'Action Center')
-@section('style')
-<style>
-.action-center{--ac-card:rgba(255,255,255,.72);--ac-soft:rgba(255,255,255,.42);--ac-border:rgba(15,23,42,.10);--ac-text:#0f172a;--ac-muted:#64748b;min-height:calc(100vh - 60px);padding:24px}
-html.dark .action-center{--ac-card:rgba(15,23,42,.74);--ac-soft:rgba(255,255,255,.06);--ac-border:rgba(255,255,255,.12);--ac-text:#f8fafc;--ac-muted:rgba(226,232,240,.68)}
-.ac-hero,.ac-card,.ac-panel,.ac-locked{background:var(--ac-card);border:1px solid var(--ac-border);box-shadow:var(--vs-glass-shadow);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%)}
-.ac-hero{border-radius:22px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:18px;background:radial-gradient(circle at top right,rgba(34,197,94,.16),transparent 28%),radial-gradient(circle at bottom left,rgba(245,158,11,.16),transparent 28%),var(--ac-card)}
-.ac-kicker{color:#22c55e;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.74rem}.ac-hero h1{color:var(--ac-text);margin:6px 0 4px;font-size:clamp(1.5rem,2vw,2.15rem);font-weight:850}.ac-hero p{color:var(--ac-muted);margin:0;max-width:720px}.ac-total{min-width:180px;border-radius:18px;background:var(--ac-soft);border:1px solid var(--ac-border);padding:18px}.ac-total strong{display:block;color:var(--ac-text);font-size:2rem}.ac-total span{color:var(--ac-muted);font-weight:750}
-.ac-section{margin-top:18px}.ac-section h2{color:var(--ac-text);font-size:1rem;font-weight:850;margin:0 0 12px}.ac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ac-card{border-radius:18px;padding:18px;text-decoration:none;display:grid;gap:14px;transition:transform .16s ease}.ac-card:hover{transform:translateY(-2px)}.ac-top{display:flex;justify-content:space-between;gap:12px}.ac-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center}.ac-count{font-size:1.5rem;font-weight:850;color:var(--ac-text)}.tone-green .ac-icon{color:#16a34a;background:#dcfce7}.tone-sky .ac-icon{color:#0284c7;background:#e0f2fe}.tone-violet .ac-icon{color:#7c3aed;background:#ede9fe}.tone-amber .ac-icon{color:#d97706;background:#fef3c7}.tone-rose .ac-icon{color:#e11d48;background:#ffe4e6}.tone-indigo .ac-icon{color:#4f46e5;background:#e0e7ff}.ac-card h3{margin:0;color:var(--ac-text);font-size:1rem;font-weight:800}.ac-card p{margin:5px 0 0;color:var(--ac-muted);line-height:1.5}.ac-open{display:flex;justify-content:space-between;color:#16a34a;font-weight:800;font-size:.82rem}.ac-lower{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}.ac-panel{border-radius:18px;overflow:hidden}.ac-panel h3{margin:0;padding:16px 18px;border-bottom:1px solid var(--ac-border);font-size:1rem;color:var(--ac-text)}.ac-row{padding:14px 18px;border-bottom:1px solid var(--ac-border)}.ac-row:last-child{border-bottom:0}.ac-row strong{display:block;color:var(--ac-text)}.ac-row span{display:block;color:var(--ac-muted);font-size:.86rem}.ac-locked{border-radius:18px;padding:18px;opacity:.74}
-@media(max-width:1100px){.ac-grid,.ac-lower{grid-template-columns:1fr 1fr}.ac-hero{grid-template-columns:1fr}}
-@media(max-width:767px){.action-center{padding:16px}.ac-grid,.ac-lower{grid-template-columns:1fr}}
-</style>
-@endsection
+
 @section('content')
-<section class="action-center">
-<div class="ac-hero"><div><div class="ac-kicker">Command Workspace</div><h1>Action Center</h1><p>Every unresolved approval, request, and exception that needs human movement, gathered into one live operating view.</p></div><div class="ac-total"><strong>{{ number_format($totalOpen) }}</strong><span>Open actions</span></div></div>
-@foreach($groups as $group => $items)
-<div class="ac-section"><h2>{{ $group }}</h2><div class="ac-grid">@foreach($items as $item)<a class="ac-card tone-{{ $item['tone'] }}" href="{{ $item['url'] }}"><div class="ac-top"><span class="ac-icon"><i class="bi {{ $item['icon'] }}"></i></span><span class="ac-count">{{ number_format($item['count']) }}</span></div><div><h3>{{ $item['title'] }}</h3><p>{{ $item['description'] }}</p></div><div class="ac-open"><span>Open queue</span><i class="bi bi-arrow-up-right"></i></div></a>@endforeach</div></div>
-@endforeach
-<div class="ac-lower">
-<article class="ac-panel"><h3>Latest finance requests</h3>@forelse($recentFinance as $row)<div class="ac-row"><strong>{{ $row->title }}</strong><span>{{ $row->requester?->name ?? 'System' }} · Rs. {{ number_format((float)$row->amount,2) }}</span></div>@empty<div class="ac-row"><span>No pending finance requests.</span></div>@endforelse</article>
-<article class="ac-panel"><h3>Latest online admissions</h3>@forelse($recentAdmissions as $row)<div class="ac-row"><strong>{{ $row->student_name }}</strong><span>{{ $row->parent_name }} · {{ $row->applying_for_class }}</span></div>@empty<div class="ac-row"><span>No pending admissions.</span></div>@endforelse</article>
-<article class="ac-panel"><h3>Latest open complaints</h3>@forelse($recentComplaints as $row)<div class="ac-row"><strong>{{ $row->complainant_name }}</strong><span>{{ $row->type?->name ?? 'Complaint' }} · {{ ucfirst($row->status) }}</span></div>@empty<div class="ac-row"><span>No open complaints.</span></div>@endforelse</article>
+<div class="container-fluid py-3">
+
+    {{-- Header --}}
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <h4 class="mb-1 fw-bold"><i class="bi bi-lightning-charge-fill me-2 text-secondary"></i>Action Center</h4>
+            <p class="text-muted small mb-0">Every unresolved approval, request, and exception — in one place.</p>
+        </div>
+        @if($totalOpen > 0)
+        <div class="border rounded-3 px-4 py-2 text-center">
+            <div class="fw-bold fs-4">{{ number_format($totalOpen) }}</div>
+            <div class="text-muted small">Open actions</div>
+        </div>
+        @else
+        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+            <i class="bi bi-check-circle me-1"></i>All clear — nothing pending
+        </span>
+        @endif
+    </div>
+
+    <x-alert />
+
+    @foreach($groups as $group => $items)
+    <div class="mb-4">
+        <h6 class="text-muted fw-semibold small text-uppercase letter-spacing mb-2"
+            style="letter-spacing:.06em;border-bottom:1px solid var(--vs-border,#e2e8f0);padding-bottom:8px;">
+            {{ $group }}
+        </h6>
+        <div class="row g-3">
+            @foreach($items as $item)
+            <div class="col-md-4">
+                <a href="{{ $item['url'] }}" class="card border-0 shadow-sm text-decoration-none h-100"
+                    style="transition:box-shadow .15s;">
+                    <div class="card-body d-flex align-items-start gap-3 p-3">
+                        <div class="rounded-2 d-flex align-items-center justify-content-center flex-shrink-0"
+                            style="width:40px;height:40px;background:#f1f5f9;">
+                            <i class="bi {{ $item['icon'] }} text-secondary"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="fw-semibold small text-dark">{{ $item['title'] }}</div>
+                                @if($item['count'] > 0)
+                                <span class="badge rounded-pill"
+                                    style="background:#0f172a;color:#fff;font-size:.72rem;min-width:24px;">
+                                    {{ $item['count'] }}
+                                </span>
+                                @else
+                                <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle"
+                                    style="font-size:.7rem;">✓</span>
+                                @endif
+                            </div>
+                            <div class="text-muted mt-1" style="font-size:.77rem;line-height:1.4;">
+                                {{ $item['description'] }}
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endforeach
+
+    @if($availableQueues->isEmpty())
+    <div class="text-center py-5 text-muted">
+        <i class="bi bi-lightning-charge fs-2 d-block mb-2"></i>
+        No action queues are available for your current plan or role.
+    </div>
+    @endif
+
+    {{-- Recent activity panels --}}
+    <div class="row g-3 mt-1">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-bottom py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-check text-primary small"></i>
+                    <span class="fw-semibold small">Latest Finance Requests</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse($recentFinance as $row)
+                    <div class="list-group-item py-2 px-3">
+                        <div class="fw-semibold small">{{ $row->title }}</div>
+                        <div class="text-muted" style="font-size:.76rem;">
+                            {{ $row->requester?->name ?? 'System' }}
+                            · Rs. {{ number_format((float) $row->amount, 2) }}
+                        </div>
+                    </div>
+                    @empty
+                    <div class="list-group-item text-muted small text-center py-3">No pending requests</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-bottom py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-person-plus-fill text-success small"></i>
+                    <span class="fw-semibold small">Latest Online Admissions</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse($recentAdmissions as $row)
+                    <div class="list-group-item py-2 px-3">
+                        <div class="fw-semibold small">{{ $row->student_name }}</div>
+                        <div class="text-muted" style="font-size:.76rem;">
+                            {{ $row->parent_name }} · {{ $row->applying_for_class }}
+                        </div>
+                    </div>
+                    @empty
+                    <div class="list-group-item text-muted small text-center py-3">No pending admissions</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-transparent border-bottom py-2 d-flex align-items-center gap-2">
+                    <i class="bi bi-chat-left-text-fill text-warning small"></i>
+                    <span class="fw-semibold small">Latest Open Complaints</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    @forelse($recentComplaints as $row)
+                    <div class="list-group-item py-2 px-3">
+                        <div class="fw-semibold small">{{ $row->complainant_name }}</div>
+                        <div class="text-muted" style="font-size:.76rem;">
+                            {{ $row->type?->name ?? 'Complaint' }} · {{ ucfirst($row->status) }}
+                        </div>
+                    </div>
+                    @empty
+                    <div class="list-group-item text-muted small text-center py-3">No open complaints</div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Locked queues --}}
+    @if($lockedQueues->isNotEmpty())
+    <div class="mt-4">
+        <h6 class="text-muted fw-semibold small text-uppercase mb-2" style="letter-spacing:.06em;">
+            Locked — upgrade to unlock
+        </h6>
+        <div class="row g-2">
+            @foreach($lockedQueues as $item)
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 d-flex gap-2 align-items-center" style="opacity:.55;">
+                    <i class="bi bi-lock-fill text-muted"></i>
+                    <div>
+                        <div class="fw-semibold small">{{ $item['title'] }}</div>
+                        <div class="text-muted" style="font-size:.75rem;">{{ $item['locked_reason'] }}</div>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
 </div>
-@if($lockedQueues->isNotEmpty())<div class="ac-section"><h2>Currently unavailable</h2><div class="ac-grid">@foreach($lockedQueues as $item)<div class="ac-locked"><strong>{{ $item['title'] }}</strong><div>{{ $item['locked_reason'] }}</div></div>@endforeach</div></div>@endif
-</section>
 @endsection

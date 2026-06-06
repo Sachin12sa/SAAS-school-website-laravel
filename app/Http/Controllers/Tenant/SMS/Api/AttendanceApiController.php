@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant\SMS\Api;
 
+use App\Events\StudentMarkedAbsent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
 use App\Models\StudentAttendanceModel;
@@ -121,10 +122,20 @@ class AttendanceApiController extends Controller
                 [
                     'tenant_id'       => tenant('id'),
                     'attendance_type' => $type,
-                    'section_id'      => $sectionId,
                     'created_by'      => $user->id,
                 ]
             );
+
+            // Fire parent notification when student is marked Absent (type 2)
+            // Reuses the same event + listener as the web controller — parents get
+            // push regardless of whether the teacher used the web or mobile app.
+            if ($type === 2) {
+                $student = User::find($record['student_id']);
+                if ($student) {
+                    event(new StudentMarkedAbsent($student, $date));
+                }
+            }
+
             $saved++;
         }
 
@@ -147,17 +158,18 @@ class AttendanceApiController extends Controller
 
             $date = $request->input('date', now()->toDateString());
 
-            // Join attendance with users + classes + sections (all tenant-scoped via HasTenantScope on the base model)
+            // Join attendance with users + classes + sections
+            // section_id lives on the student (users.section_id), not on the attendance row
             $records = StudentAttendanceModel::join('users',         'users.id',          '=', 'student_attendances.student_id')
                 ->join('classes',         'classes.id',         '=', 'student_attendances.class_id')
-                ->leftJoin('class_sections', 'class_sections.id', '=', 'student_attendances.section_id')
+                ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
                 ->where('student_attendances.attendance_date', $date)
                 ->where('users.is_delete', 0)
                 ->select(
                     'student_attendances.student_id',
                     'student_attendances.attendance_type',
                     'student_attendances.class_id',
-                    'student_attendances.section_id',
+                    'users.section_id',
                     'users.name',
                     'users.last_name',
                     'users.roll_number',

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Finance\ChartOfAccount;
 use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FeeType extends Model
 {
@@ -13,8 +15,21 @@ class FeeType extends Model
 
     protected $fillable = [
         'tenant_id', 'name', 'amount', 'frequency',
+        'is_recurring', 'is_discountable', 'is_advanceable', 'chart_account_id',
+        'late_fee_per_day', 'fee_category',
         'description', 'status', 'is_delete', 'created_by',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+            'late_fee_per_day' => 'decimal:2',
+            'is_recurring' => 'boolean',
+            'is_discountable' => 'boolean',
+            'is_advanceable' => 'boolean',
+        ];
+    }
 
     // ── Relationships ──────────────────────────────────────────────────────
 
@@ -26,6 +41,11 @@ class FeeType extends Model
     public function groupItems()
     {
         return $this->hasMany(FeeGroupItem::class, 'fee_type_id');
+    }
+
+    public function chartAccount(): BelongsTo
+    {
+        return $this->belongsTo(ChartOfAccount::class, 'chart_account_id');
     }
 
     // ── Static helpers (tenant-scoped via HasTenantScope global scope) ─────

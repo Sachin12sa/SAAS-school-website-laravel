@@ -288,9 +288,10 @@
                         <div class="col-md-4">
                             <label class="form-label fw-semibold small">Access Token</label>
                             <input type="password" name="whatsapp_access_token" class="form-control form-control-sm"
-                                   placeholder="EAAxxxxxx..."
-                                   value="{{ old('whatsapp_access_token', $settings['whatsapp_access_token'] ?? '') }}">
-                            <div class="form-text">Permanent token from Meta Business Manager</div>
+                                   placeholder="{{ ($settings['whatsapp_access_token'] ?? '') ? '••••••••••••• (saved — enter new to change)' : 'EAAxxxxxx...' }}"
+                                   value="">
+                            {{-- SECURITY: never emit the token into the HTML value attribute --}}
+                            <div class="form-text">Leave blank to keep current token. Permanent token from Meta Business Manager.</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold small">Verify Token</label>
@@ -307,6 +308,193 @@
                 </div>
             </div>
             @endcanFeature
+
+            {{-- ══ ACADEMIC SETTINGS ══════════════════════════════════════════════ --}}
+            <x-account.panel title="Academic Settings" icon="bi-mortarboard-fill" accent="#0d9488" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Academic Year Start Month</label>
+                        <select name="academic_year_start_month" class="form-select form-select-sm">
+                            @foreach(['1'=>'January','2'=>'February','3'=>'March','4'=>'April','5'=>'May','6'=>'June','7'=>'July','8'=>'August','9'=>'September','10'=>'October','11'=>'November','12'=>'December'] as $m => $name)
+                                <option value="{{ $m }}" {{ ($settings['academic_year_start_month'] ?? '4') == $m ? 'selected' : '' }}>{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Default Grading System</label>
+                        <select name="default_grading_system" class="form-select form-select-sm">
+                            <option value="neb_marks_grade" {{ ($settings['default_grading_system'] ?? 'neb_marks_grade') === 'neb_marks_grade' ? 'selected' : '' }}>NEB Marks + Grade (Nepal)</option>
+                            <option value="neb_gpa"         {{ ($settings['default_grading_system'] ?? '') === 'neb_gpa'         ? 'selected' : '' }}>NEB GPA Only</option>
+                            <option value="percentage"      {{ ($settings['default_grading_system'] ?? '') === 'percentage'      ? 'selected' : '' }}>Percentage</option>
+                            <option value="letter"          {{ ($settings['default_grading_system'] ?? '') === 'letter'          ? 'selected' : '' }}>Letter Grade (A/B/C)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Default Pass Percentage (%)</label>
+                        <input type="number" name="default_pass_percentage" class="form-control form-control-sm"
+                            value="{{ $settings['default_pass_percentage'] ?? 40 }}" min="0" max="100" step="0.5">
+                        <div class="form-text">Used when per-subject pass marks are not configured.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Promotion Mode</label>
+                        <select name="promotion_mode" class="form-select form-select-sm">
+                            <option value="manual"     {{ ($settings['promotion_mode'] ?? 'manual') === 'manual'     ? 'selected' : '' }}>Manual (admin decides)</option>
+                            <option value="exam_based" {{ ($settings['promotion_mode'] ?? '') === 'exam_based' ? 'selected' : '' }}>Exam-Based (auto from results)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Result Publishing Policy</label>
+                        <select name="result_publish_policy" class="form-select form-select-sm">
+                            <option value="admin_only" {{ ($settings['result_publish_policy'] ?? 'admin_only') === 'admin_only' ? 'selected' : '' }}>Admin manually publishes</option>
+                            <option value="auto"       {{ ($settings['result_publish_policy'] ?? '') === 'auto'       ? 'selected' : '' }}>Auto-publish when marks saved</option>
+                        </select>
+                    </div>
+                </div>
+            </x-account.panel>
+
+            {{-- ══ ATTENDANCE SETTINGS ══════════════════════════════════════════════ --}}
+            <x-account.panel title="Attendance Settings" icon="bi-person-check-fill" accent="#0d9488" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Attendance Cut-off Time</label>
+                        <input type="time" name="attendance_cutoff_time" class="form-control form-control-sm"
+                            value="{{ $settings['attendance_cutoff_time'] ?? '10:00' }}">
+                        <div class="form-text">Students arriving after this time are marked Late.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Late Threshold (minutes after bell)</label>
+                        <input type="number" name="attendance_late_threshold_min" class="form-control form-control-sm"
+                            value="{{ $settings['attendance_late_threshold_min'] ?? 15 }}" min="0" max="120">
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Notify Parents on Absence Via</label>
+                        <select name="attendance_notify_channel" class="form-select form-select-sm">
+                            <option value="none"  {{ ($settings['attendance_notify_channel'] ?? 'none') === 'none'  ? 'selected' : '' }}>No notification</option>
+                            <option value="sms"   {{ ($settings['attendance_notify_channel'] ?? '') === 'sms'   ? 'selected' : '' }}>SMS</option>
+                            <option value="email" {{ ($settings['attendance_notify_channel'] ?? '') === 'email' ? 'selected' : '' }}>Email</option>
+                            <option value="both"  {{ ($settings['attendance_notify_channel'] ?? '') === 'both'  ? 'selected' : '' }}>SMS + Email</option>
+                        </select>
+                    </div>
+                    <x-account.setting-toggle name="attendance_notify_parents" title="Auto-notify parents on absence"
+                        description="Send notification when student is marked absent." :checked="($settings['attendance_notify_parents'] ?? 'false') === 'true'" />
+                </div>
+            </x-account.panel>
+
+            {{-- ══ ADMISSION SETTINGS ══════════════════════════════════════════════ --}}
+            <x-account.panel title="Admission Settings" icon="bi-pen-fill" accent="#0d9488" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Admission Number Format</label>
+                        <input type="text" name="admission_number_format" class="form-control form-control-sm"
+                            value="{{ $settings['admission_number_format'] ?? 'ADM-{YEAR}-{SEQ}' }}"
+                            placeholder="e.g. ADM-{YEAR}-{SEQ} or {YEAR}{SEQ4}">
+                        <div class="form-text">Tokens: <code>{YEAR}</code> = academic year, <code>{SEQ}</code> = sequence, <code>{SEQ4}</code> = 4-digit sequence.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Default Student Password</label>
+                        <select name="admission_default_password" class="form-select form-select-sm">
+                            <option value="dob"    {{ ($settings['admission_default_password'] ?? 'dob') === 'dob'    ? 'selected' : '' }}>Date of Birth (YYYY-MM-DD)</option>
+                            <option value="mobile" {{ ($settings['admission_default_password'] ?? '') === 'mobile' ? 'selected' : '' }}>Mobile Number</option>
+                            <option value="random" {{ ($settings['admission_default_password'] ?? '') === 'random' ? 'selected' : '' }}>Random 8-char</option>
+                            <option value="custom" {{ ($settings['admission_default_password'] ?? '') === 'custom' ? 'selected' : '' }}>Custom fixed password</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Custom Default Password</label>
+                        <input type="text" name="admission_custom_password" class="form-control form-control-sm"
+                            value="{{ $settings['admission_custom_password'] ?? '' }}" placeholder="Only used if 'Custom' selected above">
+                    </div>
+                </div>
+            </x-account.panel>
+
+            {{-- ══ FINANCE & FEE SETTINGS ══════════════════════════════════════════ --}}
+            <x-account.panel title="Finance & Fee Settings" icon="bi-cash-coin" accent="#0d9488" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Fee Late Fine Per Day ({{ $settings['currency_symbol'] ?? 'Rs.' }})</label>
+                        <input type="number" name="fee_late_fine_per_day" class="form-control form-control-sm"
+                            value="{{ $settings['fee_late_fine_per_day'] ?? 0 }}" min="0" step="0.5">
+                        <div class="form-text">Charged per day after the fee due date.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">VAT / Tax (%)</label>
+                        <input type="number" name="fee_tax_percent" class="form-control form-control-sm"
+                            value="{{ $settings['fee_tax_percent'] ?? 0 }}" min="0" max="100" step="0.1">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="form-label fw-semibold small text-secondary">Bank Details for Receipts</label>
+                        <textarea name="fee_bank_details" class="form-control form-control-sm" rows="2"
+                            placeholder="Bank name, account number, branch — printed on fee receipts">{{ $settings['fee_bank_details'] ?? '' }}</textarea>
+                    </div>
+                </div>
+            </x-account.panel>
+
+            {{-- ══ SECURITY SETTINGS ═══════════════════════════════════════════════ --}}
+            <x-account.panel title="Security Settings" icon="bi-shield-lock-fill" accent="#dc2626" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Max Login Attempts (before lockout)</label>
+                        <input type="number" name="login_max_attempts" class="form-control form-control-sm"
+                            value="{{ $settings['login_max_attempts'] ?? 5 }}" min="1" max="20">
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Session Timeout (minutes)</label>
+                        <input type="number" name="session_timeout_minutes" class="form-control form-control-sm"
+                            value="{{ $settings['session_timeout_minutes'] ?? 120 }}" min="5" max="1440">
+                        <div class="form-text">Admin is logged out after this idle period.</div>
+                    </div>
+                    <x-account.setting-toggle name="require_2fa_admin" title="Require 2FA for Admin accounts"
+                        description="When enabled, school admins must set up TOTP to log in." :checked="($settings['require_2fa_admin'] ?? 'false') === 'true'" />
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Password Minimum Length</label>
+                        <input type="number" name="password_min_length" class="form-control form-control-sm"
+                            value="{{ $settings['password_min_length'] ?? 8 }}" min="4" max="64">
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Upload Max Size (MB)</label>
+                        <input type="number" name="upload_max_mb" class="form-control form-control-sm"
+                            value="{{ $settings['upload_max_mb'] ?? 5 }}" min="1" max="100">
+                    </div>
+                </div>
+                <div class="mt-3 p-3 rounded-3" style="background:#fef2f2;border:1px solid #fecaca;">
+                    <div class="small fw-semibold text-danger mb-1"><i class="bi bi-shield-check me-1"></i>Security Audit</div>
+                    <div class="d-flex gap-3 flex-wrap small text-muted">
+                        <a href="{{ route('admin.user-login-logs.index') }}" class="text-decoration-none">
+                            <i class="bi bi-clock-history me-1"></i>View Login History
+                        </a>
+                        <a href="{{ route('admin.activity-logs.index') }}" class="text-decoration-none">
+                            <i class="bi bi-shield-check me-1"></i>Download Audit Log
+                        </a>
+                    </div>
+                </div>
+            </x-account.panel>
+
+            {{-- ══ SMS GATEWAY (Nepal) ═════════════════════════════════════════════ --}}
+            <x-account.panel title="SMS Gateway (Nepal)" icon="bi-chat-dots-fill" accent="#0d9488" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Gateway Provider</label>
+                        <select name="sms_gateway_provider" class="form-select form-select-sm">
+                            <option value="none"   {{ ($settings['sms_gateway_provider'] ?? 'none') === 'none'   ? 'selected' : '' }}>None (SMS disabled)</option>
+                            <option value="sparrow"{{ ($settings['sms_gateway_provider'] ?? '') === 'sparrow'? 'selected' : '' }}>Sparrow SMS</option>
+                            <option value="aakash" {{ ($settings['sms_gateway_provider'] ?? '') === 'aakash' ? 'selected' : '' }}>Aakash SMS</option>
+                            <option value="ncell"  {{ ($settings['sms_gateway_provider'] ?? '') === 'ncell'  ? 'selected' : '' }}>Ncell Bulk SMS</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">API Token / Key</label>
+                        <input type="password" name="sms_gateway_token" class="form-control form-control-sm"
+                            placeholder="{{ ($settings['sms_gateway_token'] ?? '') ? '••••• (saved)' : 'API token from provider' }}"
+                            value="">
+                        <div class="form-text">Leave blank to keep current token.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Sender ID</label>
+                        <input type="text" name="sms_gateway_sender_id" class="form-control form-control-sm"
+                            value="{{ $settings['sms_gateway_sender_id'] ?? '' }}" placeholder="e.g. SCHOOL or 98XXXXXXXX">
+                    </div>
+                </div>
+            </x-account.panel>
 
             <div class="d-flex justify-content-end gap-2 pb-4">
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>

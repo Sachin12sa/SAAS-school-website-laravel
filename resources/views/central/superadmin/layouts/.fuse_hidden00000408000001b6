@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — VidyaSetu Super Admin</title>
+    <title>@yield('title', 'Dashboard') — Shikshara Super Admin</title>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -399,7 +399,7 @@
         <div class="logo-bar">
             <div class="logo-icon">VS</div>
             <div class="logo-text">
-                <div class="logo-name">VidyaSetu</div>
+                <div class="logo-name">Shikshara</div>
                 <div class="logo-role">super_admin</div>
             </div>
         </div>
@@ -581,7 +581,7 @@
         <header class="topbar">
             <div>
                 <div class="topbar-heading">@yield('heading', 'Dashboard')</div>
-                <div class="topbar-sub">@yield('subheading', 'vidyasetu.com platform control')</div>
+                <div class="topbar-sub">@yield('subheading', 'Shikshara.com platform control')</div>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
                 @yield('actions')

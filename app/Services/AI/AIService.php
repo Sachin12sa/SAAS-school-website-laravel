@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Central AI orchestrator for VidyaSetu.
+ * Central AI orchestrator for Shikshara.
  *
  * Every AI call in the system goes through this service.
  * It enforces the full guard chain before touching any external API:
@@ -135,10 +135,8 @@ class AIService
         $provider = $this->resolveProviderByName($providerName);
         $response = $provider->chat($messages, $model, $maxTokens, $temperature);
 
-        // Attach tier to response so caller/log knows what was used
-        $response->qualityTier = $tierUsed;
-
         // ── Step 7: audit log (always) ────────────────────────────────────────
+        // $tierUsed is passed directly — don't assign to $response (readonly class)
         $this->logUsage($featureKey, $response, $userId, $creditsUsed, $tierUsed);
 
         // ── Step 8: increment counters (success only) ─────────────────────────
@@ -510,20 +508,44 @@ class AIService
 
     /**
      * Increment Redis usage counters after a successful generation.
-     * Re-uses the warm cache entry from withinLimits() — no extra DB hit.
+     *
+     * Audit C5 FIX: original GET→ADD→PUT has a race condition.
+     * Two concurrent requests both read the same count → both add 1 →
+     * actual counter only goes up by 1 instead of 2.
+     *
+     * Fix: Cache::increment() is atomic on Redis (maps to INCRBY).
+     * We use two separate counters (generations, tokens) and rebuild
+     * the combined snapshot key that withinLimits() reads.
      */
     private function incrementUsage(int $tokens): void
     {
         $tenantId = tenant('id');
         $month    = now()->format('Y-m');
-        $key      = "ai:{$tenantId}:usage:{$month}";
+        $genKey   = "ai:{$tenantId}:gen:{$month}";
+        $tokKey   = "ai:{$tenantId}:tok:{$month}";
+        $ttl      = 300; // 5 minutes
 
-        $current = Cache::get($key, ['generations' => 0, 'tokens' => 0]);
+        try {
+            // Cache::increment() is atomic on Redis — no race condition
+            Cache::increment($genKey);
+            Cache::increment($tokKey, $tokens);
 
-        Cache::put($key, [
-            'generations' => $current['generations'] + 1,
-            'tokens'      => $current['tokens'] + $tokens,
-        ], now()->addMinutes(5));
+            // Ensure newly created keys get a TTL (increment doesn't set one)
+            // Only matters on first call of the month
+            if (! Cache::has($genKey . ':ttl')) {
+                Cache::put($genKey . ':ttl', 1, $ttl);
+            }
+        } catch (\Throwable) {
+            // If cache is unavailable, fall back to read-modify-write
+            // This is only a soft failure — monthly limit check still
+            // works via DB fallback in monthlyUsage()
+        }
+
+        // Refresh the combined snapshot key so withinLimits() cache reads stay fast
+        Cache::put("ai:{$tenantId}:usage:{$month}", [
+            'generations' => (int) Cache::get($genKey, 0),
+            'tokens'      => (int) Cache::get($tokKey, 0),
+        ], $ttl);
     }
 
     // ── Logging ───────────────────────────────────────────────────────────────

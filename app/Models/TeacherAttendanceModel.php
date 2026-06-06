@@ -19,10 +19,12 @@ class TeacherAttendanceModel extends Model
         'attendance_type',
         'remarks',
         'created_by',
+        'updated_by',
     ];
 
     protected $casts = [
         'attendance_date' => 'date',
+        'attendance_type' => 'integer',   // tinyInt — ensure strict comparisons work
     ];
 
     // ── Relations ──────────────────────────────────────────────────────────

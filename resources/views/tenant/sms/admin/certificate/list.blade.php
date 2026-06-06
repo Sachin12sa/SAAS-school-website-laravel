@@ -19,7 +19,8 @@
             <a href="{{ url('admin/id_card/staff_generate') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-person-vcard me-1"></i>Staff IDs
             </a>
-            <a href="{{ url('admin/id_card/add') }}" class="btn btn-outline-dark">
+            <a href="{{ url('admin/id_card/add') }}" class="btn btn-outline-dark"
+               onclick="sessionStorage.setItem('builder_active_tab','#id-card-templates')">
                 <i class="bi bi-plus-square me-1"></i>ID Card Template
             </a>
             <a href="{{ url('admin/certificate/add') }}" class="btn btn-primary">
@@ -188,4 +189,25 @@
             </div>
         </div>
     </x-operations.page>
+@push('scripts')
+<script>
+// Remember active tab across page loads and redirect-backs
+const TAB_KEY = 'builder_active_tab';
+const savedTab = sessionStorage.getItem(TAB_KEY);
+if (savedTab) {
+    const btn = document.querySelector(`[data-bs-target="${savedTab}"]`);
+    if (btn) { const t = new bootstrap.Tab(btn); t.show(); }
+}
+document.querySelectorAll('[data-bs-toggle="tab"]').forEach(btn => {
+    btn.addEventListener('shown.bs.tab', () => sessionStorage.setItem(TAB_KEY, btn.dataset.bsTarget));
+});
+
+// Also switch to ID card tab if URL has #id-cards hash
+if (window.location.hash === '#id-cards') {
+    const btn = document.querySelector('[data-bs-target="#id-card-templates"]');
+    if (btn) new bootstrap.Tab(btn).show();
+}
+</script>
+@endpush
+
 @endsection

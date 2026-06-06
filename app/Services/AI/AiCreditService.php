@@ -43,10 +43,12 @@ class AiCreditService
 
     public const DAILY_BUDGETS = [
         // Shikshara tiers
+        // At standard tier (credit_weight=1) this equals max Copilot messages/day.
+        // Basic generators on Groq bypass this check entirely (always free).
         'free'    => 0,
-        'lite'    => 50,
-        'pro'     => 1500,
-        'max'     => PHP_INT_MAX,
+        'lite'    => 50,    //  50 Copilot messages or ~6 insight reports
+        'pro'     => 300,   // 300 Copilot messages or ~37 insight reports
+        'max'     => 1000,  // 1000 messages/day — generous but protects Gemini free-tier quota
         // Legacy slugs (backward compat — tenants migrated via PlanSeeder)
         'silver'  => 50,
         'gold'    => 150,
@@ -59,11 +61,11 @@ class AiCreditService
     //  Typically 5× the daily limit.
 
     public const WEEKLY_BUDGETS = [
-        // Shikshara tiers
+        // Shikshara tiers — roughly 5× daily to prevent weekend spikes
         'free'    => 0,
         'lite'    => 250,
-        'pro'     => 7500,
-        'max'     => PHP_INT_MAX,
+        'pro'     => 1500,
+        'max'     => 5000,
         // Legacy slugs
         'silver'  => 250,
         'gold'    => 750,
@@ -77,10 +79,21 @@ class AiCreditService
 
     /**
      * Get the daily credit budget for a plan slug.
-     * Returns PHP_INT_MAX if unlimited (max plan).
+     *
+     * Checks DB overrides first (set by Super Admin via AiModelPolicyController).
+     * Falls back to compile-time DAILY_BUDGETS constants.
+     * Override is cached for 1 hour so a DB read isn't needed every request.
      */
     public static function dailyBudget(string $planSlug): int
     {
+        $override = Cache::remember('ai_credit_budgets_override', 3600, function () {
+            return \App\Models\SystemSetting::get('ai_credit_budgets');
+        });
+
+        if (is_array($override) && isset($override[$planSlug])) {
+            return (int) $override[$planSlug];
+        }
+
         return self::DAILY_BUDGETS[$planSlug] ?? 0;
     }
 
@@ -137,11 +150,6 @@ class AiCreditService
     public static function canAfford(string $tenantId, string $planSlug, int $cost): array
     {
         $budget = self::dailyBudget($planSlug);
-
-        // Unlimited plan — always ok
-        if ($budget === PHP_INT_MAX) {
-            return ['ok' => true, 'message' => '', 'used' => 0, 'budget' => PHP_INT_MAX];
-        }
 
         // No AI on this plan
         if ($budget === 0) {
@@ -219,20 +227,6 @@ class AiCreditService
     {
         $daily  = self::dailyBudget($planSlug);
         $weekly = self::weeklyBudget($planSlug);
-
-        if ($daily === PHP_INT_MAX) {
-            return [
-                'unlimited'    => true,
-                'daily_used'   => 0,
-                'daily_budget' => PHP_INT_MAX,
-                'daily_pct'    => 0,
-                'daily_reset'  => 'Never',
-                'weekly_used'  => 0,
-                'weekly_budget'=> PHP_INT_MAX,
-                'weekly_pct'   => 0,
-                'weekly_reset' => 'Never',
-            ];
-        }
 
         $dailyUsed  = self::dailyUsed($tenantId);
         $weeklyUsed = self::weeklyUsed($tenantId);

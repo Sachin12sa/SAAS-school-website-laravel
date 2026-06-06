@@ -13,6 +13,60 @@ use Illuminate\Validation\Rule;
 
 class OfficeAccountingController extends Controller
 {
+    // ══════════════════════════════════════════════════════════════════════
+    //  FINANCIAL COMMAND CENTER — consolidated, cash-basis, all modules
+    // ══════════════════════════════════════════════════════════════════════
+
+    public function commandCenter(\App\Services\Finance\FinancialConsolidationService $svc)
+    {
+        $from = request('from');
+        $to   = request('to');
+
+        $pl       = $svc->incomeStatement($from, $to);
+        $cash     = $svc->cashPosition();
+        $modules  = $svc->moduleBreakdown($from, $to);
+        $cashflow = $svc->cashFlow(6);
+
+        return view('tenant.sms.admin.office_accounting.command_center', compact(
+            'pl', 'cash', 'modules', 'cashflow', 'from', 'to'
+        ));
+    }
+
+    public function incomeStatement(\App\Services\Finance\FinancialConsolidationService $svc)
+    {
+        $pl = $svc->incomeStatement(request('from'), request('to'));
+        return view('tenant.sms.admin.office_accounting.income_statement', compact('pl'));
+    }
+
+    public function cashFlow(\App\Services\Finance\FinancialConsolidationService $svc)
+    {
+        $months   = (int) request('months', 12);
+        $cashflow = $svc->cashFlow($months);
+        $cash     = $svc->cashPosition();
+        return view('tenant.sms.admin.office_accounting.cash_flow', compact('cashflow', 'cash', 'months'));
+    }
+
+    public function cashBankPosition(\App\Services\Finance\CashBankService $svc)
+    {
+        $position = $svc->positionReport();
+        return view('tenant.sms.admin.office_accounting.cash_bank_position', compact('position'));
+    }
+
+    public function generalLedger(\App\Services\Finance\FinancialConsolidationService $svc)
+    {
+        $from      = request('from');
+        $to        = request('to');
+        $direction = request('direction');
+        $rows      = $svc->generalLedger($from, $to, $direction);
+
+        $totalIn  = $rows->sum('in');
+        $totalOut = $rows->sum('out');
+
+        return view('tenant.sms.admin.office_accounting.general_ledger', compact(
+            'rows', 'totalIn', 'totalOut', 'from', 'to', 'direction'
+        ));
+    }
+
     public function dashboard()
     {
         $start = now()->subMonthsNoOverflow(5)->startOfMonth();
@@ -98,9 +152,13 @@ class OfficeAccountingController extends Controller
         $data['current_balance'] = $data['opening_balance'];
         $data['created_by'] = auth()->id();
 
-        OfficeAccount::create($data);
+        $account = OfficeAccount::create($data);
 
-        return back()->with('success', 'Office account saved.');
+        // Give every new cash/bank account its OWN dedicated GL chart account,
+        // so it can be tracked and reconciled separately across all modules.
+        app(\App\Services\Finance\CashBankService::class)->ensureGlAccount($account);
+
+        return back()->with('success', 'Cash/Bank account saved and linked to its own ledger account.');
     }
 
     public function updateAccount(Request $request, OfficeAccount $account)
@@ -181,7 +239,7 @@ class OfficeAccountingController extends Controller
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096',
         ]);
 
-        DB::transaction(function () use ($request, $data, $type) {
+        $txn = DB::transaction(function () use ($request, $data, $type) {
             $account = OfficeAccount::lockForUpdate()->findOrFail($data['office_account_id']);
             $amount = (float) $data['amount'];
             $newBalance = $type === 'deposit'
@@ -192,7 +250,7 @@ class OfficeAccountingController extends Controller
                 $data['attachment'] = $request->file('attachment')->store('tenant/'.tenant('id').'/office-accounting/attachments', 'public');
             }
 
-            OfficeTransaction::create($data + [
+            $txn = OfficeTransaction::create($data + [
                 'type' => $type,
                 'debit' => $type === 'expense' ? $amount : 0,
                 'credit' => $type === 'deposit' ? $amount : 0,
@@ -201,9 +259,16 @@ class OfficeAccountingController extends Controller
             ]);
 
             $account->update(['current_balance' => $newBalance]);
+
+            return $txn;
         });
 
-        return back()->with('success', ucfirst($type).' saved.');
+        // Phase 2: post a balanced journal entry to the General Ledger.
+        $txn->load(['account', 'voucherHead']);
+        $poster = app(\App\Services\Finance\LedgerPostingService::class);
+        $type === 'deposit' ? $poster->postOfficeIncome($txn) : $poster->postOfficeExpense($txn);
+
+        return back()->with('success', ucfirst($type).' saved and posted to the General Ledger.');
     }
 
     public function transactions()

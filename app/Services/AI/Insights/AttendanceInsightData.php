@@ -132,6 +132,7 @@ class AttendanceInsightData
         }
 
         return [
+            'has_data'       => $total > 0,
             'period_days'    => self::DAYS,
             'from'           => $from,
             'to'             => $to,

@@ -24,7 +24,7 @@ class FrontendSliderController extends Controller
             'btn_url_2'   => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'position'    => 'required|in:left,right',
-            'photo'       => 'nullable|image|max:2048',
+            'photo'       => 'nullable|image|max:8192',
         ]);
 
         $data['tenant_id'] = tenant('id');
@@ -55,7 +55,7 @@ class FrontendSliderController extends Controller
             'btn_url_2'   => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'position'    => 'required|in:left,right',
-            'photo'       => 'nullable|image|max:2048',
+            'photo'       => 'nullable|image|max:8192',
         ]);
 
         if ($request->hasFile('photo')) {

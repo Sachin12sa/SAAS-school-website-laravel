@@ -900,13 +900,20 @@
                     <h4 class="mb-0 fw-semibold text-dark">
                         <i class="bi bi-file-earmark-richtext text-danger me-2"></i>Report Card Builder
                     </h4>
-                    @canFeature('ai_report_remarks')
-                    <a href="{{ route('admin.report_remarks.ai.create') }}"
-                        class="btn btn-sm fw-semibold"
-                        style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
-                        <i class="bi bi-stars me-1"></i>AI Report Remarks
-                    </a>
-                    @endcanFeature
+                    <div class="d-flex gap-2 flex-wrap">
+                        {{-- NEW: Print report cards using a saved template --}}
+                        <a href="{{ route('admin.report-card.print') }}"
+                            class="btn btn-sm btn-success fw-semibold">
+                            <i class="bi bi-printer-fill me-1"></i>Print Report Cards
+                        </a>
+                        @canFeature('ai_report_remarks')
+                        <a href="{{ route('admin.report_remarks.ai.create') }}"
+                            class="btn btn-sm fw-semibold"
+                            style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;">
+                            <i class="bi bi-stars me-1"></i>AI Report Remarks
+                        </a>
+                        @endcanFeature
+                    </div>
                 </div>
             </div>
         </div>

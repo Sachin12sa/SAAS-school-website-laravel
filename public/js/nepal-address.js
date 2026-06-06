@@ -1,5 +1,5 @@
 /**
- * VidyaSetu — Nepal Address Data
+ * Shikshara — Nepal Address Data
  * Provinces, Districts, and Municipalities for Nepal
  */
 window.NepalAddress = {

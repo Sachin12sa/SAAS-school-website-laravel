@@ -194,7 +194,7 @@
                         </label>
                         <div class="input-group">
                             <input type="password" name="password" id="parentPwd" {{ $record ? '' : 'required' }}
-                                value="{{ $record ? '' : 'parent123' }}"
+                                value=""
                                 class="form-control @error('password') is-invalid @enderror"
                                 placeholder="{{ $record ? 'Leave blank to keep current' : 'Min 6 characters' }}">
                             <button type="button" class="btn btn-outline-secondary px-3"

@@ -109,12 +109,23 @@ class StudentPromotionModel extends Model
     }
 
     /** Summary counts — promoted / failed / graduated for a batch. */
-    static public function getSummary($from_session_id, $to_session_id)
+    static public function getSummary($from_session_id, $to_session_id): array
     {
-        return self::selectRaw('result, COUNT(*) as total')
+        $byResult = self::selectRaw('result, COUNT(*) as total')
             ->where('from_session_id', $from_session_id)
             ->where('to_session_id',   $to_session_id)
             ->groupBy('result')
-            ->pluck('total', 'result');
+            ->pluck('total', 'result')
+            ->toArray();
+
+        // Add confirmed/pending counts for rollback guard
+        $byResult['pending']   = self::where('from_session_id', $from_session_id)
+            ->where('to_session_id', $to_session_id)
+            ->where('is_confirmed', 0)->count();
+        $byResult['confirmed'] = self::where('from_session_id', $from_session_id)
+            ->where('to_session_id', $to_session_id)
+            ->where('is_confirmed', 1)->count();
+
+        return $byResult;
     }
 }

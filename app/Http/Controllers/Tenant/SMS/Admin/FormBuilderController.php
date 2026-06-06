@@ -75,6 +75,19 @@ class FormBuilderController extends Controller
         return view('tenant.sms.admin.form_builder.preview', compact('form'));
     }
 
+    /**
+     * Public form view — accessible by students, parents, and anonymous visitors.
+     * Uses the same preview template but renders outside the admin shell.
+     */
+    public function publicPreview(CustomForm $form)
+    {
+        abort_unless($form->is_active, 404, 'This form is not currently accepting responses.');
+        return view('tenant.sms.admin.form_builder.preview', compact('form') + [
+            'isPublic'   => true,
+            'submitRoute'=> 'admin.form-builder.public.submit',
+        ]);
+    }
+
     public function submissions(CustomForm $form)
     {
         return view('tenant.sms.admin.form_builder.submissions', [
@@ -90,11 +103,15 @@ class FormBuilderController extends Controller
         foreach ($form->fields ?? [] as $field) {
             $key = $field['key'];
             $rules[$key] = [$field['required'] ? 'required' : 'nullable'];
-            if (($field['type'] ?? null) === 'email') $rules[$key][] = 'email';
+            if (($field['type'] ?? null) === 'email')  $rules[$key][] = 'email';
             if (($field['type'] ?? null) === 'number') $rules[$key][] = 'numeric';
-            if (($field['type'] ?? null) === 'date') $rules[$key][] = 'date';
+            if (($field['type'] ?? null) === 'date')   $rules[$key][] = 'date';
             if (($field['type'] ?? null) === 'checkbox') $rules[$key][] = 'array';
-            if (($field['type'] ?? null) === 'file') $rules[$key][] = 'file|max:5120';
+            // Audit C1 FIX: restrict to safe document/image types — blocks PHP, shell scripts, executables
+            // Never allow server-executable file types to be uploaded through dynamic forms
+            if (($field['type'] ?? null) === 'file')   $rules[$key][] = 'file|max:5120|mimes:pdf,doc,docx,xls,xlsx,csv,txt,jpg,jpeg,png,gif,webp';
+            // BUG FIX: phone field now validates as phone number
+            if (($field['type'] ?? null) === 'phone')  $rules[$key][] = 'regex:/^[\d\s\+\-\(\)]{7,20}$/';
         }
         $validated = $request->validate($rules);
         foreach (($form->fields ?? []) as $field) {

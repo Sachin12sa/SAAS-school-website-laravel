@@ -2,6 +2,9 @@
 @section('heading', 'Landing Page CMS')
 @section('subheading', 'Edit the public Shikshara website without touching code')
 @section('content')
+@php
+    $landingTheme = \App\Support\LandingTheme::fromSettings($settings);
+@endphp
 <style>
 .lp-card{background:#262723;border:1px solid rgba(241,239,232,.10);border-radius:12px;padding:20px}.lp-input,.lp-select,.lp-text{width:100%;background:#1D1D1B;border:1px solid rgba(241,239,232,.12);color:#F1EFE8;border-radius:8px;padding:10px 12px}.lp-text{min-height:90px;font-family:'JetBrains Mono',monospace;font-size:12px}.lp-label{display:block;font:10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.12em;color:#A7A59D;margin-bottom:7px}.lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.lp-list{display:grid;gap:14px}.lp-actions{display:flex;gap:8px;flex-wrap:wrap}.lp-btn{padding:9px 14px;border-radius:8px;font-size:12px;font-weight:700}.lp-save{background:#1D9E75;color:#F1EFE8}.lp-danger{background:rgba(248,113,113,.12);color:#f87171}.lp-muted{background:rgba(230,241,251,.08);color:#E6F1FB}.lp-help{font-size:12px;color:#A7A59D;line-height:1.6}.lp-badge{font-size:10px;padding:4px 8px;border-radius:999px;background:rgba(24,95,165,.18);color:#E6F1FB}.lp-section{padding:0;overflow:hidden;scroll-margin-top:110px}.lp-section-head{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid rgba(241,239,232,.08);background:rgba(255,255,255,.02)}.lp-order{width:34px;height:34px;border-radius:8px;background:#1D1D1B;border:1px solid rgba(241,239,232,.10);display:flex;align-items:center;justify-content:center;color:#A7A59D;font-weight:800}.lp-section-body{padding:18px}.lp-color-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.lp-color{height:40px;padding:4px;background:#1D1D1B;border:1px solid rgba(241,239,232,.14);border-radius:8px}.lp-preview{height:92px;border-radius:10px;border:1px solid rgba(241,239,232,.10);padding:16px;background:var(--bg);color:var(--text)}.lp-preview strong{color:var(--primary)}.lp-preview span{color:var(--accent)}.lp-tabs{display:flex;gap:10px;overflow-x:auto;padding:10px;margin-bottom:16px;background:#1D1D1B;border:1px solid rgba(241,239,232,.10);border-radius:12px;position:sticky;top:74px;z-index:20}.lp-tab{display:flex;align-items:center;gap:10px;white-space:nowrap;padding:10px 13px;border-radius:8px;color:#E6F1FB;text-decoration:none;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}.lp-tab:hover{background:rgba(230,241,251,.10)}.lp-tab small{color:#A7A59D}.lp-plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.lp-plan-option{display:block;border:1px solid rgba(241,239,232,.12);border-radius:10px;padding:12px;background:#1D1D1B}.lp-plan-option input{margin-right:8px}.lp-plan-price{display:block;font-size:12px;color:#A7A59D;margin-top:4px}.lp-toggle{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid rgba(241,239,232,.12);border-radius:10px;background:#1D1D1B}@media(max-width:1000px){.lp-grid,.lp-color-grid,.lp-plan-grid{grid-template-columns:1fr}.lp-tabs{position:static}}
 </style>
@@ -16,6 +19,31 @@
             <div><label class="lp-label">{{ $label }}</label><input class="lp-input" name="{{ $key }}" value="{{ old($key,$settings[$key] ?? $ph) }}"></div>
             @endforeach
             <div style="grid-column:1/-1"><label class="lp-label">Meta Description</label><textarea class="lp-text" name="landing_meta_description">{{ old('landing_meta_description',$settings['landing_meta_description'] ?? "Shikshara is a structured, trustworthy school management SaaS for modern schools.") }}</textarea></div>
+            <div style="grid-column:1/-1">
+                <label class="lp-label">Global Landing Palette</label>
+                <p class="lp-help mb-3">This palette drives the public landing page, feature pages, modules, pricing, and contact pages. Section colors below can still override it for one section.</p>
+                <div class="lp-color-grid">
+                    @foreach([
+                        'page_bg' => 'Page BG',
+                        'surface' => 'Cards',
+                        'text' => 'Text',
+                        'muted' => 'Muted',
+                        'primary' => 'Primary',
+                        'primary_dark' => 'Dark Primary',
+                        'accent' => 'Accent',
+                        'accent_soft' => 'Soft Accent',
+                        'border' => 'Border',
+                        'info' => 'Info',
+                        'success' => 'Success',
+                        'danger' => 'Danger',
+                    ] as $key => $label)
+                        <div>
+                            <label class="lp-label">{{ $label }}</label>
+                            <input class="lp-color" type="color" name="landing_color_{{ $key }}" value="{{ old('landing_color_'.$key, $settings['landing_color_'.$key] ?? $landingTheme[$key]) }}">
+                        </div>
+                    @endforeach
+                </div>
+            </div>
             <div style="grid-column:1/-1"><button class="lp-btn lp-save">Save Brand Settings</button></div>
         </form>
     </section>
@@ -32,12 +60,12 @@
             @php
                 $colors = $section->settings['colors'] ?? [];
                 $defaults = [
-                    'background' => in_array($section->type, ['stats','footer'], true) ? '#0C447C' : ($section->type === 'register' ? '#E6F1FB' : '#F1EFE8'),
-                    'surface' => '#FFFFFF',
-                    'text' => in_array($section->type, ['stats','footer'], true) ? '#FFFFFF' : '#111827',
-                    'muted' => in_array($section->type, ['stats','footer'], true) ? '#DDE7F3' : '#6B7280',
-                    'accent' => '#534AB7',
-                    'primary' => '#0C447C',
+                    'background' => in_array($section->type, ['stats','footer'], true) ? $landingTheme['primary_dark'] : ($section->type === 'register' ? $landingTheme['accent_soft'] : $landingTheme['page_bg']),
+                    'surface' => $landingTheme['surface'],
+                    'text' => in_array($section->type, ['stats','footer'], true) ? '#FFFFFF' : $landingTheme['text'],
+                    'muted' => in_array($section->type, ['stats','footer'], true) ? '#C8D4CB' : $landingTheme['muted'],
+                    'accent' => $landingTheme['accent'],
+                    'primary' => $landingTheme['primary'],
                 ];
                 $palette = array_merge($defaults, $colors);
                 $settingsForJson = $section->settings ?? [];
@@ -117,7 +145,7 @@
             <div style="grid-column:1/-1">
                 <label class="lp-label">Section Colors</label>
                 <div class="lp-color-grid">
-                    @foreach(['background'=>'#F1EFE8','surface'=>'#FFFFFF','text'=>'#111827','muted'=>'#6B7280','accent'=>'#534AB7','primary'=>'#0C447C'] as $colorKey => $value)
+                    @foreach(['background'=>$landingTheme['page_bg'],'surface'=>$landingTheme['surface'],'text'=>$landingTheme['text'],'muted'=>$landingTheme['muted'],'accent'=>$landingTheme['accent'],'primary'=>$landingTheme['primary']] as $colorKey => $value)
                         <div><label class="lp-label">{{ ucwords($colorKey) }}</label><input class="lp-color" type="color" name="colors[{{ $colorKey }}]" value="{{ $value }}"></div>
                     @endforeach
                 </div>

@@ -108,29 +108,36 @@ class FeeApiController extends Controller
             return $this->error('This fee is already fully paid.', 422);
         }
 
-        $amountPaid  = (float) $validated['amount_paid'];
-        $prevPaid    = (float) ($fee->paid_amount ?? 0);
-        $newPaid     = $prevPaid + $amountPaid;
-        $finalAmount = (float) ($fee->final_amount ?? $fee->amount ?? 0);
-        $newStatus   = $newPaid >= $finalAmount ? 'paid' : 'partial';
+        // BUG FIX: Use FeeService::collectPayments() which has:
+        //   - DB transaction + lockForUpdate (race condition protection)
+        //   - Amount cap (cannot exceed balance)
+        //   - FeePayment ledger row creation
+        //   - OfficeTransaction accounting entry
+        try {
+            $feeService = app(\App\Services\FeeService::class);
+            $result = $feeService->collectPayments([
+                $validated['fee_id'] => [
+                    'amount'         => (float) $validated['amount_paid'],
+                    'payment_method' => $validated['payment_method'] ?? 'cash',
+                    'transaction_id' => $validated['transaction_id'] ?? null,
+                    'payment_date'   => now()->toDateString(),
+                    'remarks'        => $validated['remarks'] ?? null,
+                ],
+            ]);
 
-        $fee->update([
-            'paid_amount'    => $newPaid,
-            'status'         => $newStatus,
-            'payment_date'   => now()->toDateString(),
-            'payment_method' => $validated['payment_method'] ?? 'cash',
-            'transaction_id' => $validated['transaction_id'] ?? null,
-            'collected_by'   => $user->id,
-            'remarks'        => $validated['remarks'] ?? null,
-        ]);
+            $fee->refresh();
+        } catch (\Throwable $e) {
+            return $this->error('Payment failed: ' . $e->getMessage(), 500);
+        }
 
         return $this->success([
-            'message'     => 'Payment recorded successfully.',
-            'fee_id'      => $fee->id,
-            'amount_paid' => $amountPaid,
-            'new_status'  => $newStatus,
-            'total_paid'  => $newPaid,
-            'remaining'   => max(0.0, $finalAmount - $newPaid),
+            'message'      => 'Payment recorded successfully.',
+            'fee_id'       => $fee->id,
+            'amount_paid'  => (float) $validated['amount_paid'],
+            'new_status'   => $fee->status,
+            'total_paid'   => (float) $fee->paid_amount,
+            'remaining'    => max(0.0, (float) $fee->final_amount - (float) $fee->paid_amount),
+            'receipt_no'   => $result['receipt_no'] ?? null,
         ]);
     }
 

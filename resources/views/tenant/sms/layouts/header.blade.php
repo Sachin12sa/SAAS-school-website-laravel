@@ -1390,6 +1390,227 @@
         max-width: none !important;
     }
 
+    /* ══════════════════════════════════════════════════════════
+       COMPACT SIDEBAR — one-frame fit refinement
+       Reduces all vertical sizes so all collapsed sections
+       are visible without scrolling on 1080p screens.
+       ══════════════════════════════════════════════════════════ */
+
+    /* Brand: slimmer */
+    .sidebar-brand .brand-link { padding: 9px 14px !important; }
+    .brand-image { width: 28px !important; height: 28px !important; }
+    .sb-school-name { font-size: .80rem !important; }
+    .sb-school-sub { font-size: .60rem !important; margin-top: 0 !important; }
+
+    /* User panel: slimmer */
+    .user-panel {
+        margin: 5px 10px !important;
+        padding: 7px 10px !important;
+        border-radius: 10px !important;
+    }
+    .user-avatar { width: 30px !important; height: 30px !important; border-radius: 8px !important; }
+    .user-name { font-size: .76rem !important; }
+    .user-role-badge { font-size: .58rem !important; padding: 1px 6px !important; }
+    .user-meta-chip { font-size: .58rem !important; padding: 1px 6px !important; }
+    .user-meta-line { margin-top: 3px !important; gap: 3px !important; }
+
+    /* Search box: slimmer */
+    .sidebar-search-wrap { padding: 0 12px 8px !important; }
+    .sidebar-search-box input {
+        min-height: 32px !important;
+        font-size: .76rem !important;
+        border-radius: 9px !important;
+        padding: 0 10px 0 34px !important;
+    }
+    .sidebar-search-box i { font-size: .78rem !important; left: 11px !important; }
+
+    /* Group / section headers: minimal */
+    .nav-header,
+    .nav-group-header {
+        font-size: .58rem !important;
+        font-weight: 800 !important;
+        letter-spacing: .10em !important;
+        margin: 8px 14px 2px !important;
+        padding: 0 !important;
+    }
+    .nav-group-header { margin: 10px 14px 3px !important; }
+    .nav-group-header::after { height: 1px !important; }
+    .nav-group-header i { font-size: .68rem !important; }
+
+    /* Flat nav items (Dashboard, Sign Out) */
+    .sidebar-menu .nav-link {
+        min-height: 36px !important;
+        padding: 6px 12px !important;
+        margin: 1px 8px !important;
+        font-size: .82rem !important;
+        font-weight: 500 !important;
+        line-height: 1.2 !important;
+        border-radius: 10px !important;
+    }
+
+    /* Accordion (nav-section) non-master items: compact */
+    .sidebar-menu > li.nav-section:not(.master-section) > .nav-link {
+        min-height: 36px !important;
+        margin: 1px 8px !important;
+        padding: 6px 12px !important;
+        border-radius: 10px !important;
+    }
+    .sidebar-menu > li.nav-section:not(.master-section) > .nav-link .nav-icon {
+        width: 24px !important;
+        height: 24px !important;
+        border-radius: 7px !important;
+        margin-right: 9px !important;
+        font-size: .82rem !important;
+    }
+    .nav-sec-title {
+        font-size: .82rem !important;
+        font-weight: 500 !important;
+        line-height: 1.2 !important;
+    }
+    .sidebar-menu > li.nav-section:not(.master-section) > .nav-link p { font-size: .82rem !important; }
+    .sidebar-menu > li.nav-section:not(.master-section) > .nav-link .nav-arrow { font-size: .64rem !important; }
+
+    /* Treeview sub-items (inside non-master nav-sections) */
+    .sidebar-menu .nav-treeview {
+        margin: 2px 8px 4px 20px !important;
+        padding: 2px 3px !important;
+        border-radius: 9px !important;
+    }
+    .sidebar-menu .nav-treeview .nav-link {
+        min-height: 30px !important;
+        margin: 0 !important;
+        padding: 4px 8px !important;
+        font-size: .78rem !important;
+        font-weight: 400 !important;
+        border-radius: 7px !important;
+    }
+    .sidebar-menu .nav-treeview .nav-link .nav-icon {
+        width: 16px !important;
+        min-width: 16px !important;
+        margin-right: 7px !important;
+        font-size: .76rem !important;
+    }
+    .sidebar-menu .nav-treeview .nav-treeview {
+        margin: 1px 0 3px 12px !important;
+        padding: 2px !important;
+    }
+    .sidebar-menu .nav-treeview .nav-treeview .nav-link {
+        padding: 3px 6px !important;
+        font-size: .75rem !important;
+    }
+    .nav-icon { margin-right: 7px !important; font-size: .86rem !important; }
+
+    /* ─── Category divider labels between master groups ─── */
+    .nav-cat-label {
+        list-style: none !important;
+        font-size: .55rem !important;
+        font-weight: 800 !important;
+        letter-spacing: .13em !important;
+        text-transform: uppercase !important;
+        color: rgba(255,255,255,.32) !important;
+        padding: 0 16px !important;
+        margin: 10px 0 3px !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
+    .nav-cat-label::after {
+        content: '' !important;
+        flex: 1 !important;
+        height: 1px !important;
+        background: rgba(255,255,255,.08) !important;
+    }
+
+    /* ─── Master Group Sections — chunky category cards ─── */
+    .sidebar-menu > li.master-section > .nav-link {
+        min-height: 44px !important;
+        margin: 2px 8px !important;
+        padding: 8px 12px !important;
+        background: rgba(255,255,255,.06) !important;
+        border: 1px solid rgba(255,255,255,.10) !important;
+        border-radius: 12px !important;
+        transition: background .18s, border-color .18s !important;
+    }
+    .sidebar-menu > li.master-section > .nav-link .nav-icon {
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 9px !important;
+        margin-right: 10px !important;
+        background: rgba(var(--admin-primary-rgb), .20) !important;
+        border: 1px solid rgba(var(--admin-primary-rgb), .28) !important;
+        font-size: .92rem !important;
+        flex-shrink: 0 !important;
+    }
+    .sidebar-menu > li.master-section > .nav-link .nav-sec-title {
+        font-size: .86rem !important;
+        font-weight: 600 !important;
+        color: rgba(255,255,255,.92) !important;
+        letter-spacing: 0 !important;
+    }
+    .sidebar-menu > li.master-section > .nav-link .nav-arrow {
+        font-size: .65rem !important;
+        color: rgba(255,255,255,.42) !important;
+    }
+    .sidebar-menu > li.master-section > .nav-link:hover {
+        background: rgba(var(--admin-primary-rgb), .14) !important;
+        border-color: rgba(var(--admin-primary-rgb), .26) !important;
+    }
+    .sidebar-menu > li.master-section.menu-open > .nav-link {
+        background: rgba(var(--admin-primary-rgb), .18) !important;
+        border-color: rgba(var(--admin-primary-rgb), .28) !important;
+        border-radius: 12px 12px 0 0 !important;
+    }
+    .sidebar-menu > li.master-section > .nav-link.active,
+    .sidebar-menu > li.master-section.menu-open > .nav-link.active {
+        background: linear-gradient(135deg, rgba(var(--admin-primary-rgb),.26), rgba(var(--admin-accent-rgb),.14)) !important;
+        border-color: rgba(var(--admin-primary-rgb), .36) !important;
+    }
+    .sidebar-menu > li.master-section > .nav-link.active .nav-icon {
+        background: rgba(var(--admin-primary-rgb), .32) !important;
+        border-color: rgba(var(--admin-primary-rgb), .42) !important;
+    }
+
+    /* Master treeview container */
+    .master-section > .nav-treeview {
+        margin: 0 8px 6px 8px !important;
+        padding: 5px !important;
+        background: rgba(0,0,0,.18) !important;
+        border: 1px solid rgba(255,255,255,.06) !important;
+        border-top: none !important;
+        border-radius: 0 0 12px 12px !important;
+    }
+    /* Sub-sections within master */
+    .master-section .nav-treeview > li.nav-section > .nav-link {
+        min-height: 32px !important;
+        padding: 4px 9px !important;
+        margin: 1px 2px !important;
+        border-radius: 8px !important;
+    }
+    .master-section .nav-treeview > li.nav-section > .nav-link .nav-icon {
+        width: 22px !important;
+        height: 22px !important;
+        border-radius: 6px !important;
+        margin-right: 8px !important;
+        font-size: .78rem !important;
+    }
+    .master-section .nav-treeview > li.nav-section > .nav-link .nav-sec-title {
+        font-size: .80rem !important;
+        font-weight: 500 !important;
+    }
+    /* Flat items within master treeview */
+    .master-section .nav-treeview > li:not(.nav-section) > .nav-link {
+        min-height: 30px !important;
+        padding: 4px 9px !important;
+        margin: 1px 2px !important;
+        font-size: .80rem !important;
+    }
+    /* Sub-treeview inside master treeview */
+    .master-section > .nav-treeview .nav-treeview {
+        margin: 2px 2px 4px 14px !important;
+        padding: 2px !important;
+        border-radius: 8px !important;
+    }
+
 </style>
 
 {{-- ════════════════════════════════════════════════════════════════════
@@ -1652,10 +1873,10 @@
         <a href="{{ url($__dashboardUrl) }}" class="brand-link">
             <div class="brand-bg"></div>
             <div class="logo-wrapper">
-                <img src="{{ asset('dist/assets/img/school.png') }}" class="brand-image" alt="VidyaSetu">
+                <img src="{{ asset('dist/assets/img/school.png') }}" class="brand-image" alt="Shikshara">
             </div>
             <div style="z-index:1;">
-                <div class="sb-school-name">{{ \App\Models\SiteSetting::get('school_name', 'VidyaSetu') }}</div>
+                <div class="sb-school-name">{{ \App\Models\SiteSetting::get('school_name', 'Shikshara') }}</div>
                 <div class="sb-school-sub">Bridge of Education</div>
             </div>
         </a>
@@ -1729,31 +1950,25 @@
                             'admin/parents*',
                             'admin/employees*',
                         ]);
-                        $secAcademics = request()->is([
-                            'admin/classes*',
-                            'admin/sections*',
-                            'admin/subjects*',
-                            'admin/assign_subjects*',
-                            'admin/assign_subject*',
-                            'admin/assign_class_teacher*',
-                            'admin/class_timetable*',
-                            'admin/class_timetables*',
-                            'admin/examination*',
-                            'admin/homework*',
-                            'admin/assignments*',
-                            'admin/attendance*',
-                            'admin/academic*',
-                            'admin/academic-sessions*',
-                            'admin/live-classes*',
-                        ]);
+                        // $secAcademics split into: $grpTimetable, $grpAttendance, $grpExams (defined inline)
                         $secFinance = request()->is([
                             'admin/payroll*',
                             'admin/staff-payslips*',
-                            'admin/fee*',
-                            'admin/fee_type*',
-                            'admin/fee_group*',
                             'admin/office-accounting*',
                             'admin/finance-report*',
+                            'admin/finance/setup*',
+                            'admin/finance/chart-of-accounts*',
+                            'admin/finance/fiscal-years*',
+                            'admin/finance/payment-periods*',
+                            'admin/finance/payment-methods*',
+                            'admin/finance/bank-profiles*',
+                            'admin/finance/config*',
+                            'admin/finance/fee-types*',
+                            'admin/finance/fee-structure*',
+                            'admin/finance/discounts*',
+                            'admin/finance/invoices*',
+                            'admin/finance/payments*',
+                            'admin/finance/templates*',
                         ]);
                         $secBuilders = request()->is([
                             'admin/certificate*',
@@ -1777,14 +1992,15 @@
                         $secAI = request()->routeIs('admin.ai.*')
                               || request()->routeIs('admin.attendance.ai-insight*')
                               || request()->routeIs('admin.fee.ai-insight*')
-                              || request()->routeIs('admin.examination.ai-insight*');
+                              || request()->routeIs('admin.examination.ai-insight*')
+                              || request()->routeIs('admin.ai.insights-hub*');
                         $secSupport = request()->routeIs('admin.support-access.*');
                         $secSettings = request()->routeIs('admin.settings*') || request()->routeIs('admin.user-login-logs.*');
                         $secAccount = request()->is(['admin/account*', 'admin/profile*', 'admin/change_password*']);
                         $showWorkspaceModulesInSms = false;
                     @endphp
 
-                    {{-- ── Dashboard (single, flat) ── --}}
+                    {{-- ── Dashboard (flat) ── --}}
                     <li class="nav-header">School Hub</li>
                     <li class="nav-item">
                         <a href="{{ url('admin/dashboard') }}"
@@ -1793,6 +2009,8 @@
                             <p>Dashboard</p>
                         </a>
                     </li>
+
+                    {{-- ── School Hub Tools ── --}}
                     @php $secSchoolHubTools = $secNotifications || $secCalendar || request()->routeIs('admin.reports.*') || request()->routeIs('admin.actions.*') || request()->routeIs('admin.builders.*'); @endphp
                     <li class="nav-item nav-section {{ $secSchoolHubTools ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $secSchoolHubTools ? 'active' : '' }}">
@@ -1824,12 +2042,10 @@
                                 <p>Inventory <i class="nav-arrow bi bi-chevron-right"></i></p>
                             </a>
                             <ul class="nav nav-treeview">
-                                @foreach ([['admin/inventory', 'bi-speedometer2', 'Dashboard'], ['admin/inventory/product', 'bi-box-seam', 'Products'], ['admin/inventory/category', 'bi-tags-fill', 'Categories'], ['admin/inventory/store', 'bi-shop', 'Stores'], ['admin/inventory/supplier', 'bi-truck', 'Suppliers'], ['admin/inventory/unit', 'bi-rulers', 'Units'], ['admin/inventory/purchase', 'bi-cart-plus', 'Purchases'], ['admin/inventory/sales', 'bi-receipt', 'Sales'], ['admin/inventory/issue', 'bi-box-arrow-up-right', 'Issue']] as [$u, $i, $l])
+                                @foreach ([['admin/inventory','bi-speedometer2','Dashboard'],['admin/inventory/product','bi-box-seam','Products'],['admin/inventory/category','bi-tags-fill','Categories'],['admin/inventory/store','bi-shop','Stores'],['admin/inventory/supplier','bi-truck','Suppliers'],['admin/inventory/unit','bi-rulers','Units'],['admin/inventory/purchase','bi-cart-plus','Purchases'],['admin/inventory/sales','bi-receipt','Sales'],['admin/inventory/issue','bi-box-arrow-up-right','Issue']] as [$u,$i,$l])
                                     <li class="nav-item">
-                                        <a href="{{ url($u) }}"
-                                            class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                            <i class="nav-icon bi {{ $i }}"></i>
-                                            <p>{{ $l }}</p>
+                                        <a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}">
+                                            <i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p>
                                         </a>
                                     </li>
                                 @endforeach
@@ -1837,810 +2053,581 @@
                         </li>
                     @endif
 
-                    <li class="nav-header nav-group-header"><i class="bi bi-people-fill"></i> School & People</li>
+                    {{-- ── Category: Core ── --}}
+                    <li class="nav-cat-label">Core School</li>
 
-                    {{-- ── Admission ── --}}
-                    @php $admActive = request()->is(['admin/students/create','admin/admission*']); @endphp
-                    <li class="nav-item nav-section {{ $admActive ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $admActive ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-pen-fill"></i>
-                            <p><span class="nav-sec-title">Admission</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/students/create', 'bi-person-plus-fill', 'Create Admission'], ['admin/admission/online', 'bi-globe2', 'Online Admission'], ['admin/admission/multi-class', 'bi-diagram-3-fill', 'Multi Class'], ['admin/admission/import', 'bi-upload', 'Multiple Import'], ['admin/admission/category', 'bi-tags-fill', 'Category']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    {{-- ── Student Details ── --}}
-                    @php $stuActive = request()->is(['admin/students*']) && !request()->is(['admin/students/create']); @endphp
-                    <li class="nav-item nav-section {{ $stuActive ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $stuActive ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-mortarboard-fill"></i>
-                            <p><span class="nav-sec-title">Students</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/students', 'bi-list-ul', 'Student List'], ['admin/students/services', 'bi-diagram-3-fill', 'Student Services'], ['admin/students/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    {{-- ── Parents ── --}}
-                    @php $parActive = request()->is('admin/parents*'); @endphp
-                    <li class="nav-item nav-section {{ $parActive ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $parActive ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-house-heart-fill"></i>
-                            <p><span class="nav-sec-title">Parents</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/parents', 'bi-people-fill', 'Parents List'], ['admin/parents/create', 'bi-person-plus-fill', 'Add Parent'], ['admin/parents/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    {{-- ── Staff ── --}}
-                    @php $empActive = request()->is(['admin/employees*']); @endphp
-                    <li class="nav-item nav-section {{ $empActive ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $empActive ? 'active' : '' }}">
+                    {{-- ══ MASTER: School & People ══ --}}
+                    @php $grpPeople = $secAdmissions; @endphp
+                    <li class="nav-item nav-section master-section {{ $grpPeople ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpPeople ? 'active' : '' }}">
                             <i class="nav-icon bi bi-people-fill"></i>
-                            <p><span class="nav-sec-title">Staff</span></p>
+                            <p><span class="nav-sec-title">School & People</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/employees', 'bi-card-list', 'Employee List'], ['admin/employees/department', 'bi-building', 'Departments'], ['admin/employees/designation', 'bi-award-fill', 'Designations'], ['admin/employees/permissions', 'bi-shield-check-fill', 'Permissions'], ['admin/employees/create', 'bi-person-plus-fill', 'Add Employee'], ['admin/employees/login-deactivate', 'bi-person-x-fill', 'Login Deactivate']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
+                            @php $admActive = request()->is(['admin/students/create','admin/admission*']); @endphp
+                            <li class="nav-item nav-section {{ $admActive ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $admActive ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-pen-fill"></i>
+                                    <p><span class="nav-sec-title">Admission</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/students/create','bi-person-plus-fill','Create Admission'],['admin/admission/online','bi-globe2','Online Admission'],['admin/admission/multi-class','bi-diagram-3-fill','Multi Class'],['admin/admission/import','bi-upload','Multiple Import'],['admin/admission/category','bi-tags-fill','Category']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                            @php $stuActive = request()->is(['admin/students*']) && !request()->is(['admin/students/create']); @endphp
+                            <li class="nav-item nav-section {{ $stuActive ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $stuActive ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-mortarboard-fill"></i>
+                                    <p><span class="nav-sec-title">Students</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/students','bi-list-ul','Student List'],['admin/students/services','bi-diagram-3-fill','Student Services'],['admin/students/login-deactivate','bi-person-x-fill','Login Deactivate']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                            @php $parActive = request()->is('admin/parents*'); @endphp
+                            <li class="nav-item nav-section {{ $parActive ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $parActive ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-house-heart-fill"></i>
+                                    <p><span class="nav-sec-title">Parents</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/parents','bi-people-fill','Parents List'],['admin/parents/create','bi-person-plus-fill','Add Parent'],['admin/parents/login-deactivate','bi-person-x-fill','Login Deactivate']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                            @php $empActive = request()->is(['admin/employees*']); @endphp
+                            <li class="nav-item nav-section {{ $empActive ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $empActive ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-person-badge-fill"></i>
+                                    <p><span class="nav-sec-title">Staff</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/employees','bi-card-list','Employee List'],['admin/employees/department','bi-building','Departments'],['admin/employees/designation','bi-award-fill','Designations'],['admin/employees/permissions','bi-shield-check-fill','Permissions'],['admin/employees/create','bi-person-plus-fill','Add Employee'],['admin/employees/login-deactivate','bi-person-x-fill','Login Deactivate']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
                         </ul>
-                    </li>
+                    </li>{{-- / School & People master --}}
 
-                    <li class="nav-header nav-group-header"><i class="bi bi-journal-bookmark-fill"></i> Academics &
-                        Teaching</li>
-
-                    {{-- ── Classes & Subjects (K-12) ── --}}
+                    {{-- ══ MASTER: Classes & Timetable ══ --}}
                     @php
-                        $acaA = request()->is([
-                            'admin/classes*', 'admin/section*', 'admin/subject*',
-                            'admin/assign_class_teacher*', 'admin/assign_subject*',
-                            'admin/class_timetable*', 'admin/class_timetables*',
-                            'admin/smart-timetable*',
+                        $grpTimetable = request()->is([
+                            'admin/classes*','admin/section*','admin/subject*',
+                            'admin/assign_class_teacher*','admin/assign_subject*',
+                            'admin/class_timetable*','admin/class_timetables*',
+                            'admin/smart-timetable*','admin/higher-ed*',
+                            'admin/live-classes*',
                         ]);
                     @endphp
-                    <li class="nav-item nav-section {{ $acaA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $acaA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-journal-bookmark-fill"></i>
-                            <p><span class="nav-sec-title">Classes & Subjects</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/classes', 'bi-building', 'Classes'], ['admin/sections', 'bi-grid', 'Sections'], ['admin/subjects', 'bi-journal-bookmark-fill', 'Subjects'], ['admin/assign_subjects', 'bi-pencil-square', 'Assign Subject'], ['admin/assign_class_teacher/list', 'bi-person-check-fill', 'Class Teacher Assign'], ['admin/class_timetables', 'bi-calendar3-week', 'Class Timetable'], ['admin/class_timetables/teacher', 'bi-person-video3', 'Teacher Timetable']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    {{-- ── Higher Education (only shown if module is active for this school) ── --}}
-                    @if(tenant()->hasFeature('higher_education'))
-                    @php $heA = request()->is('admin/higher-ed*'); @endphp
-                    <li class="nav-item nav-section {{ $heA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $heA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-mortarboard-fill"></i>
-                            <p><span class="nav-sec-title">Higher Education</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([
-                                ['admin/higher-ed/faculties',        'bi-diagram-3-fill',    'Faculties'],
-                                ['admin/higher-ed/programs',         'bi-mortarboard',       'Programs'],
-                                ['admin/higher-ed/batches',          'bi-collection-fill',   'Batches'],
-                                ['admin/higher-ed/sections',         'bi-grid-3x3-gap-fill', 'HE Sections'],
-                                ['admin/higher-ed/enrollments',      'bi-person-plus-fill',  'Enrollments'],
-                                ['admin/higher-ed/subjects',         'bi-journal-bookmark-fill','HE Subjects'],
-                                ['admin/higher-ed/timetable',        'bi-calendar3-week',      'HE Timetable'],
-                                ['admin/higher-ed/adhoc-lectures',   'bi-calendar-plus-fill',  'Ad-hoc Lectures'],
-                                ['admin/higher-ed/workload',         'bi-speedometer',         'Workload & Payroll'],
-                                ['admin/higher-ed/reports/gpa',      'bi-bar-chart-fill',      'GPA Report'],
-                            ] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-                    @endif
-
-                    {{-- ── Smart Timetable ── --}}
-                    @php $stA = request()->is('admin/smart-timetable*'); @endphp
-                    <li class="nav-item nav-section {{ $stA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $stA ? 'active' : '' }}">
+                    <li class="nav-item nav-section master-section {{ $grpTimetable ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpTimetable ? 'active' : '' }}">
                             <i class="nav-icon bi bi-calendar2-week-fill"></i>
-                            <p><span class="nav-sec-title">Smart Timetable</span></p>
+                            <p><span class="nav-sec-title">Classes & Timetable</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([
-                                ['admin/smart-timetable/setup',         'bi-gear-fill',        'Setup & Rooms'],
-                                ['admin/smart-timetable/substitutions', 'bi-person-fill-gear', 'Substitutions'],
-                                ['admin/smart-timetable/exchanges',     'bi-arrow-left-right', 'Period Exchange'],
-                                ['admin/smart-timetable/workload',      'bi-bar-chart-fill',   'Workload Report'],
-                            ] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    {{-- ── Exam Master ── --}}
-                    @php
-                        $exA = request()->is('admin/examination*');
-                        $exMasterA = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*']);
-                        $exScheduleA = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*', 'admin/examination/he_exam_schedule*']);
-                        $exMarksA = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);
-                    @endphp
-                    <li class="nav-item nav-section {{ $exA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $exA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-clipboard2-check-fill"></i>
-                            <p><span class="nav-sec-title">Exam Master</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item {{ $exMasterA ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $exMasterA ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                            {{-- Classes & Subjects --}}
+                            @php $acaA = request()->is(['admin/classes*','admin/section*','admin/subject*','admin/assign_class_teacher*','admin/assign_subject*','admin/class_timetable*','admin/class_timetables*']); @endphp
+                            <li class="nav-item nav-section {{ $acaA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $acaA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-journal-bookmark-fill"></i>
+                                    <p><span class="nav-sec-title">Classes & Subjects</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup']] as [$u, $l])
-                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                    @foreach ([['admin/classes','bi-building','Classes'],['admin/sections','bi-grid','Sections'],['admin/subjects','bi-journal-bookmark-fill','Subjects'],['admin/assign_subjects','bi-pencil-square','Assign Subject'],['admin/assign_class_teacher/list','bi-person-check-fill','Class Teacher'],['admin/class_timetables','bi-calendar3-week','Class Timetable'],['admin/class_timetables/teacher','bi-person-video3','Teacher Timetable']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
                             </li>
-                            <li class="nav-item {{ $exScheduleA ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $exScheduleA ? 'active' : '' }}"><i class="nav-icon bi bi-hourglass-split"></i><p>Exam Schedule <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                            {{-- Higher Education (gated) --}}
+                            @if(tenant()->hasFeature('higher_education'))
+                            @php $heA = request()->is('admin/higher-ed*'); @endphp
+                            <li class="nav-item nav-section {{ $heA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $heA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-mortarboard-fill"></i>
+                                    <p><span class="nav-sec-title">Higher Education</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/examination/schedule_list', 'Schedule'], ['admin/examination/exam_schedule', 'Add Schedule']] as [$u, $l])
-                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                    @foreach ([['admin/higher-ed/faculties','bi-diagram-3-fill','Faculties'],['admin/higher-ed/programs','bi-mortarboard','Programs'],['admin/higher-ed/batches','bi-collection-fill','Batches'],['admin/higher-ed/sections','bi-grid-3x3-gap-fill','HE Sections'],['admin/higher-ed/enrollments','bi-person-plus-fill','Enrollments'],['admin/higher-ed/subjects','bi-journal-bookmark-fill','HE Subjects'],['admin/higher-ed/timetable','bi-calendar3-week','HE Timetable'],['admin/higher-ed/adhoc-lectures','bi-calendar-plus-fill','Ad-hoc Lectures'],['admin/higher-ed/workload','bi-speedometer','Workload & Payroll'],['admin/higher-ed/reports/gpa','bi-bar-chart-fill','GPA Report']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
                             </li>
-                            <li class="nav-item {{ $exMarksA ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $exMarksA ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                            @endif
+                            {{-- Smart Timetable --}}
+                            @php $stA = request()->is('admin/smart-timetable*'); @endphp
+                            <li class="nav-item nav-section {{ $stA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $stA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-calendar2-week-fill"></i>
+                                    <p><span class="nav-sec-title">Smart Timetable</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/examination/marks_register', 'Mark Entries'], ['admin/examination/generate_position', 'Generate Position'], ['admin/examination/marks_grade/list', 'Grades Range']] as [$u, $l])
-                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                    @foreach ([['admin/smart-timetable/setup','bi-gear-fill','Setup & Rooms'],['admin/smart-timetable/substitutions','bi-person-fill-gear','Substitutions'],['admin/smart-timetable/exchanges','bi-arrow-left-right','Period Exchange'],['admin/smart-timetable/workload','bi-bar-chart-fill','Workload Report']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                            {{-- Live Class Rooms --}}
+                            @php $lcA = request()->is('admin/live-classes*'); @endphp
+                            <li class="nav-item nav-section {{ $lcA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $lcA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-camera-video-fill"></i>
+                                    <p><span class="nav-sec-title">Live Class Rooms</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/live-classes','bi-list-ul','Live Class List'],['admin/live-classes/create','bi-plus-square','Add Live Class'],['admin/live-classes/settings','bi-shield-lock','Providers']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
                             </li>
                         </ul>
-                    </li>
+                    </li>{{-- / Classes & Timetable master --}}
 
-                    {{-- ── Tasks ── --}}
-                    @php $hwA = request()->is('admin/homework*') || request()->is('admin/assignments*'); @endphp
-                    <li class="nav-item nav-section {{ $hwA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $hwA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-journal-text"></i>
-                            <p><span class="nav-sec-title">Tasks</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/homework/homework', 'bi-pencil-fill', 'Homework'], ['admin/assignments', 'bi-clipboard2-data-fill', 'Assignments'], ['admin/homework/homework_report', 'bi-file-earmark-bar-graph-fill', 'Homework Report'], ['admin/assignments-report', 'bi-graph-up-arrow', 'Assignment Report']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    {{-- ── Attendance ── --}}
-                    @php $atA = request()->is('admin/attendance*'); @endphp
-                    <li class="nav-item nav-section {{ $atA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $atA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-person-check"></i>
+                    {{-- ══ MASTER: Attendance ══ --}}
+                    @php $grpAttendance = request()->is('admin/attendance*'); @endphp
+                    <li class="nav-item nav-section master-section {{ $grpAttendance ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpAttendance ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-person-check-fill"></i>
                             <p><span class="nav-sec-title">Attendance</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/attendance/dashboard', 'bi-bar-chart-fill', 'Dashboard'], ['admin/attendance/student_attendance', 'bi-calendar-check', 'Student Attendance'], ['admin/attendance/attendance_report', 'bi-bar-chart-line-fill', 'Student Report'], ['admin/attendance/at-risk', 'bi-exclamation-triangle-fill', 'At-Risk Alerts'], ['admin/attendance/teacher_attendance', 'bi-pencil-square', 'Employee Attendance'], ['admin/attendance/teacher_attendance_report', 'bi-bar-chart-fill', 'Employee Report'], ['admin/attendance/he-subject', 'bi-mortarboard-fill', 'HE Subject Attendance'], ['admin/attendance/student-portal', 'bi-calendar3', 'Attendance Portal']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
+                            @foreach ([
+                                ['admin/attendance/dashboard',              'bi-bar-chart-fill',           'Dashboard'],
+                                ['admin/attendance/student_attendance',     'bi-calendar-check',           'Student Attendance'],
+                                ['admin/attendance/attendance_report',      'bi-bar-chart-line-fill',      'Student Report'],
+                                ['admin/attendance/at-risk',                'bi-exclamation-triangle-fill','At-Risk Alerts'],
+                                ['admin/attendance/teacher_attendance',     'bi-pencil-square',            'Employee Attendance'],
+                                ['admin/attendance/teacher_attendance_report','bi-bar-chart-fill',         'Employee Report'],
+                                ['admin/attendance/he-subject',             'bi-mortarboard-fill',         'HE Subject Attendance'],
+                                ['admin/attendance/student-portal',         'bi-calendar3',                'Attendance Portal'],
+                            ] as [$u,$i,$l])
+                                <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                             @endforeach
                         </ul>
-                    </li>
+                    </li>{{-- / Attendance master --}}
 
-                    {{-- ── Live Class Rooms ── --}}
-                    @php $lcA = request()->is('admin/live-classes*'); @endphp
-                    <li class="nav-item nav-section {{ $lcA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $lcA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-camera-video-fill"></i>
-                            <p><span class="nav-sec-title">Live Class Rooms</span></p>
+                    {{-- ══ MASTER: Exams & Homework ══ --}}
+                    @php
+                        $grpExams = request()->is(['admin/examination*','admin/homework*','admin/assignments*']);
+                        $exA      = request()->is('admin/examination*');
+                        $exMasterA   = request()->is(['admin/examination/exam*','admin/examination/exam_term*','admin/examination/exam_hall*','admin/examination/mark_distribution*']);
+                        $exScheduleA = request()->is(['admin/examination/schedule_list*','admin/examination/exam_schedule*','admin/examination/he_exam_schedule*']);
+                        $exMarksA    = request()->is(['admin/examination/marks_register*','admin/examination/generate_position*','admin/examination/marks_grade*']);
+                        $hwA         = request()->is('admin/homework*') || request()->is('admin/assignments*');
+                    @endphp
+                    <li class="nav-item nav-section master-section {{ $grpExams ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpExams ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-clipboard2-check-fill"></i>
+                            <p><span class="nav-sec-title">Exams & Homework</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/live-classes', 'bi-list-ul', 'Live Class List'], ['admin/live-classes/create', 'bi-plus-square', 'Add Live Class'], ['admin/live-classes/settings', 'bi-shield-lock', 'Providers']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
+                            {{-- Exam Master --}}
+                            <li class="nav-item nav-section {{ $exA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $exA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-clipboard2-check-fill"></i>
+                                    <p><span class="nav-sec-title">Exam Master</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item {{ $exMasterA ? 'menu-open' : '' }}">
+                                        <a href="#" class="nav-link {{ $exMasterA ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam Setup <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                        <ul class="nav nav-treeview">
+                                            @foreach ([['admin/examination/exam_term','Exam Term'],['admin/examination/exam_hall','Exam Hall'],['admin/examination/mark_distribution','Distribution'],['admin/examination/exam/list','Exam Setup']] as [$u,$l])
+                                                <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                    <li class="nav-item {{ $exScheduleA ? 'menu-open' : '' }}">
+                                        <a href="#" class="nav-link {{ $exScheduleA ? 'active' : '' }}"><i class="nav-icon bi bi-hourglass-split"></i><p>Schedule <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                        <ul class="nav nav-treeview">
+                                            @foreach ([['admin/examination/schedule_list','Schedule'],['admin/examination/exam_schedule','Add Schedule']] as [$u,$l])
+                                                <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                    <li class="nav-item {{ $exMarksA ? 'menu-open' : '' }}">
+                                        <a href="#" class="nav-link {{ $exMarksA ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                        <ul class="nav nav-treeview">
+                                            @foreach ([['admin/examination/marks_register','Mark Entries'],['admin/examination/generate_position','Generate Position'],['admin/examination/marks_grade/list','Grades Range']] as [$u,$l])
+                                                <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </li>
+                            {{-- Homework & Assignments --}}
+                            <li class="nav-item nav-section {{ $hwA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $hwA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-journal-text"></i>
+                                    <p><span class="nav-sec-title">Homework & Tasks</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/homework/homework','bi-pencil-fill','Homework'],['admin/assignments','bi-clipboard2-data-fill','Assignments'],['admin/homework/homework_report','bi-file-earmark-bar-graph-fill','Homework Report'],['admin/assignments-report','bi-graph-up-arrow','Assignment Report']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
                         </ul>
-                    </li>
+                    </li>{{-- / Exams & Homework master --}}
 
-                    <li class="nav-header nav-group-header"><i class="bi bi-arrow-up-circle-fill"></i> Academic Upgrade
-                    </li>
+                    {{-- ══ MASTER: Course Planning ══ --}}
+                    @if(tenant()->hasFeature('course_planning'))
+                    @php $grpCoursePlan = request()->is('admin/academic/course-plans*') || request()->is('admin/academic/lesson-plans*'); @endphp
+                    <li class="nav-item nav-section master-section {{ $grpCoursePlan ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpCoursePlan ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-journal-bookmark-fill"></i>
+                            <p><span class="nav-sec-title">Course Planning</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="{{ route('admin.academic.course-plans.index') }}"
+                                    class="nav-link {{ request()->is('admin/academic/course-plans') || request()->is('admin/academic/course-plans/create') || (request()->is('admin/academic/course-plans/*') && ! request()->is('admin/academic/course-plans/coordinator')) ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-journal-text"></i>
+                                    <p>Course Plans</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('admin.academic.lesson-plans.index') }}"
+                                    class="nav-link {{ request()->is('admin/academic/lesson-plans*') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-easel2-fill"></i>
+                                    <p>Lesson Plans</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('admin.academic.course-plans.coordinator') }}"
+                                    class="nav-link {{ request()->is('admin/academic/course-plans/coordinator') ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-speedometer2"></i>
+                                    <p>Coordinator Dashboard</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>{{-- / Course Planning master --}}
+                    @endif
 
-                    @php $upgA = request()->is('admin/academic*') || request()->is('admin/academic-sessions*'); @endphp
-                    <li class="nav-item nav-section {{ $upgA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $upgA ? 'active' : '' }}">
+                    {{-- ══ MASTER: Academic Upgrade ══ --}}
+                    @php $grpUpgrade = request()->is('admin/academic*') || request()->is('admin/academic-sessions*'); @endphp
+                    <li class="nav-item nav-section master-section {{ $grpUpgrade ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpUpgrade ? 'active' : '' }}">
                             <i class="nav-icon bi bi-arrow-up-circle-fill"></i>
                             <p><span class="nav-sec-title">Academic Upgrade</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ route('admin.sms.academic.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.sms.academic.index') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-mortarboard-fill"></i>
-                                    <p>Control Center</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.sms.academic-sessions.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.sms.academic-sessions.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-calendar3-range"></i>
-                                    <p>Manage Sessions</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.academic.setup') }}"
-                                    class="nav-link {{ request()->routeIs('admin.academic.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-sliders"></i>
-                                    <p>Upgrade Students</p>
-                                </a>
-                            </li>
+                            <li class="nav-item"><a href="{{ route('admin.sms.academic.index') }}" class="nav-link {{ request()->routeIs('admin.sms.academic.index') ? 'active' : '' }}"><i class="nav-icon bi bi-mortarboard-fill"></i><p>Control Center</p></a></li>
+                            <li class="nav-item"><a href="{{ route('admin.sms.academic-sessions.index') }}" class="nav-link {{ request()->routeIs('admin.sms.academic-sessions.*') ? 'active' : '' }}"><i class="nav-icon bi bi-calendar3-range"></i><p>Manage Sessions</p></a></li>
+                            <li class="nav-item"><a href="{{ route('admin.sms.academic-sessions.create') }}" class="nav-link {{ request()->routeIs('admin.sms.academic-sessions.create') ? 'active' : '' }}"><i class="nav-icon bi bi-plus-circle-fill"></i><p>Add New Session</p></a></li>
+                            <li class="nav-item"><a href="{{ route('admin.academic.setup') }}" class="nav-link {{ request()->routeIs('admin.academic.*') ? 'active' : '' }}"><i class="nav-icon bi bi-sliders"></i><p>Upgrade Students</p></a></li>
+                            @if(tenant()->hasFeature('higher_education'))
+                            <li class="nav-item"><a href="{{ route('admin.academic.he-promotion') }}" class="nav-link {{ request()->routeIs('admin.academic.he-promotion*') ? 'active' : '' }}"><i class="nav-icon bi bi-collection-fill"></i><p>HE Level Promotion</p></a></li>
+                            @endif
                         </ul>
-                    </li>
+                    </li>{{-- / Academic Upgrade master --}}
 
+                    {{-- ── Category: Management & Resources ── --}}
+                    <li class="nav-cat-label">Management</li>
+
+                    {{-- ══ MASTER: Finance (workspace mode only) ══ --}}
                     @if ($showWorkspaceModulesInSms)
-                    <li class="nav-header nav-group-header"><i class="bi bi-cash-stack"></i> Finance & Accounting</li>
-
-                    {{-- ── Finance (master dropdown) ── --}}
-                    <li class="nav-item nav-section {{ $secFinance ? 'menu-open' : '' }}">
+                    <li class="nav-item nav-section master-section {{ $secFinance ? 'menu-open' : '' }}">
                         <a href="#" class="nav-link {{ $secFinance ? 'active' : '' }}">
                             <i class="nav-icon bi bi-cash-stack"></i>
-                            <p>
-                                <span class="nav-sec-title">Finance</span>
-                            </p>
+                            <p><span class="nav-sec-title">Finance & Accounting</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
                             @php $payA = request()->is('admin/staff-payslips*') || request()->is('admin/payroll*'); @endphp
-                            <li class="nav-item {{ $payA ? 'menu-open' : '' }}">
+                            <li class="nav-item nav-section {{ $payA ? 'menu-open' : '' }}">
                                 <a href="#" class="nav-link {{ $payA ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-receipt-cutoff"></i>
-                                    <p>Payroll <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                    <p><span class="nav-sec-title">Payroll</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/payroll/templates', 'bi-diagram-3-fill', 'Salary Template'], ['admin/payroll/assignments', 'bi-person-lines-fill', 'Salary Assign'], ['admin/payroll/payments', 'bi-cash-stack', 'Salary Payment'], ['admin/staff-payslips', 'bi-receipt-cutoff', 'Payslips'], ['admin/payroll/advances', 'bi-cash-coin', 'Advance Salary'], ['admin/payroll/leave-categories', 'bi-tags-fill', 'Leave Category'], ['admin/payroll/leaves', 'bi-calendar2-check', 'Leave Applications'], ['admin/payroll/awards', 'bi-award-fill', 'Award']] as [$u, $i, $l])
-                                        <li class="nav-item">
-                                            <a href="{{ url($u) }}"
-                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i>
-                                                <p>{{ $l }}</p>
-                                            </a>
-                                        </li>
+                                    @foreach ([['admin/payroll/templates','bi-diagram-3-fill','Salary Template'],['admin/payroll/assignments','bi-person-lines-fill','Salary Assign'],['admin/payroll/payments','bi-cash-stack','Salary Payment'],['admin/staff-payslips','bi-receipt-cutoff','Payslips'],['admin/payroll/advances','bi-cash-coin','Advance Salary'],['admin/payroll/leave-categories','bi-tags-fill','Leave Category'],['admin/payroll/leaves','bi-calendar2-check','Leave Applications'],['admin/payroll/awards','bi-award-fill','Award']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
                             </li>
+                            @php
+                                $feA = request()->is(['admin/fee_type*','admin/fee*','admin/fee_group*']);
+                                $feV2A = request()->is(['admin/finance/fee-types*','admin/finance/fee-structure*','admin/finance/discounts*','admin/finance/setup*','admin/finance/chart-of-accounts*','admin/finance/fiscal-years*','admin/finance/payment-periods*','admin/finance/payment-methods*','admin/finance/bank-profiles*','admin/finance/config*']);
+                            @endphp
 
-                            @php $feA = request()->is(['admin/fee_type*','admin/fee*','admin/fee_group*']); @endphp
-                            <li class="nav-item {{ $feA ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $feA ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-cash-coin"></i>
-                                    <p>Fee Management <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            {{-- Fee Management v2 (new enterprise system) --}}
+                            <li class="nav-item nav-section {{ $feV2A ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $feV2A ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-bank2"></i>
+                                    <p><span class="nav-sec-title">Fee Management</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/fee_type/list', 'bi-tags-fill', 'Fee Types'], ['admin/fee_group/list', 'bi-collection-fill', 'Fee Groups'], ['admin/fee_group/allocate', 'bi-people-fill', 'Fees Allocation'], ['admin/fee/list', 'bi-receipt-cutoff', 'Student Fees'], ['admin/fee/add', 'bi-plus-circle-fill', 'Assign Fee'], ['admin/fee/report', 'bi-bar-chart-line-fill', 'Payment Report']] as [$u, $i, $l])
-                                        <li class="nav-item">
-                                            <a href="{{ url($u) }}"
-                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i>
-                                                <p>{{ $l }}</p>
-                                            </a>
-                                        </li>
-                                    @endforeach
+                                    <li class="nav-item"><a href="{{ route('admin.finance.invoices.index') }}" class="nav-link {{ request()->routeIs('admin.finance.invoices*') ? 'active' : '' }}"><i class="nav-icon bi bi-file-earmark-text-fill"></i><p>Invoices</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.finance.payments.index') }}" class="nav-link {{ request()->routeIs('admin.finance.payments*') ? 'active' : '' }}"><i class="nav-icon bi bi-cash-coin"></i><p>Payments</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.finance.fee-types.index') }}" class="nav-link {{ request()->routeIs('admin.finance.fee-types*') ? 'active' : '' }}"><i class="nav-icon bi bi-tags-fill"></i><p>Fee Types</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.finance.fee-structure.index') }}" class="nav-link {{ request()->routeIs('admin.finance.fee-structure*') ? 'active' : '' }}"><i class="nav-icon bi bi-grid-3x3"></i><p>Structure Matrix</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.finance.discounts.index') }}" class="nav-link {{ request()->routeIs('admin.finance.discounts*') ? 'active' : '' }}"><i class="nav-icon bi bi-percent"></i><p>Scholarships & Waivers</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.finance.setup.index') }}" class="nav-link {{ request()->routeIs('admin.finance.setup*') || request()->routeIs('admin.finance.chart-of-accounts*') || request()->routeIs('admin.finance.fiscal-years*') || request()->routeIs('admin.finance.payment-periods*') || request()->routeIs('admin.finance.payment-methods*') || request()->routeIs('admin.finance.bank-profiles*') || request()->routeIs('admin.finance.config*') ? 'active' : '' }}"><i class="nav-icon bi bi-gear-wide-connected"></i><p>Setup & Config</p></a></li>
                                 </ul>
                             </li>
 
+                            {{-- Legacy Fee Management removed — all fee management is now in the Finance workspace --}}
                             @php $oaA = request()->is('admin/office-accounting*'); @endphp
-                            <li class="nav-item {{ $oaA ? 'menu-open' : '' }}">
+                            <li class="nav-item nav-section {{ $oaA ? 'menu-open' : '' }}">
                                 <a href="#" class="nav-link {{ $oaA ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-wallet2"></i>
-                                    <p>Office Accounting <i class="nav-arrow bi bi-chevron-right"></i></p>
+                                    <p><span class="nav-sec-title">Office Accounting</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin/office-accounting/accounts', 'bi-bank', 'Account'], ['admin/office-accounting/deposits', 'bi-arrow-down-circle', 'New Deposit'], ['admin/office-accounting/expenses', 'bi-arrow-up-circle', 'New Expense'], ['admin/office-accounting/transactions', 'bi-list-ol', 'All Transactions'], ['admin/office-accounting/voucher-heads', 'bi-tags-fill', 'Voucher Head']] as [$u, $i, $l])
-                                        <li class="nav-item">
-                                            <a href="{{ url($u) }}"
-                                                class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i>
-                                                <p>{{ $l }}</p>
-                                            </a>
-                                        </li>
+                                    @foreach ([['admin/office-accounting/accounts','bi-bank','Account'],['admin/office-accounting/deposits','bi-arrow-down-circle','New Deposit'],['admin/office-accounting/expenses','bi-arrow-up-circle','New Expense'],['admin/office-accounting/transactions','bi-list-ol','All Transactions'],['admin/office-accounting/voucher-heads','bi-tags-fill','Voucher Head']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
                             </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('admin.finance-report.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.finance-report.*') || request()->is('admin/office-accounting/advanced-report*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-graph-up-arrow"></i>
-                                    <p>Advanced Report</p>
-                                </a>
-                            </li>
-
+                            <li class="nav-item"><a href="{{ route('admin.finance-report.index') }}" class="nav-link {{ request()->routeIs('admin.finance-report.*') || request()->is('admin/office-accounting/advanced-report*') ? 'active' : '' }}"><i class="nav-icon bi bi-graph-up-arrow"></i><p>Advanced Report</p></a></li>
                         </ul>
                     </li>{{-- / Finance master --}}
                     @endif
 
-                    <li class="nav-header nav-group-header"><i class="bi bi-book-fill"></i> Library</li>
-
-                    {{-- ── Library ── --}}
-                    @php $lbA = request()->is('admin/library*'); @endphp
-                    <li class="nav-item nav-section {{ $lbA ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $lbA ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-book-fill"></i>
-                            <p><span class="nav-sec-title">Library</span></p>
+                    {{-- ══ MASTER: Resources & Tools ══ --}}
+                    @php $grpResources = $secLibrary || $secBuilders; @endphp
+                    <li class="nav-item nav-section master-section {{ $grpResources ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpResources ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-stack"></i>
+                            <p><span class="nav-sec-title">Resources & Tools</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @foreach ([['admin/library', 'bi-speedometer2', 'Dashboard'], ['admin/library/book/list', 'bi-journals', 'Books'], ['admin/library/issue/list', 'bi-journal-arrow-up', 'Issue / Return'], ['admin/library/member/history', 'bi-clock-history', 'Member History'], ['admin/library/fine/list', 'bi-cash-coin', 'Fines'], ['admin/library/return_policy', 'bi-journal-text', 'Return Policy']] as [$u, $i, $l])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($u) || ($u !== 'admin/library' && request()->is($u . '*')) ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </li>
-
-                    <li class="nav-header nav-group-header"><i class="bi bi-tools"></i> Builders</li>
-
-                    {{-- ── Builders ── --}}
-                    <li class="nav-item nav-section {{ $secBuilders ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secBuilders ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-tools"></i>
-                            <p><span class="nav-sec-title">Builders</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ route('admin.certificate.list') }}"
-                                    class="nav-link {{ request()->routeIs('admin.certificate.*') || request()->routeIs('admin.id-card.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-grid-1x2-fill"></i>
-                                    <p>Document Builder</p>
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a href="{{ route('admin.report-card.templates') }}"
-                                    class="nav-link {{ request()->routeIs('admin.report-card.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-file-earmark-richtext-fill"></i>
-                                    <p>Report Card Builder</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.form-builder.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.form-builder.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-ui-checks"></i>
-                                    <p>Form Builder</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.timetable-patterns.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.timetable-patterns.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-clock-history"></i>
-                                    <p>Timetable Pattern Builder</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.workflows.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.workflows.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-diagram-3-fill"></i>
-                                    <p>Workflow Builder</p>
-                                </a>
-                            </li>
-
-                        </ul>
-                    </li>{{-- / Builders master --}}
-
-                    {{-- ── Chat System (gated: chat feature) ── --}}
-                    @canFeature('chat')
-                    <li class="nav-header nav-group-header"><i class="bi bi-chat-dots-fill"></i> Chat System</li>
-                    <li class="nav-item">
-                        <a href="{{ url('admin/chat') }}"
-                            class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-chat-dots-fill"></i>
-                            <p>Messages</p>
-                        </a>
-                    </li>
-                    @endcanFeature
-
-                    {{-- ── Communication & Web section (gated: communication feature) ── --}}
-                    @canFeature('communication')
-                    <li class="nav-header nav-group-header"><i class="bi bi-broadcast"></i> Communication & Web</li>
-
-                    {{-- ── Broadcasts (master dropdown) ── --}}
-                    <li class="nav-item nav-section {{ $secCommunication ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secCommunication ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-broadcast"></i>
-                            <p><span class="nav-sec-title">Broadcasts</span></p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            {{-- Notice Board --}}
-                            <li class="nav-item">
-                                <a href="{{ url('admin/communicate/notice_board') }}"
-                                    class="nav-link {{ request()->is('admin/communicate/notice_board*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-pin-angle-fill"></i>
-                                    <p>Notice Board</p>
-                                </a>
-                            </li>
-                            {{-- Email --}}
-                            <li class="nav-item">
-                                <a href="{{ url('admin/communicate/send_email') }}"
-                                    class="nav-link {{ request()->is('admin/communicate/send_email*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-envelope-fill"></i>
-                                    <p>Email</p>
-                                </a>
-                            </li>
-                            {{-- Bulk SMS --}}
-                            <li class="nav-item">
-                                <a href="{{ route('admin.communicate.send_sms') }}"
-                                    class="nav-link {{ request()->is('admin/communicate/send-sms*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-chat-dots-fill"></i>
-                                    <p>Bulk SMS
-                                        @canFeature('ai_sms')
-                                        <span class="badge ms-1" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:.6rem;padding:.15rem .4rem;border-radius:999px;vertical-align:middle;">AI</span>
-                                        @endcanFeature
-                                    </p>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>{{-- / Broadcasts master --}}
-                    @endcanFeature
-
-                    @if ($showWorkspaceModulesInSms)
-                    {{-- ── Website / CMS (master dropdown) ── --}}
-                    @php $__feActive = request()->routeIs('admin.frontend.*'); @endphp
-                    <li class="nav-item nav-section {{ $secWebsite ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secWebsite ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-globe2"></i>
-                            <p>
-                                <span class="nav-sec-title">Website</span>
-                            </p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item {{ $__feActive ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $__feActive ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-globe2"></i>
-                                    <p>CMS / Frontend <i class="nav-arrow bi bi-chevron-right"></i></p>
+                            @php $lbA = request()->is('admin/library*'); @endphp
+                            <li class="nav-item nav-section {{ $lbA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $lbA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-book-fill"></i>
+                                    <p><span class="nav-sec-title">Library</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
                                 <ul class="nav nav-treeview">
-                                    @foreach ([['admin.frontend.setting.index', 'bi-gear-fill', 'Settings'], ['admin.frontend.menus.index', 'bi-list-ul', 'Menu'], ['admin.frontend.page-section.index', 'bi-layout-split', 'Page Builder'], ['admin.frontend.manage-page.index', 'bi-file-earmark-text-fill', 'Manage Pages'], ['admin.frontend.testimonials.index', 'bi-chat-quote-fill', 'Testimonials'], ['admin.frontend.faqs.index', 'bi-question-circle-fill', 'FAQs'], ['admin.frontend.gallery-categories.index', 'bi-folder2-open', 'Gallery Categories'], ['admin.frontend.galleries.index', 'bi-grid-3x3-gap-fill', 'Gallery'], ['admin.frontend.news.index', 'bi-newspaper', 'News'], ['admin.frontend.events.index', 'bi-calendar-event', 'Events']] as [$rn, $i, $l])
-                                        <li class="nav-item">
-                                            <a href="{{ route($rn, $rn === 'admin.frontend.page-section.index' ? 'about' : []) }}"
-                                                class="nav-link {{ request()->routeIs(str_replace('.index', '.*', $rn)) ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i>
-                                                <p>{{ $l }}</p>
-                                            </a>
-                                        </li>
+                                    @foreach ([['admin/library','bi-speedometer2','Dashboard'],['admin/library/book/list','bi-journals','Books'],['admin/library/issue/list','bi-journal-arrow-up','Issue / Return'],['admin/library/member/history','bi-clock-history','Member History'],['admin/library/fine/list','bi-cash-coin','Fines'],['admin/library/return_policy','bi-journal-text','Return Policy']] as [$u,$i,$l])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u) || ($u !== 'admin/library' && request()->is($u.'*')) ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                                     @endforeach
                                 </ul>
                             </li>
-
+                            <li class="nav-item nav-section {{ $secBuilders ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secBuilders ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-tools"></i>
+                                    <p><span class="nav-sec-title">Builders</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item"><a href="{{ route('admin.certificate.list') }}" class="nav-link {{ request()->routeIs('admin.certificate.*') || request()->routeIs('admin.id-card.*') ? 'active' : '' }}"><i class="nav-icon bi bi-grid-1x2-fill"></i><p>Document Builder</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.report-card.templates') }}" class="nav-link {{ request()->routeIs('admin.report-card.templates*') ? 'active' : '' }}"><i class="nav-icon bi bi-file-earmark-richtext-fill"></i><p>Report Card Builder</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.report-card.print') }}" class="nav-link {{ request()->routeIs('admin.report-card.print*') ? 'active' : '' }}"><i class="nav-icon bi bi-printer-fill"></i><p>Print Report Cards</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.report-card.admit-card.index') }}" class="nav-link {{ request()->routeIs('admin.report-card.admit-card.*') ? 'active' : '' }}"><i class="nav-icon bi bi-card-heading"></i><p>Admit Card Builder</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.form-builder.index') }}" class="nav-link {{ request()->routeIs('admin.form-builder.*') ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks"></i><p>Form Builder</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.timetable-patterns.index') }}" class="nav-link {{ request()->routeIs('admin.timetable-patterns.*') ? 'active' : '' }}"><i class="nav-icon bi bi-clock-history"></i><p>Timetable Patterns</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.workflows.index') }}" class="nav-link {{ request()->routeIs('admin.workflows.*') ? 'active' : '' }}"><i class="nav-icon bi bi-diagram-3-fill"></i><p>Workflow Builder</p></a></li>
+                                </ul>
+                            </li>
                         </ul>
-                    </li>{{-- / Website master --}}
-                    @endif
+                    </li>{{-- / Resources master --}}
 
-                    {{-- ── AI Suite (Pro / Max plan) ──────────────────────────── --}}
+                    {{-- ── Category: Features ── --}}
+                    <li class="nav-cat-label">Features</li>
+
+                    {{-- ══ MASTER: Communication & AI ══ --}}
                     @php
                         $hasAnyAI = auth()->user()?->user_type === 1 && (
-                            tenant()?->hasFeature('ai_notices')
-                            || tenant()?->hasFeature('ai_attendance_insight')
-                            || tenant()?->hasFeature('ai_fee_insight')
-                            || tenant()?->hasFeature('ai_exam_insight')
-                            || tenant()?->hasFeature('ai_copilot')
-                            || tenant()?->hasFeature('ai_risk_analysis')
+                            tenant()?->hasFeature('ai_notices') || tenant()?->hasFeature('ai_attendance_insight')
+                            || tenant()?->hasFeature('ai_fee_insight') || tenant()?->hasFeature('ai_exam_insight')
+                            || tenant()?->hasFeature('ai_copilot') || tenant()?->hasFeature('ai_risk_analysis')
                             || tenant()?->hasFeature('ai_knowledge_base')
                         );
+                        $hasComm = tenant()?->hasFeature('chat') || tenant()?->hasFeature('communication')
+                            || $hasAnyAI || tenant()?->hasFeature('smart_triggers') || tenant()?->hasFeature('whatsapp_bot');
+                        $grpComm = $secCommunication || $secAI || request()->is('admin/chat*')
+                            || request()->routeIs('admin.smart-triggers.*') || request()->routeIs('admin.whatsapp-bot*');
+                        try { $smartTriggerPendingCount = \App\Models\SmartTriggerInbox::where('status','pending')->count(); } catch (\Throwable $e) { $smartTriggerPendingCount = 0; }
                     @endphp
-                    @if($hasAnyAI)
-                    <li class="nav-header nav-group-header">
-                        <i class="bi bi-stars"></i> AI Suite
-                    </li>
-                    <li class="nav-item nav-section {{ $secAI ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secAI ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-robot"></i>
-                            <p>
-                                <span class="nav-sec-title">AI Features</span>
-                                <i class="right bi bi-chevron-left"></i>
-                            </p>
+                    @if($hasComm)
+                    <li class="nav-item nav-section master-section {{ $grpComm ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpComm ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-broadcast"></i>
+                            <p><span class="nav-sec-title">Communication & AI</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            {{-- AI Generators (Pro+) --}}
-                            @canFeature('ai_notices')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.communicate.notice_board.ai.create') }}"
-                                   class="nav-link {{ request()->routeIs('admin.communicate.notice_board.ai.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-megaphone"></i>
-                                    <p>Notice Generator</p>
+                            @canFeature('chat')
+                            <li class="nav-item"><a href="{{ url('admin/chat') }}" class="nav-link {{ request()->is('admin/chat*') ? 'active' : '' }}"><i class="nav-icon bi bi-chat-dots-fill"></i><p>Messages</p></a></li>
+                            @endcanFeature
+                            @canFeature('communication')
+                            @php $bcA = $secCommunication; @endphp
+                            <li class="nav-item nav-section {{ $bcA ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $bcA ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-megaphone-fill"></i>
+                                    <p><span class="nav-sec-title">Broadcasts</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item"><a href="{{ url('admin/communicate/notice_board') }}" class="nav-link {{ request()->is('admin/communicate/notice_board*') ? 'active' : '' }}"><i class="nav-icon bi bi-pin-angle-fill"></i><p>Notice Board</p></a></li>
+                                    <li class="nav-item"><a href="{{ url('admin/communicate/send_email') }}" class="nav-link {{ request()->is('admin/communicate/send_email*') ? 'active' : '' }}"><i class="nav-icon bi bi-envelope-fill"></i><p>Email</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.communicate.send_sms') }}" class="nav-link {{ request()->is('admin/communicate/send-sms*') ? 'active' : '' }}"><i class="nav-icon bi bi-chat-dots-fill"></i><p>Bulk SMS @canFeature('ai_sms')<span class="badge ms-1" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:.6rem;padding:.15rem .4rem;border-radius:999px;">AI</span>@endcanFeature</p></a></li>
+                                </ul>
                             </li>
                             @endcanFeature
-
-                            @canFeature('ai_sms')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.communicate.sms.ai.create') }}"
-                                   class="nav-link {{ request()->routeIs('admin.communicate.sms.ai.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-chat-dots"></i>
-                                    <p>SMS Generator</p>
-                                </a>
-                            </li>
-                            @endcanFeature
-
-                            @canFeature('ai_homework')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.homework.ai.create') }}"
-                                   class="nav-link {{ request()->routeIs('admin.homework.ai.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-pencil-square"></i>
-                                    <p>Homework Generator</p>
-                                </a>
-                            </li>
-                            @endcanFeature
-
-                            @canFeature('ai_website_content')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.frontend.ai.website-content.create') }}"
-                                   class="nav-link {{ request()->routeIs('admin.frontend.ai.website-content.*') ? 'active' : '' }}">
+                            @if($showWorkspaceModulesInSms)
+                            @php $__feActive = request()->routeIs('admin.frontend.*'); @endphp
+                            <li class="nav-item nav-section {{ $secWebsite ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secWebsite ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-globe2"></i>
-                                    <p>Website Copy</p>
+                                    <p><span class="nav-sec-title">Website</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item {{ $__feActive ? 'menu-open' : '' }}">
+                                        <a href="#" class="nav-link {{ $__feActive ? 'active' : '' }}"><i class="nav-icon bi bi-globe2"></i><p>CMS / Frontend <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                        <ul class="nav nav-treeview">
+                                            @foreach ([['admin.frontend.setting.index','bi-gear-fill','Settings'],['admin.frontend.menus.index','bi-list-ul','Menu'],['admin.frontend.page-section.index','bi-layout-split','Page Builder'],['admin.frontend.manage-page.index','bi-file-earmark-text-fill','Manage Pages'],['admin.frontend.testimonials.index','bi-chat-quote-fill','Testimonials'],['admin.frontend.faqs.index','bi-question-circle-fill','FAQs'],['admin.frontend.gallery-categories.index','bi-folder2-open','Gallery Categories'],['admin.frontend.galleries.index','bi-grid-3x3-gap-fill','Gallery'],['admin.frontend.news.index','bi-newspaper','News'],['admin.frontend.events.index','bi-calendar-event','Events']] as [$rn,$i,$l])
+                                                <li class="nav-item"><a href="{{ route($rn, $rn==='admin.frontend.page-section.index' ? 'about' : []) }}" class="nav-link {{ request()->routeIs(str_replace('.index','.*',$rn)) ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                </ul>
                             </li>
-                            @endcanFeature
-
-                            {{-- AI Insights (Pro+) --}}
-                            @canFeature('ai_attendance_insight')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.attendance.ai-insight') }}"
-                                   class="nav-link {{ request()->routeIs('admin.attendance.ai-insight*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-calendar-check"></i>
-                                    <p>Attendance Insight</p>
-                                </a>
-                            </li>
-                            @endcanFeature
-
-                            @canFeature('ai_fee_insight')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.fee.ai-insight') }}"
-                                   class="nav-link {{ request()->routeIs('admin.fee.ai-insight*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-cash-coin"></i>
-                                    <p>Fee Insight</p>
-                                </a>
-                            </li>
-                            @endcanFeature
-
-                            @canFeature('ai_exam_insight')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.examination.ai-insight') }}"
-                                   class="nav-link {{ request()->routeIs('admin.examination.ai-insight*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-mortarboard"></i>
-                                    <p>Exam Insight</p>
-                                </a>
-                            </li>
-                            @endcanFeature
-
-                            {{-- AI Copilot Suite (Max plan) --}}
-                            @canFeature('ai_risk_analysis')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.ai.risk-analysis') }}"
-                                   class="nav-link {{ request()->routeIs('admin.ai.risk-analysis*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-shield-exclamation"></i>
-                                    <p>Risk Analysis</p>
-                                </a>
-                            </li>
-                            @endcanFeature
-
-                            @canFeature('ai_copilot')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.ai.copilot') }}"
-                                   class="nav-link {{ request()->routeIs('admin.ai.copilot*') ? 'active' : '' }}">
+                            @endif
+                            @if($hasAnyAI)
+                            <li class="nav-item nav-section {{ $secAI ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secAI ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-robot"></i>
-                                    <p>AI Copilot</p>
+                                    <p><span class="nav-sec-title">AI Features</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
+                                <ul class="nav nav-treeview">
+                                    @canFeature('ai_notices')<li class="nav-item"><a href="{{ route('admin.communicate.notice_board.ai.create') }}" class="nav-link {{ request()->routeIs('admin.communicate.notice_board.ai.*') ? 'active' : '' }}"><i class="nav-icon bi bi-megaphone"></i><p>Notice Generator</p></a></li>@endcanFeature
+                                    @canFeature('ai_sms')<li class="nav-item"><a href="{{ route('admin.communicate.sms.ai.create') }}" class="nav-link {{ request()->routeIs('admin.communicate.sms.ai.*') ? 'active' : '' }}"><i class="nav-icon bi bi-chat-dots"></i><p>SMS Generator</p></a></li>@endcanFeature
+                                    @canFeature('ai_homework')<li class="nav-item"><a href="{{ route('admin.homework.ai.create') }}" class="nav-link {{ request()->routeIs('admin.homework.ai.*') ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-square"></i><p>Homework Generator</p></a></li>@endcanFeature
+                                    @canFeature('ai_website_content')<li class="nav-item"><a href="{{ route('admin.frontend.ai.website-content.create') }}" class="nav-link {{ request()->routeIs('admin.frontend.ai.website-content.*') ? 'active' : '' }}"><i class="nav-icon bi bi-globe2"></i><p>Website Copy</p></a></li>@endcanFeature
+                                    @if(tenant()?->hasFeature('ai_attendance_insight') || tenant()?->hasFeature('ai_fee_insight') || tenant()?->hasFeature('ai_exam_insight') || tenant()?->hasFeature('ai_risk_analysis'))
+                                    <li class="nav-item"><a href="{{ route('admin.ai.insights-hub') }}" class="nav-link {{ request()->routeIs('admin.ai.insights-hub*') ? 'active' : '' }}"><i class="nav-icon bi bi-stars"></i><p>Insights Hub</p></a></li>
+                                    @endif
+                                    @canFeature('ai_attendance_insight')<li class="nav-item"><a href="{{ route('admin.attendance.ai-insight') }}" class="nav-link {{ request()->routeIs('admin.attendance.ai-insight*') ? 'active' : '' }}"><i class="nav-icon bi bi-calendar-check"></i><p>Attendance Insight</p></a></li>@endcanFeature
+                                    @canFeature('ai_fee_insight')<li class="nav-item"><a href="{{ route('admin.fee.ai-insight') }}" class="nav-link {{ request()->routeIs('admin.fee.ai-insight*') ? 'active' : '' }}"><i class="nav-icon bi bi-cash-coin"></i><p>Fee Insight</p></a></li>@endcanFeature
+                                    @canFeature('ai_exam_insight')<li class="nav-item"><a href="{{ route('admin.examination.ai-insight') }}" class="nav-link {{ request()->routeIs('admin.examination.ai-insight*') ? 'active' : '' }}"><i class="nav-icon bi bi-mortarboard"></i><p>Exam Insight</p></a></li>@endcanFeature
+                                    @canFeature('ai_risk_analysis')<li class="nav-item"><a href="{{ route('admin.ai.risk-analysis') }}" class="nav-link {{ request()->routeIs('admin.ai.risk-analysis*') ? 'active' : '' }}"><i class="nav-icon bi bi-shield-exclamation"></i><p>Risk Analysis</p></a></li>@endcanFeature
+                                    @canFeature('ai_copilot')<li class="nav-item"><a href="{{ route('admin.ai.copilot') }}" class="nav-link {{ request()->routeIs('admin.ai.copilot*') ? 'active' : '' }}"><i class="nav-icon bi bi-robot"></i><p>Shikshara Copilot</p></a></li>@endcanFeature
+                                    @canFeature('ai_knowledge_base')<li class="nav-item"><a href="{{ route('admin.ai.knowledge-base') }}" class="nav-link {{ request()->routeIs('admin.ai.knowledge-base*') ? 'active' : '' }}"><i class="nav-icon bi bi-journal-bookmark"></i><p>Knowledge Base</p></a></li>@endcanFeature
+                                </ul>
+                            </li>
+                            @endif
+                            @canFeature('smart_triggers')
+                            @php $secSmartTriggers = request()->routeIs('admin.smart-triggers.*'); @endphp
+                            <li class="nav-item nav-section {{ $secSmartTriggers ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secSmartTriggers ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-lightning-charge-fill"></i>
+                                    <p><span class="nav-sec-title">Smart Triggers</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item"><a href="{{ route('admin.smart-triggers.index') }}" class="nav-link {{ request()->routeIs('admin.smart-triggers.index') || request()->routeIs('admin.smart-triggers.create') || request()->routeIs('admin.smart-triggers.edit') ? 'active' : '' }}"><i class="nav-icon bi bi-sliders"></i><p>Manage Rules</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.smart-triggers.inbox.index') }}" class="nav-link {{ request()->routeIs('admin.smart-triggers.inbox.*') ? 'active' : '' }}"><i class="nav-icon bi bi-inbox-fill"></i><p>AI Inbox @if(($smartTriggerPendingCount??0)>0)<span class="badge badge-warning right" style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">{{ $smartTriggerPendingCount }}</span>@endif</p></a></li>
+                                </ul>
                             </li>
                             @endcanFeature
-
-                            @canFeature('ai_knowledge_base')
-                            <li class="nav-item">
-                                <a href="{{ route('admin.ai.knowledge-base') }}"
-                                   class="nav-link {{ request()->routeIs('admin.ai.knowledge-base*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-journal-bookmark"></i>
-                                    <p>Knowledge Base</p>
-                                </a>
-                            </li>
+                            @canFeature('whatsapp_bot')
+                            <li class="nav-item"><a href="{{ route('admin.whatsapp-bot.index') }}" class="nav-link {{ request()->routeIs('admin.whatsapp-bot*') ? 'active' : '' }}"><i class="nav-icon bi bi-whatsapp"></i><p>WhatsApp Bot</p></a></li>
                             @endcanFeature
                         </ul>
-                    </li>{{-- / AI Suite --}}
+                    </li>{{-- / Communication & AI master --}}
                     @endif
 
-                    {{-- ── Smart Triggers (Pro/Max plan) ── --}}
-                    @canFeature('smart_triggers')
-                    @php $secSmartTriggers = request()->routeIs('admin.smart-triggers.*'); @endphp
-                    <li class="nav-header nav-group-header"><i class="bi bi-lightning-charge-fill"></i> Automation</li>
-                    <li class="nav-item {{ $secSmartTriggers ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secSmartTriggers ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-lightning-charge-fill"></i>
-                            <p>Smart Triggers <i class="nav-arrow bi bi-chevron-right"></i></p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ route('admin.smart-triggers.index') }}"
-                                   class="nav-link {{ request()->routeIs('admin.smart-triggers.index') || request()->routeIs('admin.smart-triggers.create') || request()->routeIs('admin.smart-triggers.edit') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-sliders"></i>
-                                    <p>Manage Rules</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="{{ route('admin.smart-triggers.inbox.index') }}"
-                                   class="nav-link {{ request()->routeIs('admin.smart-triggers.inbox.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-inbox-fill"></i>
-                                    <p>
-                                        AI Inbox
-                                        @if(($smartTriggerPendingCount ?? 0) > 0)
-                                            <span class="badge badge-warning right"
-                                                style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">
-                                                {{ $smartTriggerPendingCount }}
-                                            </span>
-                                        @endif
-                                    </p>
-                                </a>
-                            </li>
-                        </ul>
-                    </li>
-                    @endcanFeature
-
-                    <li class="nav-header nav-group-header"><i class="bi bi-sliders"></i> School Settings</li>
-
-                    <li class="nav-item">
-                        <a href="{{ route('admin.settings') }}"
-                            class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-sliders"></i>
-                            <p>School Settings</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{ route('admin.user-login-logs.index') }}"
-                            class="nav-link {{ request()->routeIs('admin.user-login-logs.*') ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-clock-history"></i>
-                            <p>User Login Log</p>
-                        </a>
-                    </li>
-
-                    <li class="nav-header nav-group-header"><i class="bi bi-shield-lock-fill"></i> System & Account
-                    </li>
-
-                    {{-- ── Support (master dropdown) ── --}}
-                    <li class="nav-item nav-section {{ $secSupport ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secSupport ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-life-preserver"></i>
-                            <p>
-                                <span class="nav-sec-title">Support</span>
-                            </p>
+                    {{-- ══ MASTER: Quiz Competition (second-to-last, addon gated) ══ --}}
+                    @php
+                        $adminQuizAddonActive = \App\Models\TenantAddon::forTenant((string) tenant('id'))
+                            ->where('addon_slug', 'quiz_competition')->active()->exists();
+                        $grpQuiz = request()->routeIs('admin.quiz.*');
+                    @endphp
+                    @if($adminQuizAddonActive)
+                    <li class="nav-item nav-section master-section {{ $grpQuiz ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpQuiz ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-trophy-fill"></i>
+                            <p><span class="nav-sec-title">Quiz Competition</span></p>
                             <i class="nav-arrow bi bi-chevron-right"></i>
                         </a>
                         <ul class="nav nav-treeview">
-                            @php
-                                $__hasPendingReq = \App\Models\ImpersonationRequest::where(
-                                    'tenant_id',
-                                    auth()->user()->tenant_id ?? '',
-                                )
-                                    ->where('status', 'pending')
-                                    ->where('expires_at', '>', now())
-                                    ->exists();
-                            @endphp
-                            <li class="nav-item">
-                                <a href="{{ route('admin.support-access.index') }}"
-                                    class="nav-link {{ request()->routeIs('admin.support-access.*') ? 'active' : '' }}">
-                                    <i class="nav-icon bi bi-headset"></i>
-                                    <p>
-                                        Request Support
-                                        @if ($__hasPendingReq)
-                                            <span class="badge badge-warning right"
-                                                style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">Pending</span>
-                                        @endif
-                                    </p>
-                                </a>
-                            </li>
-
-                        </ul>
-                    </li>{{-- / Support master --}}
-
-                    {{-- ── Account (master dropdown) ── --}}
-                    <li class="nav-item nav-section {{ $secAccount ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ $secAccount ? 'active' : '' }}">
-                            <i class="nav-icon bi bi-person-circle"></i>
-                            <p>
-                                <span class="nav-sec-title">Account</span>
-                            </p>
-                            <i class="nav-arrow bi bi-chevron-right"></i>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            @foreach ([['admin/account', 'bi-person-circle', 'My Account', 'admin/account*'], ['admin/profile/change_password', 'bi-shield-lock-fill', 'Change Password', 'admin/profile/change_password*']] as [$u, $i, $l, $m])
-                                <li class="nav-item">
-                                    <a href="{{ url($u) }}"
-                                        class="nav-link {{ request()->is($m) ? 'active' : '' }}">
-                                        <i class="nav-icon bi {{ $i }}"></i>
-                                        <p>{{ $l }}</p>
-                                    </a>
-                                </li>
+                            @foreach ([
+                                ['admin.quiz.competitions.index',  'bi-trophy-fill',        'Competitions'],
+                                ['admin.quiz.leaderboards.index',  'bi-bar-chart-fill',     'Leaderboards'],
+                                ['admin.quiz.attempts.index',      'bi-flag-fill',          'Attempts'],
+                                ['admin.quiz.anti-cheat.index',    'bi-shield-exclamation', 'Anti-Cheat'],
+                                ['admin.quiz.analytics.index',     'bi-graph-up-arrow',     'Analytics'],
+                                ['admin.quiz.readiness.index',     'bi-check2-circle',      'Readiness'],
+                            ] as [$rn,$ic,$lb])
+                                <li class="nav-item"><a href="{{ route($rn) }}" class="nav-link {{ request()->routeIs(str_replace('.index','.*',$rn)) ? 'active' : '' }}"><i class="nav-icon bi {{ $ic }}"></i><p>{{ $lb }}</p></a></li>
                             @endforeach
-
                         </ul>
-                    </li>{{-- / Account master --}}
+                    </li>{{-- / Quiz master --}}
+                    @endif
+
+                    {{-- ── Category: System ── --}}
+                    <li class="nav-cat-label">System</li>
+
+                    {{-- ══ MASTER: Settings & Account ══ --}}
+                    @php $grpSettings = $secSupport || $secSettings || $secAccount; @endphp
+                    <li class="nav-item nav-section master-section {{ $grpSettings ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ $grpSettings ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-gear-fill"></i>
+                            <p><span class="nav-sec-title">Settings & Account</span></p>
+                            <i class="nav-arrow bi bi-chevron-right"></i>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item"><a href="{{ route('admin.settings') }}" class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}"><i class="nav-icon bi bi-sliders"></i><p>School Settings</p></a></li>
+                            <li class="nav-item"><a href="{{ route('admin.user-login-logs.index') }}" class="nav-link {{ request()->routeIs('admin.user-login-logs.*') ? 'active' : '' }}"><i class="nav-icon bi bi-clock-history"></i><p>User Login Log</p></a></li>
+                            <li class="nav-item"><a href="{{ route('admin.activity-logs.index') }}" class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}"><i class="nav-icon bi bi-shield-check-fill"></i><p>Activity Audit Log</p></a></li>
+                            <li class="nav-item nav-section {{ $secSupport ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secSupport ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-life-preserver"></i>
+                                    <p><span class="nav-sec-title">Support</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @php
+                                        $__hasPendingReq = \App\Models\ImpersonationRequest::where('tenant_id', auth()->user()->tenant_id ?? '')
+                                            ->where('status', 'pending')->where('expires_at', '>', now())->exists();
+                                    @endphp
+                                    <li class="nav-item"><a href="{{ route('admin.support-access.index') }}" class="nav-link {{ request()->routeIs('admin.support-access.*') ? 'active' : '' }}"><i class="nav-icon bi bi-headset"></i><p>Request Support @if($__hasPendingReq)<span class="badge badge-warning right" style="font-size:9px;padding:2px 6px;border-radius:10px;background:#d97706;color:#fff;margin-left:4px;">Pending</span>@endif</p></a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item nav-section {{ $secAccount ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secAccount ? 'active' : '' }}">
+                                    <i class="nav-icon bi bi-person-circle"></i>
+                                    <p><span class="nav-sec-title">Account</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    @foreach ([['admin/account','bi-person-circle','My Account','admin/account*'],['admin/profile/change_password','bi-shield-lock-fill','Change Password','admin/profile/change_password*']] as [$u,$i,$l,$m])
+                                        <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($m) ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
+                                    @endforeach
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>{{-- / Settings & Account master --}}
 
                 @endif {{-- /admin --}}
 
@@ -2883,6 +2870,38 @@
                                         </a>
                                     </li>
                                 @endif
+                                {{-- Other Collections hub (Hostel / Transport / Coaching / Canteen) --}}
+                                <li class="nav-item">
+                                    <a href="{{ route('admin.fee.other') }}"
+                                        class="nav-link {{ request()->routeIs('admin.fee.other*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-grid-1x2-fill"></i>
+                                        <p>Other Collections</p>
+                                    </a>
+                                </li>
+                                {{-- Recurring Billing --}}
+                                <li class="nav-item">
+                                    <a href="{{ route('admin.fee.recurring') }}"
+                                        class="nav-link {{ request()->routeIs('admin.fee.recurring*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-arrow-repeat"></i>
+                                        <p>Recurring Billing</p>
+                                    </a>
+                                </li>
+                                {{-- Invoices --}}
+                                <li class="nav-item">
+                                    <a href="{{ route('admin.fee.invoices') }}"
+                                        class="nav-link {{ request()->routeIs('admin.fee.invoices') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-file-earmark-text-fill"></i>
+                                        <p>Invoices</p>
+                                    </a>
+                                </li>
+                                {{-- Scholarships --}}
+                                <li class="nav-item">
+                                    <a href="{{ route('admin.scholarship.index') }}"
+                                        class="nav-link {{ request()->routeIs('admin.scholarship.*') ? 'active' : '' }}">
+                                        <i class="nav-icon bi bi-award-fill"></i>
+                                        <p>Scholarships</p>
+                                    </a>
+                                </li>
                             </ul>
                         </li>
                     @endif
@@ -2955,6 +2974,23 @@
                             </li>
                         @endif
                     @endif
+                    @php
+                        $teacherQuizAddonActive = (int) ($__u->user_type ?? 0) === 2
+                            && \App\Models\TenantAddon::forTenant((string) tenant('id'))
+                                ->where('addon_slug', 'quiz_competition')
+                                ->active()
+                                ->exists();
+                    @endphp
+                    @if($teacherQuizAddonActive)
+                        <li class="nav-header">Quiz</li>
+                        <li class="nav-item">
+                            <a href="{{ route('sms.teacher.quiz.analytics.index') }}"
+                                class="nav-link {{ request()->routeIs('sms.teacher.quiz.analytics.*') ? 'active' : '' }}">
+                                <i class="nav-icon bi bi-graph-up-arrow"></i>
+                                <p>Quiz Analytics</p>
+                            </a>
+                        </li>
+                    @endif
 
                     {{-- Account — always visible --}}
                     <li class="nav-header">Account</li>
@@ -3007,6 +3043,34 @@
                                 <p>{{ $l }}</p>
                             </a></li>
                     @endforeach
+                    @php
+                        $quizAddonActive = \App\Models\TenantAddon::forTenant((string) tenant('id'))
+                            ->where('addon_slug', 'quiz_competition')
+                            ->active()
+                            ->exists();
+                    @endphp
+                    @if($quizAddonActive)
+                        <li class="nav-item"><a href="{{ route('sms.student.quiz.practice.index') }}"
+                                class="nav-link {{ request()->routeIs('sms.student.quiz.practice.*') ? 'active' : '' }}"><i
+                                    class="nav-icon bi bi-lightning-charge-fill"></i>
+                                <p>Quiz Practice</p>
+                            </a></li>
+                        <li class="nav-item"><a href="{{ route('sms.student.quiz.competitions.index') }}"
+                                class="nav-link {{ request()->routeIs('sms.student.quiz.competitions.*') ? 'active' : '' }}"><i
+                                    class="nav-icon bi bi-trophy-fill"></i>
+                                <p>Quiz Competitions</p>
+                            </a></li>
+                        <li class="nav-item"><a href="{{ route('sms.student.quiz.leaderboards.index') }}"
+                                class="nav-link {{ request()->routeIs('sms.student.quiz.leaderboards.*') ? 'active' : '' }}"><i
+                                    class="nav-icon bi bi-bar-chart-fill"></i>
+                                <p>Quiz Leaderboard</p>
+                            </a></li>
+                        <li class="nav-item"><a href="{{ route('sms.student.quiz.analytics.index') }}"
+                                class="nav-link {{ request()->routeIs('sms.student.quiz.analytics.*') ? 'active' : '' }}"><i
+                                    class="nav-icon bi bi-graph-up-arrow"></i>
+                                <p>Quiz Analytics</p>
+                            </a></li>
+                    @endif
                     <li class="nav-header">Library</li>
                     @foreach ([['sms/student/library/my_books', 'bi-book-fill', 'My Books', 'sms/student/library/my_books*'], ['sms/student/library/my_fines', 'bi-cash-coin', 'Library Fines', 'sms/student/library/my_fines*']] as [$u, $i, $l, $m])
                         <li class="nav-item"><a href="{{ url($u) }}"

@@ -159,6 +159,11 @@ class ProcessStudentImportJob implements ShouldQueue
         $validBloodGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
         $now              = now()->toDateTimeString();
 
+        // ── Load AI column mapping (if admin confirmed it) ────────────────
+        $columnMapping = ($batch->column_map_confirmed && ! empty($batch->column_mapping))
+            ? $batch->column_mapping   // e.g. {"0":"name","1":"last_name","2":"dob"}
+            : null;
+
         $header        = null;
         $rowNumber     = 0;
         $processedRows = 0;
@@ -175,7 +180,69 @@ class ProcessStudentImportJob implements ShouldQueue
 
                 $rowNumber++;
                 while (count($row) < count($header)) $row[] = '';
-                $data = array_combine($header, array_map('trim', $row));
+                $rawRow = array_map('trim', $row);
+
+                // ── Apply AI column mapping if available ─────────────────
+                if ($columnMapping) {
+                    $data = [];
+                    foreach ($rawRow as $idx => $val) {
+                        $field = $columnMapping[(string) $idx] ?? 'skip';
+                        if ($field !== 'skip' && $val !== '') {
+                            // If field already set, concatenate (e.g. full name split across cols)
+                            if (isset($data[$field])) {
+                                $data[$field] .= ' ' . $val;
+                            } else {
+                                $data[$field] = $val;
+                            }
+                        }
+                    }
+                } else {
+                    // Legacy: use CSV header names directly
+                    $data = array_combine($header, $rawRow);
+                }
+
+                // ── Smart data normalization ─────────────────────────────
+
+                // 1. Gender normalization
+                $genderRaw = strtolower(trim($data['gender'] ?? ''));
+                $data['gender'] = match(true) {
+                    in_array($genderRaw, ['m', 'male', '1', 'boy', 'छोरा', 'पुरुष'])   => 'Male',
+                    in_array($genderRaw, ['f', 'female', '0', 'girl', 'छोरी', 'महिला']) => 'Female',
+                    in_array($genderRaw, ['other', 'o', 'अन्य'])                        => 'Other',
+                    default                                                              => ($data['gender'] ?? ''),
+                };
+
+                // 2. Blood group normalization
+                $bgMap = [
+                    'a+' => 'A+', 'a-' => 'A-', 'b+' => 'B+', 'b-' => 'B-',
+                    'o+' => 'O+', 'o-' => 'O-', 'ab+' => 'AB+', 'ab-' => 'AB-',
+                    'apos' => 'A+', 'aneg' => 'A-', 'bpos' => 'B+', 'bneg' => 'B-',
+                    'opos' => 'O+', 'oneg' => 'O-', 'abpos' => 'AB+', 'abneg' => 'AB-',
+                ];
+                $bgRaw = strtolower(str_replace(' ', '', $data['blood_group'] ?? ''));
+                if ($bgRaw && isset($bgMap[$bgRaw])) {
+                    $data['blood_group'] = $bgMap[$bgRaw];
+                } elseif ($bgRaw) {
+                    $data['blood_group'] = strtoupper($data['blood_group']);
+                }
+
+                // 3. Date normalization — multiple formats → YYYY-MM-DD AD
+                $dob = trim($data['dob'] ?? '');
+                if (! empty($dob)) {
+                    $dob = $this->normalizeDateToAD($dob);
+                    $data['dob'] = $dob;
+                }
+
+                // 4. Phone normalization — strip country code, spaces, dashes
+                $phone = preg_replace('/[\s\-\(\)\+]/', '', $data['phone_number'] ?? '');
+                if (str_starts_with($phone, '977') && strlen($phone) > 10) {
+                    $phone = substr($phone, 3);
+                }
+                $data['phone_number'] = $phone;
+
+                // 5. Name cleanup
+                $data['name']      = ucwords(strtolower(trim($data['name'] ?? '')));
+                $data['last_name'] = ucwords(strtolower(trim($data['last_name'] ?? '')));
 
                 // ── Required: name ───────────────────────────────────────
                 $name = $data['name'] ?? '';
@@ -185,11 +252,11 @@ class ProcessStudentImportJob implements ShouldQueue
                     continue;
                 }
 
-                // ── DOB format ───────────────────────────────────────────
+                // ── DOB format (after normalization) ─────────────────────
                 $dob = $data['dob'] ?? '';
                 if (! empty($dob) && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $dob)) {
                     $failedRows++;
-                    $errorLog[] = ['row' => $rowNumber, 'message' => "Invalid dob '{$dob}'. Expected YYYY-MM-DD."];
+                    $errorLog[] = ['row' => $rowNumber, 'message' => "Could not parse date '{$dob}'. Please use YYYY-MM-DD."];
                     continue;
                 }
 
@@ -368,5 +435,61 @@ class ProcessStudentImportJob implements ShouldQueue
             ]);
 
         Log::error("ProcessStudentImportJob failed for batch #{$this->batchId}: " . $exception->getMessage());
+    }
+
+    /**
+     * Try to parse any reasonable date string and return YYYY-MM-DD AD format.
+     * Handles: DD/MM/YYYY, MM/DD/YYYY, DD-Mon-YYYY, BS dates (20XX), ISO, etc.
+     */
+    private function normalizeDateToAD(string $raw): string
+    {
+        $raw = trim($raw);
+        if (empty($raw) || $raw === '0000-00-00') return '';
+
+        // Already ISO format
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            // Check if it might be a Nepali BS year (2050–2090)
+            $year = (int) substr($raw, 0, 4);
+            if ($year >= 2050 && $year <= 2090) {
+                try {
+                    // bsToAd() returns a Carbon instance — use ->format(), NOT array access
+                    $ad = NepaliCalendar::bsToAd($year, (int) substr($raw, 5, 2), (int) substr($raw, 8, 2));
+                    return $ad->format('Y-m-d');
+                } catch (\Throwable $e) {}
+            }
+            return $raw;
+        }
+
+        // DD/MM/YYYY or DD-MM-YYYY
+        if (preg_match('/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/', $raw, $m)) {
+            $year = (int) $m[3];
+            if ($year >= 2050 && $year <= 2090) {
+                try {
+                    $ad = NepaliCalendar::bsToAd($year, (int) $m[2], (int) $m[1]);
+                    return $ad->format('Y-m-d');
+                } catch (\Throwable $e) {}
+            }
+            return sprintf('%04d-%02d-%02d', $year, (int) $m[2], (int) $m[1]);
+        }
+
+        // YYYY/MM/DD or YYYY-MM-DD (non-BS)
+        if (preg_match('/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/', $raw, $m)) {
+            $year = (int) $m[1];
+            if ($year >= 2050 && $year <= 2090) {
+                try {
+                    $ad = NepaliCalendar::bsToAd($year, (int) $m[2], (int) $m[3]);
+                    return $ad->format('Y-m-d');
+                } catch (\Throwable $e) {}
+            }
+            return sprintf('%04d-%02d-%02d', $year, (int) $m[2], (int) $m[3]);
+        }
+
+        // Try PHP strtotime for formats like "15 Jan 2023", "Jan 15, 2023"
+        $ts = @strtotime($raw);
+        if ($ts && $ts > 0) {
+            return date('Y-m-d', $ts);
+        }
+
+        return $raw; // Return as-is; DOB validation will catch real errors
     }
 }

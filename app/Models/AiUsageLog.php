@@ -72,6 +72,11 @@ class AiUsageLog extends Model
         return $query->where('created_at', '>=', now()->startOfMonth());
     }
 
+    public function scopeThisWeek(Builder $query): Builder
+    {
+        return $query->where('created_at', '>=', now()->startOfWeek());
+    }
+
     public function scopeForFeature(Builder $query, string $feature): Builder
     {
         return $query->where('feature_key', $feature);

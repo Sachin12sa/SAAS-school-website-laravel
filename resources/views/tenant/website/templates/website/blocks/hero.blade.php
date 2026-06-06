@@ -65,9 +65,10 @@
 
             <h1 class="font-display text-5xl lg:text-[3.5rem] xl:text-6xl font-bold text-white leading-[1.12] mb-6">
                 @if ($heroTitle)
-                    {!! $heroTitle !!}
+                    {{-- Audit C4 FIX: escape admin-set content to prevent XSS --}}
+                    {{ $heroTitle }}
                 @elseif (!empty($settings['hero_headline']))
-                    {!! $settings['hero_headline'] !!}
+                    {{ $settings['hero_headline'] }}
                 @else
                     Shaping <em class="italic text-gold-light">bright minds</em><br>for tomorrow
                 @endif

@@ -11,14 +11,19 @@ use App\Models\NoticeBoardMessageModel;
 use App\Models\NoticeBoardModel;
 use App\Models\SmsSendLog;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use App\Services\NoticeBoardNotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class CommunicateController extends Controller
 {
-//     
+    public function __construct(
+        private readonly NoticeBoardNotificationService $notifService,
+    ) {}
+
+//
     public function noticeBoard()
     {
 
@@ -36,27 +41,42 @@ class CommunicateController extends Controller
     }
 
     public function insertNoticeBoard(Request $request){
+        // Audit C2 FIX: add proper validation — was direct assignment with no rules
+        $validated = $request->validate([
+            'title'           => ['required', 'string', 'max:255'],
+            'notice_date'     => ['required', 'date'],
+            'publish_date'    => ['nullable', 'date'],
+            'message'         => ['required', 'string', 'max:10000'],
+            'message_to'      => ['nullable', 'array'],
+            'message_to.*'    => ['integer', 'in:1,2,3,4,5,6'],
+            'target_programs' => ['nullable', 'array'],
+            'target_programs.*' => ['integer'],
+        ]);
+
         $save = new NoticeBoardModel;
-        $save->title        = $request->title;
-        $save->notice_date  = $request->notice_date;
-        $save->publish_date = $request->publish_date;
-        $save->message      = $request->message;
-        $save->created_by   = Auth::user()->id;
+        $save->title        = $validated['title'];
+        $save->notice_date  = $validated['notice_date'];
+        $save->publish_date = $validated['publish_date'] ?? null;
+        $save->message      = $validated['message'];
+        $save->created_by   = Auth::id();
 
-        // HE program targeting (optional)
-        $targetPrograms = $request->input('target_programs', []);
+        $targetPrograms = $validated['target_programs'] ?? [];
         $save->target_programs = ! empty($targetPrograms) ? json_encode(array_map('intval', $targetPrograms)) : null;
-
         $save->save();
 
-        if (! empty($request->message_to)) {
-            foreach ($request->message_to as $message_to) {
+        $messageTo = [];
+        if (! empty($validated['message_to'])) {
+            foreach ($validated['message_to'] as $message_to) {
                 $message = new NoticeBoardMessageModel;
                 $message->notice_board_id = $save->id;
                 $message->message_to = $message_to;
                 $message->save();
+                $messageTo[] = (int) $message_to;
             }
         }
+
+        // Dispatch bell notification only on CREATE (not on every edit)
+        $this->notifService->dispatch($save, $messageTo);
 
         return redirect('admin/communicate/notice_board')->with('success','Notice Board Successfully Created.');
     }
@@ -75,36 +95,52 @@ class CommunicateController extends Controller
         
     }
     public function updateNoticeBoard($id, Request $request)
-        {
-            $save = NoticeBoardModel::find($id);
+    {
+        $save = NoticeBoardModel::find($id);
+        if (!$save) abort(404);
 
-            if (!$save) {
-                abort(404);
+        // Audit C2 FIX: add proper validation on update too
+        $validated = $request->validate([
+            'title'           => ['required', 'string', 'max:255'],
+            'notice_date'     => ['required', 'date'],
+            'publish_date'    => ['nullable', 'date'],
+            'message'         => ['required', 'string', 'max:10000'],
+            'message_to'      => ['nullable', 'array'],
+            'message_to.*'    => ['integer', 'in:1,2,3,4,5,6'],
+            'target_programs' => ['nullable', 'array'],
+            'target_programs.*' => ['integer'],
+            // Audit C4 FIX: admin explicitly decides whether to re-notify
+            'send_notification' => ['nullable', 'boolean'],
+        ]);
+
+        $targetPrograms = $validated['target_programs'] ?? [];
+        $save->title          = $validated['title'];
+        $save->notice_date    = $validated['notice_date'];
+        $save->publish_date   = $validated['publish_date'] ?? null;
+        $save->message        = $validated['message'];
+        $save->target_programs = ! empty($targetPrograms) ? json_encode(array_map('intval', $targetPrograms)) : null;
+        $save->save();
+
+        NoticeBoardMessageModel::where('notice_board_id', $save->id)->delete();
+        $updatedMessageTo = [];
+        if (!empty($validated['message_to'])) {
+            foreach ($validated['message_to'] as $message_to) {
+                NoticeBoardMessageModel::create([
+                    'notice_board_id' => $save->id,
+                    'message_to'      => $message_to,
+                ]);
+                $updatedMessageTo[] = (int) $message_to;
             }
-
-            $save->title          = trim($request->title);
-            $save->notice_date    = trim($request->notice_date);
-            $save->publish_date   = trim($request->publish_date);
-            $save->message        = trim($request->message);
-            $targetPrograms       = $request->input('target_programs', []);
-            $save->target_programs = ! empty($targetPrograms) ? json_encode(array_map('intval', $targetPrograms)) : null;
-            $save->save();
-
-            // 🔥 Delete old message_to first
-            NoticeBoardMessageModel::where('notice_board_id', $save->id)->delete();
-
-            if (!empty($request->message_to)) {
-                foreach ($request->message_to as $message_to) {
-                    NoticeBoardMessageModel::create([
-                        'notice_board_id' => $save->id,
-                        'message_to' => $message_to
-                    ]);
-                }
-            }
-
-            return redirect('admin/communicate/notice_board')
-                    ->with('success', 'Notice Board Successfully Updated.');
         }
+
+        // Audit C4 FIX: only re-notify if admin explicitly checked "Notify again"
+        if ($request->boolean('send_notification', false)) {
+            $this->notifService->dispatch($save, $updatedMessageTo);
+        }
+
+        return redirect('admin/communicate/notice_board')
+            ->with('success', 'Notice Board Successfully Updated.');
+    }
     public function deleteNoticeBoard($id){
         $user = NoticeBoardModel::getSingle($id);
         $user->is_delete = 1;
@@ -112,29 +148,33 @@ class CommunicateController extends Controller
         return redirect('admin/communicate/notice_board')->with('success','Notice Board Successfully Deleted');
     } 
 
-    // My Student side 
+    // My Student side
+    // Audit C1 FIX: was using Auth::user()->user_type (returns 2/3/4 role number)
+    // instead of the actual user_type value for filtering notices.
+    // getRecordUser() filters by message_to which stores user_type integers (2=teacher, 3=student, 4=parent)
     public function myNoticeBoardStudent()
     {
-        $student_id = Auth::user()->user_type;
         $data['header_title'] = 'My Notice Board';
-        $data['getRecord'] = NoticeBoardModel::getRecordUser($student_id);
+        // user_type = 3 for students — pass the role type, NOT the user ID
+        $data['getRecord'] = NoticeBoardModel::getRecordUser(3);
         return view('tenant.sms.student.my_notice_board', $data);
     }
+
     // teacher side
     public function myNoticeBoardTeacher()
     {
-        $teacher_id = Auth::user()->user_type;
         $data['header_title'] = 'My Notice Board';
-        $data['getRecord'] = NoticeBoardModel::getRecordUser($teacher_id);
+        // user_type = 2 for teachers
+        $data['getRecord'] = NoticeBoardModel::getRecordUser(2);
         return view('tenant.sms.teacher.my_notice_board', $data);
     }
 
-    // parent side 
+    // parent side
     public function myNoticeBoardParent()
     {
-        $parent_id = Auth::user()->user_type;
         $data['header_title'] = 'My Notice Board';
-        $data['getRecord'] = NoticeBoardModel::getRecordUser($parent_id);
+        // user_type = 4 for parents
+        $data['getRecord'] = NoticeBoardModel::getRecordUser(4);
         return view('tenant.sms.parent.my_notice_board', $data);
     }
     // Send Emails
@@ -333,7 +373,10 @@ class CommunicateController extends Controller
         $sent = 0;
 
         foreach ($recipients as $recipient) {
-            Mail::to($recipient->email)->send(new SendEmailUserMail($recipient, $subject, $message));
+            // Audit C3 FIX: use queue() instead of send() — non-blocking
+            // Mail::send() blocks the request (~0.5s per email × 100 = 50s timeout)
+            // Mail::queue() dispatches immediately and returns — handler runs in background worker
+            Mail::to($recipient->email)->queue(new SendEmailUserMail($recipient, $subject, $message));
             $sent++;
         }
 

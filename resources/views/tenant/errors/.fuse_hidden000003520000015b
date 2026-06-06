@@ -74,18 +74,18 @@
             No Active Subscription
         </span>
         <h1>No Plan Activated</h1>
-        <p>Your school doesn't have an active subscription plan. Contact the VidyaSetu admin to activate a plan and unlock access to all modules.</p>
+        <p>Your school doesn't have an active subscription plan. Contact the Shikshara admin to activate a plan and unlock access to all modules.</p>
         <hr>
         <div class="info-row">
             <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.13 1.2 2 2 0 012.11 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.09a16 16 0 006 6l.46-.46a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-            Call or message your VidyaSetu account manager
+            Call or message your Shikshara account manager
         </div>
         <div class="info-row">
             <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            Email: <a href="mailto:support@vidyasetu.com" style="color:var(--accent);text-decoration:none;">support@vidyasetu.com</a>
+            Email: <a href="mailto:support@Shikshara.com" style="color:var(--accent);text-decoration:none;">support@Shikshara.com</a>
         </div>
         <br>
-        <a href="mailto:support@vidyasetu.com?subject=Plan Activation Request — {{ tenant('name') ?? '' }}&body=Hi VidyaSetu team,%0A%0AWe would like to activate a plan for our school: {{ tenant('name') ?? '' }}.%0A%0APlease contact us to proceed." class="btn-primary">
+        <a href="mailto:support@Shikshara.com?subject=Plan Activation Request — {{ tenant('name') ?? '' }}&body=Hi Shikshara team,%0A%0AWe would like to activate a plan for our school: {{ tenant('name') ?? '' }}.%0A%0APlease contact us to proceed." class="btn-primary">
             Request Plan Activation
         </a>
         <a href="javascript:history.back()" class="btn-ghost">← Go Back</a>

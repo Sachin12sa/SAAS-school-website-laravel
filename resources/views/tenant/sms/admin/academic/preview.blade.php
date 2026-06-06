@@ -363,12 +363,18 @@
                                                                         <option value="promoted"
                                                                             {{ $defaultResult === 'promoted' ? 'selected' : '' }}>
                                                                             ✅ Promoted</option>
+                                                                        <option value="conditional"
+                                                                            {{ $defaultResult === 'conditional' ? 'selected' : '' }}>
+                                                                            ⚠️ Conditional (back subject)</option>
                                                                         <option value="failed"
                                                                             {{ $defaultResult === 'failed' ? 'selected' : '' }}>
-                                                                            🔴 Failed</option>
+                                                                            🔴 Failed (repeat year)</option>
                                                                         <option value="graduated"
                                                                             {{ $defaultResult === 'graduated' ? 'selected' : '' }}>
                                                                             🎓 Graduated</option>
+                                                                        <option value="left"
+                                                                            {{ $defaultResult === 'left' ? 'selected' : '' }}>
+                                                                            🚪 Left / Withdrew</option>
                                                                     </select>
                                                                 @else
                                                                     <span class="text-muted small">—</span>

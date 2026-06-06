@@ -13,6 +13,10 @@ return new class extends Migration
             return;
         }
 
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
         Schema::table('notification_preferences', function (Blueprint $table) {
             $table->dropUnique('notif_pref_tenant_user_category_unique');
             $table->dropIndex(['tenant_id']);
@@ -29,6 +33,10 @@ return new class extends Migration
     public function down(): void
     {
         if (! Schema::hasTable('notification_preferences')) {
+            return;
+        }
+
+        if (DB::connection()->getDriverName() === 'sqlite') {
             return;
         }
 

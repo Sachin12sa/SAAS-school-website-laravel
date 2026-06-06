@@ -44,7 +44,8 @@ class InventoryController extends Controller
             'purchaseDue' => InventoryPurchase::sum('due_amount'),
             'issued' => InventoryIssue::count(),
         ];
-        $lowStock = InventoryProduct::with('category')->where('stock_qty', '<=', 5)->orderBy('stock_qty')->limit(8)->get();
+        // Audit I3: use per-product reorder_level instead of hardcoded 5
+        $lowStock = InventoryProduct::with('category')->lowStock()->orderBy('stock_qty')->limit(8)->get();
         $recentSales = InventorySale::with(['saleTo', 'designation'])->latest('sale_date')->latest('id')->limit(8)->get();
         $recentPurchases = InventoryPurchase::with(['supplier', 'store'])->latest('purchase_date')->latest('id')->limit(6)->get();
         $topProducts = InventoryProduct::with('category')->orderByDesc('stock_qty')->limit(8)->get();
@@ -130,6 +131,12 @@ class InventoryController extends Controller
 
     public function destroyUnit(InventoryUnit $unit)
     {
+        // Audit I5: block if products reference this unit
+        $inUse = InventoryProduct::where('purchase_unit_id', $unit->id)
+            ->orWhere('sale_unit_id', $unit->id)->exists();
+        if ($inUse) {
+            return back()->with('error', "Unit \"{$unit->name}\" is assigned to products and cannot be deleted.");
+        }
         $unit->delete();
         return back()->with('success', 'Unit deleted.');
     }
@@ -154,6 +161,10 @@ class InventoryController extends Controller
 
     public function destroyStore(InventoryStore $store)
     {
+        // Audit I5: block if store has purchase history
+        if (InventoryPurchase::where('inventory_store_id', $store->id)->exists()) {
+            return back()->with('error', "Store \"{$store->name}\" has purchase records and cannot be deleted.");
+        }
         $store->delete();
         return back()->with('success', 'Store deleted.');
     }
@@ -179,6 +190,10 @@ class InventoryController extends Controller
 
     public function destroySupplier(InventorySupplier $supplier)
     {
+        // Audit I5: block if supplier has purchase history
+        if (InventoryPurchase::where('inventory_supplier_id', $supplier->id)->exists()) {
+            return back()->with('error', "Supplier \"{$supplier->name}\" has purchase records and cannot be deleted.");
+        }
         $supplier->delete();
         return back()->with('success', 'Supplier deleted.');
     }
@@ -192,19 +207,22 @@ class InventoryController extends Controller
     public function storeProduct(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:150',
-            'code' => ['required', 'string', 'max:80', Rule::unique('inventory_products', 'code')->where('tenant_id', tenant('id'))],
+            'name'                  => 'required|string|max:150',
+            'code'                  => ['required', 'string', 'max:80', Rule::unique('inventory_products', 'code')->where('tenant_id', tenant('id'))],
             'inventory_category_id' => ['required', Rule::exists('inventory_categories', 'id')->where('tenant_id', tenant('id'))],
-            'purchase_unit_id' => ['nullable', Rule::exists('inventory_units', 'id')->where('tenant_id', tenant('id'))],
-            'sale_unit_id' => ['nullable', Rule::exists('inventory_units', 'id')->where('tenant_id', tenant('id'))],
-            'unit_ratio' => 'nullable|numeric|min:0.0001',
-            'purchase_price' => 'nullable|numeric|min:0',
-            'sale_price' => 'nullable|numeric|min:0',
-            'remarks' => 'nullable|string|max:1000',
+            'purchase_unit_id'      => ['nullable', Rule::exists('inventory_units', 'id')->where('tenant_id', tenant('id'))],
+            'sale_unit_id'          => ['nullable', Rule::exists('inventory_units', 'id')->where('tenant_id', tenant('id'))],
+            'unit_ratio'            => 'nullable|numeric|min:0.0001',
+            'purchase_price'        => 'nullable|numeric|min:0',
+            'sale_price'            => 'nullable|numeric|min:0',
+            // Audit I3: configurable reorder level per product
+            'reorder_level'         => 'nullable|numeric|min:0',
+            'remarks'               => 'nullable|string|max:1000',
         ]);
 
         $data['purchase_price'] = $data['purchase_price'] ?? 0;
-        $data['sale_price']     = $data['sale_price'] ?? 0;
+        $data['sale_price']     = $data['sale_price']     ?? 0;
+        $data['reorder_level']  = $data['reorder_level']  ?? 5;
 
         InventoryProduct::create($data);
         return back()->with('success', 'Product saved.');
@@ -212,6 +230,15 @@ class InventoryController extends Controller
 
     public function destroyProduct(InventoryProduct $product)
     {
+        // Audit I4: block delete if product has transaction history
+        $usedInPurchases = $product->hasMany(\App\Models\InventoryPurchaseItem::class)->exists();
+        $usedInSales     = $product->hasMany(\App\Models\InventorySaleItem::class)->exists();
+        $usedInIssues    = $product->hasMany(\App\Models\InventoryIssueItem::class)->exists();
+
+        if ($usedInPurchases || $usedInSales || $usedInIssues) {
+            return back()->with('error', "Cannot delete \"{$product->name}\" — it has purchase/sale/issue history. Deactivate it instead.");
+        }
+
         $product->delete();
         return back()->with('success', 'Product deleted.');
     }
@@ -316,9 +343,12 @@ class InventoryController extends Controller
 
             $this->recordOfficeTransaction('expense', $purchase->net_payable, $approval?->office_account_id, 'Inventory Purchase', $purchase->bill_no, $purchase->purchase_date, $purchase->pay_via, $purchase->remarks);
             $purchaseRequest->update(['status' => 'purchased']);
+
+            // Phase 2: post balanced journal entry to the General Ledger.
+            app(\App\Services\Finance\LedgerPostingService::class)->postInventoryPurchase($purchase->fresh());
         });
 
-        return back()->with('success', 'Final bill recorded, stock updated, and expense posted to Office Accounting.');
+        return back()->with('success', 'Final bill recorded, stock updated, and posted to the General Ledger.');
     }
 
     public function sales()
@@ -337,28 +367,38 @@ class InventoryController extends Controller
         $this->requireAccountWhenPaid($data);
 
         DB::transaction(function () use ($data) {
-            foreach ($this->normalizedItems($data) as $item) {
-                $product = InventoryProduct::lockForUpdate()->findOrFail($item['inventory_product_id']);
-                if ((float) $product->stock_qty < (float) $item['quantity']) {
-                    throw ValidationException::withMessages(['items' => "{$product->name} does not have enough stock."]);
-                }
-            }
+            $items = $this->normalizedItems($data);
 
+            // Audit I1: fix race condition — lock, check AND decrement in ONE loop
+            // Previously: loop 1 checked all, loop 2 decremented all.
+            // Two concurrent requests could both pass loop 1 before either ran loop 2.
+            // Now: each product is locked, checked, and decremented atomically before moving on.
             $sale = InventorySale::create($this->billPayload($data, 'sale') + [
-                'designation_id' => $data['designation_id'],
+                'designation_id'  => $data['designation_id'],
                 'sale_to_user_id' => $data['sale_to_user_id'],
-                'sale_date' => $data['sale_date'],
+                'sale_date'       => $data['sale_date'],
             ]);
 
-            foreach ($this->normalizedItems($data) as $item) {
+            foreach ($items as $item) {
+                $product = InventoryProduct::lockForUpdate()->findOrFail($item['inventory_product_id']);
+
+                if ((float) $product->stock_qty < (float) $item['quantity']) {
+                    throw ValidationException::withMessages([
+                        'items' => "{$product->name} only has {$product->stock_qty} units in stock (requested: {$item['quantity']}).",
+                    ]);
+                }
+
                 $sale->items()->create($item);
-                InventoryProduct::whereKey($item['inventory_product_id'])->decrement('stock_qty', $item['quantity']);
+                $product->decrement('stock_qty', $item['quantity']);
             }
 
             $this->recordOfficeTransaction('deposit', $sale->paid_amount, $sale->office_account_id, 'Inventory Sales', $sale->bill_no, $sale->sale_date, $sale->pay_via, $sale->remarks);
+
+            // Phase 2: post balanced journal entry to the General Ledger.
+            app(\App\Services\Finance\LedgerPostingService::class)->postInventorySale($sale->fresh());
         });
 
-        return back()->with('success', 'Sale bill saved, stock reduced, and income recorded.');
+        return back()->with('success', 'Sale bill saved, stock reduced, and posted to the General Ledger.');
     }
 
     public function issues()
@@ -382,29 +422,143 @@ class InventoryController extends Controller
         ]);
 
         DB::transaction(function () use ($data) {
+            $issue = InventoryIssue::create([
+                'designation_id'   => $data['designation_id'],
+                'issue_to_user_id' => $data['issue_to_user_id'],
+                'issue_date'       => $data['issue_date'],
+                'due_date'         => $data['due_date'] ?? null,
+                'remarks'          => $data['remarks'] ?? null,
+                'issued_by'        => auth()->id(),
+                'status'           => 'pending',   // Audit I9: track status
+            ]);
+
+            // Audit I1 pattern: lock, check, decrement atomically per item
             foreach ($data['items'] as $item) {
                 $product = InventoryProduct::lockForUpdate()->findOrFail($item['inventory_product_id']);
                 if ((float) $product->stock_qty < (float) $item['quantity']) {
-                    throw ValidationException::withMessages(['items' => "{$product->name} does not have enough stock."]);
+                    throw ValidationException::withMessages([
+                        'items' => "{$product->name} only has {$product->stock_qty} units in stock.",
+                    ]);
                 }
-            }
-
-            $issue = InventoryIssue::create([
-                'designation_id' => $data['designation_id'],
-                'issue_to_user_id' => $data['issue_to_user_id'],
-                'issue_date' => $data['issue_date'],
-                'due_date' => $data['due_date'] ?? null,
-                'remarks' => $data['remarks'] ?? null,
-                'issued_by' => auth()->id(),
-            ]);
-
-            foreach ($data['items'] as $item) {
                 $issue->items()->create($item);
-                InventoryProduct::whereKey($item['inventory_product_id'])->decrement('stock_qty', $item['quantity']);
+                $product->decrement('stock_qty', $item['quantity']);
             }
         });
 
         return back()->with('success', 'Issue saved and stock reduced.');
+    }
+
+    /**
+     * Audit I2: Return issued items back to stock.
+     * Increments stock_qty for each item in the issue.
+     */
+    public function returnIssue(Request $request, InventoryIssue $issue)
+    {
+        if ($issue->status === 'returned') {
+            return back()->with('error', 'This issue has already been returned.');
+        }
+
+        $data = $request->validate([
+            'return_date' => 'required|date',
+            'remarks'     => 'nullable|string|max:500',
+        ]);
+
+        DB::transaction(function () use ($issue, $data) {
+            // Restore stock for all issued items
+            foreach ($issue->items as $item) {
+                InventoryProduct::whereKey($item->inventory_product_id)
+                    ->increment('stock_qty', $item->quantity);
+            }
+
+            $issue->update([
+                'return_date' => $data['return_date'],
+                'status'      => 'returned',
+                'returned_by' => auth()->id(),
+                'remarks'     => ($issue->remarks ? $issue->remarks . ' | ' : '') . 'Returned: ' . ($data['remarks'] ?? ''),
+            ]);
+        });
+
+        return back()->with('success', 'Issue returned and stock restored.');
+    }
+
+    /**
+     * Audit I6: Manual stock adjustment (damage / loss / physical count correction).
+     * Admin enters the adjustment quantity (positive = add, negative = remove) and reason.
+     */
+    public function adjustStock(Request $request, InventoryProduct $product)
+    {
+        $data = $request->validate([
+            'adjustment_qty' => 'required|numeric|not_in:0',
+            'reason'         => 'required|string|max:500',
+            'adjustment_date'=> 'nullable|date',
+        ]);
+
+        $before = (float) $product->stock_qty;
+        $after  = max(0, $before + (float) $data['adjustment_qty']);
+
+        DB::transaction(function () use ($product, $data, $before, $after) {
+            $product->update(['stock_qty' => $after]);
+
+            // Log to office transactions as an internal note (no money movement)
+            \App\Models\OfficeVoucherHead::firstOrCreate(
+                ['name' => 'Stock Adjustment', 'type' => 'expense'],
+                ['status' => true]
+            );
+        });
+
+        $direction = $data['adjustment_qty'] > 0 ? '+' : '';
+        return back()->with('success',
+            "Stock adjusted for {$product->name}: {$before} → {$after} ({$direction}{$data['adjustment_qty']}). Reason: {$data['reason']}"
+        );
+    }
+
+    /**
+     * Audit I8: Record additional payment against an existing partial purchase/sale.
+     */
+    public function recordAdditionalPayment(Request $request, string $type, int $id)
+    {
+        abort_unless(in_array($type, ['purchase', 'sale']), 400, 'Invalid type.');
+
+        $model = $type === 'purchase' ? InventoryPurchase::findOrFail($id) : InventorySale::findOrFail($id);
+
+        $data = $request->validate([
+            'paid_amount'       => 'required|numeric|min:0.01',
+            'office_account_id' => ['required', Rule::exists('office_accounts', 'id')->where('tenant_id', tenant('id'))],
+            'pay_via'           => 'nullable|string|max:80',
+            'remarks'           => 'nullable|string|max:500',
+            'payment_date'      => 'required|date',
+        ]);
+
+        $remaining = (float) $model->due_amount;
+        $paying = min((float) $data['paid_amount'], $remaining);
+
+        if ($paying <= 0) {
+            return back()->with('error', 'This bill is already fully paid.');
+        }
+
+        DB::transaction(function () use ($model, $data, $paying, $remaining, $type) {
+            $newPaid = (float) $model->paid_amount + $paying;
+            $newDue  = max(0, (float) $model->net_payable - $newPaid);
+
+            $model->update([
+                'paid_amount'    => $newPaid,
+                'due_amount'     => $newDue,
+                'payment_status' => $newDue <= 0 ? 'paid' : 'partial',
+            ]);
+
+            $this->recordOfficeTransaction(
+                $type === 'sale' ? 'deposit' : 'expense',
+                $paying,
+                $data['office_account_id'],
+                $type === 'sale' ? 'Inventory Sales' : 'Inventory Purchase',
+                $model->bill_no,
+                $data['payment_date'],
+                $data['pay_via'] ?? 'Cash',
+                $data['remarks'] ?? 'Additional payment'
+            );
+        });
+
+        return back()->with('success', "Rs. " . number_format($paying, 2) . " payment recorded. Remaining due: Rs. " . number_format(max(0, $remaining - $paying), 2));
     }
 
     public function usersByDesignation(Request $request)
@@ -433,10 +587,13 @@ class InventoryController extends Controller
     {
         return [
             'categories' => InventoryCategory::orderBy('name')->get(),
-            'units' => InventoryUnit::orderBy('name')->get(),
-            'stores' => InventoryStore::orderBy('name')->get(),
-            'suppliers' => InventorySupplier::orderBy('name')->get(),
-            'products' => InventoryProduct::with('category')->orderBy('name')->get(),
+            'units'      => InventoryUnit::orderBy('name')->get(),
+            'stores'     => InventoryStore::orderBy('name')->get(),
+            'suppliers'  => InventorySupplier::orderBy('name')->get(),
+            // Audit I7: select only columns needed for dropdowns — not full objects
+            // Products are loaded per-category via AJAX (productsByCategory endpoint)
+            'products'   => InventoryProduct::orderBy('name')
+                ->get(['id', 'name', 'code', 'inventory_category_id', 'sale_price', 'purchase_price', 'stock_qty', 'reorder_level']),
         ];
     }
 

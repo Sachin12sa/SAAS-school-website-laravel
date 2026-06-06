@@ -25,12 +25,16 @@ use App\Http\Controllers\Tenant\SMS\Api\VisitorApiController;
 use App\Http\Controllers\Tenant\SMS\Api\TransportApiController;
 use App\Http\Controllers\Tenant\SMS\Api\StaffApiController;
 use App\Http\Controllers\Tenant\SMS\Api\HigherEdApiController;
+use App\Http\Controllers\Tenant\SMS\Api\Quiz\QuizController;
+use App\Http\Controllers\Tenant\SMS\Api\ChatApiController;
+use App\Http\Controllers\Tenant\SMS\Api\AiCopilotApiController;
+use App\Http\Controllers\Tenant\SMS\Api\WhatsAppApiController;
 
 /*
 |--------------------------------------------------------------------------
-| VidyaSetu Mobile API Routes
+| Shikshara Mobile API Routes
 |--------------------------------------------------------------------------
-| Base URL: https://{school}.vidyasetu.com/api/v1/...
+| Base URL: https://{school}.shikshara.com/api/v1/...
 |
 | Tenant context is initialized by InitializeTenancyByDomain middleware
 | which is applied in bootstrap/app.php — all queries auto-scope to tenant.
@@ -146,8 +150,9 @@ Route::prefix('v1')->group(function () {
         Route::get('payslip/{id}',           [PayslipApiController::class, 'show']);
 
         // Notifications
-        Route::get('notifications',              [NotificationListApiController::class, 'index']);
-        Route::get('notifications/unread-count', [NotificationListApiController::class, 'unreadCount']);
+        Route::get ('notifications',              [NotificationListApiController::class, 'index']);
+        Route::get ('notifications/unread-count', [NotificationListApiController::class, 'unreadCount']);
+        Route::post('notifications/mark-read',    [NotificationListApiController::class, 'markRead']);
 
         // Features & capabilities
         Route::get('features',               [FeaturesApiController::class, 'index']);
@@ -171,5 +176,49 @@ Route::prefix('v1')->group(function () {
         Route::post('visitors',              [VisitorApiController::class, 'store']);
         Route::put('visitors/{id}/checkout', [VisitorApiController::class, 'checkout']);
         Route::get('visitors/purposes',      [VisitorApiController::class, 'purposes']);
+
+        // ── WhatsApp Bot history (parents only, read-only) ───────────────
+        Route::prefix('whatsapp')->middleware('check_feature:whatsapp_bot')->group(function () {
+            Route::get('session',   [WhatsAppApiController::class, 'session']);
+            Route::get('connected', [WhatsAppApiController::class, 'connected']);
+        });
+
+        // ── Chat (in-app messaging, all roles) ────────────────────────────
+        Route::prefix('chat')->middleware('check_feature:chat')->group(function () {
+            Route::get ('contacts',                [ChatApiController::class, 'contacts']);
+            Route::get ('contacts/search',         [ChatApiController::class, 'search']);
+            Route::get ('unread-count',            [ChatApiController::class, 'unreadCount']);
+            Route::get ('{userId}/messages',       [ChatApiController::class, 'messages']);
+            Route::post('{userId}/messages',       [ChatApiController::class, 'send']);
+            Route::get ('{userId}/messages/new',   [ChatApiController::class, 'newMessages']);
+            Route::post('{userId}/mark-read',      [ChatApiController::class, 'markRead']);
+            Route::delete('messages/{id}',         [ChatApiController::class, 'deleteMessage']);
+        });
+
+        // ── AI Copilot (Shikshara chat assistant) ─────────────────────────
+        Route::prefix('copilot')->middleware(['check_feature:ai_copilot', 'throttle:30,1'])->group(function () {
+            Route::get ('conversations',           [AiCopilotApiController::class, 'index']);
+            Route::post('ask',                     [AiCopilotApiController::class, 'ask']);
+            Route::delete('conversations/{id}',    [AiCopilotApiController::class, 'destroy']);
+        });
+
+        // Quiz & Competition add-on — separate from plan feature access.
+        Route::prefix('quiz')->middleware('tenant_addon:quiz_competition')->group(function () {
+            Route::get('templates', [QuizController::class, 'templates']);
+            Route::get('subjects', [QuizController::class, 'subjects']);
+            Route::get('competitions', [QuizController::class, 'competitions']);
+            Route::get('image', [QuizController::class, 'image']);
+            Route::get('attempts/active', [QuizController::class, 'activeAttempt']);
+            Route::post('practice/start', [QuizController::class, 'startPractice']);
+            Route::post('competition/start', [QuizController::class, 'startCompetition']);
+            Route::get('attempts/{attempt}', [QuizController::class, 'showAttempt']);
+            Route::post('attempts/{attempt}/answer', [QuizController::class, 'saveAnswer']);
+            Route::post('attempts/{attempt}/submit', [QuizController::class, 'submit']);
+            Route::post('attempts/{attempt}/event', [QuizController::class, 'event']);
+            Route::get('attempts/{attempt}/result', [QuizController::class, 'result']);
+            Route::get('leaderboard/{scope}', [QuizController::class, 'leaderboard']);
+            Route::get('question-bank', [QuizController::class, 'questionBank']);
+            Route::post('question-bank', [QuizController::class, 'storeQuestion']);
+        });
     });
 });

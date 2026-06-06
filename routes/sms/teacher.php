@@ -29,3 +29,6 @@ Route::get('attendance/student_attendance', [AttendanceController::class, 'stude
 Route::post('attendance/student_attendance_save', [AttendanceController::class, 'saveStudentAttendance'])->name('attendance.student.save');
 Route::get('attendance/attendance_report', [AttendanceController::class, 'studentReport'])->name('attendance.report');
 Route::get('my_notice_board', [CommunicateController::class, 'myNoticeBoardTeacher'])->name('notices');
+Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
+    Route::get('analytics', [\App\Http\Controllers\Tenant\SMS\Teacher\Quiz\AnalyticsController::class, 'index'])->name('analytics.index');
+});

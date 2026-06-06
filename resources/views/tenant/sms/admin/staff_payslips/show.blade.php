@@ -157,7 +157,16 @@
                                     <input type="date" name="payment_date" class="form-control" value="{{ now()->toDateString() }}">
                                 </div>
                                 <div class="col-md-3">
-                                    <label class="form-label fw-semibold small">Payment Method</label>
+                                    <label class="form-label fw-semibold small">Pay From (Cash/Bank)</label>
+                                    <select name="office_account_id" class="form-select">
+                                        <option value="">— GL only (no cash book) —</option>
+                                        @foreach($officeAccounts ?? [] as $acc)
+                                            <option value="{{ $acc->id }}">{{ $acc->account_name }} (Rs. {{ number_format($acc->current_balance, 0) }})</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-semibold small">Method</label>
                                     <select name="payment_method" class="form-select">
                                         <option value="cash">Cash</option>
                                         <option value="bank">Bank Transfer</option>
@@ -165,12 +174,15 @@
                                         <option value="online">Online</option>
                                     </select>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-2">
                                     <label class="form-label fw-semibold small">Reference</label>
                                     <input type="text" name="transaction_id" class="form-control">
                                 </div>
                                 <div class="col-md-2">
                                     <button class="btn btn-success w-100"><i class="bi bi-check2-circle me-1"></i>Mark Paid</button>
+                                </div>
+                                <div class="col-12">
+                                    <small class="text-muted"><i class="bi bi-info-circle me-1"></i>Choosing a cash/bank account decrements its balance and writes the office cash-book entry. Either way the salary posts to the General Ledger.</small>
                                 </div>
                             </form>
                         </div>

@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * VidyaSetu — Comprehensive tenant_id + academic_session_id backfill.
+ * Shikshara — Comprehensive tenant_id + academic_session_id backfill.
  *
  * ADDS tenant_id (nullable string, indexed) to every tenant-scoped table that
  * was missing it, so HasTenantScope can be applied safely.

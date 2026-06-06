@@ -21,14 +21,19 @@ use App\Models\User;
 use App\Models\HigherEd\Batch as HEBatch;
 use App\Models\HigherEd\Program as HEProgram;
 use App\Models\HigherEd\ProgramLevel;
+use App\Services\FirebaseService;
 use App\Services\GradingService;
+use App\Services\Notifications\SchoolNotificationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class ExaminationController extends Controller
 {
+    public function __construct(private readonly FirebaseService $firebase) {}
+
     public function exam_list(Request $request){
         $filters = $request->only(['name', 'note', 'date', 'academic_session_id', 'category']);
         $data['getRecord']  = ExamModel::getRecord($filters);
@@ -67,6 +72,16 @@ class ExaminationController extends Controller
 
         $category = $request->exam_category ?: 'terminal';
 
+        // Combined exam: validate weightages sum to exactly 100
+        if ($category === 'combined' && $request->filled('weightages')) {
+            $total = array_sum(array_map('floatval', $request->weightages));
+            if (abs($total - 100.0) > 0.01) {
+                return back()->withInput()
+                    ->withErrors(['weightages' => "Weightages must total 100% (currently {$total}%)."])
+                    ->with('error', "Weightages must total 100% (currently {$total}%).");
+            }
+        }
+
         $exam = new ExamModel;
         $exam->name             = trim($request->name);
         $exam->exam_term_id     = $request->exam_term_id;
@@ -80,8 +95,9 @@ class ExaminationController extends Controller
         $exam->mark_distribution= $request->mark_distribution;
         $exam->description      = $request->description;
         $exam->note             = trim($request->note ?? '');
-        $exam->is_publish       = $request->boolean('is_publish');
-        $exam->created_by       = Auth::id();
+        $exam->is_publish           = $request->boolean('is_publish');
+        $exam->academic_session_id  = AcademicSessionModel::getCurrent()?->id; // scope to current session
+        $exam->created_by           = Auth::id();
         $exam->save();
 
         // Save weightages for combined exam
@@ -156,6 +172,14 @@ class ExaminationController extends Controller
     public function exam_delete($id){
         $exam = ExamModel::getSingle($id);
         if (empty($exam)) { abort(404); }
+
+        // Guard: cannot delete an exam that already has marks — data would be orphaned
+        $marksCount = \App\Models\MarksRegisterModel::where('exam_id', $id)->count();
+        if ($marksCount > 0) {
+            return redirect('admin/examination/exam/list')
+                ->with('error', "Cannot delete \"{$exam->name}\" — it has {$marksCount} mark record(s). Delete all marks first.");
+        }
+
         $exam->is_delete = 1;
         $exam->save();
         return redirect('admin/examination/exam/list')->with('success','Exam successfully deleted.');
@@ -211,8 +235,15 @@ class ExaminationController extends Controller
 
     public function examTermDelete(int $id)
     {
-        ExamTerm::findOrFail($id)->delete();
+        ExamTerm::findOrFail($id);
 
+        $activeExams = ExamModel::where('exam_term_id', $id)->where('is_delete', 0)->count();
+        if ($activeExams > 0) {
+            return redirect()->route('admin.examination.exam-term')
+                ->with('error', "Cannot delete this term — {$activeExams} exam(s) are linked to it. Delete those exams first.");
+        }
+
+        ExamTerm::destroy($id);
         return redirect()->route('admin.examination.exam-term')->with('success', 'Exam term deleted.');
     }
 
@@ -763,14 +794,55 @@ HTML;
 
     public function generatePosition(Request $request)
     {
+        $positions = null;
+
+        if ($request->filled('exam_id') && $request->filled('class_id')) {
+            $positions = \DB::table('exam_positions')
+                ->where('tenant_id', tenant('id'))
+                ->where('exam_id', $request->exam_id)
+                ->where('class_id', $request->class_id)
+                ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->section_id))
+                ->join('users', 'users.id', '=', 'exam_positions.student_id')
+                ->select('exam_positions.*', 'users.name', 'users.last_name', 'users.admission_number')
+                ->orderBy('exam_positions.class_rank')
+                ->get();
+        }
+
         return view('tenant.sms.admin.examination.generate_position', [
-            'header_title' => 'Generate Position',
+            'header_title' => 'Generate Position / Class Rank',
             'getClass'     => ClassModel::getClass(),
             'getExam'      => ExamModel::getExam(),
             'programs'     => HEProgram::orderBy('name')->get(),
             'heBatches'    => $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect(),
             'heEnabled'    => tenant()->hasFeature('higher_education'),
+            'positions'    => $positions,
         ]);
+    }
+
+    /**
+     * POST: run position/rank generation for a class exam.
+     */
+    public function runGeneratePosition(Request $request, \App\Services\PositionService $positionService)
+    {
+        $request->validate([
+            'exam_id'    => ['required', 'integer'],
+            'class_id'   => ['required', 'integer'],
+            'section_id' => ['nullable', 'integer'],
+        ]);
+
+        $result = $positionService->generate(
+            (int) $request->exam_id,
+            (int) $request->class_id,
+            $request->filled('section_id') ? (int) $request->section_id : null
+        );
+
+        $msg = "Ranks generated for {$result['generated']} student(s).";
+        if ($result['skipped'] > 0) {
+            $msg .= " {$result['skipped']} skipped.";
+        }
+
+        return redirect()->route('admin.examination.generate_position', $request->only('exam_id', 'class_id', 'section_id'))
+            ->with($result['errors'] ? 'warning' : 'success', $msg);
     }
 
     public function ajaxSections(Request $request)
@@ -933,18 +1005,43 @@ HTML;
 
     if (!empty($request->schedule)) {
         foreach ($request->schedule as $schedule) {
-            if (!empty($schedule['subject_id']) &&
-                !empty($schedule['exam_date']) &&
-                !empty($schedule['start_time']) &&
-                !empty($schedule['end_time']) &&
-                !empty($schedule['room_number']) &&
-                !empty($schedule['theory_full_marks']) &&
-                !empty($schedule['practical_full_marks'])) {
+            // FIX: use isset() + strlen() not !empty() — empty(0) is true, which blocks
+            // 100%-theory subjects (practical_full_marks = 0) and 100%-practical subjects
+            if (! empty($schedule['subject_id']) &&
+                ! empty($schedule['exam_date']) &&
+                ! empty($schedule['start_time']) &&
+                ! empty($schedule['end_time']) &&
+                ! empty($schedule['room_number']) &&
+                isset($schedule['theory_full_marks']) && (string) $schedule['theory_full_marks'] !== '' &&
+                isset($schedule['practical_full_marks']) && (string) $schedule['practical_full_marks'] !== '') {
                 $theoryPass = (float) ($schedule['theory_pass_marks'] ?? round(((float) $schedule['theory_full_marks']) * 0.35, 2));
                 $practicalPass = (float) ($schedule['practical_pass_marks'] ?? round(((float) $schedule['practical_full_marks']) * 0.40, 2));
 
                 // Track which subjects were actually submitted
                 $submittedSubjects[] = $schedule['subject_id'];
+
+                // Hall conflict detection: same room + date + overlapping time
+                if (! empty($schedule['room_number']) && ! empty($schedule['exam_date'])) {
+                    $conflict = ExamScheduleModel::where('room_number', $schedule['room_number'])
+                        ->where('exam_date', $schedule['exam_date'])
+                        ->where('subject_id', '!=', $schedule['subject_id'])
+                        ->where(function ($q) use ($schedule) {
+                            $q->where('start_time', '<', $schedule['end_time'])
+                              ->where('end_time', '>', $schedule['start_time']);
+                        })
+                        ->where(function ($q) use ($exam_id, $class_id, $section_id) {
+                            // Allow updating the same exam's own row
+                            $q->where('exam_id', '!=', $exam_id)
+                              ->orWhere('class_id', '!=', $class_id);
+                        })
+                        ->first();
+
+                    if ($conflict) {
+                        return response()->json([
+                            'error' => "Hall conflict: Room \"{$schedule['room_number']}\" is already booked on {$schedule['exam_date']} from {$conflict->start_time}–{$conflict->end_time} for another class.",
+                        ], 422);
+                    }
+                }
 
                 ExamScheduleModel::updateOrCreate(
                     [
@@ -1266,6 +1363,32 @@ HTML;
         $save->save();
     }
 
+    // ── Bell notification → admins ─────────────────────────────────────────
+    $examName  = 'Exam'; // declare before try so pushMarksToStudents always has it
+    $className = 'a class';
+    try {
+        $admins    = User::where('user_type', 1)->where('is_delete', 0)->get();
+        $classId   = collect($request->mark)->pluck('class_id')->filter()->first();
+        $examId    = collect($request->mark)->pluck('exam_id')->filter()->first();
+        $className = $classId ? (\App\Models\ClassModel::find($classId)?->name ?? 'a class') : 'a class';
+        $examName  = $examId  ? (\App\Models\ExamModel::find($examId)?->name ?? 'Exam')       : 'Exam';
+        app(SchoolNotificationService::class)->alert(
+            recipients: $admins,
+            category:   'exam_result',
+            title:      '📊 Marks Submitted: ' . $examName,
+            body:       'Marks for ' . $className . ' entered by admin.',
+            url:        route('admin.examination.marks-register', ['subdomain' => tenant('subdomain') ?? tenant('id')]),
+            icon:       'bi-clipboard2-data-fill',
+            tone:       'info',
+        );
+    } catch (\Throwable) {}
+
+    // Push to affected students + their parents
+    $this->pushMarksToStudents(
+        marks:    $request->mark,
+        examName: $examName ?? 'Exam',
+    );
+
     return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
 
@@ -1366,8 +1489,87 @@ HTML;
         $save->save();
     }
 
+    // ── Bell notification → admins (teacher submitted marks) ──────────────
+    try {
+        $admins      = User::where('user_type', 1)->where('is_delete', 0)->get();
+        $classId     = collect($request->mark)->pluck('class_id')->filter()->first();
+        $examId      = collect($request->mark)->pluck('exam_id')->filter()->first();
+        $className   = $classId ? (\App\Models\ClassModel::find($classId)?->name ?? 'a class') : 'a class';
+        $examName    = $examId  ? (\App\Models\ExamModel::find($examId)?->name ?? 'Exam')       : 'Exam';
+        $teacherName = Auth::user()?->name ?? 'A teacher';
+        app(SchoolNotificationService::class)->alert(
+            recipients: $admins,
+            category:   'exam_result',
+            title:      '📊 Marks Submitted: ' . $examName,
+            body:       $teacherName . ' submitted marks for ' . $className . '.',
+            url:        route('admin.examination.marks-register', ['subdomain' => tenant('subdomain') ?? tenant('id')]),
+            icon:       'bi-clipboard2-data-fill',
+            tone:       'info',
+        );
+    } catch (\Throwable) {}
+
+    // Push to affected students + their parents
+    $this->pushMarksToStudents(
+        marks:    $request->mark,
+        examName: $examName ?? 'Exam',
+    );
+
     return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
+
+    // ── Push helpers ──────────────────────────────────────────────────────────
+
+    /**
+     * Multicast an FCM push to every student in the submitted marks array
+     * and to each of their registered parents.
+     * Non-fatal — exceptions are swallowed and logged at debug level.
+     */
+    private function pushMarksToStudents(array $marks, string $examName): void
+    {
+        if (! $this->firebase->isConfigured()) {
+            return;
+        }
+
+        try {
+            $studentIds = collect($marks)->pluck('student_id')->filter()->unique()->values()->all();
+            if (empty($studentIds)) {
+                return;
+            }
+
+            // Students' tokens
+            $studentTokens = User::whereIn('id', $studentIds)
+                ->where('is_delete', 0)
+                ->whereNotNull('fcm_token')
+                ->where('fcm_token', '!=', '')
+                ->pluck('fcm_token')
+                ->all();
+
+            // Parents' tokens via pivot
+            $parentTokens = User::join('student_parent', 'student_parent.parent_id', '=', 'users.id')
+                ->whereIn('student_parent.student_id', $studentIds)
+                ->where('users.is_delete', 0)
+                ->whereNotNull('users.fcm_token')
+                ->where('users.fcm_token', '!=', '')
+                ->pluck('users.fcm_token')
+                ->all();
+
+            $tokens = array_values(array_unique(array_filter(array_merge($studentTokens, $parentTokens))));
+            if (empty($tokens)) {
+                return;
+            }
+
+            foreach (array_chunk($tokens, 500) as $chunk) {
+                $this->firebase->sendMulticast(
+                    tokens: $chunk,
+                    title:  '📊 Marks Published: ' . $examName,
+                    body:   'Your exam marks have been submitted. Tap to view your results.',
+                    data:   ['type' => 'exam_result', 'deep_link' => 'shikshara://exams'],
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::debug('[ExamMarks] FCM push failed (non-fatal)', ['error' => $e->getMessage()]);
+        }
+    }
 
 // Student Exam Result
     public function MyExamResult()

@@ -107,6 +107,13 @@ class StudentApiController extends Controller
                 return $this->error('Student not found.', 404);
             }
 
+            // Audit Q3 FIX: teachers can only view attendance of their assigned students
+            if ((int) $user->user_type === 2) {
+                if (! $user->teacherScope()->canAccessStudent($id)) {
+                    return $this->error('You do not have access to this student.', 403);
+                }
+            }
+
             $all = StudentAttendanceModel::where('student_id', $id)->get();
 
             $total   = $all->count();
@@ -159,6 +166,13 @@ class StudentApiController extends Controller
             $student = User::where('user_type', 3)->where('is_delete', 0)->find($id);
             if (! $student) {
                 return $this->error('Student not found.', 404);
+            }
+
+            // Audit Q3 FIX: teachers can only view fees of their assigned students
+            if ((int) $user->user_type === 2) {
+                if (! $user->teacherScope()->canAccessStudent($id)) {
+                    return $this->error('You do not have access to this student.', 403);
+                }
             }
 
             $fees = StudentFee::where('student_id', $id)

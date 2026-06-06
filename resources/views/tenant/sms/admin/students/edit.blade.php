@@ -203,7 +203,11 @@
                                     <span class="input-group-text"><i class="bi bi-phone"></i></span>
                                     <input type="text" name="mobile_number"
                                         value="{{ old('mobile_number', $getRecord->mobile_number) }}"
-                                        class="form-control" placeholder="e.g. 9800000000">
+                                        class="form-control @error('mobile_number') is-invalid @enderror"
+                                        placeholder="e.g. 9800000000">
+                                    @error('mobile_number')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
                                 </div>
                             </div>
 
@@ -213,7 +217,8 @@
                                 <div class="d-flex gap-3 flex-wrap">
                                     @foreach (['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'] as $bg)
                                         <div class="form-check">
-                                            <input class="form-check-input" type="radio" name="blood_group"
+                                            <input class="form-check-input @error('blood_group') is-invalid @enderror"
+                                                type="radio" name="blood_group"
                                                 id="bg_{{ str_replace('+', 'p', str_replace('-', 'm', $bg)) }}"
                                                 value="{{ $bg }}"
                                                 {{ old('blood_group', $getRecord->blood_group) == $bg ? 'checked' : '' }}>
@@ -224,6 +229,9 @@
                                         </div>
                                     @endforeach
                                 </div>
+                                @error('blood_group')
+                                    <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ $message }}</div>
+                                @enderror
                             </div>
 
                             {{-- Religion --}}
@@ -242,8 +250,9 @@
                                 <label class="form-label fw-semibold small text-secondary">Height</label>
                                 <div class="input-group">
                                     <input type="text" name="height" value="{{ old('height', $getRecord->height) }}"
-                                        class="form-control" placeholder="e.g. 150">
+                                        class="form-control @error('height') is-invalid @enderror" placeholder="e.g. 150">
                                     <span class="input-group-text text-muted small">cm</span>
+                                    @error('height')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
 
@@ -252,8 +261,9 @@
                                 <label class="form-label fw-semibold small text-secondary">Weight</label>
                                 <div class="input-group">
                                     <input type="text" name="weight" value="{{ old('weight', $getRecord->weight) }}"
-                                        class="form-control" placeholder="e.g. 45">
+                                        class="form-control @error('weight') is-invalid @enderror" placeholder="e.g. 45">
                                     <span class="input-group-text text-muted small">kg</span>
+                                    @error('weight')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 </div>
                             </div>
                         </div>
@@ -317,26 +327,31 @@
                                 style="z-index:1000;top:calc(100% + 4px);background:var(--vs-card-bg,#fff);border:1px solid rgba(0,0,0,.1);max-height:220px;overflow-y:auto">
                             </div>
                         </div>
+                        @php
+                            // Siblings = other students who share at least one parent with this student
+                            $existingSiblings = $getRecord->parents
+                                ->flatMap(fn($p) => $p->students)
+                                ->where('id', '!=', $getRecord->id)
+                                ->unique('id')
+                                ->values();
+                        @endphp
                         <div id="sibling_selected" class="d-flex flex-wrap gap-2 mt-3">
-                            @if($getRecord->parent_id)
-                                @php $existingSibling = \App\Models\User::withoutGlobalScope('tenant')->where('id', $getRecord->parent_id)->first(); @endphp
-                                @if($existingSibling)
-                                    <span class="badge rounded-pill d-flex align-items-center gap-1 px-3 py-2"
-                                        style="background:rgba(6,182,212,.15);color:#0e7490;font-size:12px;border:1px solid rgba(6,182,212,.3)"
-                                        id="sib_badge_{{ $existingSibling->id }}">
-                                        <i class="bi bi-person-fill"></i>
-                                        {{ $existingSibling->name }} {{ $existingSibling->last_name }}
-                                        <button type="button" onclick="removeSibling({{ $existingSibling->id }})"
-                                            class="btn-close btn-close-sm ms-1" style="font-size:.55rem"></button>
-                                    </span>
-                                @endif
-                            @endif
+                            @foreach($existingSiblings as $sib)
+                                <span class="badge rounded-pill d-flex align-items-center gap-1 px-3 py-2"
+                                    style="background:rgba(6,182,212,.15);color:#0e7490;font-size:12px;border:1px solid rgba(6,182,212,.3)"
+                                    id="sib_badge_{{ $sib->id }}">
+                                    <i class="bi bi-person-fill"></i>
+                                    {{ $sib->name }} {{ $sib->last_name }}
+                                    <button type="button" onclick="removeSibling({{ $sib->id }})"
+                                        class="btn-close btn-close-sm ms-1" style="font-size:.55rem"></button>
+                                </span>
+                            @endforeach
                         </div>
                         <div id="sibling_inputs">
-                            @if($getRecord->parent_id)
-                                <input type="hidden" name="sibling_id[]" value="{{ $getRecord->parent_id }}"
-                                    id="sib_input_{{ $getRecord->parent_id }}">
-                            @endif
+                            @foreach($existingSiblings as $sib)
+                                <input type="hidden" name="sibling_id[]" value="{{ $sib->id }}"
+                                    id="sib_input_{{ $sib->id }}">
+                            @endforeach
                         </div>
                     </div>
                 </div>
@@ -636,6 +651,89 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+
+                {{-- ── Services & Facilities ───────────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-bus-front-fill text-success" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Services & Facilities</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            {{-- Transport Mode --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-bus-front-fill text-primary me-1"></i>Transport Mode
+                                </label>
+                                <select name="transport_mode" class="form-select form-select-sm">
+                                    <option value="">— Not set —</option>
+                                    <option value="bus"               {{ old('transport_mode', $getRecord->transport_mode) === 'bus'               ? 'selected' : '' }}>🚌 Bus</option>
+                                    <option value="walking"           {{ old('transport_mode', $getRecord->transport_mode) === 'walking'           ? 'selected' : '' }}>🚶 Walking</option>
+                                    <option value="dropped_by_parent" {{ old('transport_mode', $getRecord->transport_mode) === 'dropped_by_parent' ? 'selected' : '' }}>🚗 Dropped by Parent</option>
+                                    <option value="personal_vehicle"  {{ old('transport_mode', $getRecord->transport_mode) === 'personal_vehicle'  ? 'selected' : '' }}>🛵 Personal Vehicle</option>
+                                    <option value="other"             {{ old('transport_mode', $getRecord->transport_mode) === 'other'             ? 'selected' : '' }}>Other</option>
+                                </select>
+                            </div>
+                            {{-- Accommodation / Hostel --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-house-fill text-warning me-1"></i>Accommodation / Hostel
+                                </label>
+                                <select name="accommodation_type" class="form-select form-select-sm">
+                                    <option value="">— Not set —</option>
+                                    <option value="day_scholar" {{ old('accommodation_type', $getRecord->accommodation_type) === 'day_scholar' ? 'selected' : '' }}>Day Scholar</option>
+                                    <option value="hostel"      {{ old('accommodation_type', $getRecord->accommodation_type) === 'hostel'      ? 'selected' : '' }}>🏠 Hostel</option>
+                                    <option value="boarding"    {{ old('accommodation_type', $getRecord->accommodation_type) === 'boarding'    ? 'selected' : '' }}>Boarding</option>
+                                    <option value="other"       {{ old('accommodation_type', $getRecord->accommodation_type) === 'other'       ? 'selected' : '' }}>Other</option>
+                                </select>
+                            </div>
+                            {{-- Coaching Center --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-mortarboard-fill text-info me-1"></i>Coaching Center
+                                </label>
+                                <select name="coaching_center" class="form-select form-select-sm">
+                                    <option value="">— Not set —</option>
+                                    <option value="none"            {{ old('coaching_center', $getRecord->coaching_center) === 'none'            ? 'selected' : '' }}>None</option>
+                                    <option value="school_coaching" {{ old('coaching_center', $getRecord->coaching_center) === 'school_coaching' ? 'selected' : '' }}>📚 School Coaching</option>
+                                    <option value="external"        {{ old('coaching_center', $getRecord->coaching_center) === 'external'        ? 'selected' : '' }}>External Coaching</option>
+                                </select>
+                            </div>
+                            {{-- Canteen --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-cup-hot-fill text-danger me-1"></i>Canteen Enrolled
+                                </label>
+                                <div class="d-flex align-items-center gap-3 mt-2">
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" role="switch"
+                                            name="canteen_enrolled" value="1" id="canteenSwitchEdit"
+                                            {{ old('canteen_enrolled', $getRecord->canteen_enrolled) ? 'checked' : '' }}>
+                                        <label class="form-check-label small text-muted" for="canteenSwitchEdit">
+                                            Enrolled in canteen
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── Admin Remarks ───────────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-chat-left-text-fill text-secondary" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Admin Remarks <span class="badge bg-secondary-subtle text-secondary fw-normal ms-1" style="font-size:.68rem;">Not visible to student</span></h6>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="remarks" rows="3"
+                            class="form-control @error('remarks') is-invalid @enderror"
+                            placeholder="Internal notes about this student…"
+                            maxlength="1000">{{ old('remarks', $getRecord->remarks) }}</textarea>
+                        <div class="form-text text-muted small mt-1">Max 1000 characters. Only visible to admin and staff.</div>
+                        @error('remarks')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                 </div>
 
@@ -940,7 +1038,7 @@
 
         // ── Sibling search ───────────────────────────────────────
         let siblingDebounce;
-        const selectedSiblingIds = new Set(@json(array_values(array_filter([$getRecord->parent_id ?? null]))));
+        const selectedSiblingIds = new Set(@json($existingSiblings->pluck('id')->values()->toArray()));
 
         function siblingSearch(q) {
             clearTimeout(siblingDebounce);

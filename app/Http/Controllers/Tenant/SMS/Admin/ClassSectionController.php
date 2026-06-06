@@ -35,27 +35,35 @@ class ClassSectionController extends Controller
         $request->validate([
             'class_id' => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))->where('is_delete', 0)],
             'name'     => ['required', 'string', 'max:100'],
-            'capacity' => ['required', 'integer', 'min:1'],
+            'capacity' => ['nullable', 'integer', 'min:1'],  // nullable to match DB schema
         ]);
 
-        $exists = ClassSectionModel::where('name', $request->name)
+        $activeExists = ClassSectionModel::where('name', $request->name)
             ->where('class_id', $request->class_id)
             ->where('is_delete', 0)
             ->exists();
 
-        if ($exists) {
+        if ($activeExists) {
             return back()->withInput()
                 ->withErrors(['name' => 'A section with this name already exists in the selected class.']);
         }
 
-        ClassSectionModel::create([
-            'class_id'   => $request->class_id,
-            'name'       => trim($request->name),
-            'capacity'   => $request->capacity,
-            'status'     => 0,
-            'is_delete'  => 0,
-            'created_by' => Auth::id(),
-        ]);
+        // Use updateOrCreate so a previously soft-deleted section is restored
+        // instead of hitting the DB unique constraint and throwing a 500 error
+        ClassSectionModel::withoutGlobalScope('tenant')
+            ->updateOrCreate(
+                [
+                    'tenant_id' => tenant('id'),
+                    'class_id'  => $request->class_id,
+                    'name'      => trim($request->name),
+                ],
+                [
+                    'capacity'   => $request->capacity ?: null,
+                    'status'     => 0,
+                    'is_delete'  => 0,
+                    'created_by' => Auth::id(),
+                ]
+            );
 
         return redirect()->route('admin.sms.sections.index')
             ->with('success', 'Section "' . $request->name . '" added successfully.');

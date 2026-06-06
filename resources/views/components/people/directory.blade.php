@@ -14,6 +14,10 @@
     'createPermission' => null,
     'exportPermission' => null,
     'emptyMsg' => 'No records found.',
+    // Teacher isolation: when true, hides ALL tabs and exports
+    // Pass true from the view when the logged-in user is a teacher (user_type=2)
+    'teacherMode' => false,
+    'assignedClassNames' => '',  // e.g. "Grade 1A, Grade 2B" — shown in banner
 ])
 
 @php
@@ -61,6 +65,31 @@
     $canLeaveNote = $peopleCanAny(['staff_assigned', 'all_staffs']);
     $canManageStudents = $peopleCanAny(['student_add_update', 'left_pass_out_students']);
     $canManageEmployees = $peopleCanAny('create_user');
+
+    // ── Teacher isolation rule ────────────────────────────────────────────────
+    // user_type=2 (teacher/employee) in student mode: block ALL exports, ALL tabs.
+    // Only view details of assigned students allowed.
+    // This is a HARD UI rule — cannot be overridden by individual permissions.
+    $isTeacherMode = $teacherMode
+        || ((int) ($peopleUser?->user_type) === 2 && $mode === 'student');
+
+    // If teacher mode: force all action capabilities to false
+    if ($isTeacherMode) {
+        $canExportPeople    = false;
+        $canCreatePeople    = false;
+        $canSendSms         = false;
+        $canCredentials     = false;
+        $canNotify          = false;
+        $canIdCardPrint     = false;
+        $canCertificatePrint= false;
+        $canExamPrint       = false;
+        $canResultPrint     = false;
+        $canDocumentUpload  = false;
+        $canRemarks         = false;
+        $canLeaveNote       = false;
+        $canManageStudents  = false;
+        $canManageEmployees = false;
+    }
 @endphp
 
 @section('style')
@@ -133,7 +162,63 @@
     .people-table thead th { padding:11px 14px; border-bottom:1px solid var(--people-soft-border); color:var(--people-muted); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; background:var(--people-surface); white-space:nowrap; }
     .people-table tbody td { padding:12px 14px; border-bottom:1px solid var(--people-soft-border); vertical-align:middle; color:var(--people-text); }
     .people-table tbody tr:hover { background:var(--people-hover); }
-    .people-check { width:16px; height:16px; }
+    /* ── Custom checkbox — beats Bootstrap specificity ── */
+    .people-shell input[type="checkbox"].people-check,
+    .people-shell input[type="checkbox"].form-check-input.people-check {
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        appearance: none !important;
+        width: 20px !important;
+        height: 20px !important;
+        min-width: 20px !important;
+        padding: 0 !important;
+        border: 2.5px solid #374151 !important;   /* dark grey — visible on white */
+        border-radius: 5px !important;
+        background-color: #fff !important;
+        background-image: none !important;
+        cursor: pointer !important;
+        position: relative !important;
+        transition: background .15s, border-color .15s !important;
+        vertical-align: middle !important;
+        flex-shrink: 0 !important;
+    }
+    .people-shell input[type="checkbox"].people-check:hover {
+        border-color: #2563eb !important;
+        background-color: #eff6ff !important;
+    }
+    .people-shell input[type="checkbox"].people-check:checked {
+        background-color: #2563eb !important;
+        border-color: #2563eb !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M4 10l4 4 8-8'/%3E%3C/svg%3E") !important;
+        background-size: 13px !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+    }
+    .people-shell input[type="checkbox"].people-check:indeterminate {
+        background-color: #2563eb !important;
+        border-color: #2563eb !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' d='M4 10h12'/%3E%3C/svg%3E") !important;
+        background-size: 13px !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+    }
+    /* Dark mode overrides */
+    html.dark .people-shell input[type="checkbox"].people-check {
+        background-color: #1e293b !important;
+        border-color: #94a3b8 !important;
+    }
+    html.dark .people-shell input[type="checkbox"].people-check:hover {
+        border-color: #60a5fa !important;
+        background-color: #1e3a5f !important;
+    }
+    html.dark .people-shell input[type="checkbox"].people-check:checked,
+    html.dark .people-shell input[type="checkbox"].people-check:indeterminate {
+        background-color: #3b82f6 !important;
+        border-color: #3b82f6 !important;
+    }
+    /* Column width */
+    .people-table th:first-child,
+    .people-table td:first-child { width: 48px; text-align: center; padding-left: 14px !important; }
     .people-avatar { width:54px; height:54px; object-fit:cover; border-radius:50%; background:#f2f4f7; }
     .people-avatar-fallback { width:54px; height:54px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:800; color:#0d9488; background:#ddf7f2; }
     .people-name { font-weight:800; color:var(--people-text); }
@@ -149,10 +234,15 @@
         .people-tabs { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
         .people-tab { justify-content:center; padding:0 10px; }
     }
+    /* Teacher mode: hide master checkbox column and export area */
+    .people-shell.teacher-mode .people-master-check,
+    .people-shell.teacher-mode .people-row-check { display: none !important; }
+    .people-shell.teacher-mode th:first-child,
+    .people-shell.teacher-mode td:first-child { width: 0 !important; padding: 0 !important; overflow: hidden !important; }
 </style>
 @endsection
 
-<div class="app-content people-shell" id="{{ $uid }}">
+<div class="app-content people-shell {{ $isTeacherMode ? 'teacher-mode' : '' }}" id="{{ $uid }}">
     <div class="container-fluid">
         <x-alert />
 
@@ -175,6 +265,26 @@
                     </div>
                 </div>
 
+                @if($isTeacherMode)
+                {{-- ── TEACHER VIEW NOTICE ─────────────────────────────────────────────
+                     Teachers see ONLY students from their assigned classes.
+                     Communication, Print, Records and Manage are HIDDEN.
+                ──────────────────────────────────────────────────────────────────────── --}}
+                <div class="mt-3 px-1">
+                    <div class="d-flex align-items-center gap-2 px-3 py-2 rounded-3"
+                         style="background:rgba(234,179,8,.1);border:1px solid rgba(234,179,8,.3)">
+                        <i class="bi bi-shield-lock-fill text-warning"></i>
+                        <div class="small text-warning fw-semibold">
+                            <strong>Restricted View</strong> —
+                            You can only see students from your assigned classes.
+                            @if($assignedClassNames)
+                                <span class="text-muted fw-normal">({{ $assignedClassNames }})</span>
+                            @endif
+                            Download, communication and management actions are available to administrators only.
+                        </div>
+                    </div>
+                </div>
+                @else
                 <div class="mt-3">
                     <div class="people-tabs" role="tablist">
                         <button type="button" class="people-tab active" data-people-tab="communication"><i class="bi bi-chat-left"></i>Communication</button>
@@ -183,6 +293,10 @@
                         <button type="button" class="people-tab" data-people-tab="manage"><i class="bi bi-signpost-split"></i>Manage</button>
                     </div>
                 </div>
+                @endif
+
+                {{-- ── Action-row panels (hidden completely in teacher mode) ────────── --}}
+                @if(! $isTeacherMode)
 
                 <div class="people-action-row active" data-people-panel="communication">
                     <span class="people-action-label">Communication Actions:</span>
@@ -275,6 +389,8 @@
                         @endif
                     @endif
                 </div>
+
+                @endif {{-- end @if(!$isTeacherMode) — action row panels --}}
 
                 @if($searchUrl)
                     <form method="GET" action="{{ $searchUrl }}" class="people-filters">

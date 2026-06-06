@@ -199,10 +199,18 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Stop</label>
-                            <select name="bus_stop_id" id="allotStopSelect" class="form-select">
-                                <option value="">No specific stop</option>
+                            <label class="form-label fw-semibold">
+                                Stop <span class="text-danger">*</span>
+                                <small class="text-muted fw-normal">(fee is set per stop)</small>
+                            </label>
+                            <select name="bus_stop_id" id="allotStopSelect" class="form-select" required>
+                                <option value="">— Select route first —</option>
                             </select>
+                            {{-- Live fee preview --}}
+                            <div id="stopFeePreview" class="mt-1 small d-none">
+                                <i class="bi bi-tag-fill me-1 text-success"></i>
+                                Fee for this stop: <strong id="stopFeeAmt" class="text-success"></strong>/month
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Allotment Type</label>
@@ -211,10 +219,6 @@
                                 <option value="pickup">Pickup only</option>
                                 <option value="drop">Drop only</option>
                             </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">Monthly Fee (NPR)</label>
-                            <input type="number" name="monthly_fee" class="form-control" min="0" step="0.01" placeholder="Leave blank to use route fee">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Billing</label>
@@ -249,19 +253,65 @@
 
 @push('scripts')
 <script>
-// Populate stops when route is selected
-const routeStops = @json($routes->keyBy('id')->map(fn($r) => $r->stops));
+// Route → stops data (includes monthly_fee and effective_fee per stop)
+@php
+$routeStopsData = $routes->keyBy('id')->map(function ($r) {
+    return [
+        'monthly_fee' => $r->monthly_fee,
+        'stops' => $r->stops->map(function ($s) use ($r) {
+            return [
+                'id'           => $s->id,
+                'stop_name'    => $s->stop_name,
+                'stop_order'   => $s->stop_order,
+                'monthly_fee'  => $s->monthly_fee,
+                'distance_km'  => $s->distance_km,
+                // Effective fee: stop price → route fallback
+                'effective_fee'=> $s->monthly_fee > 0 ? $s->monthly_fee : $r->monthly_fee,
+            ];
+        })->values()->all(),
+    ];
+})->all();
+@endphp
+const routeStops = @json($routeStopsData);
 
 document.getElementById('allotRouteSelect').addEventListener('change', function () {
-    const stopSel = document.getElementById('allotStopSelect');
-    stopSel.innerHTML = '<option value="">No specific stop</option>';
-    const stops = routeStops[this.value] || [];
-    stops.forEach(s => {
+    const routeId  = this.value;
+    const stopSel  = document.getElementById('allotStopSelect');
+    const feePreview = document.getElementById('stopFeePreview');
+    const feeAmt   = document.getElementById('stopFeeAmt');
+
+    stopSel.innerHTML = '<option value="">— Select a stop —</option>';
+    feePreview.classList.add('d-none');
+
+    const route = routeStops[routeId];
+    if (!route) return;
+
+    (route.stops || []).forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.id;
-        opt.textContent = s.stop_name;
+        opt.dataset.fee = s.effective_fee || 0;
+        const feeLabel = s.effective_fee > 0
+            ? ' — Rs. ' + Number(s.effective_fee).toLocaleString('en-IN') + '/mo'
+            : ' — ⚠ No price';
+        const kmLabel = s.distance_km ? ' (' + s.distance_km + ' km)' : '';
+        opt.textContent = (s.stop_order ? s.stop_order + '. ' : '') + s.stop_name + kmLabel + feeLabel;
         stopSel.appendChild(opt);
     });
+});
+
+// Show fee preview when stop selected
+document.getElementById('allotStopSelect').addEventListener('change', function () {
+    const feePreview = document.getElementById('stopFeePreview');
+    const feeAmt     = document.getElementById('stopFeeAmt');
+    const selected   = this.options[this.selectedIndex];
+    const fee        = parseFloat(selected?.dataset?.fee || 0);
+
+    if (fee > 0) {
+        feeAmt.textContent = 'Rs. ' + fee.toLocaleString('en-IN');
+        feePreview.classList.remove('d-none');
+    } else {
+        feePreview.classList.add('d-none');
+    }
 });
 </script>
 @endpush

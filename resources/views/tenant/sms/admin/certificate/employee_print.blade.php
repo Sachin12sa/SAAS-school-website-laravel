@@ -694,8 +694,10 @@
         $printDate = $request->print_date ?? now()->toDateString();
         $printDateFmt = \Carbon\Carbon::parse($printDate)->format('d F Y');
         $printYear = \Carbon\Carbon::parse($printDate)->format('Y');
-        $schoolName = config('app.school_name', env('SCHOOL_NAME', 'Your Institution Name'));
-        $schoolTagline = config('app.school_tagline', env('SCHOOL_TAGLINE', 'Excellence · Integrity · Service'));
+        // FIX: school name from SiteSetting (tenant-aware), not global config
+        $schoolName    = \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'Your Institution');
+        $schoolTagline = \App\Models\SiteSetting::get('institute_tagline', 'Excellence · Integrity · Service');
+        $schoolAddress = \App\Models\SiteSetting::get('institute_address', '');
         $photoSize = $template->photo_size ?? 24; // mm
         $photoStyle = $template->photo_style ?? 'square';
 
@@ -726,12 +728,20 @@
             $content = str_replace('{staff_id}', $emp->staff_id ?? '', $content);
             $content = str_replace('{department}', $emp->department ?? '', $content);
             $content = str_replace('{designation}', $emp->staff_role ?? (is_string($emp->getAttributes()['designation'] ?? null) ? ($emp->getAttributes()['designation'] ?? '') : ''), $content);
-            $content = str_replace('{mobile}', $emp->mobileno ?? '', $content);
+            $content = str_replace('{mobile}', $emp->mobile_number ?? '', $content);  // BUG FIX: was mobileno
             $content = str_replace('{email}', $emp->email ?? '', $content);
             $content = str_replace('{date}', $printDateFmt, $content);
             $content = str_replace('{print_date}', $printDateFmt, $content);
-            $content = str_replace('{year}', $printYear, $content);
-            $content = str_replace('{school_name}', $schoolName, $content);
+            $content = str_replace('{year}',           $printYear, $content);
+            $content = str_replace('{school_name}',    $schoolName, $content);
+            $content = str_replace('{school_address}', $schoolAddress, $content);
+            $content = str_replace('{qualification}',  $emp->qualification ?? '', $content);
+            $content = str_replace('{joining_date}',   $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d F Y') : '', $content);
+            $content = str_replace('{experience}',     $emp->work_experience ?? '', $content);
+
+            // XSS guard: strip dangerous tags from Summernote output
+            $allowedTags = '<p><br><b><strong><i><em><u><span><div><h1><h2><h3><h4><ul><ol><li><table><tr><td><th>';
+            $content = strip_tags($content, $allowedTags);
 
             $certNo =
                 strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $schoolName), 0, 3)) .

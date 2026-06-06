@@ -5,7 +5,7 @@
 <style>
 /* ══════════════════════════════════════════════════════════════════════════
    ATTENDANCE PORTAL — Light + Dark mode adaptive styles
-   Dark mode: html.dark class on <html> (set by VidyaSetu theme toggle)
+   Dark mode: html.dark class on <html> (set by Shikshara theme toggle)
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* ── CSS custom properties (light defaults) ─────────────────────────────── */

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Firebase Cloud Messaging — push notifications for the VidyaSetu mobile app.
+ * Firebase Cloud Messaging — push notifications for the Shikshara mobile app.
  *
  * Uses the FCM Legacy HTTP API (still fully supported as of 2026).
  * Future migration path: FCM HTTP v1 API with service-account OAuth tokens.

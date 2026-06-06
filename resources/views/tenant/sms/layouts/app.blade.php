@@ -1,6 +1,6 @@
 <!doctype html>
 {{-- ═══════════════════════════════════════════════════════════════════
-     VidyaSetu — School Management System
+     Shikshara — School Management System
      Global Layout with Glassmorphism Design System
      Dark mode toggled via html.dark class (persisted in localStorage)
      ═══════════════════════════════════════════════════════════════════ --}}
@@ -9,7 +9,7 @@
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'VidyaSetu'))</title>
+    <title>@yield('title', (!empty($header_title) ? $header_title . ' — ' : '') . (tenant('name') ?? 'Shikshara'))</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <meta name="theme-color" content="#0D9488">
 
@@ -1773,6 +1773,52 @@
 
     {{-- Per-page styles injected after global CSS so they can override ── --}}
     @yield('style')
+
+    {{-- ── Print Styles: show only clean table content ── --}}
+    <style media="print">
+        /* ── Hide everything except the table ── */
+        .app-sidebar, .app-header, .sidebar-overlay,
+        .impersonation-banner, .people-tabs, .people-action-row,
+        .people-actions, .people-filters, .people-search,
+        .export-actions-wrap, .people-row-actions,
+        nav, footer, .btn, button,
+        [data-lte-toggle], .breadcrumb-wrapper,
+        .pagination, .dataTables_paginate, .page-link, .page-item,
+        /* chatbot / floating widgets */
+        [class*="chatbot"], [class*="chat-bot"], [id*="chatbot"],
+        [class*="floating"], [style*="position:fixed"],
+        .fixed-bottom, .fixed-top,
+        /* password eye / reset icons */
+        .people-login-mask .bi-eye, .people-login-mask .bi-arrow-clockwise,
+        /* last column: actions */
+        .people-table th:last-child, .people-table td:last-child,
+        /* first column: checkboxes */
+        .people-table th:first-child, .people-table td:first-child
+        { display: none !important; }
+
+        /* ── Layout reset ── */
+        *, body { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+        .app-main, .app-content, .container-fluid,
+        .people-shell, .people-panel { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+
+        /* ── Table styles ── */
+        .people-table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+        .people-table th { background: #f0f0f0 !important; border: 1px solid #999; padding: 6px 10px; font-weight: bold; font-size: 9pt; text-transform: uppercase; }
+        .people-table td { border: 1px solid #ccc; padding: 5px 8px; vertical-align: top; }
+
+        /* ── Row visibility for selective print ── */
+        .people-table tbody tr.print-hide { display: none !important; }
+
+        /* ── Print header ── */
+        .people-shell::before {
+            content: "{{ tenant('name') ?? 'School' }} — Student Report — " attr(data-print-date);
+            display: block; font-size: 12pt; font-weight: bold;
+            border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px;
+        }
+
+        /* ── Page setup ── */
+        @page { size: A4 landscape; margin: 1.2cm; }
+    </style>
 </head>
 
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">

@@ -21,6 +21,7 @@ use App\Models\WeekModel;
 use App\Services\GradingService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StudentDashboardController extends Controller
 {
@@ -192,28 +193,41 @@ class StudentDashboardController extends Controller
         $studentId = Auth::id();
         $filters   = request()->only(['class_id', 'attendance_date', 'attendance_type']);
 
-        // All records (unfiltered) for summary calculations
-        $allRecords = StudentAttendanceModel::where('student_id', $studentId)->get();
+        // Audit S9 FIX: was ->get() loading ALL attendance history into memory.
+        // For a 5-year student this could be 1000+ rows. Use DB aggregates instead.
+        $summary = StudentAttendanceModel::where('student_id', $studentId)
+            ->selectRaw('attendance_type, COUNT(*) as cnt')
+            ->groupBy('attendance_type')
+            ->pluck('cnt', 'attendance_type');
 
-        $present  = (int) $allRecords->where('attendance_type', 1)->count();
-        $absent   = (int) $allRecords->where('attendance_type', 2)->count();
-        $late     = (int) $allRecords->where('attendance_type', 3)->count();
-        $halfDay  = (int) $allRecords->where('attendance_type', 4)->count();
+        $present  = (int) ($summary[1] ?? 0);
+        $absent   = (int) ($summary[2] ?? 0);
+        $late     = (int) ($summary[3] ?? 0);
+        $halfDay  = (int) ($summary[4] ?? 0);
         $total    = $present + $absent + $late + $halfDay;
 
-        // Monthly breakdown — last 6 months
-        $monthlySummary = $allRecords
-            ->groupBy(fn ($r) => \Carbon\Carbon::parse($r->attendance_date)->format('Y-m'))
-            ->map(fn ($group, $key) => [
-                'label'    => \Carbon\Carbon::createFromFormat('Y-m', $key)->format('M Y'),
-                'present'  => $group->where('attendance_type', 1)->count(),
-                'absent'   => $group->where('attendance_type', 2)->count(),
-                'late'     => $group->where('attendance_type', 3)->count(),
-                'half_day' => $group->where('attendance_type', 4)->count(),
-                'total'    => $group->count(),
+        // Monthly breakdown — last 6 months via DB GROUP BY (not PHP collection)
+        $monthlySummary = \Illuminate\Support\Facades\DB::table('student_attendances')
+            ->where('student_id', $studentId)
+            ->where('attendance_date', '>=', now()->subMonths(6)->startOfMonth()->toDateString())
+            ->selectRaw("DATE_FORMAT(attendance_date, '%Y-%m') as ym,
+                SUM(attendance_type = 1) as present,
+                SUM(attendance_type = 2) as absent,
+                SUM(attendance_type = 3) as late,
+                SUM(attendance_type = 4) as half_day,
+                COUNT(*) as total")
+            ->groupBy('ym')
+            ->orderByDesc('ym')
+            ->limit(6)
+            ->get()
+            ->map(fn ($r) => [
+                'label'    => \Carbon\Carbon::createFromFormat('Y-m', $r->ym)->format('M Y'),
+                'present'  => (int) $r->present,
+                'absent'   => (int) $r->absent,
+                'late'     => (int) $r->late,
+                'half_day' => (int) $r->half_day,
+                'total'    => (int) $r->total,
             ])
-            ->sortKeysDesc()
-            ->take(6)
             ->values();
 
         return view('tenant.sms.student.my_attendance', [
@@ -266,13 +280,28 @@ class StudentDashboardController extends Controller
 
     public function fees()
     {
-        $records = StudentFee::getStudentFees(Auth::id());
+        // Fix S13: load fee records WITH payment history for receipt view
+        $records = StudentFee::with(['feeType', 'payments' => fn ($q) => $q->orderByDesc('payment_date')])
+            ->where('student_id', Auth::id())
+            ->where('is_delete', 0)
+            ->orderByRaw('CASE WHEN status = "paid" THEN 1 ELSE 0 END')
+            ->orderByDesc('due_date')
+            ->get();
+
+        $summary = [
+            'total'    => (float) $records->sum('final_amount'),
+            'paid'     => (float) $records->sum('paid_amount'),
+            'due'      => (float) $records->sum(fn ($fee) => max(0, (float) $fee->final_amount - (float) $fee->paid_amount)),
+            'overdue'  => $records->whereIn('status', ['overdue'])->count(),
+            'pending'  => $records->whereIn('status', ['pending', 'partial'])->count(),
+        ];
 
         return view('tenant.sms.student.student_my_fees', [
             'header_title' => 'My Fees',
-            'getRecord' => $records,
-            'total_paid' => $records->sum('paid_amount'),
-            'total_due' => $records->sum(fn ($fee) => max(0, (float) $fee->final_amount - (float) $fee->paid_amount)),
+            'getRecord'    => $records,
+            'total_paid'   => $summary['paid'],
+            'total_due'    => $summary['due'],
+            'summary'      => $summary,
         ]);
     }
 

@@ -63,8 +63,15 @@ class EmployeeDashboardController extends Controller
         $value = $user->getAttribute('designation');
         $value = $value ?: optional($user->designation()->first())->name;
 
+        // Audit S8 FIX: was defaulting to 'teacher' for any unrecognized designation.
+        // user_type=2 is general employee/teacher, 5=accountant, 6=librarian.
+        // Only default to 'teacher' for user_type=2, map others by role.
         if (! $value) {
-            $value = 'teacher';
+            return match ((int) $user->user_type) {
+                5 => 'accountant',
+                6 => 'librarian',
+                default => 'teacher', // user_type=2 → teacher is reasonable default
+            };
         }
 
         $key = Str::of($value)
@@ -75,9 +82,11 @@ class EmployeeDashboardController extends Controller
             ->toString();
 
         return match ($key) {
-            'principle' => 'principal',
+            'principle'      => 'principal',
             'vice_principle' => 'vice_principal',
-            default => $key,
+            'account'        => 'accountant',
+            'lib'            => 'librarian',
+            default          => $key,
         };
     }
 
@@ -137,7 +146,9 @@ class EmployeeDashboardController extends Controller
         return [
             'employeeStats' => [
                 ['label' => $isLeadership ? 'Students' : 'My Students', 'value' => $students, 'icon' => 'bi-people-fill', 'color' => '#16a34a', 'url' => route('admin.students.index')],
-                ['label' => $isLeadership ? 'Subjects' : 'My Subjects', 'value' => $subjects, 'icon' => 'bi-journal-bookmark-fill', 'color' => '#0ea5e9', 'url' => $isLeadership ? route('admin.sms.subjects.index') : route('admin.class-timetables.teacher', ['teacher_id' => $user->id])],
+                ['label' => $isLeadership ? 'Subjects' : 'My Subjects', 'value' => $subjects, 'icon' => 'bi-journal-bookmark-fill', 'color' => '#0ea5e9',
+                 // Fix S9: use self-service timetable route instead of admin route (which requires admin permissions)
+                 'url' => $isLeadership ? route('admin.sms.subjects.index') : route('sms.employee.my.timetable')],
                 ['label' => 'Homework', 'value' => $homework, 'icon' => 'bi-clipboard2-check-fill', 'color' => '#f59e0b', 'url' => route('admin.homework.index')],
                 ['label' => 'Classes', 'value' => $classes, 'icon' => 'bi-building-fill', 'color' => '#2563eb', 'url' => route('admin.sms.classes.index')],
             ],
@@ -375,11 +386,29 @@ class EmployeeDashboardController extends Controller
 
     private function commonActions(): array
     {
-        return [
-            ['label' => 'Leave Request', 'icon' => 'bi-calendar2-check-fill', 'url' => route('sms.employee.leaves'), 'color' => '#2563eb'],
-            ['label' => 'My Account', 'icon' => 'bi-person-circle', 'url' => route('sms.employee.account'), 'color' => '#64748b'],
-            ['label' => 'Password', 'icon' => 'bi-lock-fill', 'url' => route('sms.employee.password'), 'color' => '#64748b'],
+        // Fix S9: add self-service portal links so staff can access their own data
+        // without needing admin-level permissions to the full admin panel
+        $actions = [
+            ['label' => 'Leave Request',  'icon' => 'bi-calendar2-check-fill', 'url' => route('sms.employee.leaves'),          'color' => '#2563eb'],
+            ['label' => 'My Payslips',    'icon' => 'bi-receipt-cutoff',        'url' => route('sms.employee.my.payslips'),      'color' => '#16a34a'],
+            ['label' => 'My Attendance',  'icon' => 'bi-calendar-check-fill',   'url' => route('sms.employee.my.attendance'),    'color' => '#0ea5e9'],
+            ['label' => 'My Salary',      'icon' => 'bi-wallet2',               'url' => route('sms.employee.my.salary'),        'color' => '#f59e0b'],
+            ['label' => 'My Account',     'icon' => 'bi-person-circle',         'url' => route('sms.employee.account'),          'color' => '#64748b'],
+            ['label' => 'Password',       'icon' => 'bi-lock-fill',             'url' => route('sms.employee.password'),         'color' => '#64748b'],
         ];
+
+        // Only add timetable for teaching staff
+        $user = Auth::user();
+        if ($user && in_array($this->designationKey($user), ['teacher', 'principal', 'vice_principal'], true)) {
+            array_splice($actions, 1, 0, [[
+                'label' => 'My Timetable',
+                'icon'  => 'bi-calendar3-week-fill',
+                'url'   => route('sms.employee.my.timetable'),
+                'color' => '#7c3aed',
+            ]]);
+        }
+
+        return $actions;
     }
 
     private function tableCount(string $table, array $conditions = [], ?string $todayColumn = null): int

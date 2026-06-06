@@ -251,6 +251,7 @@ class TenantController extends Controller
      */
     public const TOGGLEABLE_FEATURES = [
         'higher_education' => 'Higher Education (Bachelors / Masters)',
+        'course_planning'  => 'Course & Lesson Planning',
         'hostel'           => 'Hostel Management',
         'library'          => 'Library Management',
         'transport'        => 'Transport / Bus Management',

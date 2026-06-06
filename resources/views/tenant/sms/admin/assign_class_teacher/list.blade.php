@@ -62,11 +62,14 @@
                     class="btn btn-sm btn-outline-secondary rounded-2" title="Toggle Status">
                     <i class="bi bi-toggles"></i>
                 </a>
-                <a href="{{ url('admin/assign_class_teacher/delete/' . $row->id) }}"
-                    class="btn btn-sm btn-outline-danger rounded-2"
-                    onclick="return confirm('Remove this assignment?')" title="Delete">
-                    <i class="bi bi-trash3-fill"></i>
-                </a>
+                <form method="POST" action="{{ route('admin.assign_class_teacher.delete', $row->id) }}"
+                    onsubmit="return confirm('Remove this class teacher assignment?')" class="d-inline">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-2" title="Delete">
+                        <i class="bi bi-trash3-fill"></i>
+                    </button>
+                </form>
             </div>
         </td>
     </tr>

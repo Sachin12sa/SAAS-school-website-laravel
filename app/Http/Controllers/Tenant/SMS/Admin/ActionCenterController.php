@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admission;
-use App\Models\BusMaintenance;
+use App\Models\FeeModel;
 use App\Models\FinanceApprovalRequest;
 use App\Models\PayrollAdjustment;
 use App\Models\ReceptionComplaint;
@@ -63,6 +63,25 @@ class ActionCenterController extends Controller
             ],
             [
                 'group' => 'Exceptions',
+                'title' => 'Overdue fees',
+                'description' => 'Students with fee payments past the due date — need follow-up or reminder.',
+                'icon' => 'bi-exclamation-triangle-fill',
+                'route' => 'admin.fee.list',
+                'feature_keys' => ['fee_management'],
+                'permissions' => ['finance_workspace', 'student_record_report'],
+                'count' => (function () {
+                    try {
+                        return \DB::table('fee_allocations')
+                            ->where('tenant_id', tenant('id'))
+                            ->where('status', 'unpaid')
+                            ->whereDate('due_date', '<', now()->toDateString())
+                            ->count();
+                    } catch (\Throwable) { return 0; }
+                })(),
+                'tone' => 'amber',
+            ],
+            [
+                'group' => 'Exceptions',
                 'title' => 'Open complaints',
                 'description' => 'Reception complaints not yet marked resolved.',
                 'icon' => 'bi-chat-left-text-fill',
@@ -70,7 +89,7 @@ class ActionCenterController extends Controller
                 'feature_keys' => ['reception'],
                 'permissions' => ['reception'],
                 'count' => ReceptionComplaint::where('status', '!=', 'resolved')->count(),
-                'tone' => 'indigo',
+                'tone' => 'rose',
             ],
         ])->map(function (array $queue) use ($tenant, $user) {
             $hasFeature = empty($queue['feature_keys']) || ! $tenant || collect($queue['feature_keys'])->contains(fn ($feature) => $tenant->hasFeature($feature));

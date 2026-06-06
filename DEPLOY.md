@@ -34,8 +34,8 @@ APP_URL=https://yoursaas.com
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=vidyasetu
-DB_USERNAME=vidyasetu_user
+DB_DATABASE=shikshara
+DB_USERNAME=shikshara_user
 DB_PASSWORD=<strong-password>
 
 # Session — dot prefix required so cookie works across all subdomains
@@ -55,7 +55,7 @@ SANCTUM_STATEFUL_DOMAINS=yoursaas.com,*.yoursaas.com
 MAIL_MAILER=resend
 RESEND_API_KEY=re_xxxxx
 MAIL_FROM_ADDRESS=noreply@yoursaas.com
-MAIL_FROM_NAME=VidyaSetu
+MAIL_FROM_NAME=Shikshara
 
 # Stripe (international)
 STRIPE_KEY=pk_live_xxxxx
@@ -70,7 +70,7 @@ FILESYSTEM_DISK=s3
 AWS_ACCESS_KEY_ID=<do-spaces-key>
 AWS_SECRET_ACCESS_KEY=<do-spaces-secret>
 AWS_DEFAULT_REGION=blr1
-AWS_BUCKET=vidyasetu-files
+AWS_BUCKET=shikshara-files
 AWS_ENDPOINT=https://blr1.digitaloceanspaces.com
 AWS_USE_PATH_STYLE_ENDPOINT=false
 ```

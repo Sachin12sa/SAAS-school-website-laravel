@@ -9,9 +9,11 @@ use Illuminate\Support\Facades\DB;
 use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
+use App\Models\ExamModel;
 use App\Models\PromotionRuleModel;
 use App\Models\StudentPromotionModel;
 use App\Models\User;
+use App\Services\PromotionEligibilityService;
 
 class StudentPromotionController extends Controller
 {
@@ -251,7 +253,7 @@ class StudentPromotionController extends Controller
             'student_ids'       => 'required|array|min:1',
             'student_ids.*'     => 'integer|exists:users,id',
             'result_override'   => 'nullable|array',
-            'result_override.*' => 'nullable|in:promoted,failed,graduated',
+            'result_override.*' => 'nullable|in:promoted,failed,graduated,conditional,left',
             'to_section_id'     => 'nullable|array',
             'to_section_id.*'   => 'nullable|integer|exists:class_sections,id',
         ]);
@@ -314,19 +316,25 @@ class StudentPromotionController extends Controller
 
                 $result = $overrides[$student->id] ?? null;
                 if (!$result) {
-                    if ($rule->is_final_class)                      $result = 'graduated';
-                    elseif ($student->promotion_status === 'failed') $result = 'failed';
-                    else                                             $result = 'promoted';
+                    if ($rule->is_final_class)                           $result = 'graduated';
+                    elseif ($student->promotion_status === 'failed')     $result = 'failed';
+                    elseif ($student->promotion_status === 'conditional') $result = 'conditional';
+                    elseif ($student->promotion_status === 'left')       $result = 'left';
+                    else                                                  $result = 'promoted';
                 }
 
+                // Destination class logic:
+                // promoted/conditional → next class per rule
+                // failed → same class (repeat year)
+                // graduated/left → no class (exit system)
                 $toClassId = match($result) {
-                    'graduated' => null,
-                    'failed'    => $student->class_id,
-                    default     => $rule->to_class_id,
+                    'graduated', 'left' => null,
+                    'failed'            => $student->class_id,
+                    default             => $rule->to_class_id,
                 };
 
                 $toSectionId = $toSections[$student->id] ?? null;
-                if ($result === 'failed' && !$toSectionId) {
+                if (in_array($result, ['failed']) && !$toSectionId) {
                     $toSectionId = $student->section_id;
                 }
 
@@ -352,9 +360,12 @@ class StudentPromotionController extends Controller
                 ]);
 
                 match ($result) {
-                    'promoted'  => $promoted++,
-                    'failed'    => $failed++,
-                    'graduated' => $graduated++,
+                    'promoted'    => $promoted++,
+                    'failed'      => $failed++,
+                    'graduated'   => $graduated++,
+                    'conditional' => $promoted++,   // conditional = promoted with back subjects
+                    'left'        => $graduated++,  // left = exited
+                    default       => $skipped++,
                 };
             }
         });
@@ -443,6 +454,29 @@ class StudentPromotionController extends Controller
 
             // Only activate the new session if ALL classes are now confirmed
             if (!$fromClassId) {
+                // Guard: warn if any classes with students have no promotion records
+                $unprocessedClasses = ClassModel::where('is_delete', 0)
+                    ->whereHas('students', function ($q) use ($fromSessionId) {
+                        $q->where('session_id', $fromSessionId)->where('is_delete', 0);
+                    })
+                    ->whereNotIn('id', function ($q) use ($fromSessionId, $toSessionId) {
+                        $q->select('from_class_id')
+                          ->from('student_promotions')
+                          ->where('from_session_id', $fromSessionId)
+                          ->where('to_session_id', $toSessionId)
+                          ->where('is_confirmed', 1);
+                    })
+                    ->count();
+
+                if ($unprocessedClasses > 0) {
+                    // Log a warning note but proceed — admin made a conscious decision
+                    \Log::warning("Academic upgrade: {$unprocessedClasses} class(es) have students but no confirmed promotions. Proceeding with session activation.", [
+                        'tenant' => tenant('id'),
+                        'from'   => $fromSessionId,
+                        'to'     => $toSessionId,
+                    ]);
+                }
+
                 AcademicSessionModel::setAsCurrent($toSessionId);
                 AcademicSessionModel::where('id', $fromSessionId)->update(['status' => 1]);
             }
@@ -493,7 +527,11 @@ class StudentPromotionController extends Controller
 
             $newStudentIds = (clone $query)->whereNotNull('new_student_id')->pluck('new_student_id');
             DB::table('student_parent')->whereIn('student_id', $newStudentIds)->delete();
-            User::whereIn('id', $newStudentIds)->update(['is_delete' => 1]);
+            // FIX: forceDelete (not soft-delete) so rolled-back clones leave no ghost records
+            User::withoutGlobalScope('tenant')
+                ->whereIn('id', $newStudentIds)
+                ->where('tenant_id', tenant('id'))
+                ->forceDelete();
             $query->delete();
         });
 
@@ -502,6 +540,33 @@ class StudentPromotionController extends Controller
             'to'       => $toSessionId,
             'class_id' => $fromClassId,
         ])))->with('success', 'Rolled back successfully. You can re-run the upgrade.');
+    }
+
+    /*──────────────────────────────────────────────────────────────────────────
+     | PRIVATE — Clone student into new session
+     ──────────────────────────────────────────────────────────────────────────*/
+    /*──────────────────────────────────────────────────────────────────────────
+     | SYNC FROM EXAM — auto-set promotion_status based on exam results
+     ──────────────────────────────────────────────────────────────────────────*/
+    public function syncFromExam(Request $request, PromotionEligibilityService $eligibility)
+    {
+        $request->validate([
+            'session_id'       => 'required|integer|exists:academic_sessions,id',
+            'exam_id'          => 'required|integer|exists:exams,id',
+            'pass_threshold'   => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        $result = $eligibility->syncFromExam(
+            (int) $request->session_id,
+            (int) $request->exam_id,
+            (float) ($request->pass_threshold ?? 0)
+        );
+
+        $msg = "Sync complete — {$result['updated']} student(s) updated: "
+             . "{$result['promoted']} promoted, {$result['failed']} failed, "
+             . "{$result['conditional']} conditional, {$result['skipped']} skipped.";
+
+        return redirect()->back()->with('success', $msg);
     }
 
     /*──────────────────────────────────────────────────────────────────────────
@@ -523,38 +588,55 @@ class StudentPromotionController extends Controller
         $new->religion      = $student->religion;
         $new->height        = $student->height;
         $new->weight        = $student->weight;
-        $new->profile_pic   = $student->profile_pic;
-        $new->status        = $student->status;
-        $new->parent_id     = $student->parent_id;
-        $new->email         = $student->email;
+        $new->profile_pic      = $student->profile_pic;
+        $new->status           = $student->status;
+        $new->parent_id        = null;   // parent link via pivot, not this column
+        $new->email            = null;   // FIX: original email causes (tenant_id, email) unique violation
+        $new->username         = $student->username; // keep login username
+        $new->tenant_id        = tenant('id');        // FIX: saveQuietly() skips HasTenantScope event
         $new->admission_number = $this->generateAdmissionNumber($toSessionId);
-        $new->session_id    = $toSessionId;
-        $new->class_id      = $toClassId;
-        $new->section_id    = $toSectionId ?: null;
+        $new->session_id       = $toSessionId;
+        $new->class_id         = $toClassId;
+        $new->section_id       = $toSectionId ?: null;
         $new->promotion_status = 'pending';
-        $new->roll_number   = null;
-        $new->admission_date = now()->format('Y-m-d');
-        $new->is_delete     = 0;
+        $new->roll_number      = null;
+        $new->admission_date   = now()->format('Y-m-d');
+        $new->is_delete        = 0;
+        $new->category_id      = $student->category_id;
+        // Copy service allocation
+        $new->transport_mode     = $student->transport_mode;
+        $new->accommodation_type = $student->accommodation_type;
+        $new->coaching_center    = $student->coaching_center;
+        $new->canteen_enrolled   = $student->canteen_enrolled;
         $new->saveQuietly();
         return $new;
     }
 
+    /**
+     * Generates a unique admission number for the new session.
+     * Uses a DB-level advisory lock to prevent race conditions under concurrent promotions.
+     */
     private function generateAdmissionNumber(int $toSessionId): string
-{
-    $session = AcademicSessionModel::find($toSessionId);
-    $year    = $session ? $session->name : 'NEW';
+    {
+        $session = AcademicSessionModel::find($toSessionId);
+        $year    = $session ? $session->name : 'NEW';
+        $prefix  = "ADM-{$year}-";
 
-    $last = User::where('admission_number', 'like', "ADM-{$year}-%")
-        ->orderByRaw('CAST(SUBSTRING_INDEX(admission_number, "-", -1) AS UNSIGNED) DESC')
-        ->value('admission_number');
+        // Advisory lock: ensures concurrent promotions don't generate the same number
+        return DB::transaction(function () use ($prefix) {
+            DB::statement("SELECT GET_LOCK(?, 5)", [$prefix]);
 
-    if ($last) {
-        $parts  = explode('-', $last);   // ✅ store in variable
-        $nextId = (int) end($parts) + 1; // ✅ now safe
-    } else {
-        $nextId = 1;
+            $last = User::withoutGlobalScope('tenant')
+                ->where('tenant_id', tenant('id'))
+                ->where('admission_number', 'like', "{$prefix}%")
+                ->orderByRaw('CAST(SUBSTRING_INDEX(admission_number, "-", -1) AS UNSIGNED) DESC')
+                ->value('admission_number');
+
+            $nextId = $last ? ((int) end(explode('-', $last)) + 1) : 1;
+            $adm    = $prefix . str_pad($nextId, 3, '0', STR_PAD_LEFT);
+
+            DB::statement("SELECT RELEASE_LOCK(?)", [$prefix]);
+            return $adm;
+        });
     }
-
-    return 'ADM-' . $year . '-' . str_pad($nextId, 3, '0', STR_PAD_LEFT);
-}
 }

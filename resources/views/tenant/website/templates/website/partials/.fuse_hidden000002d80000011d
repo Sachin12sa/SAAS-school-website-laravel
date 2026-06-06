@@ -166,7 +166,7 @@
             <p>
                 {{ $settings['copyright_text'] ?? '© ' . date('Y') . ' ' . ($settings['cms_title'] ?? tenant('name')) . '. All rights reserved.' }}
             </p>
-            <p>Powered by <a href="#" class="text-gold/50 hover:text-gold transition-colors">VidyaSetu</a></p>
+            <p>Powered by <a href="#" class="text-gold/50 hover:text-gold transition-colors">Shikshara</a></p>
         </div>
     </div>
 </footer>

@@ -19,9 +19,20 @@
                     @csrf
 
                     <div class="row g-4">
+                        {{-- AI pre-fill banner (when redirected from Copilot "Send to Notice Board") --}}
+                        @if(session('ai_prefill_message'))
+                        <div class="col-12">
+                            <div class="alert alert-success border-0 d-flex gap-2 align-items-center py-2">
+                                <i class="bi bi-robot"></i>
+                                <span class="small fw-semibold">AI content pre-filled from Copilot. Review and edit before publishing.</span>
+                            </div>
+                        </div>
+                        @endif
+
                         <div class="col-12">
                             <label class="form-label">Title <span class="text-danger">*</span></label>
-                            <input type="text" name="title" value="{{ old('title') }}" required
+                            <input type="text" name="title"
+                                value="{{ old('title', session('ai_prefill_title', '')) }}" required
                                 placeholder="Enter notice title" class="form-control @error('title') is-invalid @enderror">
                             @error('title')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -88,7 +99,7 @@
 
                         <div class="col-12">
                             <label class="form-label">Message <span class="text-danger">*</span></label>
-                            <textarea name="message" id="compose_textarea" class="form-control" required>{{ old('message') }}</textarea>
+                            <textarea name="message" id="compose_textarea" class="form-control" required>{{ old('message', session('ai_prefill_message', '')) }}</textarea>
                         </div>
                     </div>
 

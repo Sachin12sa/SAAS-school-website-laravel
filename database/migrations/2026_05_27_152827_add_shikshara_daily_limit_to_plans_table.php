@@ -14,7 +14,7 @@ return new class extends Migration
      * on this plan.  0 = completely disabled (bot shows "not available").
      * Unlike user-count limits (student_limit etc.), 0 here means "none".
      *
-     * Per-plan defaults that ship with VidyaSetu:
+     * Per-plan defaults that ship with Shikshara:
      *   free  → 20   (light trial access — admin can lower/disable)
      *   lite  → 30
      *   pro   → 50

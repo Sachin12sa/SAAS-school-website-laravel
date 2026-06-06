@@ -53,7 +53,7 @@ class SmsGateway
 
         $response = Http::timeout(10)->post('https://api.sparrowsms.com/v2/sms/', [
             'token'   => $token,
-            'from'    => config('services.sms.sparrow.from', 'VidyaSetu'),
+            'from'    => config('services.sms.sparrow.from', 'Shikshara'),
             'to'      => $this->nepaliNumber($phone),
             'text'    => $message,
         ]);

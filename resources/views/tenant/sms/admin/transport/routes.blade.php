@@ -40,39 +40,151 @@
                         </div>
                     </div>
                     <div class="card-body">
+                        {{-- Route default fee info --}}
+                        @if($route->monthly_fee > 0)
+                        <div class="alert alert-light border small py-2 mb-2">
+                            <i class="bi bi-info-circle me-1 text-primary"></i>
+                            Route default: <strong>Rs. {{ number_format($route->monthly_fee, 0) }}/mo</strong>
+                            — used as fallback for stops with no individual price.
+                        </div>
+                        @endif
+
                         <div class="table-responsive mb-3">
                             <table class="table table-sm align-middle mb-0">
-                                <thead><tr><th>#</th><th>Stop</th><th>Pickup</th><th>Drop</th><th></th></tr></thead>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Stop Name</th>
+                                        <th>Pickup</th>
+                                        <th>Drop</th>
+                                        <th>Km</th>
+                                        <th class="text-end">Fee/Month</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
                                 <tbody>
                                 @forelse($route->stops as $stop)
                                     <tr>
-                                        <td>{{ $stop->stop_order }}</td>
-                                        <td>{{ $stop->stop_name }}</td>
-                                        <td>{{ $stop->pickup_time ?: '-' }}</td>
-                                        <td>{{ $stop->drop_time ?: '-' }}</td>
+                                        <td class="text-muted small">{{ $stop->stop_order }}</td>
+                                        <td class="fw-semibold small">{{ $stop->stop_name }}</td>
+                                        <td class="small">{{ $stop->pickup_time ?: '—' }}</td>
+                                        <td class="small">{{ $stop->drop_time ?: '—' }}</td>
+                                        <td class="small text-muted">{{ $stop->distance_km ? $stop->distance_km.' km' : '—' }}</td>
+                                        <td class="text-end fw-bold">
+                                            @if($stop->monthly_fee !== null && $stop->monthly_fee > 0)
+                                                <span class="text-success">Rs. {{ number_format($stop->monthly_fee, 0) }}</span>
+                                            @elseif($route->monthly_fee > 0)
+                                                <span class="text-muted small">Rs. {{ number_format($route->monthly_fee, 0) }} <em>(default)</em></span>
+                                            @else
+                                                <span class="text-danger small">⚠ No price</span>
+                                            @endif
+                                        </td>
                                         <td class="text-end">
-                                            <form method="POST" action="{{ route('admin.transport.stops.destroy', $stop) }}">
+                                            <button class="btn btn-xs btn-outline-primary me-1"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editStop{{ $stop->id }}"
+                                                title="Edit stop">
+                                                <i class="bi bi-pencil-fill"></i>
+                                            </button>
+                                            <form method="POST" action="{{ route('admin.transport.stops.destroy', $stop) }}" class="d-inline">
                                                 @csrf @method('DELETE')
-                                                <button class="btn btn-sm btn-outline-danger py-0" onclick="return confirm('Remove this stop?')">
+                                                <button class="btn btn-xs btn-outline-danger" onclick="return confirm('Remove this stop?')" title="Delete">
                                                     <i class="bi bi-trash"></i>
                                                 </button>
                                             </form>
                                         </td>
                                     </tr>
+
+                                    {{-- Edit Stop Modal --}}
+                                    <div class="modal fade" id="editStop{{ $stop->id }}" tabindex="-1">
+                                        <div class="modal-dialog modal-sm">
+                                            <div class="modal-content">
+                                                <form method="POST" action="{{ route('admin.transport.stops.update', $stop) }}">
+                                                    @csrf @method('PUT')
+                                                    <div class="modal-header py-2">
+                                                        <h6 class="modal-title">Edit Stop</h6>
+                                                        <button class="btn-close btn-sm" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body row g-2">
+                                                        <div class="col-12">
+                                                            <label class="form-label small fw-semibold">Stop Name</label>
+                                                            <input name="stop_name" class="form-control form-control-sm" value="{{ $stop->stop_name }}" required>
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label small fw-semibold">Order #</label>
+                                                            <input name="stop_order" type="number" class="form-control form-control-sm" value="{{ $stop->stop_order }}" min="0">
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label small fw-semibold">Distance (km)</label>
+                                                            <input name="distance_km" type="number" step="0.1" class="form-control form-control-sm" value="{{ $stop->distance_km }}" min="0">
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label small fw-semibold">Pickup Time</label>
+                                                            <input name="pickup_time" type="time" class="form-control form-control-sm" value="{{ $stop->pickup_time }}">
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <label class="form-label small fw-semibold">Drop Time</label>
+                                                            <input name="drop_time" type="time" class="form-control form-control-sm" value="{{ $stop->drop_time }}">
+                                                        </div>
+                                                        <div class="col-12">
+                                                            <label class="form-label small fw-semibold">Monthly Fee (Rs.) <span class="text-danger">*</span></label>
+                                                            <input name="monthly_fee" type="number" step="0.01" min="0"
+                                                                class="form-control form-control-sm"
+                                                                value="{{ $stop->monthly_fee }}"
+                                                                placeholder="{{ $route->monthly_fee > 0 ? 'Default: Rs.'.$route->monthly_fee : 'Enter fee' }}">
+                                                            <div class="form-text">Blank = use route default (Rs. {{ number_format($route->monthly_fee, 0) }})</div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer py-2">
+                                                        <button type="submit" class="btn btn-sm btn-primary">Save Stop</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
                                 @empty
-                                    <tr><td colspan="5" class="text-muted small">No stops added yet.</td></tr>
+                                    <tr><td colspan="7" class="text-muted small text-center py-3">No stops added yet.</td></tr>
                                 @endforelse
                                 </tbody>
                             </table>
                         </div>
 
-                        <form method="POST" action="{{ route('admin.transport.stops.store', $route) }}" class="row g-2">
+                        {{-- Add Stop Form --}}
+                        <form method="POST" action="{{ route('admin.transport.stops.store', $route) }}">
                             @csrf
-                            <div class="col-md-4"><input name="stop_name" class="form-control form-control-sm" placeholder="Stop name" required></div>
-                            <div class="col-md-2"><input name="stop_order" type="number" class="form-control form-control-sm" placeholder="#" min="0"></div>
-                            <div class="col-md-2"><input name="pickup_time" type="time" class="form-control form-control-sm"></div>
-                            <div class="col-md-2"><input name="drop_time" type="time" class="form-control form-control-sm"></div>
-                            <div class="col-md-2"><button class="btn btn-sm btn-outline-success w-100">Add Stop</button></div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1">Stop Name <span class="text-danger">*</span></label>
+                                    <input name="stop_name" class="form-control form-control-sm" placeholder="e.g. Koteshwor" required>
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label small fw-semibold mb-1">#</label>
+                                    <input name="stop_order" type="number" class="form-control form-control-sm" placeholder="0" min="0">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1">Fee/Month (Rs.) <span class="text-danger">*</span></label>
+                                    <input name="monthly_fee" type="number" step="0.01" min="0"
+                                        class="form-control form-control-sm"
+                                        placeholder="{{ $route->monthly_fee ?: 'e.g. 500' }}">
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label small fw-semibold mb-1">Km</label>
+                                    <input name="distance_km" type="number" step="0.1" class="form-control form-control-sm" placeholder="0">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1">Pickup</label>
+                                    <input name="pickup_time" type="time" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small fw-semibold mb-1">Drop</label>
+                                    <input name="drop_time" type="time" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-1">
+                                    <button class="btn btn-sm btn-success w-100">
+                                        <i class="bi bi-plus-lg"></i> Add
+                                    </button>
+                                </div>
+                            </div>
                         </form>
                     </div>
                 </div>

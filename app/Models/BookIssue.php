@@ -47,19 +47,52 @@ class BookIssue extends Model
         'created_by',
         'returned_by',
         'is_delete',
+        'renewal_count',
+        'last_renewed_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'issue_date'    => 'date',
-            'due_date'      => 'date',
-            'return_date'   => 'date',
-            'fine_paid_at'  => 'datetime',
-            'fine_per_day'  => 'integer',
-            'fine_amount'   => 'float',
-            'damage_charge' => 'float',
+            'issue_date'     => 'date',
+            'due_date'       => 'date',
+            'return_date'    => 'date',
+            'fine_paid_at'   => 'datetime',
+            'last_renewed_at'=> 'datetime',
+            'fine_per_day'   => 'float',    // changed to float for fractional rates
+            'fine_amount'    => 'float',
+            'damage_charge'  => 'float',
+            'renewal_count'  => 'integer',
         ];
+    }
+
+    // ── Accessors ─────────────────────────────────────────────────────────────
+
+    /**
+     * BUG 2 FIX: fine_status_badge was used in views but never existed on the model.
+     * Returns an HTML badge string for the fine status.
+     */
+    public function getFineStatusBadgeAttribute(): string
+    {
+        return match ($this->fine_status) {
+            'unpaid' => '<span class="badge bg-danger">Unpaid</span>',
+            'paid'   => '<span class="badge bg-success">Paid</span>',
+            'waived' => '<span class="badge bg-secondary">Waived</span>',
+            'none'   => '<span class="badge bg-light text-dark border">No Fine</span>',
+            default  => '<span class="badge bg-light text-muted">' . e($this->fine_status) . '</span>',
+        };
+    }
+
+    /**
+     * Calculate live accruing fine for overdue books.
+     */
+    public function getLiveFineAttribute(): float
+    {
+        if ($this->status === 'overdue' && $this->due_date) {
+            $days = max(0, (int) Carbon::parse($this->due_date)->startOfDay()->diffInDays(now()->startOfDay()));
+            return $days * (float) $this->fine_per_day;
+        }
+        return (float) $this->fine_amount;
     }
 
     // ══════════════════════════════════════════════════════════════════════

@@ -303,7 +303,7 @@
         <p>
             The <strong style="color:var(--text-hi)">{{ $__label }}</strong> module
             is not activated for <strong style="color:var(--accent)">{{ tenant('name') }}</strong>.
-            Contact your VidyaSetu system administrator to enable Bachelors / Masters programs for this school.
+            Contact your Shikshara system administrator to enable Bachelors / Masters programs for this school.
         </p>
         @else
         <span class="badge">
@@ -319,7 +319,7 @@
         <p>
             Your <strong style="color:var(--accent)">{{ $__planName }}</strong> plan does not include
             access to <strong style="color:var(--text-hi)">{{ $__label }}</strong>.
-            Ask your VidyaSetu admin to upgrade your plan to unlock this module.
+            Ask your Shikshara admin to upgrade your plan to unlock this module.
         </p>
         @endif
 
@@ -332,7 +332,7 @@
         </div>
 
         {{-- CTA --}}
-        <a href="mailto:support@vidyasetu.com?subject=Feature Upgrade Request — {{ urlencode($__schoolName) }}&body=Hi VidyaSetu team,%0A%0ASchool: {{ urlencode($__schoolName) }}%0ACurrent Plan: {{ urlencode($__planName) }}%0ARequested Module: {{ urlencode($__label) }}%0A%0APlease upgrade our plan to include this module." class="btn-primary">
+        <a href="mailto:support@shikshara.com?subject=Feature Upgrade Request — {{ urlencode($__schoolName) }}&body=Hi Shikshara team,%0A%0ASchool: {{ urlencode($__schoolName) }}%0ACurrent Plan: {{ urlencode($__planName) }}%0ARequested Module: {{ urlencode($__label) }}%0A%0APlease upgrade our plan to include this module." class="btn-primary">
             Request Upgrade via Email
         </a>
 
@@ -341,7 +341,7 @@
         </a>
 
         <p class="footer-note">
-            Need help? <a href="mailto:support@vidyasetu.com">Contact support</a>
+            Need help? <a href="mailto:support@shikshara.com">Contact support</a>
             or ask your school admin to submit an upgrade request.
         </p>
 

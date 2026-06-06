@@ -62,7 +62,8 @@
                                             </td>
                                             @foreach ($subjects as $subject)
                                                 @php
-                                                    $key = $student->id . '_' . $subject->id;
+                                                    // Key must match MarksRegisterModel::getRegisterMarks() keyBy: student_id_examScheduleId
+                                                    $key = $student->id . '_' . ($subject->exam_schedule_id ?? $subject->id);
                                                     $mark = $marks[$key] ?? null;
                                                     $result = $grader->gradeSubject(
                                                         (float) ($mark->theory_obtained ?? ($mark->exam ?? 0)),

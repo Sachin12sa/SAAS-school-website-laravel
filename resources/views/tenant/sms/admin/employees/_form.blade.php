@@ -389,12 +389,20 @@
                     @endif
                 </label>
                 <div class="input-group">
-                    <input type="password" name="password" id="empPwd" {{ $record ? '' : 'required' }}
+                    <input type="password" name="password" id="empPwd"
+                        {{ $record ? '' : 'required' }}
+                        autocomplete="new-password"
                         class="form-control @error('password') is-invalid @enderror"
-                        placeholder="{{ $record ? 'Leave blank to keep current' : 'Min 6 characters' }}">
+                        placeholder="{{ $record ? 'Leave blank to keep current' : 'Min 6 characters' }}"
+                        value="">
                     <button type="button" class="btn btn-outline-secondary px-3" onclick="togglePwd('empPwd', this)"
                         tabindex="-1"><i class="bi bi-eye"></i></button>
                 </div>
+                @if($record)
+                    <div class="form-text text-muted small">
+                        <i class="bi bi-info-circle me-1"></i>Leave blank to keep the current password.
+                    </div>
+                @endif
                 @error('password')
                     <div class="text-danger small mt-1">{{ $message }}</div>
                 @enderror
@@ -410,8 +418,11 @@
                 </label>
                 <div class="input-group">
                     <input type="password" name="password_confirmation" id="empPwdConfirm"
-                        {{ $record ? '' : 'required' }} class="form-control"
-                        placeholder="{{ $record ? 'Leave blank to keep current' : 'Repeat password' }}">
+                        {{ $record ? '' : 'required' }}
+                        autocomplete="new-password"
+                        class="form-control"
+                        placeholder="{{ $record ? 'Leave blank to keep current' : 'Repeat password' }}"
+                        value="">
                     <button type="button" class="btn btn-outline-secondary px-3"
                         onclick="togglePwd('empPwdConfirm', this)" tabindex="-1"><i class="bi bi-eye"></i></button>
                 </div>

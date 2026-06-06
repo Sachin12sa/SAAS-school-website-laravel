@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AiUsageLog;
 use App\Models\SiteSetting;
+use App\Notifications\SchoolAlertNotification;
 use App\Services\AI\AIFeatures;
+use App\Services\AI\MorningBriefingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -27,10 +30,14 @@ class AiSettingController extends Controller
 
         $allowedProviders = AIFeatures::allowedProviders(tenant('id'));
 
-        // Determine whether the school is using Groq (free) or a paid provider.
-        $savedProvider = SiteSetting::get('ai_provider', 'groq') ?: 'groq';
-        $isGroqDefault = $savedProvider === 'groq'
-            || ! in_array($savedProvider, $allowedProviders, strict: true);
+        // Determine the active provider. Empty string = no preference = Groq default.
+        $savedProvider = SiteSetting::get('ai_provider', '') ?: '';
+        // If a paid provider was saved but the add-on lapsed, fall back to default.
+        if (in_array($savedProvider, ['openai', 'claude']) && ! in_array($savedProvider, $allowedProviders, strict: true)) {
+            $savedProvider = '';
+        }
+        // Groq (default/empty) and Gemini are both free — show the green free banner.
+        $isGroqDefault = in_array($savedProvider, ['', 'groq', 'gemini']);
 
         // ── This month's usage ────────────────────────────────────────────────
         $row   = AiUsageLog::successful()->thisMonth()
@@ -56,23 +63,39 @@ class AiSettingController extends Controller
         }
 
         return view('tenant.sms.admin.settings.ai', compact(
-            'settings', 'limits', 'hasAi', 'usage', 'allowedProviders', 'isGroqDefault'
+            'settings', 'limits', 'hasAi', 'usage', 'allowedProviders', 'isGroqDefault', 'savedProvider'
         ));
     }
 
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'ai_consent_given' => ['nullable', 'in:true,false'],
-            'ai_provider'      => ['nullable', 'in:claude,openai,groq'],
-            'ai_language'      => ['nullable', 'string', 'max:30'],
-            'ai_tone'          => ['nullable', 'in:formal,friendly,simple'],
+            'ai_consent_given'       => ['nullable', 'in:true,false'],
+            'ai_provider'            => ['nullable', 'in:,groq,gemini,openai,claude'], // empty = use default (Groq)
+            'ai_language'            => ['nullable', 'string', 'max:30'],
+            'ai_tone'                => ['nullable', 'in:formal,friendly,simple'],
+
+            // Morning Briefing
+            'ai_briefing_enabled'    => ['nullable', 'in:0,1'],
+            'ai_briefing_time_1'     => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
+            'ai_briefing_time_2'     => ['nullable', 'regex:/^\d{2}:\d{2}$/', 'different:ai_briefing_time_1'],
+            'ai_briefing_timezone'   => ['nullable', 'string', 'max:60',
+                                          'in:' . implode(',', \DateTimeZone::listIdentifiers())],
+            'ai_briefing_recipient'  => ['nullable', 'in:admin,all_staff'],
         ]);
 
         // Checkbox: sends 'true' when checked, nothing when unchecked
         $validated['ai_consent_given'] = ($validated['ai_consent_given'] ?? '') === 'true'
             ? 'true'
             : 'false';
+
+        // Toggle: checkbox sends '1', nothing when unchecked
+        $validated['ai_briefing_enabled'] = ($validated['ai_briefing_enabled'] ?? '') === '1' ? '1' : '0';
+
+        // Clear optional 2nd slot if empty string was submitted
+        if (empty($validated['ai_briefing_time_2'])) {
+            $validated['ai_briefing_time_2'] = '';
+        }
 
         foreach ($validated as $key => $value) {
             SiteSetting::set($key, $value ?? '');
@@ -82,5 +105,32 @@ class AiSettingController extends Controller
         Cache::forget('ai:' . tenant('id') . ':usage:' . now()->format('Y-m'));
 
         return back()->with('success', 'AI settings saved.');
+    }
+
+    /**
+     * Generate and deliver the morning briefing right now — no cron needed.
+     * Useful for testing and for schools who want an on-demand briefing.
+     */
+    public function sendBriefingNow()
+    {
+        $briefing = (new MorningBriefingService())->generate();
+
+        if (! $briefing) {
+            return response()->json(['status' => false, 'message' => 'Could not generate briefing. Check your AI provider settings.']);
+        }
+
+        $notification = new SchoolAlertNotification(
+            category: 'ai_briefing',
+            title:    $briefing['title'],
+            body:     $briefing['body'],
+            url:      $briefing['url'],
+            icon:     'bi-sun-fill',
+            tone:     'info',
+            meta:     ['summary' => $briefing['summary']],
+        );
+
+        Auth::user()->notify($notification);
+
+        return response()->json(['status' => true, 'message' => 'Morning briefing sent to your notifications!']);
     }
 }

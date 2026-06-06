@@ -369,12 +369,84 @@
 
                             {{-- Extra content --}}
                             <div class="form-section">
-                                <div class="fs-head"><i class="bi bi-textarea-t text-primary"></i>Footer / Extra Content
-                                </div>
+                                <div class="fs-head"><i class="bi bi-textarea-t text-primary"></i>Footer / Extra Content</div>
                                 <div class="fs-body">
-                                    <textarea name="extra_content" class="form-control" rows="3"
+                                    <textarea name="extra_content" class="form-control" rows="2"
                                         placeholder="Optional footer text, e.g. school address, hotline…">{{ old('extra_content', $getRecord->extra_content ?? '') }}</textarea>
-                                    <div class="form-text">This text appears at the bottom of every card.</div>
+                                </div>
+                            </div>
+
+                            {{-- ── CUSTOMIZABLE FIELDS ── --}}
+                            <div class="form-section">
+                                <div class="fs-head"><i class="bi bi-list-check text-success"></i>Card Fields — choose what to display</div>
+                                <div class="fs-body">
+                                    <div class="small text-muted mb-2">
+                                        Drag to reorder. Checked fields appear on the card in order.
+                                    </div>
+                                    @php
+                                        $selectedFields = old('display_fields', isset($getRecord) ? ($getRecord->display_fields ?? $defaultFields) : $defaultFields);
+                                        $allAvailable   = $availableFields;
+                                        // Put selected fields first, in order
+                                        $ordered = array_merge(
+                                            array_filter($selectedFields, fn($f) => isset($allAvailable[$f])),
+                                            array_diff(array_keys($allAvailable), $selectedFields)
+                                        );
+                                    @endphp
+                                    <div id="fieldSortable" class="d-flex flex-column gap-1">
+                                        @foreach($ordered as $fieldKey)
+                                        @php $label = $allAvailable[$fieldKey] ?? ucwords(str_replace('_',' ',$fieldKey)); @endphp
+                                        <label class="d-flex align-items-center gap-2 border rounded-2 px-3 py-2 bg-white cursor-pointer field-row"
+                                            style="user-select:none;">
+                                            <i class="bi bi-grip-vertical text-muted"></i>
+                                            <input type="checkbox" name="display_fields[]" value="{{ $fieldKey }}"
+                                                class="form-check-input mb-0"
+                                                {{ in_array($fieldKey, $selectedFields) ? 'checked' : '' }}>
+                                            <span class="small fw-semibold">{{ $label }}</span>
+                                        </label>
+                                        @endforeach
+                                    </div>
+                                    <div class="form-text mt-1">These fields appear in the card info section. Drag to reorder.</div>
+                                </div>
+                            </div>
+
+                            {{-- ── QR CODE & BARCODE ── --}}
+                            <div class="form-section">
+                                <div class="fs-head"><i class="bi bi-qr-code text-primary"></i>QR Code & Barcode</div>
+                                <div class="fs-body row g-3">
+                                    <div class="col-md-6">
+                                        <div class="p-3 border rounded-3">
+                                            <div class="fw-semibold small mb-2"><i class="bi bi-qr-code me-1 text-primary"></i>QR Code</div>
+                                            <label class="form-check mb-2">
+                                                <input type="checkbox" name="qr_enabled" value="1" class="form-check-input"
+                                                    {{ old('qr_enabled', ($getRecord->qr_enabled ?? true)) ? 'checked' : '' }}>
+                                                <span class="form-check-label small">Enable QR Code on card</span>
+                                            </label>
+                                            <label class="form-label small fw-semibold text-secondary">Encode Field in QR</label>
+                                            <select name="qr_data_field" class="form-select form-select-sm">
+                                                @foreach($availableFields + ['username'=>'Staff Username'] as $fk => $fl)
+                                                    <option value="{{ $fk }}" {{ ($getRecord->qr_data_field ?? 'admission_number') === $fk ? 'selected' : '' }}>{{ $fl }}</option>
+                                                @endforeach
+                                            </select>
+                                            <div class="form-text">QR encodes JSON: id, name, type + selected field.</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="p-3 border rounded-3">
+                                            <div class="fw-semibold small mb-2"><i class="bi bi-upc-scan me-1 text-warning"></i>Barcode</div>
+                                            <label class="form-check mb-2">
+                                                <input type="checkbox" name="barcode_enabled" value="1" class="form-check-input"
+                                                    {{ old('barcode_enabled', ($getRecord->barcode_enabled ?? false)) ? 'checked' : '' }}>
+                                                <span class="form-check-label small">Enable Barcode (printed below card)</span>
+                                            </label>
+                                            <label class="form-label small fw-semibold text-secondary">Barcode Format</label>
+                                            <select name="barcode_format" class="form-select form-select-sm">
+                                                <option value="CODE128" {{ ($getRecord->barcode_format ?? 'CODE128') === 'CODE128' ? 'selected' : '' }}>CODE128 (alphanumeric)</option>
+                                                <option value="EAN13"   {{ ($getRecord->barcode_format ?? '') === 'EAN13'   ? 'selected' : '' }}>EAN13 (13 digits only)</option>
+                                                <option value="ITF14"   {{ ($getRecord->barcode_format ?? '') === 'ITF14'   ? 'selected' : '' }}>ITF14 (14 digits)</option>
+                                            </select>
+                                            <div class="form-text">Encodes the same field as QR. CODE128 works for any text.</div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -399,63 +471,115 @@
                                 </div>
                                 <div class="card-body text-center py-4" style="background:#f8faff;">
 
-                                    {{-- FRONT --}}
+                                    {{-- EXACT REPLICA of the printed card — scaled to 65% --}}
                                     <div class="small fw-semibold text-muted mb-2 text-uppercase"
                                         style="letter-spacing:.06em;font-size:.65rem;">Front</div>
-                                    <div class="id-card-preview" id="preview-card">
-                                        <div class="icp-header" id="prev-header" style="background:#1a56a0;color:#fff;">
-                                            <div class="icp-school-name" id="prev-school">Brain Fart Institute</div>
-                                            <div class="icp-school-sub">School Management System</div>
+
+                                    {{-- Scale wrapper --}}
+                                    <div style="display:inline-block;transform:scale(0.65);transform-origin:top center;margin-bottom:-60px;">
+                                    <div id="preview-card" style="
+                                        width:284px;background:#fff;border-radius:14px;overflow:hidden;
+                                        box-shadow:0 6px 30px rgba(0,0,0,.18);font-family:Arial,sans-serif;
+                                        position:relative;">
+
+                                        {{-- HEADER --}}
+                                        <div id="prev-header" style="
+                                            background:#1a56a0;color:#fff;
+                                            padding:12px 14px 28px 14px;position:relative;overflow:hidden;">
+                                            <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;
+                                                border-radius:50%;background:rgba(255,255,255,.08);"></div>
+                                            <div style="position:absolute;bottom:-10px;left:30%;width:120px;height:120px;
+                                                border-radius:50%;background:rgba(255,255,255,.06);"></div>
+                                            <div style="display:flex;align-items:center;gap:10px;position:relative;z-index:1;">
+                                                <div style="width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,.2);
+                                                    display:flex;align-items:center;justify-content:center;font-size:18px;">🎓</div>
+                                                <div>
+                                                    <div id="prev-school" style="font-size:11px;font-weight:800;line-height:1.2;">{{ $schoolName }}</div>
+                                                    <div style="font-size:8px;opacity:.75;margin-top:1px;">School Management System</div>
+                                                </div>
+                                            </div>
+                                            <div style="position:absolute;top:10px;right:14px;font-size:8px;font-weight:700;
+                                                letter-spacing:.12em;text-transform:uppercase;opacity:.7;z-index:1;">ID CARD</div>
                                         </div>
-                                        <div class="icp-photo-wrap" style="margin-top:-22px;">
-                                            <div class="icp-photo" id="prev-photo"
-                                                style="width:56px;height:56px;border-radius:50%;">
+
+                                        {{-- PHOTO --}}
+                                        <div style="display:flex;justify-content:center;margin-top:-30px;position:relative;z-index:2;">
+                                            <div id="prev-photo" style="
+                                                width:72px;height:72px;border-radius:50%;
+                                                border:4px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.18);
+                                                background:#e5e7eb;display:flex;align-items:center;justify-content:center;
+                                                font-size:32px;color:#9ca3af;">
                                                 <i class="bi bi-person-fill"></i>
                                             </div>
                                         </div>
-                                        <div class="icp-body">
-                                            <div class="icp-name">Student Name</div>
-                                            <div class="icp-role" id="prev-role" style="color:#1a56a0;">Student</div>
-                                            <div class="icp-divider"></div>
-                                            <div class="icp-info-row">
-                                                <span class="icp-info-label">Adm. No</span>
-                                                <span class="icp-info-val">ADM-2082-001</span>
-                                            </div>
-                                            <div class="icp-info-row">
-                                                <span class="icp-info-label">Class</span>
-                                                <span class="icp-info-val">Class X — A</span>
-                                            </div>
-                                            <div class="icp-info-row">
-                                                <span class="icp-info-label">Blood</span>
-                                                <span class="icp-info-val">A+</span>
-                                            </div>
-                                            <div class="icp-info-row">
-                                                <span class="icp-info-label">Mobile</span>
-                                                <span class="icp-info-val">98XXXXXXXX</span>
-                                            </div>
-                                            <div class="icp-divider"></div>
-                                            <div style="display:flex;align-items:center;justify-content:space-between;">
-                                                <div style="text-align:left;">
-                                                    <div style="font-size:.55rem;color:#9ca3af;">Valid until</div>
-                                                    <div style="font-size:.62rem;font-weight:700;">2083 Chaitra</div>
+
+                                        {{-- BODY --}}
+                                        <div style="padding:6px 14px 0;text-align:center;">
+                                            <div style="font-size:14px;font-weight:800;color:#111827;margin-top:6px;line-height:1.2;">Student Name</div>
+                                            <div id="prev-role" style="
+                                                font-size:8px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+                                                color:#1a56a0;padding:2px 10px;border-radius:20px;
+                                                background:rgba(26,86,160,.1);display:inline-block;margin:4px 0 8px;">STUDENT</div>
+                                            <div style="height:1px;background:#f3f4f6;margin:4px 0;"></div>
+
+                                            {{-- Dynamic 2-column info grid — mirrors print layout --}}
+                                            <div id="prev-field-rows" style="
+                                                display:grid;grid-template-columns:1fr 1fr;
+                                                gap:4px 8px;text-align:left;margin:6px 0;"></div>
+
+                                            {{-- Barcode strip (shown when barcode enabled) --}}
+                                            <div id="prev-barcode-area" style="display:none;margin:4px 0 2px;padding:3px 2px 1px;
+                                                background:#f9fafb;border-radius:3px;border:1px solid #e5e7eb;">
+                                                <div style="display:flex;gap:1px;height:20px;align-items:flex-end;justify-content:center;">
+                                                    @foreach(str_split('10110110100110110010') as $b)
+                                                    <div style="width:{{ $b==='1'?1.8:1.2 }}px;height:{{ $b==='1'?18:11 }}px;
+                                                        background:#1e293b;border-radius:.5px;flex-shrink:0;"></div>
+                                                    @endforeach
                                                 </div>
-                                                <div class="icp-qr-stub">
-                                                    <span></span><span
-                                                        style="background:transparent;"></span><span></span><span></span>
-                                                    <span style="background:transparent;"></span><span></span><span
-                                                        style="background:transparent;"></span><span></span>
-                                                    <span></span><span></span><span></span><span
-                                                        style="background:transparent;"></span>
-                                                    <span style="background:transparent;"></span><span></span><span
-                                                        style="background:transparent;"></span><span></span>
-                                                </div>
+                                                <div style="font-size:6px;text-align:center;color:#6b7280;margin-top:1px;">ADM-2083-001</div>
                                             </div>
                                         </div>
-                                        <div class="icp-footer" id="prev-footer"
-                                            style="background:#f8faff;color:#6b7280;">
-                                            Brain Fart Institute • Kathmandu, Nepal
+
+                                        {{-- BOTTOM STRIP — same dark accent band as print --}}
+                                        <div id="prev-bottom" style="
+                                            margin-top:8px;background:#1a56a0;
+                                            padding:8px 14px;display:flex;
+                                            align-items:center;justify-content:space-between;">
+                                            <div style="color:rgba(255,255,255,.9);">
+                                                <div style="font-size:7px;opacity:.75;">Issued</div>
+                                                <div style="font-size:9px;font-weight:700;">17 Jestha 2083</div>
+                                            </div>
+                                            <div style="text-align:right;">
+                                                <div style="font-size:7px;color:rgba(255,255,255,.75);">Expires</div>
+                                                <div style="font-size:9px;font-weight:700;color:#fff;">17 Jestha 2084</div>
+                                            </div>
+                                            {{-- QR preview --}}
+                                            <div id="prev-qr-area" style="margin-left:6px;">
+                                                <svg viewBox="0 0 7 7" width="36" height="36"
+                                                    style="background:#fff;border-radius:3px;padding:2px;">
+                                                    <rect x="0" y="0" width="3" height="3" fill="#000"/>
+                                                    <rect x="4" y="0" width="3" height="3" fill="#000"/>
+                                                    <rect x="0" y="4" width="3" height="3" fill="#000"/>
+                                                    <rect x="1" y="1" width="1" height="1" fill="#fff"/>
+                                                    <rect x="5" y="1" width="1" height="1" fill="#fff"/>
+                                                    <rect x="1" y="5" width="1" height="1" fill="#fff"/>
+                                                    <rect x="4" y="4" width="1" height="1" fill="#fff"/>
+                                                    <rect x="3" y="3" width="1" height="1" fill="#000"/>
+                                                    <rect x="5" y="5" width="2" height="1" fill="#000"/>
+                                                    <rect x="6" y="4" width="1" height="1" fill="#000"/>
+                                                </svg>
+                                            </div>
                                         </div>
+
+                                        {{-- FOOTER --}}
+                                        <div id="prev-footer" style="
+                                            background:#f8faff;color:#6b7280;font-size:8px;
+                                            text-align:center;padding:5px 10px;">
+                                            {{ $schoolName }}{{ $schoolAddress ? ' • '.$schoolAddress : '' }}
+                                        </div>
+
                                     </div>
+                                    </div>{{-- end scale wrapper --}}
 
                                     <div class="mt-3 text-muted" style="font-size:.68rem;">
                                         <i class="bi bi-info-circle me-1"></i>
@@ -473,45 +597,166 @@
 @endsection
 
 @section('script')
-    <script>
-        // ── Live preview updates ──────────────────────────────────────
-        document.getElementById('inp-accent').addEventListener('input', function() {
-            var c = this.value;
-            document.getElementById('accent-hex').value = c;
-            document.getElementById('prev-header').style.background = c;
-            document.getElementById('prev-role').style.color = c;
-        });
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+// ── SAMPLE DATA for live preview ──────────────────────────────────────────────
+const SAMPLE = {
+    admission_number: 'ADM-2083-001',
+    roll_number:      '05',
+    class_name:       'Grade X — A',
+    section_name:     'A',
+    blood_group:      'A+',
+    mobile_number:    '98XXXXXXXX',
+    email:            'student@school.np',
+    gender:           'Male',
+    date_of_birth:    '2010-05-15',
+    religion:         'Hindu',
+    current_address:  'Kathmandu',
+    parent_name:      'Ram Sharma',
+    parent_phone:     '97XXXXXXXX',
+    // Staff
+    username:         'EMP-001',
+    designation_name: 'Teacher',
+    department_name:  'Science',
+    joining_date:     '2020-04-01',
+    qualification:    'M.Ed.',
+};
 
-        document.getElementById('inp-text-color').addEventListener('input', function() {
-            var c = this.value;
-            document.getElementById('text-color-hex').value = c;
-            document.getElementById('prev-header').style.color = c;
-        });
+// ── Update field rows — 2-column grid matching exact print layout ─────────────
+function updateFieldPreview() {
+    const container = document.getElementById('prev-field-rows');
+    if (!container) return;
 
-        document.getElementById('inp-user').addEventListener('change', function() {
-            var labels = {
-                student: 'Student',
-                staff: 'Staff'
-            };
-            document.getElementById('prev-role').textContent = labels[this.value] || this.value;
-        });
+    const checks = [...document.querySelectorAll('#fieldSortable input[type=checkbox]:checked')];
 
-        document.getElementById('inp-photo-style').addEventListener('change', function() {
-            var el = document.getElementById('prev-photo');
-            var r = {
-                circle: '50%',
-                square: '0%',
-                rounded: '8px'
-            } [this.value] || '50%';
-            el.style.borderRadius = r;
-        });
+    if (checks.length === 0) {
+        container.innerHTML = '<div style="font-size:8px;color:#9ca3af;text-align:center;padding:4px;grid-column:1/-1;">No fields selected</div>';
+        return;
+    }
 
-        document.getElementById('inp-photo-size').addEventListener('input', function() {
-            var sz = Math.max(30, Math.min(120, parseInt(this.value) || 56));
-            var el = document.getElementById('prev-photo');
-            el.style.width = sz + 'px';
-            el.style.height = sz + 'px';
-            el.style.fontSize = (sz * 0.4) + 'px';
-        });
-    </script>
+    container.innerHTML = checks.map(cb => {
+        const key     = cb.value;
+        const label   = cb.closest('label')?.querySelector('span')?.textContent?.trim() || key;
+        const val     = SAMPLE[key] || '—';
+        const isBlood = key === 'blood_group';
+        return `<div style="">
+            <span style="font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;display:block;">${label}</span>
+            <span style="font-size:9px;font-weight:600;color:${isBlood?'#dc2626':'#374151'};font-weight:${isBlood?800:600};display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${val}</span>
+        </div>`;
+    }).join('');
+}
+
+// ── QR / Barcode toggles ─────────────────────────────────────────────────────
+function updateQrBarcode() {
+    const qrEnabled      = document.querySelector('input[name="qr_enabled"]')?.checked ?? true;
+    const barcodeEnabled = document.querySelector('input[name="barcode_enabled"]')?.checked ?? false;
+
+    // QR sits inside the bottom strip (same as print)
+    const qrEl = document.getElementById('prev-qr-area');
+    if (qrEl) qrEl.style.display = qrEnabled ? 'block' : 'none';
+
+    // Barcode strip is inside the card body (above bottom strip)
+    const bcEl = document.getElementById('prev-barcode-area');
+    if (bcEl) bcEl.style.display = barcodeEnabled ? 'block' : 'none';
+}
+
+// ── Accent / text color — update header + bottom strip + role badge ───────────
+document.getElementById('inp-accent')?.addEventListener('input', function() {
+    const c = this.value;
+    document.getElementById('accent-hex').value  = c;
+    document.getElementById('prev-header').style.background = c;
+    document.getElementById('prev-bottom').style.background = c;
+    document.getElementById('prev-role').style.color         = c;
+    document.getElementById('prev-role').style.background    = c + '18';
+});
+
+document.getElementById('inp-text-color')?.addEventListener('input', function() {
+    document.getElementById('text-color-hex').value = this.value;
+    document.getElementById('prev-header').style.color = this.value;
+});
+
+// ── Applicable user (student/staff) ──────────────────────────────────────────
+document.getElementById('inp-user')?.addEventListener('change', function() {
+    const labels = { student:'Student', staff:'Staff', teacher:'Teacher', admin:'Admin', accountant:'Accountant', librarian:'Librarian' };
+    document.getElementById('prev-role').textContent = labels[this.value] || this.value;
+});
+
+// ── Photo style / size ────────────────────────────────────────────────────────
+document.getElementById('inp-photo-style')?.addEventListener('change', function() {
+    const el = document.getElementById('prev-photo');
+    const r  = { circle:'50%', square:'0%', rounded:'8px' }[this.value] || '50%';
+    el.style.borderRadius = r;
+});
+
+document.getElementById('inp-photo-size')?.addEventListener('input', function() {
+    const sz = Math.max(30, Math.min(120, parseInt(this.value) || 56));
+    const el = document.getElementById('prev-photo');
+    el.style.width    = sz + 'px';
+    el.style.height   = sz + 'px';
+    el.style.fontSize = (sz * 0.4) + 'px';
+});
+
+// ── Field checkboxes → update preview ────────────────────────────────────────
+document.addEventListener('change', function(e) {
+    if (e.target.closest('#fieldSortable')) updateFieldPreview();
+    if (e.target.name === 'qr_enabled' || e.target.name === 'barcode_enabled') updateQrBarcode();
+});
+
+// ── Drag-to-reorder (Sortable.js) ────────────────────────────────────────────
+const sortableEl = document.getElementById('fieldSortable');
+if (sortableEl && typeof Sortable !== 'undefined') {
+    Sortable.create(sortableEl, {
+        animation: 150,
+        handle:    '.bi-grip-vertical',
+        ghostClass:'sortable-ghost',
+        onEnd:     updateFieldPreview,
+    });
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+updateFieldPreview();
+updateQrBarcode();
+</script>
+
+<style>
+/* ── Checkbox visibility fix ── */
+#fieldSortable label {
+    cursor: grab;
+    transition: background .12s, box-shadow .12s;
+}
+#fieldSortable label:hover { background: #f0f9ff !important; }
+#fieldSortable label:has(input:checked) {
+    background: #eff6ff !important;
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 2px rgba(59,130,246,.2);
+}
+
+/* Custom checkbox style — clearly visible checked/unchecked */
+#fieldSortable input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px; height: 18px;
+    border: 2.5px solid #9ca3af;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all .15s;
+}
+#fieldSortable input[type="checkbox"]:checked {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M4 10l4 4 8-8'/%3E%3C/svg%3E");
+    background-size: 12px;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+/* Sortable drag ghost */
+.sortable-ghost { opacity: .4; background: #dbeafe !important; }
+
+/* Drag handle cursor */
+.bi-grip-vertical { cursor: grab; color: #9ca3af; }
+.bi-grip-vertical:active { cursor: grabbing; }
+</style>
 @endsection

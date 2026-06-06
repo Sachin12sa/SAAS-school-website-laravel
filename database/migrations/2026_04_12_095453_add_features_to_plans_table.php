@@ -11,16 +11,17 @@ return new class extends Migration
      */
    public function up(): void
 {
-    Schema::table('plans', function (Blueprint $table) {
-        $table->json('features')->nullable()->after('price');
-        // Will store: {"sms":true,"attendance":true,"fees":false,"library":false}
-    });
+    if (! Schema::hasColumn('plans', 'features')) {
+        Schema::table('plans', function (Blueprint $table) {
+            $table->json('features')->nullable()->after('price');
+            // Will store: {"sms":true,"attendance":true,"fees":false,"library":false}
+        });
+    }
 }
 
 public function down(): void
 {
-    Schema::table('plans', function (Blueprint $table) {
-        $table->dropColumn('features');
-    });
+    // The base plans migration now owns this column for fresh installs.
+    // Keep this rollback non-destructive so it does not remove that column.
 }
 };

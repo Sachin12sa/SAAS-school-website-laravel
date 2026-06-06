@@ -163,12 +163,20 @@ class ExamScheduleModel extends Model
      */
     public static function getExamTeacher(int $teacher_id)
     {
-        return self::select('exam_schedules.*', 'exams.name as exam_name')
+        // FIX: SELECT must match GROUP BY under MySQL strict mode.
+        // Only select columns included in GROUP BY or aggregates.
+        return self::select(
+                'exam_schedules.exam_id',
+                'exam_schedules.class_id',
+                \DB::raw('MAX(exam_schedules.id) as id'),
+                'exams.name as exam_name'
+            )
             ->join('exams', 'exams.id', '=', 'exam_schedules.exam_id')
             ->join('assign_class_teachers', 'assign_class_teachers.class_id', '=', 'exam_schedules.class_id')
             ->where('assign_class_teachers.teacher_id', $teacher_id)
-            ->groupBy('exam_schedules.exam_id')
-            ->orderByDesc('exam_schedules.id')
+            ->where('assign_class_teachers.is_delete', 0)
+            ->groupBy('exam_schedules.exam_id', 'exam_schedules.class_id', 'exams.name')
+            ->orderByDesc('id')
             ->get();
     }
 
@@ -270,6 +278,7 @@ class ExamScheduleModel extends Model
     {
         $query = self::select(
             'exam_schedules.*',
+            'exam_schedules.id                      as exam_schedule_id',  // explicit alias — grade sheet keys on this
             'subjects.name                          as subject_name',
             'subjects.type                          as subject_type',
             'subjects.credit_hour',

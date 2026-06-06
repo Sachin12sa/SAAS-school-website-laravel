@@ -9,6 +9,7 @@ use App\Models\ClassSectionModel;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ClassTeacherController extends Controller
 {
@@ -35,11 +36,12 @@ class ClassTeacherController extends Controller
     // ── Store ─────────────────────────────────────────────────────────
     public function store(Request $request)
     {
+        $tid = tenant('id');
         $request->validate([
-            'class_id'     => 'required|exists:classes,id',
-            'section_id'   => 'nullable|exists:class_sections,id',
-            'teacher_id'   => 'required|array|min:1',
-            'teacher_id.*' => 'exists:users,id',
+            'class_id'     => ['required', Rule::exists('classes',       'id')->where('tenant_id', $tid)],
+            'section_id'   => ['nullable', Rule::exists('class_sections','id')->where('tenant_id', $tid)],
+            'teacher_id'   => ['required', 'array', 'min:1'],
+            'teacher_id.*' => [Rule::exists('users', 'id')->where('tenant_id', $tid)->where('user_type', 2)],
         ]);
 
         $sectionId = $request->filled('section_id') ? $request->section_id : null;
@@ -102,11 +104,12 @@ class ClassTeacherController extends Controller
     // ── Update ────────────────────────────────────────────────────────
     public function update(Request $request, int $id)
     {
+        $tid = tenant('id');
         $request->validate([
-            'class_id'     => 'required|exists:classes,id',
-            'section_id'   => 'nullable|exists:class_sections,id',
-            'teacher_id'   => 'required|array|min:1',
-            'teacher_id.*' => 'exists:users,id',
+            'class_id'     => ['required', Rule::exists('classes',       'id')->where('tenant_id', $tid)],
+            'section_id'   => ['nullable', Rule::exists('class_sections','id')->where('tenant_id', $tid)],
+            'teacher_id'   => ['required', 'array', 'min:1'],
+            'teacher_id.*' => [Rule::exists('users', 'id')->where('tenant_id', $tid)->where('user_type', 2)],
         ]);
 
         $sectionId = $request->filled('section_id') ? $request->section_id : null;

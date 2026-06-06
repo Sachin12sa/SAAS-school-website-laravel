@@ -24,6 +24,23 @@ class ClassSubjectModel extends Model
         'is_delete',
         'created_by',
     ];
+
+    // ── Relations ───────────────────────────────────────────────────────────
+    public function classModel()
+    {
+        return $this->belongsTo(ClassModel::class, 'class_id');
+    }
+
+    public function subject()
+    {
+        return $this->belongsTo(Subject::class, 'subject_id');
+    }
+
+    public function section()
+    {
+        return $this->belongsTo(ClassSectionModel::class, 'section_id');
+    }
+
     static public function getAssignSubjectID($class_id){
         return self::where('class_id','=',$class_id)->where('is_delete','=',0)->get();
     }
@@ -42,7 +59,7 @@ class ClassSubjectModel extends Model
             ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
             ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subjects.section_id')
             ->join('classes', 'classes.id', '=', 'class_subjects.class_id')
-            ->join('users', 'users.id', '=', 'class_subjects.created_by')
+            ->leftJoin('users', 'users.id', '=', 'class_subjects.created_by')
             ->where('class_subjects.is_delete','=',0);
             if (request('class_name')) {
                 $return->where('classes.name', 'like', '%' . request('class_name') . '%');
@@ -160,7 +177,7 @@ class ClassSubjectModel extends Model
             )
             ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
             ->join('classes', 'classes.id', '=', 'class_subjects.class_id')
-            ->join('users', 'users.id', '=', 'class_subjects.created_by')
+            ->leftJoin('users', 'users.id', '=', 'class_subjects.created_by')
             ->where('class_subjects.class_id','=',$class_id)
             ->where('class_subjects.is_delete','=',0)
             ->where('class_subjects.status','=',0)

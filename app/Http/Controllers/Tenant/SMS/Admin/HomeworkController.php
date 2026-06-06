@@ -12,13 +12,17 @@ use App\Models\HomeworkModel;
 use App\Models\HomeworkSubmitModel;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\FirebaseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class HomeworkController extends Controller
 {
+    public function __construct(private readonly FirebaseService $firebase) {}
+
     public function homeworkReport(Request $request)
     {
         $data['getRecord'] = HomeworkSubmitModel::getHomeworkReport([
@@ -105,21 +109,18 @@ class HomeworkController extends Controller
         'homework_date'   => 'required|date',
         'submission_date' => 'required|date',
         'message'         => 'required',
+        // Audit Q4 FIX: MIME validation — was only checking extension, not actual content type
+        // Restricts to safe document/image types — blocks PHP, shell scripts, executables
+        'document_file'   => 'nullable|file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,jpg,jpeg,png,gif,zip',
     ]);
 
     // Handle file upload once
     $filename = null;
     if ($request->hasFile('document_file')) {
-        $file        = $request->file('document_file');
-        $ext         = $file->getClientOriginalExtension();
-        $subjectName = Subject::find($request->subject_id)?->name ?? 'subject';
-        $contextName = $isHE
-            ? (\App\Models\HigherEd\Program::find($request->program_id)?->name ?? 'program')
-            : (ClassModel::find($request->class_id)?->name ?? 'class');
-        $dateStr  = date('d-m-Y', strtotime($request->homework_date));
-        $filename = Str::slug($subjectName) . '-' . Str::slug($contextName)
-                  . '-' . $dateStr . '-' . Str::random(5) . '.' . $ext;
-        $file->move('upload/homework/', $filename);
+        $file = $request->file('document_file');
+        // Audit Q5 FIX: use Laravel Storage disk instead of public/upload/homework/
+        // Files in public/ are directly web-served; Storage::disk('public') uses proper paths
+        $filename = $file->store('tenant/' . tenant('id') . '/homework', 'public');
     }
 
     if ($isHE) {
@@ -134,6 +135,28 @@ class HomeworkController extends Controller
         } else {
             foreach ($sectionIds as $secId) {
                 $this->saveHomework($request, (int)$secId, $filename);
+            }
+        }
+    }
+
+    // Push to students (+ parents) in the assigned class/section(s)
+    if (! $isHE && $request->input('class_id')) {
+        $subjectName = Subject::find($request->subject_id)?->name ?? 'Subject';
+        if ($isAllSection) {
+            $this->pushHomeworkNotification(
+                classId:     (int) $request->class_id,
+                sectionId:   null,
+                subjectName: $subjectName,
+                subDate:     $request->submission_date,
+            );
+        } else {
+            foreach ($sectionIds as $secId) {
+                $this->pushHomeworkNotification(
+                    classId:     (int) $request->class_id,
+                    sectionId:   (int) $secId,
+                    subjectName: $subjectName,
+                    subDate:     $request->submission_date,
+                );
             }
         }
     }
@@ -188,20 +211,14 @@ public function update(Request $request, $id)
         $homework->description = trim($request->message);
 
         if (!empty($request->file('document_file'))) {
-            // Delete old file if it exists
-            if (!empty($homework->document_file) && file_exists('upload/homework/'.$homework->document_file)) {
-                unlink('upload/homework/'.$homework->document_file);
+            // Audit Q5 FIX: delete old file using Storage and store new using Storage
+            if (!empty($homework->document_file)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($homework->document_file);
             }
-
-            $file = $request->file('document_file');
-            $ext = $file->getClientOriginalExtension();
-            
-            $className = \App\Models\ClassModel::find($request->class_id)->name;
-            $subjectName = \App\Models\Subject::find($request->subject_id)->name;
-            
-            $filename = Str::slug($subjectName).'-'.Str::slug($className).'-'.date('d-m-Y').'-'.Str::random(5).'.'.$ext;
-            $file->move('upload/homework/', $filename);
-            $homework->document_file = $filename;
+            // Audit Q4 FIX: validate MIME type before storing
+            $request->validate(['document_file' => 'file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,jpg,jpeg,png,gif,zip']);
+            $homework->document_file = $request->file('document_file')
+                ->store('tenant/' . tenant('id') . '/homework', 'public');
         }
 
         $homework->save();
@@ -210,10 +227,11 @@ public function update(Request $request, $id)
     public function delete($id)
         {
             $homework = HomeworkModel::getSingle($id);
-            
+
             if (!empty($homework)) {
-                if (!empty($homework->document_file) && file_exists('upload/homework/'.$homework->document_file)) {
-                    unlink('upload/homework/'.$homework->document_file);
+                // Audit Q5 FIX: use Storage::delete instead of unlink()
+                if (!empty($homework->document_file)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($homework->document_file);
                 }
                 $homework->is_delete = 1;
                 $homework->save();
@@ -290,27 +308,23 @@ public function update(Request $request, $id)
         $homework->created_by = Auth::user()->id;
 
         if (!empty($request->file('document_file'))) {
-            $file = $request->file('document_file');
-            $ext = $file->getClientOriginalExtension();
-
-            // 1. Fetch names for the filename
-            $className = \App\Models\ClassModel::find($request->class_id)->name;
-            $subjectName = \App\Models\Subject::find($request->subject_id)->name;
-
-            // 2. Clean names (remove spaces and special characters)
-            $cleanClassName = Str::slug($className);
-            $cleanSubjectName = Str::slug($subjectName);
-            $dateStr = date('d-m-Y', strtotime($request->homework_date));
-
-            // 3. Create descriptive filename: subject-class-date-random.ext
-            $filename = $cleanSubjectName . '-' . $cleanClassName . '-' . $dateStr . '-' . Str::random(5) . '.' . $ext;
-            
-            // 4. Move to public folder
-            $file->move('upload/homework/', $filename);
-            $homework->document_file = $filename;
+            // Audit Q4+Q5 FIX: MIME validation + use Storage disk
+            $request->validate(['document_file' => 'file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,jpg,jpeg,png,gif,zip']);
+            $homework->document_file = $request->file('document_file')
+                ->store('tenant/' . tenant('id') . '/homework', 'public');
         }
 
         $homework->save();
+
+        // Push to students + parents for this class
+        $subjectName = Subject::find($request->subject_id)?->name ?? 'Subject';
+        $this->pushHomeworkNotification(
+            classId:     (int) $request->class_id,
+            sectionId:   null,
+            subjectName: $subjectName,
+            subDate:     $request->submission_date,
+        );
+
         return redirect('teacher/homework/homework')->with('success', "Homework successfully created");
     }
     public function editTeacher($id) 
@@ -339,20 +353,13 @@ public function update(Request $request, $id)
         $homework->description = trim($request->message);
 
         if (!empty($request->file('document_file'))) {
-            // Delete old file if it exists
-            if (!empty($homework->document_file) && file_exists('upload/homework/'.$homework->document_file)) {
-                unlink('upload/homework/'.$homework->document_file);
+            // Audit Q4+Q5 FIX: MIME validation + Storage disk
+            $request->validate(['document_file' => 'file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,jpg,jpeg,png,gif,zip']);
+            if (!empty($homework->document_file)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($homework->document_file);
             }
-
-            $file = $request->file('document_file');
-            $ext = $file->getClientOriginalExtension();
-            
-            $className = \App\Models\ClassModel::find($request->class_id)->name;
-            $subjectName = \App\Models\Subject::find($request->subject_id)->name;
-            
-            $filename = Str::slug($subjectName).'-'.Str::slug($className).'-'.date('d-m-Y').'-'.Str::random(5).'.'.$ext;
-            $file->move('upload/homework/', $filename);
-            $homework->document_file = $filename;
+            $homework->document_file = $request->file('document_file')
+                ->store('tenant/' . tenant('id') . '/homework', 'public');
         }
 
         $homework->save();
@@ -361,10 +368,11 @@ public function update(Request $request, $id)
         public function deleteTeacher($id)
         {
             $homework = HomeworkModel::getSingle($id);
-            
+
             if (!empty($homework)) {
-                if (!empty($homework->document_file) && file_exists('upload/homework/'.$homework->document_file)) {
-                    unlink('upload/homework/'.$homework->document_file);
+                // Audit Q5 FIX
+                if (!empty($homework->document_file)) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($homework->document_file);
                 }
                 $homework->is_delete = 1;
                 $homework->save();
@@ -539,5 +547,68 @@ public function submit_homework_insert(Request $request, $homework_id)
         $data['getStudent']   = $getStudent;
         return view('tenant.sms.parent.homework.submitted_list', $data);
     }
-    
+
+    // ── Push helpers ──────────────────────────────────────────────────────────
+
+    /**
+     * Multicast FCM push to students in a class/section and their parents.
+     * sectionId = null means all sections.
+     */
+    private function pushHomeworkNotification(
+        int    $classId,
+        ?int   $sectionId,
+        string $subjectName,
+        string $subDate,
+    ): void {
+        if (! $this->firebase->isConfigured()) {
+            return;
+        }
+
+        try {
+            $studentIds = User::where('user_type', 3)
+                ->where('class_id', $classId)
+                ->where('is_delete', 0)
+                ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
+                ->pluck('id')
+                ->all();
+
+            if (empty($studentIds)) {
+                return;
+            }
+
+            // Students' tokens
+            $studentTokens = User::whereIn('id', $studentIds)
+                ->whereNotNull('fcm_token')
+                ->where('fcm_token', '!=', '')
+                ->pluck('fcm_token')
+                ->all();
+
+            // Parents' tokens via pivot
+            $parentTokens = User::join('student_parent', 'student_parent.parent_id', '=', 'users.id')
+                ->whereIn('student_parent.student_id', $studentIds)
+                ->where('users.is_delete', 0)
+                ->whereNotNull('users.fcm_token')
+                ->where('users.fcm_token', '!=', '')
+                ->pluck('users.fcm_token')
+                ->all();
+
+            $tokens = array_values(array_unique(array_filter(array_merge($studentTokens, $parentTokens))));
+            if (empty($tokens)) {
+                return;
+            }
+
+            $dueFmt = \Illuminate\Support\Carbon::parse($subDate)->format('d M Y');
+
+            foreach (array_chunk($tokens, 500) as $chunk) {
+                $this->firebase->sendMulticast(
+                    tokens: $chunk,
+                    title:  '📚 New Homework: ' . $subjectName,
+                    body:   'New homework assigned for ' . $subjectName . '. Due: ' . $dueFmt,
+                    data:   ['type' => 'homework', 'deep_link' => 'shikshara://homework'],
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::debug('[Homework] FCM push failed (non-fatal)', ['error' => $e->getMessage()]);
+        }
+    }
 }

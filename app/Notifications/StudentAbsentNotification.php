@@ -42,7 +42,7 @@ class StudentAbsentNotification extends Notification implements ShouldQueue
             ->line("This is to inform you that **{$studentName}** was marked **Absent** on **{$date}**.")
             ->when($this->remarks, fn ($m) => $m->line("Remarks: {$this->remarks}"))
             ->line('Please contact the school office if you have any questions.')
-            ->salutation('VidyaSetu School Management System');
+            ->salutation('Shikshara School Management System');
     }
 
     /** Payload sent as FCM push notification to the parent's phone. */
@@ -58,6 +58,7 @@ class StudentAbsentNotification extends Notification implements ShouldQueue
                 'type'            => 'attendance_absent',
                 'student_id'      => (string) $this->student->id,
                 'attendance_date' => $this->attendanceDate,
+                'deep_link'       => 'shikshara://attendance',
             ],
         ];
     }

@@ -510,6 +510,8 @@
                     'Accommodation' => $headline($student->accommodation_type),
                     'Hostel' => $activeHostelAllotment?->hostel?->name,
                     'Room' => $activeHostelAllotment?->room?->room_no,
+                    'Coaching Center' => $headline($student->coaching_center),
+                    'Canteen Enrolled' => $student->canteen_enrolled ? '✅ Yes' : '—',
                 ],
             ],
             [
@@ -525,6 +527,17 @@
                 ],
             ],
         ];
+
+        // Show remarks panel if there's a note
+        if ($student->remarks) {
+            $panels[] = [
+                'title' => 'Admin Remarks',
+                'icon'  => 'bi-chat-left-text-fill',
+                'fields' => [
+                    'Notes' => $student->remarks,
+                ],
+            ];
+        }
 
         if ($canViewStudentLogin) {
             $panels[] = [
@@ -641,6 +654,8 @@
                                 <div class="detail-row"><span class="detail-label">Admission No</span><span class="detail-value">{{ $dash($student->admission_number) }}</span></div>
                                 <div class="detail-row"><span class="detail-label">Enrollment</span><span class="detail-value">{{ $dash($headline($student->accommodation_type)) }}</span></div>
                                 <div class="detail-row"><span class="detail-label">Transport</span><span class="detail-value">{{ $dash($headline($student->transport_mode)) }}</span></div>
+                                <div class="detail-row"><span class="detail-label">Coaching</span><span class="detail-value">{{ $dash($headline($student->coaching_center)) }}</span></div>
+                                <div class="detail-row"><span class="detail-label">Canteen</span><span class="detail-value">{{ $student->canteen_enrolled ? 'Enrolled' : '—' }}</span></div>
                                 <div class="detail-row"><span class="detail-label">Address</span><span class="detail-value">{{ $dash($studentAddress) }}</span></div>
                             </div>
                         </section>

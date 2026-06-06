@@ -3,10 +3,34 @@
 @section('content')
     @php
         $pageUser = auth()->user();
-        $canAddStudent = $pageUser?->canAccessAny(['student_add_update']) ?? false;
-        $canEditStudent = $pageUser?->canAccessAny(['student_add_update']) ?? false;
+
+        // ── Teacher isolation flags ────────────────────────────────────────────
+        // user_type=2 = Teacher/Employee. Principals (designation=principal) can
+        // see ALL students. Regular teachers only see their assigned classes.
+        $isTeacher     = (int) ($pageUser?->user_type ?? 0) === 2;
+        $isPrincipal   = $isTeacher && in_array(
+            \Illuminate\Support\Str::of($pageUser?->getAttribute('designation') ?? '')->lower()->replace(['-',' '],'_')->toString(),
+            ['principal', 'vice_principal', 'principle', 'vice_principle'], true
+        );
+        // Teacher mode: user_type=2 AND NOT principal/vice-principal
+        $teacherMode   = $isTeacher && ! $isPrincipal;
+
+        // Build "Grade 1A, Grade 2B" string for the restriction banner
+        $assignedClassNames = '';
+        if ($teacherMode) {
+            try {
+                $classIds = $pageUser->teacherScope()->assignedClassIds();
+                $assignedClassNames = \App\Models\ClassModel::whereIn('id', $classIds)
+                    ->orderBy('name')
+                    ->pluck('name')
+                    ->implode(', ');
+            } catch (\Throwable) {}
+        }
+
+        $canAddStudent    = (! $teacherMode) && ($pageUser?->canAccessAny(['student_add_update']) ?? false);
+        $canEditStudent   = (! $teacherMode) && ($pageUser?->canAccessAny(['student_add_update']) ?? false);
         $studentDetailAssignedIds = [];
-        if ($pageUser && (int) $pageUser->user_type === 2 && ! $canEditStudent && $pageUser->canAccess('student_profile_detail')) {
+        if ($isTeacher && ! $canEditStudent && $pageUser->canAccess('student_profile_detail')) {
             $studentDetailAssignedIds = array_map('intval', $pageUser->teacherScope()->assignedStudentIds());
         }
         $canViewStudentDetail = $canEditStudent
@@ -14,15 +38,17 @@
                 ($pageUser?->canAccess('student_profile_detail') ?? false)
                 && ((int) ($pageUser->user_type ?? 0) !== 2 || ! empty($studentDetailAssignedIds))
             );
-        $canViewStudentLogin = $pageUser?->canAccessAny(['student_password_view', 'student_reset_password', 'student_add_update']) ?? false;
+        // Teachers cannot see login details (username/password)
+        $canViewStudentLogin = (! $teacherMode)
+            && ($pageUser?->canAccessAny(['student_password_view', 'student_reset_password', 'student_add_update']) ?? false);
         $showStudentActions = $canEditStudent || $canViewStudentDetail;
     @endphp
     <x-people.directory
-        title="Students"
+        title="{{ $teacherMode ? 'My Students' : 'Students' }}"
         mode="student"
         :rows="$getRecord"
         :search-url="route('admin.students.index')"
-        :export-url="route('admin.students.export')"
+        :export-url="$teacherMode ? null : route('admin.students.export')"
         :create-url="$canAddStudent ? route('admin.students.create') : null"
         :create-permission="['student_add_update']"
         :export-permission="['student_record_report', 'students_records']"
@@ -31,7 +57,9 @@
         :id-card-templates="$idCardTemplates"
         :certificate-templates="$certificateTemplates"
         :certificate-print-url="url('admin/certificate/student-print')"
-        certificate-ids-name="student_ids">
+        certificate-ids-name="student_ids"
+        :teacher-mode="$teacherMode"
+        :assigned-class-names="$assignedClassNames">
 
         <x-slot name="filters">
             <div class="row g-2">
@@ -124,11 +152,14 @@
                 <th style="width:40px;"><input type="checkbox" class="form-check-input people-check people-master-check"></th>
                 <th>Student Identity <i class="bi bi-info-circle-fill text-muted"></i></th>
                 <th>Academics <i class="bi bi-info-circle-fill text-muted"></i></th>
+                {{-- Teachers see contact but NOT login details --}}
                 <th>Contact <i class="bi bi-info-circle-fill text-muted"></i></th>
                 @if($canViewStudentLogin)
                     <th>Login Details <i class="bi bi-info-circle-fill text-muted"></i></th>
                 @endif
-                <th>Status <i class="bi bi-info-circle-fill text-muted"></i></th>
+                @if(! $teacherMode)
+                    <th>Status <i class="bi bi-info-circle-fill text-muted"></i></th>
+                @endif
                 @if($showStudentActions)
                     <th>Action <i class="bi bi-info-circle-fill text-muted"></i></th>
                 @endif
@@ -183,12 +214,14 @@
                         </div>
                     </td>
                 @endif
+                @if(! $teacherMode)
                 <td>
                     <div class="d-grid gap-2" style="min-width:118px;">
                         <span class="people-chip green justify-content-center">{{ ($student->status ?? 1) ? 'Enabled' : 'Disabled' }}</span>
                         <span class="people-chip green justify-content-center">Result Enabled</span>
                     </div>
                 </td>
+                @endif
                 @if($showStudentActions)
                     <td>
                         <div class="people-row-actions">
@@ -196,7 +229,7 @@
                                 <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
                             @endif
                             @if($canViewThisStudentDetail)
-                                <a href="{{ route('admin.students.show', $student->id) }}" class="btn btn-sm btn-outline-primary people-mini-btn"><i class="bi bi-eye-fill"></i>Details</a>
+                                <a href="{{ route('admin.students.show', $student->id) }}" class="btn btn-sm btn-outline-primary people-mini-btn"><i class="bi bi-eye-fill"></i>View</a>
                             @endif
                         </div>
                     </td>

@@ -6,6 +6,7 @@
     @php
     $brandName = $landingSettings['landing_brand_name'] ?? 'Shikshara';
     $brandAccent = $landingSettings['landing_brand_accent'] ?? 'ra';
+    $landingTheme = \App\Support\LandingTheme::fromSettings($landingSettings);
     $hero = $sections['hero'] ?? null;
     $stats = $sections['stats'] ?? null;
     $features = $sections['features'] ?? null;
@@ -15,14 +16,14 @@
     $demo = $sections['demo'] ?? null;
     $register = $sections['register'] ?? null;
     $footer = $sections['footer'] ?? null;
-    $sectionStyle = function ($section, array $fallback = []) {
+    $sectionStyle = function ($section, array $fallback = []) use ($landingTheme) {
         $colors = array_merge([
-            'background' => $fallback['background'] ?? '#F1EFE8',
-            'surface' => $fallback['surface'] ?? '#FFFFFF',
-            'text' => $fallback['text'] ?? '#111827',
-            'muted' => $fallback['muted'] ?? '#6B7280',
-            'accent' => $fallback['accent'] ?? '#534AB7',
-            'primary' => $fallback['primary'] ?? '#0C447C',
+            'background' => $fallback['background'] ?? $landingTheme['page_bg'],
+            'surface' => $fallback['surface'] ?? $landingTheme['surface'],
+            'text' => $fallback['text'] ?? $landingTheme['text'],
+            'muted' => $fallback['muted'] ?? $landingTheme['muted'],
+            'accent' => $fallback['accent'] ?? $landingTheme['accent'],
+            'primary' => $fallback['primary'] ?? $landingTheme['primary'],
         ], $section?->settings['colors'] ?? []);
 
         return collect([
@@ -46,18 +47,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-        --navy:      #0C447C;
-        --navy-dk:   #08335F;
-        --blue:      #185FA5;
-        --orange:    #534AB7;
-        --orange-lt: #E6F1FB;
-        --green:     #1D9E75;
-        --light:     #E6F1FB;
-        --warm:      #F1EFE8;
-        --text:      #111827;
-        --muted:     #6B7280;
-        --border:    #E5E7EB;
-        --white:     #FFFFFF;
+        {!! \App\Support\LandingTheme::cssVariables($landingTheme) !!};
     }
 
     html { scroll-behavior: smooth; }
@@ -65,7 +55,7 @@
 
     /* ─── Utility Top Bar ─────────────────────── */
     .util-bar {
-        background: #F1EFE8;
+        background: var(--warm);
         border-bottom: 1px solid #DDDAD1;
         padding: 7px 0;
         font-size: 13px;
@@ -105,7 +95,7 @@
     .nav-links a:hover { color: var(--navy); }
     .nav-btns { display: flex; gap: 8px; align-items: center; }
     .btn-ghost { font-size: 14px; font-weight: 600; color: var(--navy); text-decoration: none; padding: 8px 16px; border: 1.5px solid var(--border); border-radius: 8px; transition: all .15s; }
-    .btn-ghost:hover { border-color: var(--navy); background: #F0F4FF; }
+    .btn-ghost:hover { border-color: var(--navy); background: var(--orange-lt); }
     .btn-solid { font-size: 14px; font-weight: 600; color: #fff; background: var(--navy); text-decoration: none; padding: 8px 20px; border-radius: 8px; transition: all .15s; }
     .btn-solid:hover { background: var(--navy-dk); color: #fff; }
     .btn-solid:active, .btn-ghost:active { transform: scale(.97); }
@@ -198,7 +188,7 @@
     .hero-bg-l { position: absolute; inset: 0 45% 0 0; background: var(--warm); z-index: 0; }
     .hero-bg-r {
         position: absolute; top: 0; right: 0; width: 56%; height: 100%;
-        background: linear-gradient(140deg, var(--navy) 0%, #185FA5 64%, #0C447C 100%);
+        background: linear-gradient(140deg, var(--navy) 0%, var(--blue) 64%, var(--navy-dk) 100%);
         clip-path: polygon(9% 0%, 100% 0%, 100% 100%, 0% 100%);
         z-index: 0;
     }
@@ -208,8 +198,8 @@
     .s1 { width: 22px; height: 22px; background: var(--orange); border-radius: 4px; transform: rotate(45deg); top: 72px; right: 200px; }
     .s2 { width: 34px; height: 34px; background: rgba(255,255,255,.18); border-radius: 6px; transform: rotate(45deg); top: 56px; right: 380px; }
     .s3 { width: 44px; height: 44px; border: 3px solid rgba(255,255,255,.22); border-radius: 50%; top: 210px; right: 90px; }
-    .s4 { width: 9px; height: 9px; background: rgba(249,115,22,.8); border-radius: 50%; top: 370px; right: 440px; }
-    .s5 { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 24px solid rgba(249,115,22,.22); bottom: 90px; left: 36px; }
+    .s4 { width: 9px; height: 9px; background: color-mix(in srgb, var(--orange) 80%, transparent); border-radius: 50%; top: 370px; right: 440px; }
+    .s5 { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 24px solid color-mix(in srgb, var(--orange) 24%, transparent); bottom: 90px; left: 36px; }
     .s6 { width: 9px; height: 9px; background: var(--orange); border-radius: 50%; top: 190px; left: 130px; }
     .s7 { width: 14px; height: 14px; background: rgba(255,255,255,.14); border-radius: 3px; transform: rotate(45deg); bottom: 130px; right: 340px; }
     .s8 { width: 6px; height: 6px; background: rgba(255,255,255,.5); border-radius: 50%; top: 320px; right: 260px; }
@@ -226,7 +216,7 @@
     .btn-hero-p:hover { background: var(--navy-dk); color: #fff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(27,60,110,.28); }
     .btn-hero-p:active { transform: scale(.97); }
     .btn-hero-s { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; background: transparent; color: var(--navy); font-size: 15px; font-weight: 700; border-radius: 8px; border: 1.5px solid #CBD5E1; text-decoration: none; transition: all .18s ease-out; }
-    .btn-hero-s:hover { border-color: var(--navy); background: #F0F4FF; color: var(--navy); }
+    .btn-hero-s:hover { border-color: var(--navy); background: var(--orange-lt); color: var(--navy); }
     .btn-hero-s:active { transform: scale(.97); }
     .trust-row { display: flex; gap: 20px; flex-wrap: wrap; max-width: 420px; }
     .trust-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6B7280; font-weight: 500; }
@@ -241,7 +231,7 @@
     .book-one { left: 28px; bottom: 54px; transform: rotate(12deg); animation-delay: -2.4s; }
     .book-two { right: 14px; bottom: 26px; transform: rotate(-18deg); animation-delay: -4.5s; }
     .book-spine { position: absolute; left: 50%; top: 8%; width: 8%; height: 84%; transform: translateX(-50%); border-radius: 999px; background: color-mix(in srgb, var(--section-primary) 74%, #fff 26%); z-index: 4; }
-    .book-page { position: absolute; top: 0; width: 52%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,.88), rgba(255,255,255,.98)), repeating-linear-gradient(0deg, transparent 0 9px, rgba(12,68,124,.12) 10px 11px); border: 1px solid rgba(255,255,255,.58); transform-style: preserve-3d; }
+    .book-page { position: absolute; top: 0; width: 52%; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,.88), rgba(255,255,255,.98)), repeating-linear-gradient(0deg, transparent 0 9px, color-mix(in srgb, var(--section-primary) 16%, transparent) 10px 11px); border: 1px solid rgba(255,255,255,.58); transform-style: preserve-3d; }
     .book-page.left { right: 50%; border-radius: 10px 3px 3px 10px; transform-origin: right center; animation: pageOpenLeft 4.8s ease-in-out infinite; }
     .book-page.right { left: 50%; border-radius: 3px 10px 10px 3px; transform-origin: left center; animation: pageOpenRight 4.8s ease-in-out infinite; }
     .book-cover { position: absolute; inset: -6px; border-radius: 12px; background: linear-gradient(135deg, var(--section-accent), var(--section-primary)); opacity: .8; transform: translateZ(-3px); }
@@ -266,7 +256,7 @@
     .db-card-n { font-size: 19px; font-weight: 800; color: var(--navy); line-height: 1; margin-bottom: 3px; }
     .db-card-l { font-size: 9px; color: var(--muted); }
     .db-tbl { background: #fff; border-radius: 8px; overflow: hidden; }
-    .db-tbl-hd { background: #EEF2FF; padding: 5px 10px; font-size: 9px; font-weight: 700; color: var(--navy); display: grid; grid-template-columns: 2fr 1fr 1.1fr; }
+    .db-tbl-hd { background: var(--orange-lt); padding: 5px 10px; font-size: 9px; font-weight: 700; color: var(--navy); display: grid; grid-template-columns: 2fr 1fr 1.1fr; }
     .db-row { padding: 5px 10px; font-size: 9px; color: #4B5563; display: grid; grid-template-columns: 2fr 1fr 1.1fr; border-top: 1px solid #F3F4F6; }
     .mk { display: inline-block; padding: 1px 6px; border-radius: 100px; font-size: 8px; font-weight: 600; }
     .mk-g { background: #DCFCE7; color: #166534; }
@@ -306,7 +296,7 @@
     .feat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 28px 24px; display: flex; gap: 18px; transition: all .2s ease-out; }
     .feat-card:hover { box-shadow: 0 6px 28px rgba(27,60,110,.1); transform: translateY(-2px); border-color: #BDD0F5; }
     .feat-ico { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 23px; flex-shrink: 0; }
-    .ico-b { background: #EFF6FF; color: var(--blue); }
+    .ico-b { background: var(--orange-lt); color: var(--blue); }
     .ico-o { background: var(--orange-lt); color: var(--orange); }
     .ico-g { background: #ECFDF5; color: var(--green); }
     .feat-ttl { font-size: 16px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
@@ -342,14 +332,14 @@
     .price-features li i { color: var(--green); font-size: 13px; flex-shrink: 0; }
     .btn-price { display: block; text-align: center; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none; transition: all .18s; }
     .bp-outline { border: 1.5px solid var(--navy); color: var(--navy); }
-    .bp-outline:hover { background: #EEF2FF; }
+    .bp-outline:hover { background: var(--orange-lt); }
     .bp-fill { background: var(--navy); color: #fff; }
     .bp-fill:hover { background: var(--navy-dk); color: #fff; }
     .btn-price:active { transform: scale(.97); }
 
     /* ─── Split Sections (Demo + Register) ─────── */
     .split-sec { padding: 88px 0; position: relative; overflow: hidden; }
-    .split-r-bg { position: absolute; top: 0; right: 0; width: 50%; height: 100%; background: linear-gradient(155deg, #E6F1FB 0%, #F1EFE8 100%); clip-path: polygon(10% 0%, 100% 0%, 100% 100%, 0% 100%); z-index: 0; }
+    .split-r-bg { position: absolute; top: 0; right: 0; width: 50%; height: 100%; background: linear-gradient(155deg, var(--orange-lt) 0%, var(--warm) 100%); clip-path: polygon(10% 0%, 100% 0%, 100% 100%, 0% 100%); z-index: 0; }
     .split-wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; }
 
     /* Left side */
@@ -385,8 +375,8 @@
     .plan-radios { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
     .plan-r-in { display: none; }
     .plan-r-lbl { border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 8px; text-align: center; cursor: pointer; transition: all .15s; display: block; }
-    .plan-r-lbl:hover { border-color: var(--blue); background: #F0F4FF; }
-    .plan-r-in:checked + .plan-r-lbl { border-color: var(--navy); background: #EEF2FF; }
+    .plan-r-lbl:hover { border-color: var(--blue); background: var(--orange-lt); }
+    .plan-r-in:checked + .plan-r-lbl { border-color: var(--navy); background: var(--orange-lt); }
     .plan-r-name { font-size: 13px; font-weight: 700; color: var(--navy); display: block; }
     .plan-r-price { font-size: 11px; color: var(--muted); }
     .btn-submit { width: 100%; padding: 14px; background: var(--navy); color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .18s; margin-top: 6px; }
@@ -399,7 +389,7 @@
     .alert-err { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }
 
     /* ─── Info Box ────────────────────────────── */
-    .info-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 18px; }
+    .info-box { background: var(--orange-lt); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
     .info-box-title { font-size: 13px; font-weight: 700; color: #1E40AF; margin-bottom: 8px; }
     .info-box ol { font-size: 13px; color: #1D4ED8; padding-left: 18px; line-height: 1.9; }
 
@@ -503,7 +493,7 @@
 
 {{-- ── Hero ─────────────────────────────────────────── --}}
 @if($hero)
-<section class="hero landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>'#F1EFE8']) }}">
+<section class="hero landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>$landingTheme['page_bg']]) }}">
     <div class="hero-bg-l"></div>
     <div class="hero-bg-r" style="background:linear-gradient(140deg,var(--section-primary) 0%,var(--section-accent) 64%,var(--section-primary) 100%)"></div>
     <div class="shape s1"></div><div class="shape s2"></div><div class="shape s3"></div>
@@ -594,7 +584,7 @@
 
 {{-- ── Stats Bar ─────────────────────────────────────── --}}
 @if($stats)
-<div class="stats-bar landing-dynamic" style="{{ $sectionStyle($stats, ['background'=>'#0C447C','text'=>'#FFFFFF','muted'=>'#DDE7F3','primary'=>'#FFFFFF']) }}">
+<div class="stats-bar landing-dynamic" style="{{ $sectionStyle($stats, ['background'=>$landingTheme['primary_dark'],'text'=>'#FFFFFF','muted'=>'#C8D4CB','primary'=>'#FFFFFF']) }}">
     <div class="stats-grid">
         @foreach($stats?->items ?? [] as $item)
         @php $value = str_replace('{school_count}', (string) $schoolCount, $item['value'] ?? ''); @endphp
@@ -630,7 +620,7 @@
 
 {{-- ── How It Works ─────────────────────────────────── --}}
 @if($steps)
-<section class="section section-alt landing-dynamic" id="how-it-works" style="{{ $sectionStyle($steps, ['background'=>'#E6F1FB']) }}">
+<section class="section section-alt landing-dynamic" id="how-it-works" style="{{ $sectionStyle($steps, ['background'=>$landingTheme['accent_soft']]) }}">
     <div class="container">
         <div class="sec-label">{{ $steps?->eyebrow }}</div>
         <h2 class="sec-title">{{ $steps?->title }}</h2>
@@ -673,7 +663,7 @@
 
 {{-- ── Pricing ─────────────────────────────────────── --}}
 @if($pricing)
-<section class="section section-alt landing-dynamic" id="pricing" style="{{ $sectionStyle($pricing, ['background'=>'#E6F1FB']) }}">
+<section class="section section-alt landing-dynamic" id="pricing" style="{{ $sectionStyle($pricing, ['background'=>$landingTheme['accent_soft']]) }}">
     <div class="container">
         <div class="sec-label">{{ $pricing?->eyebrow }}</div>
         <h2 class="sec-title">{{ $pricing?->title }}</h2>
@@ -817,7 +807,7 @@
 
 {{-- ── Register Section ─────────────────────────────── --}}
 @if($register)
-<section class="split-sec landing-dynamic" id="register" style="{{ $sectionStyle($register, ['background'=>'#E6F1FB']) }}">
+<section class="split-sec landing-dynamic" id="register" style="{{ $sectionStyle($register, ['background'=>$landingTheme['accent_soft']]) }}">
     <div class="split-wrap" style="align-items:start;">
 
         {{-- Left --}}

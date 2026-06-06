@@ -18,7 +18,7 @@ export default {
                 sans: ['Outfit', 'Figtree', ...defaultTheme.fontFamily.sans],
             },
 
-            // ── VidyaSetu Brand Palette ────────────────────────────────────
+            // ── Shikshara Brand Palette ────────────────────────────────────
             colors: {
                 brand: {
                     indigo: {

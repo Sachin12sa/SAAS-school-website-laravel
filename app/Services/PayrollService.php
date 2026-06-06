@@ -230,7 +230,8 @@ class PayrollService
             ->get();
 
         foreach ($employees as $employee) {
-            dispatch(new \App\Jobs\GenerateEmployeePayslip($employee->id, $period));
+            // Audit Q1 FIX: pass tenant_id so queue worker can initialize tenancy
+            dispatch(new \App\Jobs\GenerateEmployeePayslip($employee->id, $period, tenant('id') ?? ''));
         }
     }
 
@@ -472,6 +473,11 @@ class PayrollService
             // Refresh account balance
             $account->decrement('current_balance', $payslip->net_salary);
         });
+
+        // Phase 2: post a balanced double-entry to the General Ledger.
+        // DR Salaries (gross) / CR Statutory Payable / CR Cash (net). Idempotent.
+        app(\App\Services\Finance\LedgerPostingService::class)
+            ->postSalaryPayment($payslip->fresh(), OfficeAccount::find($accountId)?->chart_account_id);
     }
 
     // ══════════════════════════════════════════════════════════════════

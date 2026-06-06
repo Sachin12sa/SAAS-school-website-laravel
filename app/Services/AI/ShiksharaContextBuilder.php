@@ -137,6 +137,30 @@ class ShiksharaContextBuilder
             if ($notRecorded > 0) {
                 $lines[] = "- {$notRecorded} students not yet recorded today";
             }
+
+            // Per-class attendance breakdown today
+            try {
+                $classAtt = DB::table('student_attendances as sa')
+                    ->join('classes as c', 'c.id', '=', 'sa.class_id')
+                    ->where('sa.attendance_date', $today)
+                    ->selectRaw('c.name as class_name, COUNT(*) as total,
+                                 SUM(sa.attendance_type=1) AS present,
+                                 SUM(sa.attendance_type=2) AS absent')
+                    ->groupBy('sa.class_id', 'c.name')
+                    ->orderByRaw('CAST(c.name AS UNSIGNED), c.name')
+                    ->get();
+
+                if ($classAtt->isNotEmpty()) {
+                    $lines[] = "- Classes with attendance taken today: {$classAtt->count()}";
+                    foreach ($classAtt as $ca) {
+                        $rate = $ca->total > 0 ? round($ca->present / $ca->total * 100) : 0;
+                        $lines[] = "  * {$ca->class_name}: {$ca->present} present, {$ca->absent} absent ({$rate}%)";
+                    }
+                } else {
+                    $lines[] = "- No class has had attendance recorded today yet";
+                }
+            } catch (\Throwable) {}
+
             $lines[] = "";
         } catch (\Throwable) {
             $lines[] = "=== TODAY'S STUDENT ATTENDANCE === (data temporarily unavailable)";

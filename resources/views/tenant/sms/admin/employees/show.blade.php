@@ -49,8 +49,10 @@
                     'Permanent District' => $employee->perm_district,
                     'Permanent Municipality' => $employee->perm_municipality,
                     'Permanent Address' => $employee->perm_address,
+                    'Temporary Province'     => $employee->temp_province,
+                    'Temporary District'     => $employee->temp_district,
                     'Temporary Municipality' => $employee->temp_municipality,
-                    'Temporary Address' => $employee->temp_address,
+                    'Temporary Address'      => $employee->temp_address,
                 ],
             ],
         ];

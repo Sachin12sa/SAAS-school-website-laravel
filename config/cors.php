@@ -6,7 +6,7 @@ return [
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
-    | For the VidyaSetu mobile app, the API is consumed by Flutter which does
+    | For the Shikshara mobile app, the API is consumed by Flutter which does
     | not send browser-style CORS preflight requests. However, keeping CORS
     | correctly configured ensures web-based API consumers (Postman, web app
     | future SPA features) also work correctly.
@@ -23,7 +23,7 @@ return [
 
     /*
     | In production, replace '*' with your actual domains:
-    | 'allowed_origins' => ['https://*.vidyasetu.com', 'https://vidyasetu.com'],
+    | 'allowed_origins' => ['https://*.shikshara.com', 'https://shikshara.com'],
     */
     'allowed_origins' => ['*'],
 

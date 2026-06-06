@@ -497,7 +497,7 @@
                 @if ($template->extra_content)
                     <div class="card-footer-text">{{ $template->extra_content }}</div>
                 @else
-                    <div class="card-footer-text">Brain Fart Institute • Kathmandu, Nepal</div>
+                    <div class="card-footer-text">Shikshara• Kathmandu, Nepal</div>
                 @endif
 
             </div>

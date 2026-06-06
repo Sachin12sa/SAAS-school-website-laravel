@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Anthropic Claude provider — the default AI backend for VidyaSetu.
+ * Anthropic Claude provider — the default AI backend for Shikshara.
  *
  * API docs: https://docs.anthropic.com/en/api/messages
  * Pricing:  https://www.anthropic.com/pricing (update constants when pricing changes)
@@ -19,11 +19,12 @@ use Illuminate\Support\Facades\Log;
 class ClaudeProvider implements AIProviderInterface
 {
     /**
-     * claude-sonnet-4-6 pricing in USD per token.
+     * claude-3-5-haiku-20241022 pricing in USD per token.
+     * Haiku: $0.80 input / $4.00 output per 1M tokens.
      * Update these if Anthropic changes pricing.
      */
-    private const INPUT_COST_PER_TOKEN  = 0.000003;   // $3.00 per 1M input tokens
-    private const OUTPUT_COST_PER_TOKEN = 0.000015;   // $15.00 per 1M output tokens
+    private const INPUT_COST_PER_TOKEN  = 0.0000008;   // $0.80 per 1M input tokens
+    private const OUTPUT_COST_PER_TOKEN = 0.000004;    // $4.00 per 1M output tokens
 
     /** HTTP timeout in seconds — generous enough for large completions. */
     private const TIMEOUT_SECONDS = 60;

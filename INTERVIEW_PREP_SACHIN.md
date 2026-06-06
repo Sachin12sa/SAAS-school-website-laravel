@@ -5,7 +5,7 @@
 - Read the `Strong answer` parts aloud. They are written to sound natural in an interview.
 - For every claim, stay inside one of these three levels:
   - `CV-backed`: directly written in your CV.
-  - `Code-backed`: visible in your current VidyaSetu codebase.
+  - `Code-backed`: visible in your current Shikshara codebase.
   - `Frame carefully`: useful to discuss, but do not present as a finished production feature unless asked and you can explain it.
 - Best overall story: you are a Laravel-focused full-stack developer who has already worked on real production modules and built a serious multi-tenant SaaS project from scratch.
 
@@ -13,10 +13,10 @@
 
 # 1. Multi-Tenancy And SaaS Architecture
 
-### 1. Why did you choose a single-database multi-tenant design for VidyaSetu?
+### 1. Why did you choose a single-database multi-tenant design for Shikshara?
 
 - **What they are testing:** Whether you understand tradeoffs, not just library setup.
-- **Where you used it:** `VidyaSetu` project. `CV-backed`.
+- **Where you used it:** `Shikshara` project. `CV-backed`.
 - **How you used it:** Multiple schools share one database while tenant identity is enforced in application logic and tenant-aware flows.
 - **Strong answer:**  
   "I chose a single-database multi-tenant approach because it is simpler and cheaper to operate for many schools. It makes deployments, schema migrations, backups, and reporting easier than maintaining a separate database for every tenant. The tradeoff is that isolation has to be enforced very carefully in the application layer, so tenant scoping, middleware, and tenant-aware queries become critical. If the product later needed strict physical isolation for a few enterprise tenants, I would consider a hybrid model."
@@ -30,7 +30,7 @@
 ### 2. How does tenant isolation work in your application?
 
 - **What they are testing:** Whether you understand the moving parts behind `stancl/tenancy`.
-- **Where you used it:** `VidyaSetu`; tenant routes, tenant initialization, tenant-aware commands. `CV-backed` + `Code-backed`.
+- **Where you used it:** `Shikshara`; tenant routes, tenant initialization, tenant-aware commands. `CV-backed` + `Code-backed`.
 - **How you used it:** Tenant context is initialized per tenant/domain, tenant routes are separated, and many commands explicitly initialize tenancy before operating per school.
 - **Strong answer:**  
   "At a high level, the request enters through a tenant domain, the tenant is resolved, and the application runs inside that tenant context. In background work or console commands, I explicitly initialize tenancy for each tenant before processing its data. The important part is that tenant context is not only a routing concern; it also affects how models, services, and scheduled jobs read and write data."
@@ -44,7 +44,7 @@
 ### 3. Why use ULIDs for tenant IDs?
 
 - **What they are testing:** Security awareness and database reasoning.
-- **Where you used it:** `VidyaSetu` CV claim. `CV-backed`.
+- **Where you used it:** `Shikshara` CV claim. `CV-backed`.
 - **How you used it:** Tenant identities use ULID-based isolation identifiers rather than easy-to-guess incremental IDs.
 - **Strong answer:**  
   "ULIDs give me globally unique identifiers without exposing business growth through predictable IDs like `1, 2, 3`. They are also lexicographically sortable, which is useful compared with random UUIDs because recently created records remain naturally ordered. I would not claim ULIDs replace authorization, but they reduce predictability and fit distributed systems better than auto-increment IDs."
@@ -58,7 +58,7 @@
 ### 4. Explain your impersonation system.
 
 - **What they are testing:** Security design, auditability, and support workflows.
-- **Where you used it:** `VidyaSetu`; `ImpersonationService`, `ImpersonationEntryController`, audit logs. `CV-backed` + `Code-backed`.
+- **Where you used it:** `Shikshara`; `ImpersonationService`, `ImpersonationEntryController`, audit logs. `CV-backed` + `Code-backed`.
 - **How you used it:** Super admin starts impersonation, encrypted payload is generated, tenant entry validates it, a nonce enforces one-time use, audit logs track who entered which tenant and when.
 - **Strong answer:**  
   "I built impersonation for support cases where a super admin needs to enter a school's admin session. The flow uses an encrypted token, a short-lived validity window, and a one-time nonce so the link cannot be reused. Every session creates an audit log containing the original super admin, the tenant, the impersonated admin, start time, and exit state. That gives support convenience without hiding accountability."
@@ -87,7 +87,7 @@
 
 # 2. Laravel And PHP Depth
 
-### 6. What Laravel features helped you structure VidyaSetu?
+### 6. What Laravel features helped you structure Shikshara?
 
 - **What they are testing:** Framework maturity.
 - **Where you used it:** Service classes, middleware, grouped routes, Blade components, Eloquent, notifications. `CV-backed` + `Code-backed`.
@@ -150,7 +150,7 @@
 ### 10. Why did you choose Sanctum instead of Passport?
 
 - **What they are testing:** API auth judgment.
-- **Where you used it:** VidyaSetu dual-mode backend and `/api/v1/` plan for Flutter. `CV-backed` + `Code-backed`.
+- **Where you used it:** Shikshara dual-mode backend and `/api/v1/` plan for Flutter. `CV-backed` + `Code-backed`.
 - **How you used it:** Bearer-token authenticated API routes for a first-party mobile app use case.
 - **Strong answer:**  
   "For a first-party app talking to its own backend, Sanctum is simpler and lighter than Passport. Passport is excellent when I need a full OAuth2 authorization server for third-party clients, but for a planned Flutter app using personal access tokens or first-party token auth, Sanctum is the cleaner fit."
@@ -164,7 +164,7 @@
 ### 11. What does a dual-mode backend mean in your project?
 
 - **What they are testing:** Architecture explanation.
-- **Where you used it:** VidyaSetu serves Blade views and REST API. `CV-backed`.
+- **Where you used it:** Shikshara serves Blade views and REST API. `CV-backed`.
 - **How you used it:** Same domain models/business rules support web UI and mobile/API consumers.
 - **Strong answer:**  
   "By dual-mode backend, I mean the same Laravel application supports traditional Blade-rendered web screens and a versioned REST API for mobile clients. I try to keep business rules in shared services so the controller layer can differ while the core logic stays consistent."
@@ -178,7 +178,7 @@
 ### 12. How would you design an API endpoint for students?
 
 - **What they are testing:** Practical endpoint design.
-- **Where you used it:** REST API work at Miraai and VidyaSetu API layer. `CV-backed`.
+- **Where you used it:** REST API work at Miraai and Shikshara API layer. `CV-backed`.
 - **How you used it:** Resource routes, auth middleware, tenant context, JSON responses.
 - **Strong answer:**  
   "I would design it around the consumer's need, not expose database tables directly. For example, `GET /api/v1/students/{id}` should be authenticated, tenant-scoped, validated for authorization, and return a stable resource shape. I would include only useful fields, paginate collection endpoints, and eager load relations needed by the screen."
@@ -196,7 +196,7 @@
 ### 13. Tell me about your Stripe and Khalti integration.
 
 - **What they are testing:** Payment flow understanding.
-- **Where you used it:** VidyaSetu CV claim. Current code shows billing controller support. `CV-backed` + partly `Code-backed`.
+- **Where you used it:** Shikshara CV claim. Current code shows billing controller support. `CV-backed` + partly `Code-backed`.
 - **How you used it:** Payment initiation for Stripe and Khalti and handling of payment-related server flows.
 - **Strong answer:**  
   "I integrated Stripe for international payments and Khalti for Nepal-focused payments. The key lesson is that payment success must be confirmed by the server, not trusted from a redirect alone. For any payment provider flow, I think in terms of provider verification, idempotency, and only then updating subscription or ledger state."
@@ -242,7 +242,7 @@
 ### 16. A fee report page becomes slow. How do you debug it?
 
 - **What they are testing:** Step-by-step performance thinking.
-- **Where you used it:** Relevant to VidyaSetu fee management. `CV-backed` + general practice.
+- **Where you used it:** Relevant to Shikshara fee management. `CV-backed` + general practice.
 - **How you used it:** Query review, indexes, eager loading, caching opportunities.
 - **Strong answer:**  
   "I would first reproduce the slowdown and measure it. Then I would inspect query count, slow queries, and payload size. I would check for N+1 relations, missing indexes on common filters such as tenant, student, status, or date, and any expensive loops. After fixing the real bottleneck, I would consider caching only stable reference data, not dynamic balances."
@@ -288,7 +288,7 @@
 ### 19. What is your Smart Blade Component library?
 
 - **What they are testing:** Reusability and design-system thinking.
-- **Where you used it:** VidyaSetu CV claim: `50+ components` with `isSuperAdmin` props. `CV-backed`.
+- **Where you used it:** Shikshara CV claim: `50+ components` with `isSuperAdmin` props. `CV-backed`.
 - **How you used it:** Shared UI components for different panels and states.
 - **Strong answer:**  
   "I built reusable Blade components so repeated UI patterns like panels, tables, badges, and forms did not have to be duplicated across admin areas. Some components accept state such as whether the current user is a super admin, allowing one component to render the right variant instead of maintaining two separate copies."
@@ -302,7 +302,7 @@
 ### 20. How do you keep Blade UIs maintainable in a large app?
 
 - **What they are testing:** Full-stack discipline.
-- **Where you used it:** Miraai modules and VidyaSetu. `CV-backed`.
+- **Where you used it:** Miraai modules and Shikshara. `CV-backed`.
 - **How you used it:** Layouts, partials, components, role-aware rendering.
 - **Strong answer:**  
   "I separate page layout, reusable components, and page-specific content. Repeated patterns become components, but page-specific business decisions remain close to the page. I also prefer backend-provided data over complex Blade logic so the view layer stays readable."
@@ -317,9 +317,9 @@
 
 # 7. Project-Specific Questions
 
-## VidyaSetu
+## Shikshara
 
-### 21. What was the hardest part of VidyaSetu?
+### 21. What was the hardest part of Shikshara?
 
 - **What they are testing:** Ownership and depth.
 - **Where you used it:** Main project. `CV-backed`.
@@ -384,7 +384,7 @@
 - **What they are testing:** Clarity, confidence, fit.
 - **Where you used it:** Entire CV. `CV-backed`.
 - **Strong answer:**  
-  "I am a full-stack developer focused mainly on Laravel backend and SaaS systems. I currently work at Miraai Technology, where I moved from a three-month internship into a retained developer role and contribute to production Laravel modules, REST APIs, and database design. Outside work, my strongest project is VidyaSetu, a multi-tenant school-management SaaS where I built tenancy, impersonation, feature gating, payment integrations, reusable Blade components, and a dual-mode backend for web and API use."
+  "I am a full-stack developer focused mainly on Laravel backend and SaaS systems. I currently work at Miraai Technology, where I moved from a three-month internship into a retained developer role and contribute to production Laravel modules, REST APIs, and database design. Outside work, my strongest project is Shikshara, a multi-tenant school-management SaaS where I built tenancy, impersonation, feature gating, payment integrations, reusable Blade components, and a dual-mode backend for web and API use."
 - **Mistakes to avoid:**  
   Do not begin with childhood or repeat the CV line by line.
 
@@ -449,7 +449,7 @@
 ## Useful, But Frame Carefully
 
 - Stripe/Khalti webhook internals: your CV says webhook handling, but in deep follow-up questions, be precise about what you personally implemented.
-- Redis: listed in the VidyaSetu stack, but do not claim major cache architecture unless you can explain an exact use case.
+- Redis: listed in the Shikshara stack, but do not claim major cache architecture unless you can explain an exact use case.
 - Laravel 12-specific features: discuss the framework confidently, but do not invent version-specific features you have not used.
 
 ---
@@ -459,7 +459,7 @@
 ## 20 Most Likely Questions
 
 1. Tell me about yourself.
-2. Explain VidyaSetu in two minutes.
+2. Explain Shikshara in two minutes.
 3. Why single-database tenancy?
 4. How do you enforce tenant isolation?
 5. Why ULID instead of integer IDs?
@@ -476,7 +476,7 @@
 16. Tell me about a time you received code-review feedback.
 17. How did you convert internship into a retained role?
 18. What is the difference between authentication and authorization?
-19. What would you improve in VidyaSetu next?
+19. What would you improve in Shikshara next?
 20. Why should we hire you?
 
 ## 10 Strongest Project Stories
@@ -520,5 +520,5 @@
 - Speak from projects, not definitions.
 - If you do not know something, say how you would reason about it.
 - Do not overclaim. Honest depth beats flashy guessing.
-- For VidyaSetu, your best themes are: tenancy, security, reusable architecture, and practical school workflows.
+- For Shikshara, your best themes are: tenancy, security, reusable architecture, and practical school workflows.
 - Keep most answers between 45 and 90 seconds unless they ask for detail.

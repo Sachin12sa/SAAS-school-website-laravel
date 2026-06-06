@@ -14,7 +14,7 @@ class FeePayment extends Model
     protected $fillable = [
         'tenant_id', 'student_fee_id', 'amount',
         'payment_method', 'payment_date', 'transaction_id',
-        'remarks', 'collected_by',
+        'receipt_no', 'remarks', 'collected_by',
     ];
 
     protected function casts(): array

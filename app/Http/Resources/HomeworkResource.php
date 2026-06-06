@@ -29,13 +29,18 @@ class HomeworkResource extends JsonResource
                                      : null,
             // Full details — always included (null when not loaded)
             'description'     => $this->description   ?? null,
-            'document_file'   => $this->document_file
-                                     ? url(Storage::url($this->document_file))
-                                     : null,
+            'document_file'   => $this->document_file ? $this->fileUrl((string) $this->document_file) : null,
             'grading_mode'    => $this->grading_mode  ?? null,
             'weightage'       => $this->weightage      ?? null,
             'submitted'       => (bool) ($this->submitted ?? false),
             'submission_status' => $this->submission_status ?? null,
         ];
+    }
+
+    private function fileUrl(string $path): string
+    {
+        return str_contains($path, '/')
+            ? url(Storage::url($path))
+            : asset('upload/homework/' . $path);
     }
 }

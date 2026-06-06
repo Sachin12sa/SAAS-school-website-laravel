@@ -28,6 +28,7 @@ class StudentAttendanceModel extends Model
         'attendance_type',
         'remarks',
         'created_by',
+        'updated_by',
     ];
 
     protected function casts(): array
@@ -136,9 +137,9 @@ class StudentAttendanceModel extends Model
             'created_by.name        as created_name',
             'created_by.last_name   as created_last_name',
         )
-        ->join('classes',            'classes.id',       '=', 'student_attendances.class_id')
-        ->join('users as student',   'student.id',       '=', 'student_attendances.student_id')
-        ->join('users as created_by','created_by.id',    '=', 'student_attendances.created_by');
+        ->leftJoin('classes',            'classes.id',    '=', 'student_attendances.class_id')
+        ->join('users as student',       'student.id',    '=', 'student_attendances.student_id')
+        ->leftJoin('users as created_by','created_by.id', '=', 'student_attendances.created_by');
 
         if (! empty($filters['class_id'])) {
             $query->where('student_attendances.class_id', $filters['class_id']);
@@ -180,10 +181,10 @@ class StudentAttendanceModel extends Model
             'created_by.name        as created_name',
             'created_by.last_name   as created_last_name',
         )
-        ->join('classes',               'classes.id',                       '=', 'student_attendances.class_id')
-        ->join('assign_class_teachers', 'assign_class_teachers.class_id',   '=', 'student_attendances.class_id')
-        ->join('users as student',      'student.id',                       '=', 'student_attendances.student_id')
-        ->join('users as created_by',   'created_by.id',                    '=', 'student_attendances.created_by')
+        ->leftJoin('classes',               'classes.id',                     '=', 'student_attendances.class_id')
+        ->join('assign_class_teachers',   'assign_class_teachers.class_id', '=', 'student_attendances.class_id')
+        ->join('users as student',        'student.id',                     '=', 'student_attendances.student_id')
+        ->leftJoin('users as created_by', 'created_by.id',                  '=', 'student_attendances.created_by')
         ->where('assign_class_teachers.teacher_id', $teacher_id)
         ->where('assign_class_teachers.is_delete',  0)
         ->where('assign_class_teachers.status',     0);
@@ -223,7 +224,7 @@ class StudentAttendanceModel extends Model
             'student.name       as student_name',
             'student.last_name  as student_last_name',
         )
-        ->join('classes',          'classes.id',  '=', 'student_attendances.class_id')
+        ->leftJoin('classes',      'classes.id',  '=', 'student_attendances.class_id')
         ->join('users as student', 'student.id',  '=', 'student_attendances.student_id')
         ->where('student_attendances.student_id', $student_id);
 
@@ -246,7 +247,7 @@ class StudentAttendanceModel extends Model
             'student_attendances.class_id',
             'classes.name as class_name',
         )
-        ->join('classes', 'classes.id', '=', 'student_attendances.class_id')
+        ->leftJoin('classes', 'classes.id', '=', 'student_attendances.class_id')
         ->where('student_attendances.student_id', $student_id)
         ->distinct()
         ->get();

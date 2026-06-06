@@ -6,7 +6,7 @@ use App\Models\Plan;
 use Illuminate\Database\Seeder;
 
 /**
- * VidyaSetu — Shikshara Plan Seeder
+ * Shikshara — Shikshara Plan Seeder
  *
  * Run:  php artisan db:seed --class=PlanSeeder
  * Safe to re-run — creates plan if missing, merges canonical features if exists.
@@ -183,6 +183,7 @@ class PlanSeeder extends Seeder
                     'ai_notices', 'ai_sms', 'ai_homework', 'ai_report_remarks',
                     'ai_website_content', 'ai_leave_application',
                     'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
+                    'course_planning',
                 ],
                 ...$aiLimitsPro,
             ],
@@ -218,6 +219,7 @@ class PlanSeeder extends Seeder
                     'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
                     'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
                     'whatsapp_bot', 'custom_domain', 'bulk_sms_email',
+                    'course_planning',
                 ],
                 ...$aiLimitsMax,
             ],

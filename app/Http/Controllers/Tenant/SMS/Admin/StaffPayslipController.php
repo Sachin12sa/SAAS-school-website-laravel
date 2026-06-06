@@ -139,7 +139,14 @@ class StaffPayslipController extends Controller
     {
         $staffPayslip->load(['employee.department', 'employee.designation', 'earnings', 'deductions']);
 
-        return view('tenant.sms.admin.staff_payslips.show', ['payslip' => $staffPayslip]);
+        // Cash/bank accounts for the Mark-Paid form (so the office cash book auto-decrements).
+        $officeAccounts = \App\Models\OfficeAccount::where('status', true)
+            ->orderBy('account_name')->get(['id', 'account_name', 'current_balance']);
+
+        return view('tenant.sms.admin.staff_payslips.show', [
+            'payslip'        => $staffPayslip,
+            'officeAccounts' => $officeAccounts,
+        ]);
     }
 
     public function edit(StaffPayslip $staffPayslip)
@@ -200,22 +207,39 @@ class StaffPayslipController extends Controller
 
     public function markPaid(Request $request, StaffPayslip $staffPayslip)
     {
-        $request->validate([
-            'payment_date' => 'nullable|date',
-            'payment_method' => 'nullable|string|max:100',
-            'transaction_id' => 'nullable|string|max:100',
+        if ($staffPayslip->status === 'paid') {
+            return back()->with('error', 'This payslip is already paid.');
+        }
+
+        $data = $request->validate([
+            'payment_date'      => 'nullable|date',
+            'payment_method'    => 'nullable|string|max:100',
+            'transaction_id'    => 'nullable|string|max:100',
+            'office_account_id' => 'nullable|exists:office_accounts,id',
         ]);
 
         $staffPayslip->update([
-            'status' => 'paid',
-            'payment_date' => $request->payment_date ?: now()->toDateString(),
-            'payment_method' => $request->payment_method,
-            'transaction_id' => $request->transaction_id,
-            'paid_by' => auth()->id(),
-            'paid_at' => now(),
+            'status'         => 'paid',
+            'payment_date'   => $data['payment_date'] ?: now()->toDateString(),
+            'payment_method' => $data['payment_method'] ?? null,
+            'transaction_id' => $data['transaction_id'] ?? null,
+            'paid_by'        => auth()->id(),
+            'paid_at'        => now(),
         ]);
 
-        return back()->with('success', 'Payslip marked as paid.');
+        // ── Post to the General Ledger (parity with payroll-run posting) ──────
+        // If a cash/bank account is chosen, also write the office cash-book entry
+        // and decrement its balance; otherwise post the GL journal entry only.
+        $fresh = $staffPayslip->fresh();
+        if (!empty($data['office_account_id'])) {
+            app(\App\Services\PayrollService::class)
+                ->postPayrollToLedger($fresh, (int) $data['office_account_id']);
+        } else {
+            app(\App\Services\Finance\LedgerPostingService::class)
+                ->postSalaryPayment($fresh);
+        }
+
+        return back()->with('success', 'Payslip marked as paid and posted to the General Ledger.');
     }
 
     public function destroy(StaffPayslip $staffPayslip)

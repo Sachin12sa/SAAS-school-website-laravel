@@ -109,29 +109,58 @@ class TransportController extends Controller
 
     public function destroyBusRoute(BusRoute $route)
     {
+        // Audit fix #3: also deactivate all allotments on this route
+        $deactivated = BusAllotment::where('bus_route_id', $route->id)->where('status', 1)->count();
+        BusAllotment::where('bus_route_id', $route->id)->update(['status' => 0]);
         $route->update(['status' => 0]);
 
-        return back()->with('success', 'Route deactivated.');
+        $msg = 'Route deactivated.';
+        if ($deactivated > 0) $msg .= " {$deactivated} student allotment(s) also deactivated.";
+        return back()->with('success', $msg);
     }
 
     public function storeBusStop(Request $request, BusRoute $route)
     {
         $data = $request->validate([
-            'stop_name' => ['required', 'string', 'max:255'],
-            'stop_order' => ['nullable', 'integer', 'min:0'],
+            'stop_name'   => ['required', 'string', 'max:255'],
+            'stop_order'  => ['nullable', 'integer', 'min:0'],
             'pickup_time' => ['nullable', 'date_format:H:i'],
-            'drop_time' => ['nullable', 'date_format:H:i'],
+            'drop_time'   => ['nullable', 'date_format:H:i'],
+            // ── NEW: stop-level pricing ──────────────────────────────────
+            'monthly_fee' => ['nullable', 'numeric', 'min:0'],
+            'distance_km' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $route->stops()->create($data);
+        $route->stops()->create(array_merge($data, ['tenant_id' => tenant('id')]));
 
-        return back()->with('success', 'Stop added successfully.');
+        return back()->with('success', 'Stop added with fee Rs. ' . number_format($data['monthly_fee'] ?? 0, 2) . '/month.');
+    }
+
+    public function updateBusStop(Request $request, BusStop $stop)
+    {
+        $data = $request->validate([
+            'stop_name'   => ['required', 'string', 'max:255'],
+            'stop_order'  => ['nullable', 'integer', 'min:0'],
+            'pickup_time' => ['nullable', 'date_format:H:i'],
+            'drop_time'   => ['nullable', 'date_format:H:i'],
+            'monthly_fee' => ['nullable', 'numeric', 'min:0'],
+            'distance_km' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $stop->update($data);
+
+        return back()->with('success', 'Stop updated.');
     }
 
     public function destroyBusStop(BusStop $stop)
     {
-        $stop->delete();
+        // Warn if students are allotted to this stop
+        $allotted = BusAllotment::where('bus_stop_id', $stop->id)->where('status', 1)->count();
+        if ($allotted > 0) {
+            return back()->with('error', "Cannot delete — {$allotted} student(s) allotted to this stop. Remove allotments first.");
+        }
 
+        $stop->delete();
         return back()->with('success', 'Stop removed.');
     }
 
@@ -164,29 +193,52 @@ class TransportController extends Controller
     public function storeAllotment(Request $request)
     {
         $data = $request->validate([
-            'student_ids' => ['required', 'array', 'min:1'],
-            'student_ids.*' => ['integer', 'exists:users,id'],
-            'bus_id' => ['required', 'integer', 'exists:buses,id'],
-            'bus_route_id' => ['required', 'integer', 'exists:bus_routes,id'],
-            'bus_stop_id' => ['nullable', 'integer', 'exists:bus_stops,id'],
+            'student_ids'    => ['required', 'array', 'min:1'],
+            'student_ids.*'  => ['integer', 'exists:users,id'],
+            'bus_id'         => ['required', 'integer', 'exists:buses,id'],
+            'bus_route_id'   => ['required', 'integer', 'exists:bus_routes,id'],
+            'bus_stop_id'    => ['required', 'integer', 'exists:bus_stops,id'], // Audit fix #6: required for pricing
             'allotment_type' => ['required', 'in:pickup,drop,both'],
         ]);
 
-        $sessionId = AcademicSessionModel::getCurrent()?->id;
-        foreach ($data['student_ids'] as $studentId) {
-            BusAllotment::updateOrCreate(
-                ['student_id' => $studentId, 'status' => 1],
-                [
-                    'bus_id' => $data['bus_id'],
-                    'bus_route_id' => $data['bus_route_id'],
-                    'bus_stop_id' => $data['bus_stop_id'] ?? null,
-                    'allotment_type' => $data['allotment_type'],
-                    'academic_session_id' => $sessionId,
-                ]
-            );
+        // Validate stop belongs to selected route (cross-tenant/cross-route guard)
+        $stop = BusStop::where('id', $data['bus_stop_id'])
+            ->where('bus_route_id', $data['bus_route_id'])
+            ->first();
+        if (! $stop) {
+            return back()->withErrors(['bus_stop_id' => 'Selected stop does not belong to the chosen route.'])->withInput();
         }
 
-        return back()->with('success', 'Transport allotment saved.');
+        $sessionId = AcademicSessionModel::getCurrent()?->id;
+        $savedCount = 0;
+
+        DB::transaction(function () use ($data, $sessionId, $stop, &$savedCount) {
+            foreach ($data['student_ids'] as $studentId) {
+                // Audit fix #4: deactivate any existing active allotment for this student first
+                BusAllotment::where('student_id', $studentId)->where('status', 1)->update(['status' => 0]);
+
+                BusAllotment::create([
+                    'student_id'          => $studentId,
+                    'bus_id'              => $data['bus_id'],
+                    'bus_route_id'        => $data['bus_route_id'],
+                    'bus_stop_id'         => $data['bus_stop_id'],
+                    'allotment_type'      => $data['allotment_type'],
+                    'academic_session_id' => $sessionId,
+                    'status'              => 1,
+                ]);
+                $savedCount++;
+            }
+        });
+
+        // Auto-add transport fee to each student's current draft invoice (v2 system)
+        $allotmentSvc = app(\App\Services\Finance\AllotmentFeeService::class);
+        $busFee       = (float) ($stop->effective_fee ?? 0);
+        $stopLabel    = $stop->stop_name ?? $stop->name ?? 'Transport';
+        foreach ($data['student_ids'] as $studentId) {
+            $allotmentSvc->addTransportFee($studentId, $busFee, $stopLabel);
+        }
+
+        return back()->with('success', "{$savedCount} student(s) allotted to {$stop->stop_name} (Rs. " . number_format($stop->effective_fee, 0) . "/mo). Transport fee added to their invoices.");
     }
 
     public function destroyAllotment(BusAllotment $allotment)
@@ -264,11 +316,12 @@ class TransportController extends Controller
             'routes' => BusRoute::active()->get(),
             'collections' => $collections,
             'summary' => [
-                'total_billed' => (float) $collections->sum('amount'),
+                'total_billed'    => (float) $collections->sum('amount'),
                 'total_collected' => (float) $collections->sum('paid_amount'),
-                'total_pending' => (float) $collections->sum('balance'),
-                'count_paid' => $collections->where('status', 'paid')->count(),
-                'count_pending' => $collections->whereIn('status', ['pending', 'partial'])->count(),
+                // Audit fix #7: 'balance' is not a DB column — compute it
+                'total_pending'   => (float) $collections->sum(fn ($c) => $c->amount - $c->paid_amount),
+                'count_paid'      => $collections->where('status', 'paid')->count(),
+                'count_pending'   => $collections->whereIn('status', ['pending', 'partial'])->count(),
             ],
         ]);
     }
@@ -280,35 +333,48 @@ class TransportController extends Controller
             'bus_route_id' => ['nullable', 'integer', 'exists:bus_routes,id'],
         ]);
 
-        $allotments = BusAllotment::with('route')->active()
+        // Audit fix #5: load stop relation so we can use stop-level pricing
+        $allotments = BusAllotment::with(['route', 'stop'])->active()
             ->when($data['bus_route_id'] ?? null, fn ($q, $routeId) => $q->where('bus_route_id', $routeId))
             ->get();
         $created = 0;
+        $skipped = 0;
 
         foreach ($allotments as $allotment) {
+            // Pricing priority: stop → route → 0
+            $fee = $allotment->effective_fee;
+
+            if ($fee <= 0) {
+                $skipped++;
+                continue; // Skip students with no price configured
+            }
+
             $invoice = TransportFeeCollection::firstOrCreate(
                 [
-                    'student_id' => $allotment->student_id,
-                    'bus_route_id' => $allotment->bus_route_id,
+                    'student_id'    => $allotment->student_id,
+                    'bus_route_id'  => $allotment->bus_route_id,
                     'billing_month' => $data['billing_month'] . '-01',
                 ],
                 [
-                    'bus_id' => $allotment->bus_id,
+                    'bus_id'           => $allotment->bus_id,
                     'bus_allotment_id' => $allotment->id,
-                    'amount' => $allotment->route?->monthly_fee ?? 0,
-                    'paid_amount' => 0,
-                    'status' => 'pending',
+                    'amount'           => $fee,
+                    'paid_amount'      => 0,
+                    'status'           => 'pending',
                 ]
             );
             $created += $invoice->wasRecentlyCreated ? 1 : 0;
         }
 
-        return response()->json(['success' => true, 'message' => $created . ' invoice(s) generated.']);
+        $msg = "{$created} invoice(s) generated.";
+        if ($skipped > 0) $msg .= " {$skipped} skipped (no fee configured for their stop).";
+        return response()->json(['success' => true, 'message' => $msg]);
     }
 
     public function collectTransportFee($id, Request $request)
     {
-        $collection = TransportFeeCollection::findOrFail($id);
+        // Audit fix #2: scope to current tenant to prevent IDOR
+        $collection = TransportFeeCollection::where('tenant_id', tenant('id'))->findOrFail($id);
         $data = $request->validate([
             'payment_amount' => ['required', 'numeric', 'min:0.01'],
             'payment_method' => ['required', 'in:cash,bank,cheque,online'],

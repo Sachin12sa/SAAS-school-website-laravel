@@ -192,7 +192,11 @@
                             @endif
                         </div>
                         @if($canEditEmployee)
-                            <button class="btn btn-sm btn-warning mt-1" type="button">Reset</button>
+                            <a href="{{ route('admin.employees.edit', $employee->id) }}#password"
+                               class="btn btn-sm btn-warning mt-1"
+                               title="Go to edit page to reset password">
+                               <i class="bi bi-key-fill me-1"></i>Reset
+                            </a>
                         @endif
                     </td>
                 @endif

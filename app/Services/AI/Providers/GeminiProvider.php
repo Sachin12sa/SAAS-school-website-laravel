@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Google Gemini provider for VidyaSetu.
+ * Google Gemini provider for Shikshara.
  *
  * Uses the native Gemini REST API (NOT the OpenAI-compat endpoint — that has
  * 0 free-tier quota on gen-lang-client projects).

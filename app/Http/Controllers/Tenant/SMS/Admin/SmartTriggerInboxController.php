@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\SiteSetting;
 use App\Models\SmartTriggerDraft;
+use App\Models\User;
+use App\Services\FirebaseService;
 use App\Services\Sms\SmsGateway;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Smart Trigger AI Inbox — review and send drafted messages.
@@ -22,7 +26,8 @@ use Illuminate\Support\Facades\Log;
 class SmartTriggerInboxController extends Controller
 {
     public function __construct(
-        private readonly SmsGateway $sms,
+        private readonly SmsGateway      $sms,
+        private readonly FirebaseService $firebase,
     ) {}
 
     // ── Inbox list ────────────────────────────────────────────────────────────
@@ -138,33 +143,119 @@ class SmartTriggerInboxController extends Controller
 
     // ── Private ───────────────────────────────────────────────────────────────
 
-    /** Send the SMS for a draft. Returns true on success. */
+    /**
+     * Send the message for a draft.
+     * Respects the channel (sms / email / both). Returns true if at least one channel succeeded.
+     */
     private function doSend(SmartTriggerDraft $draft): bool
     {
-        $phone = $draft->recipient_phone;
+        $channel = $draft->channel ?? 'sms';
+        $ok      = false;
 
-        if (empty($phone)) {
-            $draft->update(['status' => 'failed']);
-            Log::warning('SmartTriggerInbox: no phone for draft', ['draft_id' => $draft->id]);
-            return false;
+        // ── SMS ──────────────────────────────────────────────────────────────
+        if (in_array($channel, ['sms', 'both'], true)) {
+            $phone = $draft->recipient_phone;
+
+            if (empty($phone)) {
+                Log::warning('SmartTriggerInbox: no phone for SMS draft', ['draft_id' => $draft->id]);
+                if ($channel === 'sms') {
+                    $draft->update(['status' => 'failed']);
+                    return false;
+                }
+                // fall through to email if channel=both
+            } else {
+                try {
+                    $this->sms->send($phone, $draft->drafted_message);
+                    $ok = true;
+                } catch (\Throwable $e) {
+                    Log::error('SmartTriggerInbox: SMS send failed', [
+                        'draft_id' => $draft->id,
+                        'error'    => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        // ── Email ─────────────────────────────────────────────────────────────
+        if (in_array($channel, ['email', 'both'], true)) {
+            // Look up the parent's email address
+            $email = null;
+            if ($draft->parent_id) {
+                $email = \App\Models\User::find($draft->parent_id)?->email;
+            }
+
+            if (empty($email)) {
+                Log::warning('SmartTriggerInbox: no email for draft', ['draft_id' => $draft->id]);
+            } else {
+                try {
+                    $schoolName = SiteSetting::get('school_name', 'School');
+                    Mail::raw($draft->drafted_message, function ($message) use ($email, $schoolName, $draft) {
+                        $message->to($email, $draft->recipient_name ?? null)
+                                ->subject("[{$schoolName}] Important Notice");
+                    });
+                    $ok = true;
+                } catch (\Throwable $e) {
+                    Log::error('SmartTriggerInbox: Email send failed', [
+                        'draft_id' => $draft->id,
+                        'error'    => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        // ── FCM push (parallel to SMS/email — non-blocking) ──────────────────
+        // Fire a push regardless of the draft's channel setting so parents
+        // who are on mobile always get an instant alert alongside SMS/email.
+        $this->pushToParent($draft);
+
+        $draft->update([
+            'status'  => $ok ? 'sent' : 'failed',
+            'sent_at' => $ok ? now() : null,
+        ]);
+
+        return $ok;
+    }
+
+    /**
+     * Send an FCM push notification to the parent associated with the draft.
+     * Silently swallowed — a missing FCM token or Firebase config never fails the send.
+     */
+    private function pushToParent(SmartTriggerDraft $draft): void
+    {
+        if (! $draft->parent_id || ! $this->firebase->isConfigured()) {
+            return;
         }
 
         try {
-            $this->sms->send($phone, $draft->drafted_message);
+            $parent = User::find($draft->parent_id);
+            if (! $parent || empty($parent->fcm_token)) {
+                return;
+            }
 
-            $draft->update([
-                'status'  => 'sent',
-                'sent_at' => now(),
-            ]);
+            $schoolName = SiteSetting::get('school_name', 'School');
+            $trigger    = $draft->trigger;
+            $typeLookup = [
+                'absence_streak'  => ['🚨 Attendance Alert',  'shikshara://attendance'],
+                'fee_overdue'     => ['💰 Fee Reminder',       'shikshara://fees'],
+                'attendance_low'  => ['📋 Attendance Warning', 'shikshara://attendance'],
+            ];
 
-            return true;
+            [$title, $deepLink] = $typeLookup[$trigger?->trigger_type ?? '']
+                ?? ["{$schoolName} — Notice", 'shikshara://dashboard'];
+
+            $this->firebase->send(
+                token: $parent->fcm_token,
+                title: $title,
+                body:  mb_substr(strip_tags($draft->drafted_message), 0, 120),
+                data:  [
+                    'type'       => 'smart_trigger',
+                    'trigger_id' => (string) ($draft->trigger_id ?? ''),
+                    'student_id' => (string) ($draft->student_id ?? ''),
+                    'deep_link'  => $deepLink,
+                ],
+            );
         } catch (\Throwable $e) {
-            $draft->update(['status' => 'failed']);
-            Log::error('SmartTriggerInbox: SMS send failed', [
-                'draft_id' => $draft->id,
-                'error'    => $e->getMessage(),
-            ]);
-            return false;
+            Log::debug('[SmartTrigger] FCM push failed (non-fatal)', ['error' => $e->getMessage()]);
         }
     }
 }

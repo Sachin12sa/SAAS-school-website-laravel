@@ -48,4 +48,18 @@ class BusAllotment extends Model
     {
         return $query->where('status', 1);
     }
+
+    /**
+     * Resolve the monthly fee for this allotment:
+     *   stop.monthly_fee → route.monthly_fee → 0
+     */
+    public function getEffectiveFeeAttribute(): float
+    {
+        // Stop-level price takes priority
+        if ($this->stop && $this->stop->monthly_fee !== null && $this->stop->monthly_fee > 0) {
+            return (float) $this->stop->monthly_fee;
+        }
+        // Route-level fallback
+        return (float) ($this->route?->monthly_fee ?? 0);
+    }
 }

@@ -21,7 +21,7 @@ class FrontendTestimonialController extends Controller
             'surname'     => 'nullable|string|max:255',
             'rating'      => 'required|integer|min:1|max:5',
             'content'     => 'required|string',
-            'avatar'      => 'nullable|image|max:2048',
+            'avatar'      => 'nullable|image|max:8192',
         ]);
 
         $data['tenant_id'] = tenant('id');
@@ -43,7 +43,7 @@ class FrontendTestimonialController extends Controller
             'surname'     => 'nullable|string|max:255',
             'rating'      => 'required|integer|min:1|max:5',
             'content'     => 'required|string',
-            'avatar'      => 'nullable|image|max:2048',
+            'avatar'      => 'nullable|image|max:8192',
         ]);
 
         if ($request->hasFile('avatar')) {

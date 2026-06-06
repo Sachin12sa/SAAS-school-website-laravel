@@ -141,7 +141,7 @@
 @push('scripts')
 <script>
 const storeUrl  = '{{ route('admin.employees.department.store') }}';
-const updateBase = '/admin/employees/department/';
+const updateBase = '{{ url('admin/employees/department') }}/';
 
 function editItem(id, name) {
     document.getElementById('dept-name').value = name;

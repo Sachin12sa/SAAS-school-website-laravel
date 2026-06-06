@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\Auth;
 class AiInsightController extends Controller
 {
     /** How many hours before an insight is considered stale. */
-    private const CACHE_HOURS = 6;
+    public const CACHE_HOURS = 6;
 
     /** Map: type slug → [feature_key, data_class, prompt_class, title, back_route] */
     private const TYPE_CONFIG = [

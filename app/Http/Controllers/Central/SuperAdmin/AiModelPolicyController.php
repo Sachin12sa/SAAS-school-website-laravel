@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Central\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\AiModelPolicy;
 use App\Models\AiUsageLog;
+use App\Models\SystemSetting;
 use App\Services\AI\AiCreditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -103,11 +104,12 @@ class AiModelPolicyController extends Controller
             'budgets.pro'      => ['required', 'integer', 'min:0'],
         ]);
 
-        // Store overrides in DB (could extend to a system_settings table;
-        // for now write to cache with a very long TTL — restart-safe via DB).
-        // We keep defaults in AiCreditService::DAILY_BUDGETS as code baseline.
-        // TODO: create system_settings table and persist here instead of cache.
-        Cache::forever('ai_credit_budgets_override', $validated['budgets']);
+        // Persist to system_settings DB — survives server restarts and Redis flushes.
+        // AiCreditService::dailyBudget() reads this with a 1-hour Cache::remember TTL.
+        SystemSetting::set('ai_credit_budgets', $validated['budgets']);
+
+        // Bust the cache immediately so the next request picks up the new budgets.
+        Cache::forget('ai_credit_budgets_override');
 
         return back()->with('success', 'Plan credit budgets updated.');
     }

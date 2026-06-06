@@ -1,4 +1,4 @@
-# VidyaSetu — Laravel Multi-Tenant SaaS School Management System
+# Shikshara — Laravel Multi-Tenant SaaS School Management System
 ## Master Architecture Reference for Claude
 
 This file is the single source of truth. Read it entirely before writing any code.
@@ -7,7 +7,7 @@ This file is the single source of truth. Read it entirely before writing any cod
 
 ## 1. Project Identity
 
-- **Product Name:** VidyaSetu
+- **Product Name:** Shikshara
 - **Tagline:** "Bridge of Education"
 - **Slogan:** "Run Your School, The Smart Way"
 - **Target Market:** Schools in Nepal (primary) + international (secondary)

@@ -126,9 +126,12 @@ class ClassController extends Controller
             return back()->with('error', 'Cannot delete: ' . $studentCount . ' student(s) are assigned to this class.');
         }
 
+        // Cascade soft-delete to sections (DB FK only cascades on hard-delete)
+        ClassSectionModel::where('class_id', $id)->update(['is_delete' => 1]);
+
         $class->update(['is_delete' => 1]);
 
         return redirect()->route('admin.sms.classes.index')
-            ->with('success', 'Class deleted.');
+            ->with('success', 'Class and its sections deleted.');
     }
 }

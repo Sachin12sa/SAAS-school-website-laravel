@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\SMS\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NoticeResource;
 use App\Models\NoticeBoardModel;
+use App\Services\NoticeBoardNotificationService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,10 @@ use Illuminate\Http\Request;
 class NoticeApiController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(
+        private readonly NoticeBoardNotificationService $notifService,
+    ) {}
 
     /**
      * GET /api/v1/notices
@@ -65,6 +70,11 @@ class NoticeApiController extends Controller
             'is_delete'    => 0,
             'created_by'   => $user->id,
         ]);
+
+        // Dispatch push notifications: all roles by default (1=admin, 2=teacher, 3=student, 4=parent)
+        // API-posted notices go to everyone unless the request specifies a `message_to` array.
+        $messageTo = $request->input('message_to', [1, 2, 3, 4]);
+        $this->notifService->dispatch($notice, array_map('intval', $messageTo));
 
         // Re-query with the joined user name for the resource
         $notice = NoticeBoardModel::select('notice_boards.*', 'users.name as created_by_name')

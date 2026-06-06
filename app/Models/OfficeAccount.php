@@ -11,7 +11,7 @@ class OfficeAccount extends Model
     use HasTenantScope;
 
     protected $fillable = [
-        'tenant_id', 'account_name', 'account_number', 'description', 'opening_balance',
+        'tenant_id', 'account_name', 'account_number', 'chart_account_id', 'description', 'opening_balance',
         'current_balance', 'qr_code', 'status', 'created_by',
     ];
 
@@ -23,6 +23,11 @@ class OfficeAccount extends Model
     public function transactions()
     {
         return $this->hasMany(OfficeTransaction::class);
+    }
+
+    public function chartAccount()
+    {
+        return $this->belongsTo(\App\Models\Finance\ChartOfAccount::class, 'chart_account_id');
     }
 
     public function getQrCodeUrlAttribute(): ?string

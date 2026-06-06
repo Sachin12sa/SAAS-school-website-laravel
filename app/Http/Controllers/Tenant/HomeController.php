@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Models\CalendarEvent;
 use App\Models\CmsFeature;
 use App\Models\CmsGallery;
 use App\Models\CmsPageSection;
@@ -24,6 +25,14 @@ class HomeController extends Controller
     {
         $news         = NewsPost::published()->where('show_on_website', true)->latest()->with(['author', 'tags'])->take(3)->get();
         $events       = Event::upcoming()->take(3)->get();
+
+        // Academic calendar — upcoming holidays and events for navbar dropdown + homepage block
+        $calendarEvents = CalendarEvent::whereIn('audience', ['all', 'students', 'parents'])
+            ->where('start_date', '>=', now())
+            ->where('start_date', '<=', now()->addDays(30))
+            ->orderBy('start_date')
+            ->limit(5)
+            ->get();
         $teachers     = TeacherWebsite::featured()->ordered()->take(4)->get();
         $testimonials = Testimonial::featured()->take(3)->get();
         $page         = Page::with('visibleBlocks')->bySlug('home')->first();
@@ -46,7 +55,7 @@ class HomeController extends Controller
 
         return view(WebsiteTemplate::view('home'), compact(
             'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections',
-            'sliders', 'features', 'faqs', 'galleries', 'homeHero', 'blocks'
+            'sliders', 'features', 'faqs', 'galleries', 'homeHero', 'blocks', 'calendarEvents'
         ));
     }
 }

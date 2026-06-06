@@ -47,13 +47,14 @@ class ReportsCenterController extends Controller
         $chartType = $request->get('chart_type', $selectedView?->chart_type ?? $payload['chart']['type']);
 
         return view('tenant.sms.admin.reports.workspace', [
-            'definitions' => $definitions,
-            'activeKey' => $activeKey,
-            'active' => $active,
-            'savedViews' => $savedViews,
+            'definitions'  => $definitions,
+            'activeKey'    => $activeKey,
+            'active'       => $active,
+            'savedViews'   => $savedViews,
             'selectedView' => $selectedView,
-            'visibleColumns' => $visibleColumns ?: $payload['columns'],
-            'chartType' => $chartType,
+            'visibleColumns'=> $visibleColumns ?: $payload['columns'],
+            'chartType'    => $chartType,
+            'reportError'  => null,          // default — overridden by emptyReport() if needed
             ...$payload,
         ]);
     }
@@ -193,7 +194,32 @@ class ReportsCenterController extends Controller
                 'filters' => ['month', 'bus_id'],
                 'permissions'=>['transport','transport_finance'],
             ],
-])->filter(function($definition) use ($user) {
+            // ── New reports ──────────────────────────────────────────
+            'exam_results' => [
+                'group' => 'Academics',
+                'title' => 'Exam Results',
+                'description' => 'Class-wise pass/fail rates, GPA, and per-student result overview.',
+                'icon' => 'bi-clipboard2-data-fill',
+                'filters' => ['exam_id', 'class_id'],
+                'permissions' => ['exams', 'result'],
+            ],
+            'staff_records' => [
+                'group' => 'Students',
+                'title' => 'Staff Records',
+                'description' => 'Employee list with designation, department, joining date, and status.',
+                'icon' => 'bi-person-badge-fill',
+                'filters' => ['department_id', 'designation_id', 'status'],
+                'permissions' => ['all_staffs', 'create_user', 'staff_view_only'],
+            ],
+            'fee_defaulters' => [
+                'group' => 'Finance',
+                'title' => 'Fee Defaulters',
+                'description' => 'Students with unpaid or partially paid fee balances.',
+                'icon' => 'bi-exclamation-triangle-fill',
+                'filters' => ['class_id', 'section_id'],
+                'permissions' => ['fee_report', 'finance_workspace'],
+            ],
+        ])->filter(function ($definition) use ($user) {
             $permissions = $definition['permissions'] ?? [];
             return $user && (empty($permissions) || $user->canAccessAny($permissions));
         });
@@ -201,18 +227,26 @@ class ReportsCenterController extends Controller
 
     private function build(string $key, Request $request, bool $forExport = false): array
     {
-        return match ($key) {
-            'student_attendance' => $this->studentAttendance($request, $forExport),
-            'employee_attendance' => $this->employeeAttendance($request, $forExport),
-            'homework_report' => $this->taskReport($request, $forExport, 'homework'),
-            'assignment_report' => $this->taskReport($request, $forExport, 'assignment'),
-            'library_fines' => $this->libraryFines($request, $forExport),
-            'fee_collection' => $this->feeCollection($request, $forExport),
-            'inventory_stock' => $this->inventoryStock($request, $forExport),
-            'hostel_occupancy' => $this->hostelOccupancy($request, $forExport),
-            'transport_finance' => $this->transportFinance($request, $forExport),
-            default => $this->studentRecords($request, $forExport),
-        };
+        try {
+            return match ($key) {
+                'student_attendance'  => $this->studentAttendance($request, $forExport),
+                'employee_attendance' => $this->employeeAttendance($request, $forExport),
+                'homework_report'     => $this->taskReport($request, $forExport, 'homework'),
+                'assignment_report'   => $this->taskReport($request, $forExport, 'assignment'),
+                'library_fines'       => $this->libraryFines($request, $forExport),
+                'fee_collection'      => $this->feeCollection($request, $forExport),
+                'inventory_stock'     => $this->inventoryStock($request, $forExport),
+                'hostel_occupancy'    => $this->hostelOccupancy($request, $forExport),
+                'transport_finance'   => $this->transportFinance($request, $forExport),
+                'exam_results'        => $this->examResults($request, $forExport),
+                'staff_records'       => $this->staffRecords($request, $forExport),
+                'fee_defaulters'      => $this->feeDefaulters($request, $forExport),
+                default               => $this->studentRecords($request, $forExport),
+            };
+        } catch (\Throwable $e) {
+            \Log::warning("ReportsCenter [{$key}] error: " . $e->getMessage());
+            return $this->emptyReport("Report failed: " . $e->getMessage());
+        }
     }
 
     private function studentRecords(Request $request, bool $forExport): array
@@ -341,26 +375,222 @@ class ReportsCenterController extends Controller
     private function feeCollection(Request $request, bool $forExport): array
     {
         $from = $request->get('date_from', now()->startOfMonth()->toDateString());
-        $to = $request->get('date_to', now()->toDateString());
-        $query = StudentFee::with(['student','feeType'])
-            ->where('is_delete',0)->where('status','paid')
-            ->whereBetween('payment_date',[$from,$to])
-            ->when($request->filled('payment_method'),fn($q)=>$q->where('payment_method',$request->payment_method));
-        $all=(clone $query)->get();
-        $byMethod=$all->groupBy(fn($r)=>$r->payment_method ?: 'Unknown');
+        $to   = $request->get('date_to',   now()->toDateString());
+
+        // FIX: include all fees created in the period, not just paid ones
+        $query = StudentFee::with(['student', 'feeType'])
+            ->where('is_delete', 0)
+            ->whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])
+            ->when($request->filled('payment_method'), fn ($q) => $q->where('payment_method', $request->payment_method));
+
+        $all     = (clone $query)->get();
+        $paid    = $all->where('status', 'paid');
+        $unpaid  = $all->where('status', '!=', 'paid');
+        $byMethod = $paid->groupBy(fn ($r) => $r->payment_method ?: 'Unknown');
+
         return [
-            'summary'=>[
-                ['label'=>'Collected','value'=>'Rs. '.number_format((float)$all->sum('paid_amount'),2)],
-                ['label'=>'Payments','value'=>$all->count()],
-                ['label'=>'Cash','value'=>'Rs. '.number_format((float)$all->where('payment_method','cash')->sum('paid_amount'),2)],
-                ['label'=>'Online','value'=>'Rs. '.number_format((float)$all->where('payment_method','online')->sum('paid_amount'),2)],
+            'summary' => [
+                ['label' => 'Total Billed',  'value' => 'Rs. ' . number_format((float) $all->sum('final_amount'), 2)],
+                ['label' => 'Collected',     'value' => 'Rs. ' . number_format((float) $paid->sum('paid_amount'), 2)],
+                ['label' => 'Unpaid',        'value' => 'Rs. ' . number_format((float) $unpaid->sum('final_amount'), 2)],
+                ['label' => 'Payments',      'value' => $paid->count()],
             ],
-            'chart'=>['type'=>'doughnut','title'=>'Collection by payment method','labels'=>$byMethod->keys()->values(),'values'=>$byMethod->map(fn($g)=>(float)$g->sum('paid_amount'))->values()],
-            'columns'=>['Student','Fee Type','Amount','Method','Payment Date'],
-            'rows'=>$forExport?collect():$query->orderByDesc('payment_date')->paginate(20)->withQueryString(),
-            'filtersData'=>['date_from'=>$from,'date_to'=>$to],
-            'exportHeaders'=>['Student','Fee Type','Amount','Method','Payment Date'],
-            'exportRows'=>$all->map(fn($r)=>[trim(($r->student?->name ?? '').' '.($r->student?->last_name ?? '')),$r->feeType?->name,(float)$r->paid_amount,$r->payment_method,$r->payment_date]),
+            'chart' => [
+                'type'   => 'doughnut',
+                'title'  => 'Collection by payment method',
+                'labels' => $byMethod->keys()->values(),
+                'values' => $byMethod->map(fn ($g) => (float) $g->sum('paid_amount'))->values(),
+            ],
+            'columns' => ['Student', 'Fee Type', 'Billed', 'Paid', 'Status', 'Method', 'Date'],
+            'rows'    => $forExport ? collect() : $query->orderByDesc('created_at')->paginate(20)->withQueryString(),
+            'filtersData' => [
+                'date_from' => $from, 'date_to' => $to,
+                'fee_types' => FeeType::orderBy('name')->get(),
+            ],
+            'exportHeaders' => ['Student', 'Fee Type', 'Billed', 'Paid', 'Status', 'Method', 'Date'],
+            'exportRows'    => $all->map(fn ($r) => [
+                trim(($r->student?->name ?? '') . ' ' . ($r->student?->last_name ?? '')),
+                $r->feeType?->name,
+                (float) $r->final_amount,
+                (float) $r->paid_amount,
+                ucfirst($r->status),
+                $r->payment_method ?: '—',
+                $r->payment_date ?? '—',
+            ]),
+        ];
+    }
+
+    // ── NEW: Exam Results ─────────────────────────────────────────────────────
+    private function examResults(Request $request, bool $forExport): array
+    {
+        $examId  = $request->get('exam_id');
+        $classId = $request->get('class_id');
+
+        $exams = \App\Models\ExamModel::where('is_delete', 0)->orderByDesc('id')->get(['id', 'name']);
+
+        if (! $examId) {
+            return array_merge($this->emptyReport('Select an exam above to view results.'), [
+                'filtersData' => ['exams' => $exams, 'classes' => ClassModel::orderBy('name')->get()],
+                'columns' => ['Student', 'Class', 'Total', '%', 'GPA', 'Result', 'Rank'],
+            ]);
+        }
+
+        $positions = DB::table('exam_positions')
+            ->where('exam_id', $examId)
+            ->when($classId, fn ($q) => $q->where('class_id', $classId))
+            ->join('users', 'users.id', '=', 'exam_positions.student_id')
+            ->leftJoin('classes', 'classes.id', '=', 'exam_positions.class_id')
+            ->select([
+                'exam_positions.*',
+                'users.name', 'users.last_name', 'users.admission_number',
+                'classes.name as class_name',
+            ])
+            ->orderBy('exam_positions.class_rank')
+            ->get();
+
+        $total    = $positions->count();
+        $passed   = $positions->where('is_pass', 1)->count();
+        $failed   = $positions->where('is_pass', 0)->where('is_absent', 0)->count();
+        $absent   = $positions->where('is_absent', 1)->count();
+        $avgPct   = $total > 0 ? round($positions->avg('percentage'), 1) : 0;
+
+        return [
+            'summary' => [
+                ['label' => 'Total Students', 'value' => $total],
+                ['label' => 'Passed',         'value' => $passed . ($total ? ' (' . round($passed / $total * 100) . '%)' : '')],
+                ['label' => 'Failed / NG',    'value' => $failed],
+                ['label' => 'Avg. Percentage','value' => $avgPct . '%'],
+            ],
+            'chart' => [
+                'type'   => 'doughnut',
+                'title'  => 'Pass / Fail breakdown',
+                'labels' => collect(['Pass', 'Fail', 'Absent']),
+                'values' => collect([$passed, $failed, $absent]),
+            ],
+            'columns' => ['Student', 'Class', 'Total Marks', 'Percentage', 'GPA', 'Result', 'Rank'],
+            'rows'    => $forExport ? collect() : collect($positions)->forPage(request('page', 1), 20),
+            'filtersData' => [
+                'exams'   => $exams,
+                'classes' => ClassModel::orderBy('name')->get(),
+            ],
+            'exportHeaders' => ['Student', 'Admission', 'Class', 'Total Obtained', 'Total Marks', 'Percentage', 'GPA', 'Result', 'Rank'],
+            'exportRows' => $positions->map(fn ($r) => [
+                trim($r->name . ' ' . $r->last_name),
+                $r->admission_number,
+                $r->class_name ?? '—',
+                round($r->total_obtained, 1),
+                round($r->total_full_marks, 0),
+                round($r->percentage, 1) . '%',
+                $r->gpa ?? '—',
+                $r->is_absent ? 'AB' : ($r->is_pass ? 'Pass' : 'Fail'),
+                $r->class_rank ?? '—',
+            ]),
+        ];
+    }
+
+    // ── NEW: Staff Records ────────────────────────────────────────────────────
+    private function staffRecords(Request $request, bool $forExport): array
+    {
+        $query = User::with(['designation', 'department'])
+            ->whereIn('user_type', [2, 5, 6])
+            ->where('is_delete', 0)
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('department_id'), fn ($q) => $q->where('department_id', $request->department_id))
+            ->when($request->filled('designation_id'), fn ($q) => $q->where('designation_id', $request->designation_id));
+
+        $all = (clone $query)->get();
+
+        return [
+            'summary' => [
+                ['label' => 'Total Staff',   'value' => $all->count()],
+                ['label' => 'Active',        'value' => $all->where('status', 1)->count()],
+                ['label' => 'Inactive',      'value' => $all->where('status', 0)->count()],
+                ['label' => 'Departments',   'value' => $all->pluck('department_id')->filter()->unique()->count()],
+            ],
+            'chart' => [
+                'type'   => 'bar',
+                'title'  => 'Staff by designation',
+                'labels' => $all->groupBy(fn ($e) => $e->designation?->name ?? 'Unassigned')->keys()->values(),
+                'values' => $all->groupBy(fn ($e) => $e->designation?->name ?? 'Unassigned')->map->count()->values(),
+            ],
+            'columns' => ['Name', 'Username', 'Designation', 'Department', 'Mobile', 'Status'],
+            'rows'    => $forExport ? collect() : $query->orderBy('name')->paginate(20)->withQueryString(),
+            'filtersData' => [
+                'departments'  => \App\Models\Department::orderBy('name')->get(),
+                'designations' => \App\Models\Designation::orderBy('name')->get(),
+            ],
+            'exportHeaders' => ['Name', 'Email', 'Username', 'Designation', 'Department', 'Mobile', 'Joining Date', 'Status'],
+            'exportRows' => $all->map(fn ($e) => [
+                trim($e->name . ' ' . $e->last_name),
+                $e->email,
+                $e->username,
+                $e->designation?->name,
+                $e->department?->name,
+                $e->mobile_number,
+                $e->joining_date,
+                $e->status ? 'Active' : 'Inactive',
+            ]),
+        ];
+    }
+
+    // ── NEW: Fee Defaulters ───────────────────────────────────────────────────
+    private function feeDefaulters(Request $request, bool $forExport): array
+    {
+        $query = StudentFee::with(['student.myClass', 'student.mySection', 'feeType'])
+            ->where('is_delete', 0)
+            ->where('status', '!=', 'paid')
+            ->whereNotNull('student_id')
+            ->when($request->filled('class_id'),   fn ($q) => $q->where('class_id',   $request->class_id))
+            ->when($request->filled('section_id'), fn ($q) => $q->whereHas('student', fn ($s) => $s->where('section_id', $request->section_id)));
+
+        $all      = (clone $query)->get();
+        $overdue  = $all->filter(fn ($r) => $r->due_date && $r->due_date < now()->toDateString());
+        $total    = (float) $all->sum('final_amount') - (float) $all->sum('paid_amount');
+
+        return [
+            'summary' => [
+                ['label' => 'Defaulters',      'value' => $all->pluck('student_id')->unique()->count()],
+                ['label' => 'Total Balance',   'value' => 'Rs. ' . number_format($total, 2)],
+                ['label' => 'Overdue Records', 'value' => $overdue->count()],
+                ['label' => 'Overdue Balance', 'value' => 'Rs. ' . number_format((float) $overdue->sum('final_amount') - (float) $overdue->sum('paid_amount'), 2)],
+            ],
+            'chart' => [
+                'type'   => 'bar',
+                'title'  => 'Defaulters by class',
+                'labels' => $all->groupBy(fn ($r) => $r->student?->myClass?->name ?? 'Unassigned')->keys()->values(),
+                'values' => $all->groupBy(fn ($r) => $r->student?->myClass?->name ?? 'Unassigned')->map->count()->values(),
+            ],
+            'columns' => ['Student', 'Class', 'Fee Type', 'Balance', 'Due Date', 'Status'],
+            'rows'    => $forExport ? collect() : $query->orderBy('due_date')->paginate(20)->withQueryString(),
+            'filtersData' => [
+                'classes'  => ClassModel::orderBy('name')->get(),
+                'sections' => $request->filled('class_id') ? ClassSectionModel::where('class_id', $request->class_id)->orderBy('name')->get() : collect(),
+            ],
+            'exportHeaders' => ['Student', 'Admission', 'Class', 'Section', 'Fee Type', 'Balance', 'Due Date'],
+            'exportRows' => $all->map(fn ($r) => [
+                trim(($r->student?->name ?? '') . ' ' . ($r->student?->last_name ?? '')),
+                $r->student?->admission_number,
+                $r->student?->myClass?->name,
+                $r->student?->mySection?->name,
+                $r->feeType?->name,
+                number_format((float) $r->final_amount - (float) $r->paid_amount, 2),
+                $r->due_date ?? '—',
+            ]),
+        ];
+    }
+
+    // ── Empty report fallback ─────────────────────────────────────────────────
+    private function emptyReport(string $message = 'No data available.'): array
+    {
+        return [
+            'summary'      => [['label' => 'Status', 'value' => '—']],
+            'chart'        => ['type' => 'bar', 'title' => '', 'labels' => collect(), 'values' => collect()],
+            'columns'      => ['Info'],
+            'rows'         => collect([]),
+            'filtersData'  => [],
+            'exportHeaders'=> ['Info'],
+            'exportRows'   => collect([[$message]]),
+            'reportError'  => $message,   // becomes $reportError in view via spread
         ];
     }
 

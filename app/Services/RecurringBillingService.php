@@ -14,6 +14,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class RecurringBillingService
 {
@@ -96,6 +97,15 @@ class RecurringBillingService
             ->chunkById(100, function ($schedules) use (&$created) {
                 foreach ($schedules as $schedule) {
                     $period = Carbon::parse($schedule->next_run_date)->startOfMonth();
+
+                    // ── Guard 1: Skip vacation months ─────────────────────
+                    if (! $schedule->shouldRunInMonth($period)) {
+                        Log::info("[RecurringBilling] Skipped schedule #{$schedule->id} — month {$period->month} in skip_months.");
+                        // Still advance next_run_date so it doesn't queue up
+                        $schedule->update(['next_run_date' => $this->nextRunDate($period, $schedule->frequency)->toDateString()]);
+                        continue;
+                    }
+
                     $created += $this->generateScheduleForPeriod($schedule, $period) ? 1 : 0;
                     $schedule->update(['next_run_date' => $this->nextRunDate($period, $schedule->frequency)->toDateString()]);
                 }
@@ -107,7 +117,7 @@ class RecurringBillingService
     public function generateScheduleForPeriod(RecurringBillingSchedule $schedule, Carbon $period): ?StudentFee
     {
         return DB::transaction(function () use ($schedule, $period) {
-            $period = $period->copy()->startOfMonth();
+            $period  = $period->copy()->startOfMonth();
             $dueDate = $period->copy()->day(min((int) $schedule->due_day, $period->daysInMonth));
 
             $run = RecurringBillingRun::firstOrCreate(
@@ -131,6 +141,21 @@ class RecurringBillingService
                 return null;
             }
 
+            // ── Guard 2: Skip suspended/inactive students for variable fees ──
+            // Tuition (school_fee module) still bills even if suspended.
+            // Hostel, Transport, Canteen skip billing for suspended students.
+            $variableModules = ['hostel', 'transport', 'canteen', 'coaching'];
+            if (
+                $schedule->skip_suspended_students !== false
+                && in_array($schedule->module, $variableModules)
+                && in_array($student->status ?? 'active', ['suspended', 'inactive', 'expelled', 'on_leave'])
+            ) {
+                $run->update(['status' => 'skipped', 'message' => "Student {$student->id} is {$student->status} — skipped variable fee."]);
+                Log::info("[RecurringBilling] Skipped schedule #{$schedule->id} — student {$student->id} is {$student->status}.");
+                return null;
+            }
+            // ─────────────────────────────────────────────────────────────────
+
             $exists = StudentFee::where('recurring_billing_schedule_id', $schedule->id)
                 ->where('billing_period', $period->toDateString())
                 ->where('is_delete', 0)
@@ -142,20 +167,20 @@ class RecurringBillingService
             }
 
             $fee = StudentFee::create([
-                'student_id' => $student->id,
-                'class_id' => $student->class_id ?: 0,
-                'fee_type_id' => $schedule->fee_type_id,
+                'student_id'                    => $student->id,
+                'class_id'                      => $student->class_id ?: 0,
+                'fee_type_id'                   => $schedule->fee_type_id,
                 'recurring_billing_schedule_id' => $schedule->id,
-                'source_type' => $schedule->source_type,
-                'source_id' => $schedule->source_id,
-                'billing_period' => $period->toDateString(),
-                'amount' => $schedule->amount,
-                'final_amount' => $schedule->amount,
-                'due_date' => $dueDate->toDateString(),
-                'paid_amount' => 0,
-                'status' => 'pending',
-                'remarks' => $schedule->title,
-                'created_by' => $schedule->created_by,
+                'source_type'                   => $schedule->source_type,
+                'source_id'                     => $schedule->source_id,
+                'billing_period'                => $period->toDateString(),
+                'amount'                        => $schedule->amount,
+                'final_amount'                  => $schedule->amount,
+                'due_date'                      => $dueDate->toDateString(),
+                'paid_amount'                   => 0,
+                'status'                        => 'pending',
+                'remarks'                       => $schedule->title,
+                'created_by'                    => $schedule->created_by,
             ]);
 
             $this->syncServiceCollection($schedule, $fee, $period);
@@ -251,6 +276,75 @@ class RecurringBillingService
                 'created_by' => Auth::id(),
             ]
         );
+    }
+
+    /**
+     * Create a recurring schedule for a standard school fee (monthly/quarterly/yearly).
+     *
+     * Call this when allocating a fee group to students — for fee types with
+     * frequency = monthly/quarterly/yearly, this creates a recurring schedule so
+     * the fee is automatically generated each period without admin intervention.
+     *
+     * @param  User      $student
+     * @param  FeeType   $feeType
+     * @param  float     $amount     Can override the fee_type default
+     * @param  string    $startDate  When billing starts (default: today)
+     * @param  int       $dueDay     Day of month the fee is due (default: 1)
+     */
+    public function createSchoolFeeSchedule(
+        User     $student,
+        FeeType  $feeType,
+        float    $amount,
+        ?string  $startDate = null,
+        int      $dueDay    = 1
+    ): ?RecurringBillingSchedule {
+        // Only create recurring for non-one-time fee types
+        if ($feeType->frequency === 'one_time') {
+            return null;
+        }
+
+        $schedule = $this->upsertStudentSchedule([
+            'module'      => 'school_fee',
+            'title'       => $feeType->name . ' (Auto-recurring)',
+            'billable_id' => $student->id,
+            'fee_type_id' => $feeType->id,
+            'amount'      => $amount,
+            'frequency'   => $feeType->frequency,
+            'start_date'  => $startDate ?? now()->toDateString(),
+            'due_day'     => $dueDay,
+            'source_type' => FeeType::class,
+            'source_id'   => $feeType->id,
+            'metadata'    => [
+                'fee_category' => $feeType->fee_category ?? 'academic',
+                'student_name' => trim($student->name . ' ' . $student->last_name),
+            ],
+        ]);
+
+        // Generate the first bill immediately
+        $this->generateScheduleForPeriod($schedule, Carbon::parse($schedule->start_date)->startOfMonth());
+
+        return $schedule;
+    }
+
+    /**
+     * Get all active recurring schedules for a student with next bill info.
+     */
+    public function getStudentSchedules(int $studentId): \Illuminate\Support\Collection
+    {
+        return RecurringBillingSchedule::where('billable_id', $studentId)
+            ->where('billable_type', 'student')
+            ->where('status', 'active')
+            ->with(['feeType'])
+            ->orderBy('module')
+            ->get();
+    }
+
+    /**
+     * Cancel a recurring schedule (e.g., student transferred/graduated).
+     */
+    public function cancelSchedule(RecurringBillingSchedule $schedule): void
+    {
+        $schedule->update(['status' => 'cancelled', 'next_run_date' => null]);
     }
 
     private function nextRunDate(Carbon $period, string $frequency): Carbon

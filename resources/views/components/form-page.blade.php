@@ -87,6 +87,20 @@
 
             <x-alert />
 
+            @if ($errors->any())
+                <div class="alert alert-danger border-0 rounded-3 d-flex gap-3 align-items-start mb-3 shadow-sm">
+                    <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0 mt-1"></i>
+                    <div>
+                        <div class="fw-semibold mb-1">Please fix the following before saving:</div>
+                        <ul class="mb-0 ps-3">
+                            @foreach ($errors->all() as $error)
+                                <li class="small">{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
             <form
                 method="{{ $formMethod }}"
                 action="{{ $action }}"

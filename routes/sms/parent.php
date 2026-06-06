@@ -15,7 +15,9 @@ Route::get('my_student/calendar/{student}', [ParentDashboardController::class, '
 Route::get('my_student/fees/{student}', [ParentDashboardController::class, 'fees'])->name('children.fees');
 Route::get('my_student/transport/{student}', [ParentDashboardController::class, 'transport'])->name('children.transport');
 Route::get('my_student/hostel/{student}', [ParentDashboardController::class, 'hostel'])->name('children.hostel');
-Route::get('my_student/health/{student}', [ParentDashboardController::class, 'health'])->name('children.health');
+Route::get('my_student/health/{student}',    [ParentDashboardController::class, 'health'])   ->name('children.health');
+// Fix P8: homework view for parent (was commented-out legacy code — now properly wired)
+Route::get('my_student/homework/{student}',  [ParentDashboardController::class, 'homework']) ->name('children.homework');
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');

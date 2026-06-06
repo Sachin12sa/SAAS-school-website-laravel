@@ -1,9 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController;
-use App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController;
-use App\Http\Controllers\Tenant\SMS\Admin\FeeController;
 use App\Http\Controllers\Tenant\SMS\Admin\HealthController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFaqController;
 use App\Http\Controllers\Tenant\Admin\Frontend\FrontendFeatureController;
@@ -96,6 +93,7 @@ use App\Http\Controllers\Tenant\SMS\Admin\AiSmsController;
 use App\Http\Controllers\Tenant\SMS\Admin\AiHomeworkController;
 use App\Http\Controllers\Tenant\SMS\Admin\AiReportRemarkController;
 use App\Http\Controllers\Tenant\SMS\Admin\AiInsightController;
+use App\Http\Controllers\Tenant\SMS\Admin\AiInsightsHubController;
 use App\Http\Controllers\Tenant\SMS\Admin\AiSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\SchoolSettingController;
 use App\Http\Controllers\Tenant\SMS\Admin\UserLoginLogController;
@@ -132,7 +130,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant_auth', 'admi
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 Route::get('/reports', [ReportsCenterController::class, 'index'])->name('reports.index');
-Route::get('/reports/export', [ReportsCenterController::class, 'export'])->name('reports.export');
+Route::get('/reports/export', [ReportsCenterController::class, 'export'])->name('reports.export')->middleware('audit:export,reports');
 Route::post('/reports/views', [ReportsCenterController::class, 'storeView'])->name('reports.views.store');
 Route::delete('/reports/views/{savedReportView}', [ReportsCenterController::class, 'destroyView'])->name('reports.views.destroy');
 Route::get('/builders', [BuilderStudioController::class, 'index'])->name('builders.index');
@@ -141,6 +139,8 @@ Route::post('/form-builder', [FormBuilderController::class, 'store'])->name('for
 Route::get('/form-builder/{form}/edit', [FormBuilderController::class, 'edit'])->name('form-builder.edit');
 Route::put('/form-builder/{form}', [FormBuilderController::class, 'update'])->name('form-builder.update');
 Route::delete('/form-builder/{form}', [FormBuilderController::class, 'destroy'])->name('form-builder.destroy');
+// preview + submit stay inside admin group for admin-access (admin viewing own form)
+// BUT we also register PUBLIC versions outside the admin group below
 Route::get('/form-builder/{form}/preview', [FormBuilderController::class, 'preview'])->name('form-builder.preview');
 Route::post('/form-builder/{form}/submit', [FormBuilderController::class, 'submit'])->name('form-builder.submit');
 Route::get('/form-builder/{form}/submissions', [FormBuilderController::class, 'submissions'])->name('form-builder.submissions');
@@ -155,22 +155,42 @@ Route::delete('/workflows/{workflow}', [WorkflowBuilderController::class, 'destr
 Route::get('/actions', [ActionCenterController::class, 'index'])->name('actions.index');
 Route::get('/global-search', [GlobalSearchController::class, 'index'])->name('global-search');
 Route::get('/reports/student-records', [OperationalReportController::class, 'studentRecords'])->name('reports.student-records');
-Route::get('/reports/student-records/export', [OperationalReportController::class, 'exportStudentRecords'])->name('reports.student-records.export');
+Route::get('/reports/student-records/export', [OperationalReportController::class, 'exportStudentRecords'])->name('reports.student-records.export')->middleware('audit:export,students');
 Route::get('/reports/inventory-stock', [OperationalReportController::class, 'inventoryStock'])->middleware('check_feature:inventory')->name('reports.inventory-stock');
 Route::get('/reports/hostel-occupancy', [OperationalReportController::class, 'hostelOccupancy'])->middleware('check_feature:hostel')->name('reports.hostel-occupancy');
 Route::get('/reports/transport-finance', [OperationalReportController::class, 'transportFinance'])->middleware('check_feature:transport')->name('reports.transport-finance');
+
+Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
+    Route::get('competitions', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'index'])->name('competitions.index');
+    Route::get('competitions/create', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'create'])->name('competitions.create');
+    Route::post('competitions', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'store'])->name('competitions.store');
+    Route::get('competitions/{competition}', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'show'])->name('competitions.show');
+    Route::get('competitions/{competition}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'edit'])->name('competitions.edit');
+    Route::put('competitions/{competition}', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'update'])->name('competitions.update');
+    Route::patch('competitions/{competition}/status', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'updateStatus'])->name('competitions.status');
+    Route::get('leaderboards', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\LeaderboardController::class, 'index'])->name('leaderboards.index');
+    Route::get('attempts', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\LeaderboardController::class, 'attempts'])->name('attempts.index');
+    Route::get('anti-cheat', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\AntiCheatController::class, 'index'])->name('anti-cheat.index');
+    Route::patch('anti-cheat/{attempt}/review', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\AntiCheatController::class, 'review'])->name('anti-cheat.review');
+    Route::get('analytics', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\AnalyticsController::class, 'index'])->name('analytics.index');
+    Route::get('readiness', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\ReadinessController::class, 'index'])->name('readiness.index');
+});
 
 // ── School Settings (SMS-level) ────────────────────────────────────────────────
 Route::get ('settings',        [SchoolSettingController::class, 'index']) ->name('settings');
 Route::post('settings',        [SchoolSettingController::class, 'update'])->name('settings.update');
 
 // ── AI Settings ────────────────────────────────────────────────────────────────
-Route::get ('settings/ai',     [AiSettingController::class, 'edit'])  ->name('settings.ai');
-Route::post('settings/ai',     [AiSettingController::class, 'update'])->name('settings.ai.update');
+Route::get ('settings/ai',             [AiSettingController::class, 'edit'])       ->name('settings.ai');
+Route::post('settings/ai',             [AiSettingController::class, 'update'])     ->name('settings.ai.update');
+Route::post('settings/ai/briefing/now',[AiSettingController::class, 'sendBriefingNow'])->name('settings.ai.briefing.now');
 
 // ── User Login Logs ────────────────────────────────────────────────────────────
 Route::get   ('user-login-logs',        [UserLoginLogController::class, 'index'])->name('user-login-logs.index');
 Route::delete('user-login-logs/clear',  [UserLoginLogController::class, 'clear'])->name('user-login-logs.clear');
+// Download / Activity Audit Log
+Route::get   ('activity-logs',          [\App\Http\Controllers\Tenant\SMS\Admin\ActivityLogController::class, 'index'])->name('activity-logs.index');
+Route::delete('activity-logs/clear',    [\App\Http\Controllers\Tenant\SMS\Admin\ActivityLogController::class, 'clear'])->name('activity-logs.clear');
 Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
 Route::get('calendar/events', [CalendarController::class, 'feed'])->name('calendar.events');
 Route::get('calendar/bs-dates', [CalendarController::class, 'bsDates'])->name('calendar.bs-dates');
@@ -187,6 +207,21 @@ Route::middleware('check_feature:live_class')->group(function () {
     Route::post('live-classes/settings', [LiveClassSettingController::class, 'update'])->name('live-classes.settings.update');
     Route::resource('live-classes', LiveClassController::class)->only(['index', 'create', 'store', 'destroy']);
 });
+
+// ── Public Form Builder: preview + submit accessible by anyone (students/parents/guests) ──
+Route::get ('/forms/{form}/view',   [\App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController::class, 'publicPreview'])->name('form-builder.public.preview');
+Route::post('/forms/{form}/submit', [\App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController::class, 'submit'])->name('form-builder.public.submit');
+
+// ── Payment Gateway Webhooks (no auth, no CSRF — called by Khalti/eSewa servers) ──
+// These MUST be excluded from CSRF — see bootstrap/app.php validateCsrfTokens(except:[])
+Route::post('fee/gateway/khalti/webhook', [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'webhook'])->name('fee.gateway.khalti.webhook');
+Route::get ('fee/gateway/khalti/return',  [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'returnUrl'])->name('fee.gateway.khalti.return');
+
+// ── Khalti payment initiation (requires auth) ──
+Route::prefix('admin')->name('admin.')->middleware(['auth','tenant_auth','admin_access'])->group(function () {
+    Route::post('fee/gateway/khalti/initiate', [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'initiate'])->name('fee.gateway.khalti.initiate');
+});
+
 Route::get('account', [AccountController::class, 'edit'])->name('account');
 Route::post('account', [AccountController::class, 'update'])->name('account.update');
 Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
@@ -207,11 +242,11 @@ Route::get('admins/export', [AdminController::class, 'export'])->name('admins.ex
 Route::resource('admins', AdminController::class)->except(['show']);
 
 // ── Teachers ───────────────────────────────────────────────────────────────────
-Route::get('teachers/export', [TeacherController::class, 'export'])->name('teachers.export');
+Route::get('teachers/export', [TeacherController::class, 'export'])->name('teachers.export')->middleware('audit:export,employees');
 Route::resource('teachers', TeacherController::class)->except(['show']);
 
 // ── Students ───────────────────────────────────────────────────────────────────
-Route::get('students/export',        [StudentController::class, 'export'])       ->name('students.export');
+Route::match(['get','post'], 'students/export', [StudentController::class, 'export'])->name('students.export')->middleware('audit:export,students');
 Route::get('students/roll-number',   [StudentController::class, 'getRollNumber'])->name('students.roll-number');
 Route::get('students/sections',      [StudentController::class, 'getSections'])  ->name('students.sections');
 Route::get('students/search-parent',  [StudentController::class, 'searchParent'])  ->name('students.search-parent');
@@ -251,7 +286,7 @@ Route::post('assign_class_teacher/add',                   [\App\Http\Controllers
 Route::get ('assign_class_teacher/edit/{id}',             [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'edit'])        ->name('assign_class_teacher.edit');
 Route::post('assign_class_teacher/edit/{id}',             [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'update'])      ->name('assign_class_teacher.update');
 Route::get ('assign_class_teacher/edit_single/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'editSingle'])  ->name('assign_class_teacher.edit_single');
-Route::get ('assign_class_teacher/delete/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'delete'])      ->name('assign_class_teacher.delete');
+Route::delete('assign_class_teacher/{id}',                [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'delete'])      ->name('assign_class_teacher.delete');
 Route::post('assign_class_teacher/get_sections',          [\App\Http\Controllers\Tenant\SMS\Admin\ClassTeacherController::class, 'getSections']) ->name('assign_class_teacher.get_sections');
 
 }); // end check_feature:sms (core people)
@@ -261,7 +296,9 @@ Route::middleware('check_feature:library')->group(function () {
     Route::middleware('user_type:6,librarian')->group(function () {
         Route::get ('library/book/list',          [LibraryController::class, 'bookList'])   ->name('library.book.list');
         Route::get ('library/book/add',           [LibraryController::class, 'bookAdd'])    ->name('library.book.add');
-        Route::get ('library/return_policy',      [LibraryController::class, 'returnPolicy'])->name('library.return_policy');
+        Route::get ('library/return_policy',        [LibraryController::class, 'returnPolicy'])->name('library.return_policy');
+        Route::get ('library/settings',             [LibraryController::class, 'settings'])->name('library.settings');
+        Route::post('library/settings',             [LibraryController::class, 'saveSettings'])->name('library.settings.save');
         Route::post('library/book/add',           [LibraryController::class, 'bookInsert']) ->name('library.book.insert');
         Route::get ('library/book/edit/{id}',     [LibraryController::class, 'bookEdit'])   ->name('library.book.edit');
         Route::post('library/book/edit/{id}',     [LibraryController::class, 'bookUpdate']) ->name('library.book.update');
@@ -359,12 +396,12 @@ Route::middleware(['auth'])->prefix('push')->name('push.')->group(function () {
     Route::post('unsubscribe',  [PushSubscriptionController::class, 'unsubscribe'])->name('unsubscribe');
 });
 
-Route::get ('notifications',           [NotificationCenterController::class, 'index'])       ->name('notifications.index');
-Route::get ('notifications/global',    [NotificationCenterController::class, 'global'])      ->name('notifications.global');
-Route::post('notifications/mark-read', [NotificationCenterController::class, 'markAllRead']) ->name('notifications.mark_read');
-Route::get ('notifications/{id}/read', [NotificationCenterController::class, 'read'])        ->name('notifications.read');
-Route::patch('notifications/preferences', [NotificationCenterController::class, 'updatePreferences'])
-    ->name('notifications.preferences.update');
+Route::get ('notifications',              [NotificationCenterController::class, 'index'])             ->name('notifications.index');
+Route::get ('notifications/global',       [NotificationCenterController::class, 'global'])            ->name('notifications.global');
+Route::post('notifications/mark-read',    [NotificationCenterController::class, 'markAllRead'])       ->name('notifications.mark_read');
+Route::post('notifications/send-test',    [NotificationCenterController::class, 'sendTest'])          ->name('notifications.send_test');
+Route::get ('notifications/{id}/read',    [NotificationCenterController::class, 'read'])              ->name('notifications.read');
+Route::patch('notifications/preferences', [NotificationCenterController::class, 'updatePreferences']) ->name('notifications.preferences.update');
 
 // ── Reception ────────────────────────────────────────────────────────────────
 Route::prefix('reception')->name('reception.')->middleware(['check_feature:reception', 'can_access:reception'])->group(function () {
@@ -374,6 +411,7 @@ Route::prefix('reception')->name('reception.')->middleware(['check_feature:recep
     Route::post('enquiries', [ReceptionController::class, 'storeEnquiry'])->name('enquiries.store');
     Route::put('enquiries/{enquiry}', [ReceptionController::class, 'updateEnquiry'])->name('enquiries.update');
     Route::delete('enquiries/{enquiry}', [ReceptionController::class, 'destroyEnquiry'])->name('enquiries.destroy');
+    Route::post('enquiries/{enquiry}/convert', [ReceptionController::class, 'convertEnquiry'])->name('enquiries.convert');
 
     Route::get('postal', [ReceptionController::class, 'postal'])->name('postal');
     Route::post('postal', [ReceptionController::class, 'storePostal'])->name('postal.store');
@@ -384,11 +422,13 @@ Route::prefix('reception')->name('reception.')->middleware(['check_feature:recep
     Route::post('calls', [ReceptionController::class, 'storeCall'])->name('calls.store');
     Route::put('calls/{call}', [ReceptionController::class, 'updateCall'])->name('calls.update');
     Route::delete('calls/{call}', [ReceptionController::class, 'destroyCall'])->name('calls.destroy');
+    Route::post('calls/{call}/follow-up-done', [ReceptionController::class, 'markFollowUpDone'])->name('calls.follow-up-done');
 
     Route::get('visitors', [ReceptionController::class, 'visitors'])->name('visitors');
     Route::post('visitors', [ReceptionController::class, 'storeVisitor'])->name('visitors.store');
     Route::put('visitors/{visitor}', [ReceptionController::class, 'updateVisitor'])->name('visitors.update');
     Route::delete('visitors/{visitor}', [ReceptionController::class, 'destroyVisitor'])->name('visitors.destroy');
+    Route::post('visitors/{visitor}/checkout', [ReceptionController::class, 'checkoutVisitor'])->name('visitors.checkout');
 
     Route::get('complaints', [ReceptionController::class, 'complaints'])->name('complaints');
     Route::post('complaints', [ReceptionController::class, 'storeComplaint'])->name('complaints.store');
@@ -428,15 +468,51 @@ Route::middleware('check_feature:id_cards')->group(function () {
     Route::post('id_card/print',                 [IdCardController::class, 'print'])           ->name('id-card.print');
 });
 
+// ── Course Plan & Lesson Plan Engine ─────────────────────────────────────────
+Route::prefix('academic')->name('academic.')->middleware(['auth', 'tenant_auth', 'admin_access', 'check_feature:course_planning'])->group(function () {
+    // Course Plans
+    Route::get   ('course-plans',                              [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'index'])->name('course-plans.index');
+    Route::get   ('course-plans/create',                       [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'create'])->name('course-plans.create');
+    Route::post  ('course-plans',                              [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'store'])->name('course-plans.store');
+    Route::get   ('course-plans/coordinator',                  [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'coordinatorDashboard'])->name('course-plans.coordinator');
+    Route::get   ('course-plans/{coursePlan}',                 [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'show'])->name('course-plans.show');
+    Route::post  ('course-plans/{coursePlan}/units',           [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'storeUnit'])->name('course-plans.units.store');
+    Route::delete('course-plans/{coursePlan}/units/{unit}',    [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'destroyUnit'])->name('course-plans.units.destroy');
+    Route::post  ('course-plans/{coursePlan}/submit',          [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'submitForReview'])->name('course-plans.submit');
+    Route::post  ('course-plans/{coursePlan}/review',          [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'review'])->name('course-plans.review');
+    Route::post  ('course-plans/{coursePlan}/reorder-units',   [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'reorderUnits'])->name('course-plans.reorder');
+
+    // Lesson Plans
+    Route::get   ('lesson-plans',                              [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'index'])->name('lesson-plans.index');
+    Route::get   ('lesson-plans/create/{unit}',                [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'create'])->name('lesson-plans.create');
+    Route::post  ('lesson-plans/{unit}',                       [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'store'])->name('lesson-plans.store');
+    Route::get   ('lesson-plans/{lessonPlan}',                 [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'show'])->name('lesson-plans.show');
+    Route::post  ('lesson-plans/{lessonPlan}/submit',          [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'submitForReview'])->name('lesson-plans.submit');
+    Route::post  ('lesson-plans/{lessonPlan}/review',          [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'review'])->name('lesson-plans.review');
+    Route::post  ('lesson-plans/{lessonPlan}/log-execution',   [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'logExecution'])->name('lesson-plans.log');
+    Route::post  ('lesson-plans/cascade-shift',                [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'cascadeShift'])->name('lesson-plans.cascade');
+});
+
 Route::prefix('report-card')->name('report-card.')->middleware('check_feature:examination')->group(function () {
     Route::get ('templates',             [ExaminationController::class, 'marksheetTemplate'])       ->name('templates');
     Route::post('templates',             [ExaminationController::class, 'marksheetTemplateStore'])  ->name('templates.store');
     Route::get ('templates/delete/{id}', [ExaminationController::class, 'marksheetTemplateDelete'])->name('templates.delete');
+
+    // ── Admit Card Builder + Generator ────────────────────────────────────────
+    Route::get   ('admit-card',                [\App\Http\Controllers\Tenant\SMS\Admin\AdmitCardController::class, 'index'])->name('admit-card.index');
+    Route::get   ('admit-card/use/{key}',      [\App\Http\Controllers\Tenant\SMS\Admin\AdmitCardController::class, 'useBuiltIn'])->name('admit-card.use');
+    Route::post  ('admit-card',                [\App\Http\Controllers\Tenant\SMS\Admin\AdmitCardController::class, 'store'])->name('admit-card.store');
+    Route::delete('admit-card/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\AdmitCardController::class, 'destroy'])->name('admit-card.destroy');
+    Route::get   ('admit-card/generate',       [\App\Http\Controllers\Tenant\SMS\Admin\AdmitCardController::class, 'generate'])->name('admit-card.generate');
+    Route::get   ('admit-card/print',          [\App\Http\Controllers\Tenant\SMS\Admin\AdmitCardController::class, 'render'])->name('admit-card.print');
+    // THE MISSING PRINT PIPELINE — now implemented
+    Route::get ('print',  [\App\Http\Controllers\Tenant\SMS\Admin\ReportCardPrintController::class, 'selectForm'])->name('print');
+    Route::post('print',  [\App\Http\Controllers\Tenant\SMS\Admin\ReportCardPrintController::class, 'generate'])->name('print.generate');
 });
 
 // ── Employee CRUD ──────────────────────────────────────────────────────────────
 Route::get   ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'index'])  ->name('employees.index');
-Route::get   ('employees/export',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'export']) ->name('employees.export');
+Route::get   ('employees/export',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'export']) ->name('employees.export')->middleware('audit:export,employees');
 Route::get   ('employees/create',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'create']) ->name('employees.create');
 Route::patch ('employees/{id}/personal-permissions', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'updatePersonalPermissions'])->name('employees.personal-permissions.update');
 Route::get   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'show'])   ->name('employees.show');
@@ -449,12 +525,13 @@ Route::delete('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\Emp
 Route::middleware('check_feature:attendance')->group(function () {
     Route::get ('attendance/student_attendance',               [AttendanceController::class, 'studentAttendance'])->name('attendance.student');
     Route::post('attendance/student_attendance_save',          [AttendanceController::class, 'saveStudentAttendance'])->name('attendance.student.save');
+    Route::post('attendance/student_attendance_save_bulk',     [AttendanceController::class, 'saveBulkStudentAttendance'])->name('attendance.student.save-bulk');
     Route::get ('attendance/attendance_report',                [AttendanceController::class, 'studentReport'])->name('attendance.student.report');
-    Route::get ('attendance/attendance_report/export',         [AttendanceController::class, 'exportStudentReport'])->name('attendance.student.export');
+    Route::get ('attendance/attendance_report/export',         [AttendanceController::class, 'exportStudentReport'])->name('attendance.student.export')->middleware('audit:export,attendance');
     Route::get ('attendance/teacher_attendance',               [AttendanceController::class, 'employeeAttendance'])->name('attendance.employee');
     Route::post('attendance/teacher_attendance/save',          [AttendanceController::class, 'saveEmployeeAttendance'])->name('attendance.employee.save');
     Route::get ('attendance/teacher_attendance_report',        [AttendanceController::class, 'employeeReport'])->name('attendance.employee.report');
-    Route::get ('attendance/teacher_attendance_report/export', [AttendanceController::class, 'exportEmployeeReport'])->name('attendance.employee.export');
+    Route::get ('attendance/teacher_attendance_report/export', [AttendanceController::class, 'exportEmployeeReport'])->name('attendance.employee.export')->middleware('audit:export,attendance');
 
     // ── New advanced attendance features ─────────────────────────────────
     Route::get ('attendance/dashboard',                        [AttendanceController::class, 'dashboard'])->name('attendance.dashboard');
@@ -512,7 +589,8 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
 
     Route::get('marks_register', [ExaminationController::class, 'marksRegister'])->name('marks-register');
     Route::post('submit_marks_register', [ExaminationController::class, 'submitMarksRegister'])->name('marks-register.submit');
-    Route::get('generate_position', [ExaminationController::class, 'generatePosition'])->name('generate-position');
+    Route::get ('generate_position',     [ExaminationController::class, 'generatePosition'])->name('generate-position');
+    Route::post('generate_position/run', [ExaminationController::class, 'runGeneratePosition'])->name('generate-position.run');
     Route::get('grade_sheet', [ExaminationController::class, 'gradeSheet'])->name('grade-sheet');
 
     Route::get('marks_grade/list', [ExaminationController::class, 'marks_grade_list'])->name('marks-grade.list');
@@ -532,6 +610,8 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
 
 // ── Staff Payroll & Advanced Finance Reports ────────────────────────────────
 Route::middleware('check_feature:human_resource')->group(function () {
+    // Payroll & HR Command Center (hub) — mirrors Office Accounting command center
+    Route::get('payroll/command-center', [StaffPayrollController::class, 'commandCenter'])->name('payroll.command-center');
     Route::get('payroll/templates', [StaffPayrollController::class, 'templates'])->name('payroll.templates');
     Route::post('payroll/templates', [StaffPayrollController::class, 'storeTemplate'])->name('payroll.templates.store');
     Route::put('payroll/templates/{template}', [StaffPayrollController::class, 'updateTemplate'])->name('payroll.templates.update');
@@ -657,9 +737,213 @@ Route::group([], function () {
         ->name('finance.approvals.reject');
 });
 
+// ── Finance Setup & Fee Management v2 ────────────────────────────────────────
+Route::middleware('check_feature:fee_management')->prefix('finance')->name('finance.')->group(function () {
+    Route::get('setup', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\SetupController::class, 'index'])->name('setup.index');
+
+    // Chart of Accounts
+    Route::get('chart-of-accounts', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ChartOfAccountController::class, 'index'])->name('chart-of-accounts.index');
+    Route::post('chart-of-accounts', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ChartOfAccountController::class, 'store'])->name('chart-of-accounts.store');
+    Route::put('chart-of-accounts/{account}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ChartOfAccountController::class, 'update'])->name('chart-of-accounts.update');
+    Route::delete('chart-of-accounts/{account}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ChartOfAccountController::class, 'destroy'])->name('chart-of-accounts.destroy');
+
+    // Fiscal Years
+    Route::get('fiscal-years', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FiscalYearController::class, 'index'])->name('fiscal-years.index');
+    Route::post('fiscal-years', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FiscalYearController::class, 'store'])->name('fiscal-years.store');
+    Route::put('fiscal-years/{id}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FiscalYearController::class, 'update'])->name('fiscal-years.update');
+    Route::post('fiscal-years/{id}/lock', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FiscalYearController::class, 'lock'])->name('fiscal-years.lock');
+    Route::post('fiscal-years/{id}/unlock', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FiscalYearController::class, 'unlock'])->name('fiscal-years.unlock');
+    Route::delete('fiscal-years/{id}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FiscalYearController::class, 'destroy'])->name('fiscal-years.destroy');
+
+    // Payment Periods
+    Route::get('payment-periods', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentPeriodController::class, 'index'])->name('payment-periods.index');
+    Route::post('payment-periods', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentPeriodController::class, 'store'])->name('payment-periods.store');
+    Route::post('payment-periods/seed-monthly', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentPeriodController::class, 'seedMonthly'])->name('payment-periods.seed-monthly');
+    Route::put('payment-periods/{paymentPeriod}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentPeriodController::class, 'update'])->name('payment-periods.update');
+    Route::delete('payment-periods/{paymentPeriod}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentPeriodController::class, 'destroy'])->name('payment-periods.destroy');
+
+    // Payment Methods
+    Route::get('payment-methods', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentMethodController::class, 'index'])->name('payment-methods.index');
+    Route::post('payment-methods', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentMethodController::class, 'store'])->name('payment-methods.store');
+    Route::put('payment-methods/{paymentMethod}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentMethodController::class, 'update'])->name('payment-methods.update');
+    Route::delete('payment-methods/{paymentMethod}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentMethodController::class, 'destroy'])->name('payment-methods.destroy');
+
+    // Bank Profiles
+    Route::get('bank-profiles', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BankProfileController::class, 'index'])->name('bank-profiles.index');
+    Route::post('bank-profiles', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BankProfileController::class, 'store'])->name('bank-profiles.store');
+    Route::put('bank-profiles/{bankProfile}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BankProfileController::class, 'update'])->name('bank-profiles.update');
+    Route::delete('bank-profiles/{bankProfile}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BankProfileController::class, 'destroy'])->name('bank-profiles.destroy');
+
+    // Fee Configuration
+    Route::get('config', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeConfigController::class, 'index'])->name('config.index');
+    Route::post('config', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeConfigController::class, 'update'])->name('config.update');
+
+    // ── Fee Groups (v2 CRUD) ──────────────────────────────────────────────────
+    Route::post('fee-groups', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeGroupController::class, 'store'])->name('fee-groups.store');
+    Route::put('fee-groups/{feeGroup}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeGroupController::class, 'update'])->name('fee-groups.update');
+    Route::delete('fee-groups/{feeGroup}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeGroupController::class, 'destroy'])->name('fee-groups.destroy');
+
+    // Fee Types (v2 — combined with groups)
+    Route::get('fee-types', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeTypeController::class, 'index'])->name('fee-types.index');
+    Route::get('fee-types/create', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeTypeController::class, 'create'])->name('fee-types.create');
+    Route::post('fee-types', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeTypeController::class, 'store'])->name('fee-types.store');
+    Route::get('fee-types/{id}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeTypeController::class, 'edit'])->name('fee-types.edit');
+    Route::put('fee-types/{id}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeTypeController::class, 'update'])->name('fee-types.update');
+    Route::delete('fee-types/{id}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeTypeController::class, 'destroy'])->name('fee-types.destroy');
+
+    // Fee Structure Matrix
+    Route::get('fee-structure', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeStructureController::class, 'index'])->name('fee-structure.index');
+    Route::post('fee-structure/save', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeStructureController::class, 'saveMatrix'])->name('fee-structure.save');
+    Route::post('fee-structure/set-for-all', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeStructureController::class, 'setForAll'])->name('fee-structure.set-for-all');
+    Route::post('fee-structure/clone', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeStructureController::class, 'cloneToSession'])->name('fee-structure.clone');
+    // Invoice Hub (bulk operations)
+    Route::get('fee-structure/invoice-hub', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeStructureController::class, 'invoiceHub'])->name('fee-structure.invoice-hub');
+    Route::post('fee-structure/bulk-generate', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\FeeStructureController::class, 'bulkGenerateInvoices'])->name('fee-structure.bulk-generate');
+
+    // ── Higher Education fee structure (Program + Level) ──────────────────────
+    Route::get('he-fee-structure', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\HEFeeStructureController::class, 'index'])->name('he-fee-structure.index');
+    Route::post('he-fee-structure/save', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\HEFeeStructureController::class, 'save'])->name('he-fee-structure.save');
+    Route::get('he-fee-structure/invoice-hub', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\HEFeeStructureController::class, 'invoiceHub'])->name('he-fee-structure.invoice-hub');
+    Route::post('he-fee-structure/bulk-generate', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\HEFeeStructureController::class, 'bulkGenerate'])->name('he-fee-structure.bulk-generate');
+
+    // ── Audit Trail ────────────────────────────────────────────────────────────
+    Route::get('audit', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AuditController::class, 'index'])->name('audit.index');
+
+    // ── Reports ────────────────────────────────────────────────────────────────
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'index'])->name('index');
+        Route::get('revenue-by-class', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'revenueByClass'])->name('revenue-by-class');
+        Route::get('revenue-by-category', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'revenueByCategory'])->name('revenue-by-category');
+        Route::get('receipt-ledger', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'receiptLedger'])->name('receipt-ledger');
+        Route::get('student-statement', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'studentStatement'])->name('student-statement');
+        Route::get('trial-balance', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'trialBalance'])->name('trial-balance');
+        Route::get('balance-sheet', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'balanceSheet'])->name('balance-sheet');
+        Route::get('day-book', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'dayBook'])->name('day-book');
+        Route::get('outstanding', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'outstanding'])->name('outstanding');
+        Route::get('collection-efficiency', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\ReportController::class, 'collectionEfficiency'])->name('collection-efficiency');
+    });
+
+    // ── Quick Invoice ─────────────────────────────────────────────────────────
+    Route::get('invoices/quick', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\QuickInvoiceController::class, 'index'])->name('invoices.quick');
+    Route::post('invoices/quick', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\QuickInvoiceController::class, 'generate'])->name('invoices.quick.generate');
+
+    // ── Miscellaneous Fee ─────────────────────────────────────────────────────
+    Route::get('invoices/miscellaneous', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\MiscellaneousFeeController::class, 'index'])->name('invoices.miscellaneous');
+    Route::post('invoices/miscellaneous', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\MiscellaneousFeeController::class, 'create'])->name('invoices.miscellaneous.create');
+
+    // ── Regenerate Invoices ────────────────────────────────────────────────────
+    Route::get('invoices/regenerate', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\RegenerateInvoiceController::class, 'index'])->name('invoices.regenerate');
+    Route::post('invoices/regenerate', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\RegenerateInvoiceController::class, 'execute'])->name('invoices.regenerate.execute');
+
+    // ── Search Invoice ─────────────────────────────────────────────────────────
+    Route::get('invoices/search', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'search'])->name('invoices.search');
+
+    // ── Quick Payment ──────────────────────────────────────────────────────────
+    Route::get('payments/quick', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'quickForm'])->name('payments.quick');
+    Route::post('payments/quick', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'quickStore'])->name('payments.quick.store');
+
+    // ── Search Payment ─────────────────────────────────────────────────────────
+    Route::get('payments/search', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'search'])->name('payments.search');
+
+    // ── Payment Refund ─────────────────────────────────────────────────────────
+    Route::get('payments/refund', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'refundForm'])->name('payments.refund');
+    Route::post('payments/refund', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'refundStore'])->name('payments.refund.store');
+
+    // ── Opening Balances ──────────────────────────────────────────────────────
+    Route::get('opening-balances', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'index'])->name('opening-balances.index');
+    Route::post('opening-balances/upsert', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'upsert'])->name('opening-balances.upsert');
+    Route::get('opening-balances/import', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'importForm'])->name('opening-balances.import-form');
+    Route::post('opening-balances/import', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'importCsv'])->name('opening-balances.import-csv');
+    Route::post('opening-balances/auto-generate', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'autoGenerate'])->name('opening-balances.auto-generate');
+    Route::post('opening-balances/verify', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'verify'])->name('opening-balances.verify');
+    Route::get('opening-balances/students-by-class', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\OpeningBalanceController::class, 'studentsByClass'])->name('opening-balances.students-by-class');
+
+    // ── Bulk Fee Editor ────────────────────────────────────────────────────────
+    Route::get('bulk-edit', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BulkFeeController::class, 'index'])->name('bulk-edit.index');
+    Route::post('bulk-edit/update-amount', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BulkFeeController::class, 'updateAmount'])->name('bulk-edit.update-amount');
+    Route::post('bulk-edit/apply-discount', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BulkFeeController::class, 'applyDiscount'])->name('bulk-edit.apply-discount');
+    Route::post('bulk-edit/update-due-date', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BulkFeeController::class, 'updateDueDate'])->name('bulk-edit.update-due-date');
+
+    // ── Advance Deposits ──────────────────────────────────────────────────────
+    Route::get('advance-deposits', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AdvanceDepositController::class, 'index'])->name('advance-deposits.index');
+    Route::get('advance-deposits/create', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AdvanceDepositController::class, 'create'])->name('advance-deposits.create');
+    Route::post('advance-deposits', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AdvanceDepositController::class, 'store'])->name('advance-deposits.store');
+    Route::get('advance-deposits/{advanceDeposit}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AdvanceDepositController::class, 'show'])->name('advance-deposits.show');
+    Route::post('advance-deposits/{advanceDeposit}/apply', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AdvanceDepositController::class, 'applyToInvoice'])->name('advance-deposits.apply');
+    Route::get('advance-deposits/student-balance', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\AdvanceDepositController::class, 'studentBalance'])->name('advance-deposits.student-balance');
+
+    // ── Credit Notes ───────────────────────────────────────────────────────────
+    Route::get('credit-notes', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\CreditNoteController::class, 'index'])->name('credit-notes.index');
+    Route::get('credit-notes/create', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\CreditNoteController::class, 'create'])->name('credit-notes.create');
+    Route::post('credit-notes', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\CreditNoteController::class, 'store'])->name('credit-notes.store');
+    Route::post('credit-notes/{creditNote}/approve', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\CreditNoteController::class, 'approve'])->name('credit-notes.approve');
+
+    // ── Debit Notes ────────────────────────────────────────────────────────────
+    Route::get('debit-notes', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DebitNoteController::class, 'index'])->name('debit-notes.index');
+    Route::get('debit-notes/create', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DebitNoteController::class, 'create'])->name('debit-notes.create');
+    Route::post('debit-notes', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DebitNoteController::class, 'store'])->name('debit-notes.store');
+    Route::post('debit-notes/{debitNote}/approve', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DebitNoteController::class, 'approve'])->name('debit-notes.approve');
+
+    // ── Bad Debt ───────────────────────────────────────────────────────────────
+    Route::get('bad-debt', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BadDebtController::class, 'index'])->name('bad-debt.index');
+    Route::get('bad-debt/write-off', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BadDebtController::class, 'writeOffForm'])->name('bad-debt.write-off-form');
+    Route::post('bad-debt/write-off', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BadDebtController::class, 'writeOff'])->name('bad-debt.write-off');
+    Route::post('bad-debt/{badDebtRecord}/recover', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\BadDebtController::class, 'recover'])->name('bad-debt.recover');
+
+    // ── Invoices ──────────────────────────────────────────────────────────────
+    Route::get('invoices', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'index'])->name('invoices.index');
+    Route::post('invoices/bulk-action', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'bulkAction'])->name('invoices.bulk-action');
+    Route::get('invoices/student-search', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'studentSearch'])->name('invoices.student-search');
+    Route::get('invoices/students/{studentId}/billing-sheet', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'billingSheet'])->name('invoices.billing-sheet');
+    Route::post('invoices/students/{studentId}/create-draft', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'createDraft'])->name('invoices.create-draft');
+    Route::get('invoices/{invoice}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'edit'])->name('invoices.edit');
+    Route::post('invoices/{invoice}/lines/add', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'addLine'])->name('invoices.lines.add');
+    Route::post('invoices/{invoice}/lines/add-custom', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'addCustomLine'])->name('invoices.lines.add-custom');
+    Route::post('invoices/{invoice}/lines/add-group', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'addGroup'])->name('invoices.add-group');
+    Route::delete('invoices/{invoice}/lines/{lineId}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'removeLine'])->name('invoices.lines.remove');
+    Route::post('invoices/{invoice}/publish', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'publish'])->name('invoices.publish');
+    Route::get('invoices/{invoice}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'show'])->name('invoices.show');
+    Route::get('invoices/{invoice}/print', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'print'])->name('invoices.print');
+    Route::post('invoices/{invoice}/cancel', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\InvoiceController::class, 'cancel'])->name('invoices.cancel');
+
+    // ── Payments ──────────────────────────────────────────────────────────────
+    Route::get('payments', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'index'])->name('payments.index');
+    Route::get('payments/invoices/{invoice}/collect', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'collectForm'])->name('payments.collect');
+    Route::post('payments/invoices/{invoice}/store', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'store'])->name('payments.store');
+    Route::get('payments/{payment}/receipt', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'receipt'])->name('payments.receipt');
+    Route::get('payments/{payment}/receipt/print', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\PaymentController::class, 'receiptPrint'])->name('payments.receipt.print');
+
+    // ── Document Templates ────────────────────────────────────────────────────
+    Route::get('templates', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'index'])->name('templates.index');
+    Route::get('templates/create', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'create'])->name('templates.create');
+    Route::post('templates', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'store'])->name('templates.store');
+    Route::get('templates/{template}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'edit'])->name('templates.edit');
+    Route::put('templates/{template}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'update'])->name('templates.update');
+    Route::delete('templates/{template}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'destroy'])->name('templates.destroy');
+    Route::post('templates/{template}/set-default', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DocumentTemplateController::class, 'setDefault'])->name('templates.set-default');
+
+    // Discount Registry
+    Route::get('discounts', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'index'])->name('discounts.index');
+    Route::get('discounts/create', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'create'])->name('discounts.create');
+    Route::post('discounts', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'store'])->name('discounts.store');
+    Route::get('discounts/{discount}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'edit'])->name('discounts.edit');
+    Route::put('discounts/{discount}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'update'])->name('discounts.update');
+    Route::delete('discounts/{discount}', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'destroy'])->name('discounts.destroy');
+    Route::get('discounts/{discount}/assign', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'assignForm'])->name('discounts.assign');
+    Route::post('discounts/{discount}/assign', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'assignStudents'])->name('discounts.assign.store');
+    Route::post('discounts/assignments/{assignment}/revoke', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'revokeAssignment'])->name('discounts.assignments.revoke');
+    Route::get('discounts/students-by-class', [\App\Http\Controllers\Tenant\SMS\Admin\Finance\DiscountController::class, 'studentsByClass'])->name('discounts.students-by-class');
+});
+
 // ── Office Accounting ────────────────────────────────────────────────────────
 Route::middleware(['check_feature:office_accounting', 'can_access:office_accounting,finance_workspace'])->group(function () {
     Route::get('office-accounting/dashboard', [OfficeAccountingController::class, 'dashboard'])->name('office-accounting.dashboard');
+    // ── Financial Command Center (consolidated, cash-basis) ───────────────────
+    Route::get('office-accounting/command-center', [OfficeAccountingController::class, 'commandCenter'])->name('office-accounting.command-center');
+    Route::get('office-accounting/income-statement', [OfficeAccountingController::class, 'incomeStatement'])->name('office-accounting.income-statement');
+    Route::get('office-accounting/cash-flow', [OfficeAccountingController::class, 'cashFlow'])->name('office-accounting.cash-flow');
+    Route::get('office-accounting/general-ledger', [OfficeAccountingController::class, 'generalLedger'])->name('office-accounting.general-ledger');
+    Route::get('office-accounting/cash-bank-position', [OfficeAccountingController::class, 'cashBankPosition'])->name('office-accounting.cash-bank-position');
     Route::get('office-accounting/advanced-report', [FinanceReportController::class, 'index'])->name('office-accounting.advanced-report');
     Route::get('office-accounting/accounts', [OfficeAccountingController::class, 'accounts'])->name('office-accounting.accounts');
     Route::post('office-accounting/accounts', [OfficeAccountingController::class, 'storeAccount'])->name('office-accounting.accounts.store');
@@ -717,8 +1001,14 @@ Route::middleware('check_feature:inventory')->group(function () {
     Route::post('inventory/purchase/request/{purchaseRequest}/receive', [InventoryController::class, 'receivePurchase'])->name('inventory.purchases.receive');
     Route::get('inventory/sales', [InventoryController::class, 'sales'])->name('inventory.sales');
     Route::post('inventory/sales', [InventoryController::class, 'storeSale'])->name('inventory.sales.store');
-    Route::get('inventory/issue', [InventoryController::class, 'issues'])->name('inventory.issues');
+    Route::get ('inventory/issue', [InventoryController::class, 'issues'])->name('inventory.issues');
     Route::post('inventory/issue', [InventoryController::class, 'storeIssue'])->name('inventory.issues.store');
+    // Audit I2: issue return restores stock
+    Route::post('inventory/issue/{issue}/return', [InventoryController::class, 'returnIssue'])->name('inventory.issues.return');
+    // Audit I6: manual stock adjustment
+    Route::post('inventory/product/{product}/adjust-stock', [InventoryController::class, 'adjustStock'])->name('inventory.products.adjust-stock');
+    // Audit I8: record additional payment on partial bills
+    Route::post('inventory/{type}/{id}/pay', [InventoryController::class, 'recordAdditionalPayment'])->name('inventory.pay');
     Route::get('inventory/ajax/users-by-designation', [InventoryController::class, 'usersByDesignation'])->name('inventory.users-by-designation');
     Route::get('inventory/ajax/products-by-category', [InventoryController::class, 'productsByCategory'])->name('inventory.products-by-category');
 });
@@ -743,59 +1033,117 @@ Route::post('admission/import',         [AdmissionImportController::class, 'stor
 Route::get ('admission/import/template', [AdmissionImportController::class, 'downloadTemplate'])->name('admission.import.template');
 Route::get ('admission/import/sections', [AdmissionImportController::class, 'getSectionsForMapping'])->name('admission.import.sections');
 Route::get ('admission/import/{id}', [AdmissionImportController::class, 'show'])->name('admission.import.show');
-Route::get ('admission/import/{id}/mapping', [AdmissionImportController::class, 'mapping'])->name('admission.import.mapping');
-Route::post('admission/import/{id}/mapping', [AdmissionImportController::class, 'applyMapping'])->name('admission.import.apply-mapping');
+Route::get ('admission/import/{id}/mapping',   [AdmissionImportController::class, 'mapping'])->name('admission.import.mapping');
+Route::post('admission/import/{id}/mapping',   [AdmissionImportController::class, 'applyMapping'])->name('admission.import.apply-mapping');
+Route::get ('admission/import/{id}/ai-review', [AdmissionImportController::class, 'aiReview'])->name('admission.import.ai-review');
+Route::post('admission/import/{id}/ai-review', [AdmissionImportController::class, 'aiConfirm'])->name('admission.import.ai-confirm');
 Route::post('admission/import/{id}/rollback', [AdmissionImportController::class, 'rollback'])->name('admission.import.rollback');
 Route::post('admission/import/{id}/cancel', [AdmissionImportController::class, 'cancel'])->name('admission.import.cancel');
 
 // ══════════════════════════════════════════════════════════════════════════════
-// FEE MANAGEMENT  (gated: feature:fee_management)
+// FEE MANAGEMENT ── All v2 routes live under /admin/finance/ (see above)
+// Legacy redirects keep old bookmarks working without crashing
 // ══════════════════════════════════════════════════════════════════════════════
 Route::middleware('check_feature:fee_management')->group(function () {
 
-    // ── Fee Types ──────────────────────────────────────────────────────────────
-    Route::get   ('fee_type/list',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'index'])  ->name('fee_type.list');
-    Route::get   ('fee_type/add',        [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'create']) ->name('fee_type.add');
-    Route::post  ('fee_type/add',        [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'store'])  ->name('fee_type.store');
-    Route::get   ('fee_type/edit/{id}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'edit'])   ->name('fee_type.edit');
-    Route::post  ('fee_type/edit/{id}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'update']) ->name('fee_type.update');
-    Route::get   ('fee_type/delete/{id}',[\App\Http\Controllers\Tenant\SMS\Admin\FeeTypeController::class, 'destroy'])->name('fee_type.delete');
+    // ── Legacy redirect stubs (old URLs → new v2 pages) ───────────────────────
+    Route::get('fee_type/list',       fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_type.list');
+    Route::get('fee_type/add',        fn() => redirect()->route('admin.finance.fee-types.create'))->name('fee_type.add');
+    Route::get('fee_type/edit/{id}',  fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_type.edit');
+    Route::get('fee_type/delete/{id}',fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_type.delete');
+    Route::post('fee_type/add',       fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_type.store');
+    Route::post('fee_type/edit/{id}', fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_type.update');
 
-    // ── Fee Groups ─────────────────────────────────────────────────────────────
-    Route::get   ('fee_group/list',          [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'index'])        ->name('fee_group.list');
-    Route::get   ('fee_group/add',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'create'])       ->name('fee_group.add');
-    Route::post  ('fee_group/add',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'store'])        ->name('fee_group.store');
-    Route::get   ('fee_group/edit/{id}',     [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'edit'])         ->name('fee_group.edit');
-    Route::post  ('fee_group/update/{id}',   [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'update'])       ->name('fee_group.update');
-    Route::get   ('fee_group/delete/{id}',   [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'destroy'])      ->name('fee_group.delete');
-    Route::get   ('fee_group/allocate',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateForm']) ->name('fee_group.allocate');
-    Route::post  ('fee_group/allocate',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'allocateStore'])->name('fee_group.allocate.store');
-    Route::get   ('fee_group/items/{id}',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'groupItems'])   ->name('fee_group.items');
-    Route::get   ('fee_group/he-students',      [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'heStudents'])    ->name('fee_group.he-students');
-    Route::get   ('fee_group/he-batches',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'heBatches'])     ->name('fee_group.he-batches');
-    Route::get   ('fee_group/he-levels',        [\App\Http\Controllers\Tenant\SMS\Admin\FeeGroupController::class, 'heLevels'])      ->name('fee_group.he-levels');
+    Route::get('fee_group/list',      fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.list');
+    Route::get('fee_group/add',       fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.add');
+    Route::get('fee_group/edit/{id}', fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.edit');
+    Route::get('fee_group/delete/{id}',fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.delete');
+    Route::get('fee_group/allocate',  fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.allocate');
+    Route::post('fee_group/add',      fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.store');
+    Route::post('fee_group/update/{id}', fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.update');
+    Route::post('fee_group/allocate', fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.allocate.store');
+    Route::get('fee_group/items/{id}',fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.items');
+    Route::get('fee_group/propagate/{id}',fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.propagate.form');
+    Route::post('fee_group/propagate/{id}',fn() => redirect()->route('admin.finance.fee-types.index'))->name('fee_group.propagate');
+    Route::get('fee_group/he-students',fn() => response()->json([]))->name('fee_group.he-students');
+    Route::get('fee_group/he-batches', fn() => response()->json([]))->name('fee_group.he-batches');
+    Route::get('fee_group/he-levels',  fn() => response()->json([]))->name('fee_group.he-levels');
 
-    // ── Student Fees ───────────────────────────────────────────────────────────
-    Route::get   ('fee/list',                [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'index'])         ->name('fee.list');
-    Route::get   ('fee/add',                 [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'create'])        ->name('fee.add');
-    Route::post  ('fee/add',                 [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'store'])         ->name('fee.store');
-    Route::get   ('fee/edit/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'edit'])          ->name('fee.edit');
-    Route::post  ('fee/edit/{id}',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'update'])        ->name('fee.update');
-    Route::get   ('fee/delete/{id}',         [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'destroy'])       ->name('fee.delete');
-    Route::get   ('fee/collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'collectForm'])   ->name('fee.collect');
-    Route::post  ('fee/bulk-collect/{studentId}', [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'bulkCollect'])
-        ->middleware('can_access:fee_collection,finance_workspace')
-        ->name('fee.bulk-collect');
-    Route::get   ('fee/student/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentLedger'])  ->name('fee.student');
-    Route::get   ('fee/receipt/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'collectForm'])   ->name('fee.receipt');
-    Route::get   ('fee/invoice/{studentId}',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'invoice'])       ->name('fee.invoice');
-    Route::get   ('fee/report',               [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'report'])        ->name('fee.report');
-    Route::get   ('fee/report-invoice',       [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'reportInvoice']) ->name('fee.report-invoice');
+    Route::get('fee/list',    fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.list');
+    Route::get('fee/add',     fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.add');
+    Route::get('fee/edit/{id}',fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.edit');
+    Route::get('fee/delete/{id}',fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.delete');
+    Route::get('fee/collect/{studentId}', fn($studentId) => redirect()->route('admin.finance.invoices.billing-sheet', $studentId))->name('fee.collect');
+    Route::get('fee/student/{studentId}', fn($studentId) => redirect()->route('admin.finance.invoices.billing-sheet', $studentId))->name('fee.student');
+    Route::get('fee/receipt/{studentId}', fn($studentId) => redirect()->route('admin.finance.invoices.billing-sheet', $studentId))->name('fee.receipt');
+    Route::get('fee/payment/{paymentId}/receipt', fn($paymentId) => redirect()->route('admin.finance.payments.index'))->name('fee.payment.receipt');
+    Route::get('fee/invoices', fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.invoices');
+    Route::get('fee/invoice/{studentId}', fn($studentId) => redirect()->route('admin.finance.invoices.billing-sheet', $studentId))->name('fee.invoice');
+    Route::get('fee/report',  fn() => redirect()->route('admin.finance.reports.index'))->name('fee.report');
+    Route::get('fee/report-invoice', fn() => redirect()->route('admin.finance.reports.index'))->name('fee.report-invoice');
+    Route::get('fee/canteen', fn() => redirect()->route('admin.fee.other.canteen'))->name('fee.canteen');
+    Route::get('fee/recurring', fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.recurring');
+    Route::get('fee/coaching-setup', fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.coaching.setup');
+    Route::get('fee/refund/{studentId}', fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.refund');
+    Route::get('fee/ajax/students', fn() => response()->json([]))->name('fee.ajax.students');
+    Route::get('fee/ajax/sections', fn() => response()->json([]))->name('fee.ajax.sections');
+    Route::get('fee/ajax/student/{id}/fees', fn() => response()->json([]))->name('fee.ajax.student-fees');
 
-    // ── AJAX helpers ──────────────────────────────────────────────────────────
-    Route::get('fee/ajax/students',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentsByClass'])  ->name('fee.ajax.students');
-    Route::get('fee/ajax/sections',           [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'sectionsByClass'])  ->name('fee.ajax.sections');
-    Route::get('fee/ajax/student/{id}/fees',  [\App\Http\Controllers\Tenant\SMS\Admin\FeeController::class, 'studentFeesJson'])  ->name('fee.ajax.student-fees');
+    Route::post('fee/add',      fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.store');
+    Route::post('fee/edit/{id}',fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.update');
+    Route::post('fee/{id}/credit-note', fn() => redirect()->route('admin.finance.credit-notes.index'))->name('fee.credit-note');
+    Route::post('fee/bulk-collect/{studentId}', fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.bulk-collect');
+    Route::post('fee/invoice/{studentId}/save', fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.invoice.save');
+    Route::post('fee/invoice/{invoice}/send',   fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.invoice.send');
+    Route::post('fee/refund/{studentId}',        fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.refund.process');
+    Route::post('fee/canteen/load',              fn() => redirect()->route('admin.fee.other.canteen'))->name('fee.canteen.load');
+    Route::post('fee/coaching-setup',            fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.coaching.setup.save');
+
+    Route::get('scholarship',                fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.index');
+    Route::get('scholarship/create',         fn() => redirect()->route('admin.finance.discounts.create'))->name('scholarship.create');
+    Route::get('scholarship/{id}/edit',      fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.edit');
+    Route::get('scholarship/student/{studentId}', fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.student');
+    Route::post('scholarship',               fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.store');
+    Route::post('scholarship/{id}',          fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.update');
+    Route::post('scholarship/{id}/suspend',  fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.suspend');
+
+    // ── OTHER COLLECTIONS (Finance section) ────────────────────────────────
+    Route::get ('fee/other',                    [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'index'])           ->name('fee.other');
+    // Hostel
+    Route::get ('fee/other/hostel',             [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'hostel'])          ->name('fee.other.hostel');
+    Route::post('fee/other/hostel/{id}/collect',[\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'hostelCollect'])   ->name('fee.other.hostel.collect');
+    // Transport
+    Route::get ('fee/other/transport',              [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'transport'])       ->name('fee.other.transport');
+    Route::post('fee/other/transport/{id}/collect', [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'transportCollect'])->name('fee.other.transport.collect');
+    // Coaching
+    Route::get ('fee/other/coaching',           [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'coaching'])        ->name('fee.other.coaching');
+    Route::post('fee/other/coaching/assign',    [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'coachingAssign'])  ->name('fee.other.coaching.assign');
+    // Canteen (in Finance)
+    Route::get ('fee/other/canteen',                  [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'canteen'])             ->name('fee.other.canteen');
+    Route::post('fee/other/canteen/load',             [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'canteenWalletLoad'])   ->name('fee.other.canteen.load');
+    Route::post('fee/other/canteen/debit',            [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'canteenDebit'])         ->name('fee.other.canteen.debit');
+    // Canteen fixed charge settings
+    Route::post('fee/other/canteen/charge/save',      [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'canteenChargeSave'])    ->name('fee.other.canteen.charge.save');
+    Route::post('fee/other/canteen/charge/{id}/delete',[\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'canteenChargeDelete'])  ->name('fee.other.canteen.charge.delete');
+    Route::post('fee/other/canteen/charge/generate',  [\App\Http\Controllers\Tenant\SMS\Admin\OtherCollectionsController::class, 'canteenChargeGenerate'])->name('fee.other.canteen.charge.generate');
+    // Legacy coaching/scholarship/invoice/report/ajax — all redirect to v2
+    Route::get ('fee/coaching-setup',     fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.coaching.setup');
+    Route::post('fee/coaching-setup',     fn() => redirect()->route('admin.finance.invoices.index'))->name('fee.coaching.setup.save');
+
+    Route::get ('scholarship',            fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.index');
+    Route::get ('scholarship/create',     fn() => redirect()->route('admin.finance.discounts.create'))->name('scholarship.create');
+    Route::get ('scholarship/{id}/edit',  fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.edit');
+    Route::get ('scholarship/student/{studentId}', fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.student');
+    Route::post('scholarship',            fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.store');
+    Route::post('scholarship/{id}',       fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.update');
+    Route::post('scholarship/{id}/suspend',fn() => redirect()->route('admin.finance.discounts.index'))->name('scholarship.suspend');
+
+    Route::get ('fee/invoice/{studentId}', fn($s) => redirect()->route('admin.finance.invoices.billing-sheet', $s))->name('fee.invoice');
+    Route::get ('fee/report',              fn() => redirect()->route('admin.finance.reports.index'))->name('fee.report');
+    Route::get ('fee/report-invoice',      fn() => redirect()->route('admin.finance.reports.index'))->name('fee.report-invoice');
+    Route::get ('fee/ajax/students',       fn() => response()->json([]))->name('fee.ajax.students');
+    Route::get ('fee/ajax/sections',       fn() => response()->json([]))->name('fee.ajax.sections');
+    Route::get ('fee/ajax/student/{id}/fees', fn() => response()->json([]))->name('fee.ajax.student-fees');
 
     // ── AI Fee Insight (Pro/Max) ──────────────────────────────────────────────
     Route::middleware(['check_feature:ai_fee_insight', 'ai.consent'])->group(function () {
@@ -813,10 +1161,10 @@ Route::post('parents/ajax', [ParentController::class, 'storeAjax'])->name('paren
 // ══ SMS Core (part 2) — gated: feature:sms ═══════════════════════════════════
 Route::middleware('check_feature:sms')->group(function () {
 
-Route::get('parents/export',                           [ParentController::class, 'export'])       ->name('parents.export');
+Route::get('parents/export',                           [ParentController::class, 'export'])       ->name('parents.export')->middleware('audit:export,parents');
 Route::get('parents/{id}/my-students',                 [ParentController::class, 'myStudents'])   ->name('parents.my-students');
 Route::post('parents/{parent_id}/assign/{student_id}', [ParentController::class, 'assignStudent'])->name('parents.assign-student');
-Route::delete('parents/remove-student/{student_id}',   [ParentController::class, 'removeStudent'])->name('parents.remove-student');
+Route::delete('parents/{parent_id}/remove-student/{student_id}', [ParentController::class, 'removeStudent'])->name('parents.remove-student');
 Route::resource('parents', ParentController::class)->except(['show']);
 
 // ── Classes ────────────────────────────────────────────────────────────────────
@@ -881,7 +1229,11 @@ Route::get ('academic/preview',     [StudentPromotionController::class, 'preview
 Route::post('academic/run',         [StudentPromotionController::class, 'run'])         ->name('academic.run');
 Route::get ('academic/review',      [StudentPromotionController::class, 'review'])      ->name('academic.review');
 Route::post('academic/confirm',     [StudentPromotionController::class, 'confirm'])     ->name('academic.confirm');
-Route::post('academic/rollback',    [StudentPromotionController::class, 'rollback'])    ->name('academic.rollback');
+Route::post('academic/rollback',      [StudentPromotionController::class, 'rollback'])      ->name('academic.rollback');
+Route::post('academic/sync-from-exam',[StudentPromotionController::class, 'syncFromExam'])  ->name('academic.sync-from-exam');
+// Higher Education bulk level promotion
+Route::get ('academic/he-promotion', [\App\Http\Controllers\Tenant\SMS\Admin\HEBulkPromotionController::class, 'preview'])->name('academic.he-promotion');
+Route::post('academic/he-promotion', [\App\Http\Controllers\Tenant\SMS\Admin\HEBulkPromotionController::class, 'run'])    ->name('academic.he-promotion.run');
 
 }); // end check_feature:sms (classes, subjects, timetable, academic)
 
@@ -965,6 +1317,7 @@ Route::middleware('check_feature:hostel')->prefix('hostel')->name('hostel.')->gr
     Route::get  ('/allotments',                     [HostelDashboardController::class, 'allotmentsPage'])  ->name('allotments');
     Route::post ('/allotments',                     [HostelDashboardController::class, 'allotRoom'])       ->name('allot');
     Route::post ('/allotments/{id}/vacate',         [HostelDashboardController::class, 'vacateRoom'])      ->name('vacate');
+    Route::post ('/allotments/transfer',            [HostelDashboardController::class, 'transferRoom'])    ->name('transfer');
     Route::get  ('/attendance',                     [HostelDashboardController::class, 'attendancePage'])  ->name('attendance-page');
     Route::post ('/attendance',                     [HostelDashboardController::class, 'markAttendance'])  ->name('attendance.store');
     Route::get  ('/gate-passes',                    [HostelDashboardController::class, 'gatePassesPage'])  ->name('gate-passes-page');
@@ -1001,6 +1354,7 @@ Route::middleware('check_feature:transport')->prefix('transport')->name('transpo
     Route::put  ('/routes/{route}',                 [TransportController::class, 'updateBusRoute'])   ->name('routes.update');
     Route::delete('/routes/{route}',                [TransportController::class, 'destroyBusRoute'])  ->name('routes.destroy');
     Route::post ('/routes/{route}/stops',           [TransportController::class, 'storeBusStop'])     ->name('stops.store');
+    Route::put  ('/stops/{stop}',                   [TransportController::class, 'updateBusStop'])    ->name('stops.update');
     Route::delete('/stops/{stop}',                  [TransportController::class, 'destroyBusStop'])   ->name('stops.destroy');
     Route::get  ('/allotments',                     [TransportController::class, 'allotments'])       ->name('allotments');
     Route::post ('/allotment',                      [TransportController::class, 'storeAllotment'])   ->name('allotment.store');
@@ -1147,6 +1501,14 @@ Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website'
 
 // ── AI Copilot Suite (Max plan) ────────────────────────────────────────────────
 
+// ── AI Insights Hub (any insight feature unlocks the hub) ─────────────────────
+Route::middleware(['ai.consent'])->group(function () {
+    Route::get ('ai/insights-hub',              [AiInsightsHubController::class, 'index'])       ->name('ai.insights-hub');
+    Route::post('ai/insights-hub/generate',     [AiInsightsHubController::class, 'generate'])    ->name('ai.insights-hub.generate');
+    Route::post('ai/insights-hub/generate-all', [AiInsightsHubController::class, 'generateAll']) ->name('ai.insights-hub.generate-all');
+    Route::post('ai/insights-hub/discard',      [AiInsightsHubController::class, 'discard'])     ->name('ai.insights-hub.discard');
+});
+
 // AI Risk Analysis
 Route::middleware(['check_feature:ai_risk_analysis', 'ai.consent'])->group(function () {
     Route::get ('ai/risk-analysis',          fn () => app(AiInsightController::class)->show('risk'))     ->name('ai.risk-analysis');
@@ -1154,12 +1516,36 @@ Route::middleware(['check_feature:ai_risk_analysis', 'ai.consent'])->group(funct
     Route::post('ai/risk-analysis/discard',  fn () => app(AiInsightController::class)->discard('risk'))  ->name('ai.risk-analysis.discard');
 });
 
-// AI Copilot (chat)
+// AI Copilot (persistent chat with conversation history)
+// Fixed routes MUST come before {conversation} wildcard to avoid routing collision.
 Route::middleware(['check_feature:ai_copilot', 'ai.consent'])->group(function () {
-    Route::get ('ai/copilot',         [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'index']) ->name('ai.copilot');
-    Route::post('ai/copilot/ask',     [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'ask'])   ->name('ai.copilot.ask');
-    Route::post('ai/copilot/clear',   [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'clear']) ->name('ai.copilot.clear');
-    Route::get ('ai/copilot/usage',   [\App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class, 'usage']) ->name('ai.copilot.usage');
+    $ctrl = \App\Http\Controllers\Tenant\SMS\Admin\AiCopilotController::class;
+
+    Route::get   ('ai/copilot',                         [$ctrl, 'index'])            ->name('ai.copilot');
+    Route::get   ('ai/copilot/new',                     [$ctrl, 'newConversation'])  ->name('ai.copilot.new');
+    Route::get   ('ai/copilot/list',                    [$ctrl, 'conversationList']) ->name('ai.copilot.list');
+    Route::get   ('ai/copilot/usage',                   [$ctrl, 'usage'])            ->name('ai.copilot.usage');
+
+    // Conversation-scoped routes (wildcard last)
+    Route::get   ('ai/copilot/{conversation}',          [$ctrl, 'show'])             ->name('ai.copilot.show');
+    Route::post  ('ai/copilot/{conversation}/ask',            [$ctrl, 'ask'])              ->name('ai.copilot.ask')->middleware('throttle:30,1');
+    Route::patch ('ai/copilot/{conversation}/model',          [$ctrl, 'setModel'])         ->name('ai.copilot.model');
+    Route::patch ('ai/copilot/{conversation}/rename',         [$ctrl, 'rename'])           ->name('ai.copilot.rename');
+    Route::post  ('ai/copilot/{conversation}/send-notice',    [$ctrl, 'sendToNoticeBoard'])->name('ai.copilot.send-notice');
+    Route::post  ('ai/copilot/{conversation}/send-sms',       [$ctrl, 'sendToSms'])        ->name('ai.copilot.send-sms');
+    Route::delete('ai/copilot/{conversation}',                [$ctrl, 'destroy'])          ->name('ai.copilot.destroy');
+});
+
+// WhatsApp Bot — admin conversation history panel
+Route::middleware(['check_feature:whatsapp_bot'])->group(function () {
+    $wCtrl = \App\Http\Controllers\Tenant\SMS\Admin\WhatsAppBotAdminController::class;
+
+    // Fixed routes before {session} wildcard
+    Route::get   ('whatsapp-bot',                      [$wCtrl, 'index'])        ->name('whatsapp-bot.index');
+    Route::get   ('whatsapp-bot/{session}',            [$wCtrl, 'show'])         ->name('whatsapp-bot.show');
+    Route::post  ('whatsapp-bot/{session}/reply',      [$wCtrl, 'reply'])        ->name('whatsapp-bot.reply');
+    Route::post  ('whatsapp-bot/{session}/clear',      [$wCtrl, 'clearHistory']) ->name('whatsapp-bot.clear');
+    Route::delete('whatsapp-bot/{session}',            [$wCtrl, 'destroy'])      ->name('whatsapp-bot.destroy');
 });
 
 // AI Knowledge Base
@@ -1222,9 +1608,22 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
     );
 
     // Student portal
-    Route::prefix('student')->name('student.')->middleware('user_type:3')->group(
-        fn () => require base_path('routes/sms/student.php')
-    );
+    Route::prefix('student')->name('student.')->middleware('user_type:3')->group(function () {
+        require base_path('routes/sms/student.php');
+
+        Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
+            Route::get('practice', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'index'])->name('practice.index');
+            Route::post('practice/start', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'start'])->name('practice.start');
+            Route::get('practice/{attempt}', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'show'])->name('practice.show');
+            Route::post('practice/{attempt}/answer', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'answer'])->name('practice.answer');
+            Route::post('practice/{attempt}/submit', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'submit'])->name('practice.submit');
+            Route::get('practice/{attempt}/result', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'result'])->name('practice.result');
+            Route::get('competitions', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\CompetitionController::class, 'index'])->name('competitions.index');
+            Route::post('competitions/{competition}/start', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\CompetitionController::class, 'start'])->name('competitions.start');
+            Route::get('leaderboards', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\LeaderboardController::class, 'index'])->name('leaderboards.index');
+            Route::get('analytics', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\AnalyticsController::class, 'index'])->name('analytics.index');
+        });
+    });
 
     // Parent portal
     Route::prefix('parent')->name('parent.')->middleware('user_type:4')->group(
@@ -1244,12 +1643,26 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
         Route::get('profile/change_password', [AccountController::class, 'password'])->name('password');
         Route::post('profile/change_password', [AccountController::class, 'updatePassword'])->name('password.update');
 
+        // ── Leave cancellation (Fix S7) ──────────────────────────────────────
+        Route::post('leaves/{leave}/cancel', [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeLeaveController::class, 'cancel'])
+            ->name('leaves.cancel');
+
         // ── AI Leave Application Draft ──────────────────────────────────────
         Route::middleware(['check_feature:ai_leave_application', 'ai.consent'])->group(function () {
             Route::get ('leaves/ai-draft',                 [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'create'])   ->name('leaves.ai.create');
             Route::post('leaves/ai-draft',                 [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'generate']) ->name('leaves.ai.generate');
             Route::post('leaves/ai-draft/{draft}/approve', [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'approve'])  ->name('leaves.ai.approve');
             Route::post('leaves/ai-draft/{draft}/reject',  [\App\Http\Controllers\Tenant\SMS\Employee\AiLeaveController::class, 'reject'])   ->name('leaves.ai.reject');
+        });
+
+        // ── Self-service portal (Fix S2, S3, S7, S9, S10) ────────────────────
+        Route::prefix('my')->name('my.')->group(function () {
+            Route::get ('payslips',                   [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeSelfServiceController::class, 'payslips'])    ->name('payslips');
+            Route::get ('payslips/{payslip}',         [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeSelfServiceController::class, 'payslipShow']) ->name('payslip.show');
+            Route::get ('attendance',                 [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeSelfServiceController::class, 'attendance'])  ->name('attendance');
+            Route::get ('salary',                     [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeSelfServiceController::class, 'salary'])      ->name('salary');
+            Route::get ('timetable',                  [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeSelfServiceController::class, 'timetable'])   ->name('timetable');
+            Route::post('leaves/{leave}/cancel',      [\App\Http\Controllers\Tenant\SMS\Employee\EmployeeSelfServiceController::class, 'cancelLeave']) ->name('leave.cancel');
         });
     });
 });

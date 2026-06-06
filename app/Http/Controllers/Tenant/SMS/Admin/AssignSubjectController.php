@@ -10,6 +10,7 @@ use App\Models\HigherEd\Program;
 use App\Models\HigherEd\ProgramLevel;
 use App\Models\Subject;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -241,12 +242,13 @@ class AssignSubjectController extends Controller
 
     private function validated(Request $request): array
     {
+        $tid = tenant('id');
         return $request->validate([
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
-            'section_id' => ['nullable', 'integer', 'exists:class_sections,id'],
-            'subject_id' => ['required', 'array', 'min:1'],
-            'subject_id.*' => ['integer', 'exists:subjects,id'],
-            'status' => ['required', 'in:0,1'],
+            'class_id'     => ['required', 'integer', Rule::exists('classes',        'id')->where('tenant_id', $tid)],
+            'section_id'   => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', $tid)],
+            'subject_id'   => ['required', 'array', 'min:1'],
+            'subject_id.*' => ['integer',            Rule::exists('subjects',        'id')->where('tenant_id', $tid)],
+            'status'       => ['required', 'in:0,1'],
         ]);
     }
 

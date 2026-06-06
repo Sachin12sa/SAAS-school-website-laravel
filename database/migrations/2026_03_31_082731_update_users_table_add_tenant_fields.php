@@ -8,13 +8,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            // 1. Add the column if it doesn't exist
-            if (!Schema::hasColumn('users', 'tenant_id')) {
-                $table->string('tenant_id')->after('id');
-            }
+        if (Schema::hasColumn('users', 'tenant_id')) {
+            return;
+        }
 
-            // 2. Add the unique constraint and foreign key
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('tenant_id')->after('id');
+
             $table->unique(['tenant_id', 'email']);
             $table->foreign('tenant_id')
                   ->references('id')
@@ -27,14 +27,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            // Drop constraints first
-            $table->dropForeign(['tenant_id']);
-            $table->dropUnique(['tenant_id', 'email']);
-            $table->dropIndex(['tenant_id']);
-            
-            // Then drop the column
-            $table->dropColumn('tenant_id');
-        });
+        // The base users migration now owns tenant_id for fresh installs.
+        // Keep this rollback non-destructive so it does not remove that column.
     }
 };

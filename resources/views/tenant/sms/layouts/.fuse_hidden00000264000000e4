@@ -1,5 +1,5 @@
 {{-- ============================================================
-     HEADER & SIDEBAR — VidyaSetu School Management System
+     HEADER & SIDEBAR — Shikshara School Management System
      Glassmorphism Design System v2
      ============================================================ --}}
 
@@ -1493,10 +1493,10 @@
         <a href="{{ url($__dashboardUrl) }}" class="brand-link">
             <div class="brand-bg"></div>
             <div class="logo-wrapper">
-                <img src="{{ asset('dist/assets/img/school.png') }}" class="brand-image" alt="VidyaSetu">
+                <img src="{{ asset('dist/assets/img/school.png') }}" class="brand-image" alt="Shikshara">
             </div>
             <div style="z-index:1;">
-                <div class="sb-school-name">{{ \App\Models\SiteSetting::get('school_name', 'VidyaSetu') }}</div>
+                <div class="sb-school-name">{{ \App\Models\SiteSetting::get('school_name', 'Shikshara') }}</div>
                 <div class="sb-school-sub">Bridge of Education</div>
             </div>
         </a>

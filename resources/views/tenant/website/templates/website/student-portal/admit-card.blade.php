@@ -1,6 +1,63 @@
 @extends('tenant.website.templates.website.layouts.app')
 @section('title', 'Admit Card')
 
+@push('styles')
+<style>
+/* ── Admit Card Print Styles ─────────────────────────────── */
+@media print {
+    /* Hide everything except the admit card */
+    nav, footer, #scroll-top, .page-banner-overlay,
+    form, button:not(.print-hide-no), .bg-amber-50,
+    script, .cookie-banner, [data-cookie],
+    h2:not(#admit-card-print *),
+    .bg-white:not(#admit-card-print),
+    .max-w-4xl > *:not(#admit-card-print) { display: none !important; }
+
+    body { background: white !important; margin: 0 !important; }
+    main { padding: 0 !important; }
+
+    #admit-card-print {
+        display: block !important;
+        width: 100% !important;
+        max-width: 210mm !important;
+        margin: 0 auto !important;
+        border: 2px solid #0d2545 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-inside: avoid !important;
+    }
+
+    #admit-card-print table { border-collapse: collapse !important; width: 100% !important; }
+    #admit-card-print th, #admit-card-print td {
+        border: 1px solid #e5e7eb !important;
+        padding: 8px 12px !important;
+        font-size: 11pt !important;
+    }
+    #admit-card-print thead { background: #f3f4f6 !important; -webkit-print-color-adjust: exact !important; }
+    #admit-card-print .bg-navy {
+        background: #0d2545 !important;
+        color: white !important;
+        -webkit-print-color-adjust: exact !important;
+    }
+
+    /* School watermark text */
+    #admit-card-print::after {
+        content: "OFFICIAL DOCUMENT";
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-45deg);
+        font-size: 72pt;
+        color: rgba(13,37,69,.04);
+        pointer-events: none;
+        z-index: 0;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+}
+</style>
+@endpush
+
 @section('content')
 
 @php
@@ -99,14 +156,26 @@
             @if ($exam && $schedule->count())
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden" id="admit-card-print">
                     {{-- Card Header --}}
-                    <div class="bg-navy text-white px-8 py-5 flex items-center justify-between">
-                        <div>
-                            <p class="text-white/50 text-xs uppercase tracking-widest">Official</p>
-                            <h2 class="font-display text-xl font-bold">Admit Card — {{ $exam->exam_name ?? $exam->name ?? 'Examination' }}</h2>
+                    <div class="bg-navy text-white px-8 py-6 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            @if(!empty($settings['logo']))
+                                <img src="{{ url('storage/' . $settings['logo']) }}" alt="Logo" class="h-14 w-auto object-contain bg-white rounded-lg p-1">
+                            @else
+                                <div class="w-14 h-14 rounded-xl bg-gold/20 border border-gold/30 flex items-center justify-center font-display font-bold text-2xl text-gold">
+                                    {{ strtoupper(substr($settings['school_name'] ?? 'S', 0, 1)) }}
+                                </div>
+                            @endif
+                            <div>
+                                <p class="font-display text-lg font-bold">{{ $settings['school_name'] ?? tenant('name') }}</p>
+                                @if(!empty($settings['school_address']))
+                                    <p class="text-white/50 text-xs mt-0.5">{{ $settings['school_address'] }}</p>
+                                @endif
+                            </div>
                         </div>
-                        <div class="text-right text-sm text-white/60">
-                            <p>{{ $settings['cms_title'] ?? tenant('name') }}</p>
-                            <p class="text-xs mt-0.5">Academic Year {{ date('Y') }}</p>
+                        <div class="text-right">
+                            <p class="text-white/40 text-[10px] uppercase tracking-widest">Admit Card</p>
+                            <h2 class="font-display text-lg font-bold mt-0.5">{{ $exam->exam_name ?? $exam->name ?? 'Examination' }}</h2>
+                            <p class="text-white/50 text-xs mt-1">Academic Year {{ date('Y') }}/{{ date('y', strtotime('+1 year')) }}</p>
                         </div>
                     </div>
 
@@ -148,10 +217,37 @@
                             </table>
                         </div>
 
-                        <div class="mt-6 flex justify-end">
+                        {{-- Instructions --}}
+                        <div class="mt-6 p-4 bg-amber-50 border border-amber-100 rounded-xl text-xs text-amber-800">
+                            <p class="font-semibold mb-1">📋 Instructions for Candidates</p>
+                            <ul class="list-disc list-inside space-y-0.5 text-amber-700">
+                                <li>Bring this admit card to the examination hall.</li>
+                                <li>Carry a valid school ID card along with this admit card.</li>
+                                <li>Mobile phones and electronic devices are not permitted.</li>
+                                <li>Report to the examination hall 15 minutes before the exam.</li>
+                            </ul>
+                        </div>
+
+                        {{-- Signature area --}}
+                        <div class="mt-6 pt-4 border-t border-gray-100 flex justify-between text-xs text-gray-500">
+                            <div class="text-center w-36">
+                                <div class="border-t border-gray-400 mt-8 pt-1">Student Signature</div>
+                            </div>
+                            <div class="text-center w-36">
+                                <div class="border-t border-gray-400 mt-8 pt-1">Invigilator Signature</div>
+                            </div>
+                            <div class="text-center w-36">
+                                <div class="border-t border-gray-400 mt-8 pt-1">Principal Signature</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 flex justify-end gap-3">
                             <button onclick="window.print()"
                                     class="inline-flex items-center gap-2 bg-navy text-white rounded-lg px-6 py-2.5 text-sm font-semibold hover:bg-navy/90 transition">
-                                🖨 Print Admit Card
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                                </svg>
+                                Print Admit Card
                             </button>
                         </div>
                     </div>

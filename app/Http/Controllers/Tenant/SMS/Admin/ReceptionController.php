@@ -23,19 +23,25 @@ class ReceptionController extends Controller
     {
         return view('tenant.sms.admin.reception.dashboard', [
             'stats' => [
-                'enquiries' => ReceptionAdmissionEnquiry::count(),
-                'today_visitors' => ReceptionVisitorLog::whereDate('visit_date', today())->count(),
-                'follow_ups' => ReceptionCallLog::whereDate('follow_up_date', '>=', today())->count(),
+                'enquiries'          => ReceptionAdmissionEnquiry::count(),
+                'today_visitors'     => ReceptionVisitorLog::whereDate('visit_date', today())->count(),
+                // Audit R5: split follow-ups into overdue + today
+                'follow_ups_today'   => ReceptionCallLog::whereDate('follow_up_date', today())->count(),
+                'follow_ups_overdue' => ReceptionCallLog::whereDate('follow_up_date', '<', today())
+                    ->whereNull('follow_up_done_at')->count(),
                 'pending_complaints' => ReceptionComplaint::where('status', '!=', 'resolved')->count(),
+                // Visitors still inside (no exit time recorded)
+                'visitors_inside'    => ReceptionVisitorLog::whereDate('visit_date', today())
+                    ->whereNull('exit_time')->count(),
             ],
             'recentEnquiries' => ReceptionAdmissionEnquiry::with(['assignedUser', 'applyingClass'])
-                ->latest()
-                ->limit(5)
-                ->get(),
+                ->latest()->limit(5)->get(),
             'recentComplaints' => ReceptionComplaint::with(['type', 'assignedUser'])
-                ->latest()
-                ->limit(5)
-                ->get(),
+                ->where('status', '!=', 'resolved')
+                ->latest()->limit(5)->get(),
+            // Today's follow-ups due
+            'followUpsDue' => ReceptionCallLog::whereDate('follow_up_date', today())
+                ->latest()->limit(10)->get(),
         ]);
     }
 
@@ -77,6 +83,28 @@ class ReceptionController extends Controller
         $enquiry->delete();
 
         return back()->with('success', 'Admission enquiry deleted.');
+    }
+
+    /**
+     * Audit R3: Convert enquiry → pre-fill student admission form.
+     * Sets status to 'converted' and redirects to admission create with pre-filled data.
+     */
+    public function convertEnquiry(ReceptionAdmissionEnquiry $enquiry): RedirectResponse
+    {
+        if ($enquiry->status === 'converted') {
+            return back()->with('error', 'This enquiry has already been converted to admission.');
+        }
+
+        $enquiry->update(['status' => 'converted']);
+
+        // Redirect to student create form with enquiry data pre-filled via query params
+        return redirect()->route('admin.students.create', [
+            'prefill_name'        => $enquiry->name,
+            'prefill_father_name' => $enquiry->father_name,
+            'prefill_mobile'      => $enquiry->mobile_no,
+            'prefill_class_id'    => $enquiry->class_id,
+            'from_enquiry'        => $enquiry->id,
+        ])->with('success', "Enquiry converted. Student form pre-filled from enquiry data.");
     }
 
     public function postal(Request $request)
@@ -172,6 +200,15 @@ class ReceptionController extends Controller
         return back()->with('success', 'Call log updated.');
     }
 
+    /**
+     * Audit R5: Mark a follow-up call as done.
+     */
+    public function markFollowUpDone(ReceptionCallLog $call): RedirectResponse
+    {
+        $call->update(['follow_up_done_at' => now()]);
+        return back()->with('success', 'Follow-up marked as done.');
+    }
+
     public function destroyCall(ReceptionCallLog $call): RedirectResponse
     {
         $call->delete();
@@ -198,11 +235,18 @@ class ReceptionController extends Controller
 
     public function storeVisitor(Request $request): RedirectResponse
     {
-        ReceptionVisitorLog::create($this->validateVisitor($request) + [
-            'created_by' => Auth::id(),
-        ]);
+        $data = $this->validateVisitor($request);
 
-        return back()->with('success', 'Visitor log saved.');
+        // Audit R1: auto-generate token_pass if not provided
+        if (empty($data['token_pass'])) {
+            $today  = today()->format('Ymd');
+            $lastNo = ReceptionVisitorLog::whereDate('visit_date', today())->count() + 1;
+            $data['token_pass'] = 'VIS-' . $today . '-' . str_pad($lastNo, 3, '0', STR_PAD_LEFT);
+        }
+
+        $visitor = ReceptionVisitorLog::create($data + ['created_by' => Auth::id()]);
+
+        return back()->with('success', "Visitor logged. Token: {$visitor->token_pass}");
     }
 
     public function updateVisitor(Request $request, ReceptionVisitorLog $visitor): RedirectResponse
@@ -210,6 +254,20 @@ class ReceptionController extends Controller
         $visitor->update($this->validateVisitor($request));
 
         return back()->with('success', 'Visitor log updated.');
+    }
+
+    /**
+     * Audit R2: visitor checkout — mark exit time without full edit.
+     */
+    public function checkoutVisitor(ReceptionVisitorLog $visitor): RedirectResponse
+    {
+        if ($visitor->exit_time) {
+            return back()->with('error', 'Visitor already checked out at ' . $visitor->exit_time . '.');
+        }
+
+        $visitor->update(['exit_time' => now()->format('H:i')]);
+
+        return back()->with('success', "Visitor {$visitor->name} checked out at " . now()->format('H:i') . ".");
     }
 
     public function destroyVisitor(ReceptionVisitorLog $visitor): RedirectResponse
@@ -246,7 +304,20 @@ class ReceptionController extends Controller
 
     public function updateComplaint(Request $request, ReceptionComplaint $complaint): RedirectResponse
     {
-        $complaint->update($this->validateComplaint($request));
+        $data = $this->validateComplaint($request);
+
+        // Audit R4: enforce solution text when marking resolved
+        if ($data['status'] === 'resolved' && empty($data['solution'])) {
+            return back()->withErrors(['solution' => 'Please enter the resolution details before marking as resolved.'])
+                ->withInput();
+        }
+
+        // Auto-set solution_date when resolving
+        if ($data['status'] === 'resolved' && empty($data['solution_date'])) {
+            $data['solution_date'] = today()->toDateString();
+        }
+
+        $complaint->update($data);
 
         return back()->with('success', 'Complaint updated.');
     }
@@ -313,18 +384,16 @@ class ReceptionController extends Controller
 
     private function sharedData(): array
     {
-        $references = ReceptionReference::active()
-            ->orderBy('name')
-            ->get()
-            ->groupBy('type');
+        $references = ReceptionReference::active()->orderBy('name')->get()->groupBy('type');
 
         return [
             'references' => $references,
-            'classes' => ClassModel::getClass(),
+            'classes'    => ClassModel::getClass(),
+            // Audit R6: select only needed columns — not SELECT * on full staff table
             'staff' => User::whereIn('user_type', [1, 2])
                 ->where('is_delete', 0)
                 ->orderBy('name')
-                ->get(),
+                ->get(['id', 'name', 'last_name', 'user_type']),
         ];
     }
 

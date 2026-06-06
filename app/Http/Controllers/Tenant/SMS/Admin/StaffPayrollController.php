@@ -22,6 +22,83 @@ use Illuminate\Validation\Rule;
 
 class StaffPayrollController extends Controller
 {
+    /**
+     * Payroll & HR Command Center — the hub mirroring the Office Accounting
+     * command center. Headcount, this-month payroll, pending items, advances,
+     * loans, leaves, and a 6-month payroll trend, all in one place.
+     */
+    public function commandCenter()
+    {
+        $monthStart = now()->startOfMonth();
+        $monthEnd   = now()->endOfMonth();
+
+        // Headcount
+        $headcount = User::where('user_type', 2)->where('is_delete', 0)->count();
+        $assigned  = StaffSalaryAssignment::distinct('employee_id')->count('employee_id');
+
+        // Payroll this month
+        $paidThisMonth = (float) StaffPayslip::where('status', 'paid')
+            ->whereBetween('payment_date', [$monthStart, $monthEnd])->sum('net_salary');
+        $pendingPayslips = StaffPayslip::where('status', 'generated')->count();
+        $pendingAmount   = (float) StaffPayslip::where('status', 'generated')->sum('net_salary');
+
+        // Advances outstanding (approved/active but not yet fully deducted)
+        $advancesOutstanding = (float) StaffAdvanceSalary::whereIn('status', ['approved', 'pending', 'active'])->sum('amount');
+        $advancesCount       = StaffAdvanceSalary::whereIn('status', ['approved', 'pending', 'active'])->count();
+
+        // Loans outstanding
+        $loansOutstanding = class_exists(\App\Models\StaffLoan::class)
+            ? (float) \App\Models\StaffLoan::where('status', '!=', 'closed')->sum('remaining_balance')
+            : 0;
+
+        // Leaves pending
+        $leavesPending = StaffLeaveApplication::where('status', 'pending')->count();
+
+        // 6-month payroll trend
+        $trend = ['labels' => [], 'data' => []];
+        for ($i = 5; $i >= 0; $i--) {
+            $m = now()->subMonthsNoOverflow($i);
+            $trend['labels'][] = $m->format('M Y');
+            $trend['data'][]   = (float) StaffPayslip::where('status', 'paid')
+                ->whereYear('payment_date', $m->year)
+                ->whereMonth('payment_date', $m->month)
+                ->sum('net_salary');
+        }
+
+        // Contract expiry watch (fixed-term contracts only — open-ended ignored)
+        $contractsExpiringSoon = \App\Models\StaffContract::where('status', 'active')
+            ->whereNotNull('contract_end_date')
+            ->whereBetween('contract_end_date', [now()->startOfDay(), now()->addDays(30)->endOfDay()])
+            ->count();
+        $contractsExpired = \App\Models\StaffContract::where('status', 'active')
+            ->whereNotNull('contract_end_date')
+            ->where('contract_end_date', '<', now()->startOfDay())
+            ->count();
+        $expiringList = \App\Models\StaffContract::with('staff:id,name')
+            ->where('status', 'active')
+            ->whereNotNull('contract_end_date')
+            ->where('contract_end_date', '<=', now()->addDays(30)->endOfDay())
+            ->orderBy('contract_end_date')
+            ->limit(8)
+            ->get();
+
+        // Recent payslips
+        $recent = StaffPayslip::with('employee:id,name')
+            ->latest('created_at')->limit(8)->get();
+
+        // Department-wise headcount
+        $byDept = User::where('user_type', 2)->where('is_delete', 0)
+            ->select('department_id', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('department_id')->with('department:id,name')->get();
+
+        return view('tenant.sms.admin.payroll.command_center', compact(
+            'headcount', 'assigned', 'paidThisMonth', 'pendingPayslips', 'pendingAmount',
+            'advancesOutstanding', 'advancesCount', 'loansOutstanding', 'leavesPending',
+            'trend', 'recent', 'byDept',
+            'contractsExpiringSoon', 'contractsExpired', 'expiringList'
+        ));
+    }
+
     public function templates()
     {
         $templates = StaffSalaryTemplate::with(['allowances', 'deductions'])->orderBy('name')->paginate(20);
@@ -233,7 +310,19 @@ class StaffPayrollController extends Controller
         $leaves = StaffLeaveApplication::with(['employee.designation', 'category'])->orderByDesc('id')->paginate(25);
         $employees = $this->employees()->orderBy('name')->get();
         $categories = StaffLeaveCategory::with('designation')->where('status', true)->orderBy('name')->get();
-        return view('tenant.sms.admin.payroll.leaves', compact('leaves', 'employees', 'categories'));
+
+        // Compute leave balance for each application on the page (quota / used / remaining).
+        $balanceService = app(\App\Services\LeaveBalanceService::class);
+        $balances = [];
+        foreach ($leaves as $leave) {
+            $balances[$leave->id] = $balanceService->balanceFor(
+                $leave->employee_id,
+                $leave->staff_leave_category_id,
+                \Carbon\Carbon::parse($leave->start_date)->year
+            );
+        }
+
+        return view('tenant.sms.admin.payroll.leaves', compact('leaves', 'employees', 'categories', 'balances'));
     }
 
     public function storeLeaveApplication(Request $request)
@@ -261,6 +350,16 @@ class StaffPayrollController extends Controller
     public function updateLeaveStatus(Request $request, StaffLeaveApplication $leave)
     {
         $request->validate(['status' => 'required|in:pending,accepted,rejected']);
+
+        // Enforce the leave quota on approval.
+        if ($request->status === 'accepted') {
+            $leave->loadMissing('category');
+            $error = app(\App\Services\LeaveBalanceService::class)->checkApproval($leave);
+            if ($error) {
+                return back()->with('error', $error);
+            }
+        }
+
         $leave->update(['status' => $request->status]);
         return back()->with('success', 'Leave status updated.');
     }

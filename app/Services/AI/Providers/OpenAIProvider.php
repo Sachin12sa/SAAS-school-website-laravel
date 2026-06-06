@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * OpenAI provider — alternative AI backend for VidyaSetu.
+ * OpenAI provider — alternative AI backend for Shikshara.
  *
  * API docs: https://platform.openai.com/docs/api-reference/chat
  * Pricing:  https://openai.com/pricing (update constants when pricing changes)
@@ -19,11 +19,12 @@ use Illuminate\Support\Facades\Log;
 class OpenAIProvider implements AIProviderInterface
 {
     /**
-     * gpt-4o pricing in USD per token.
+     * gpt-4o-mini pricing in USD per token.
+     * gpt-4o-mini: $0.15 input / $0.60 output per 1M tokens.
      * Update if OpenAI changes pricing.
      */
-    private const INPUT_COST_PER_TOKEN  = 0.000005;   // $5.00 per 1M input tokens
-    private const OUTPUT_COST_PER_TOKEN = 0.000015;   // $15.00 per 1M output tokens
+    private const INPUT_COST_PER_TOKEN  = 0.00000015;  // $0.15 per 1M input tokens
+    private const OUTPUT_COST_PER_TOKEN = 0.0000006;   // $0.60 per 1M output tokens
 
     /** HTTP timeout in seconds. */
     private const TIMEOUT_SECONDS = 60;

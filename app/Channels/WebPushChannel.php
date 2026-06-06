@@ -30,7 +30,7 @@ class WebPushChannel
         // Guard: VAPID keys must be configured
         $publicKey  = config('services.webpush.public_key');
         $privateKey = config('services.webpush.private_key');
-        $subject    = config('services.webpush.subject', 'mailto:admin@vidyasetu.app');
+        $subject    = config('services.webpush.subject', 'mailto:admin@shikshara.app');
 
         if (! $publicKey || ! $privateKey) {
             return; // Not configured — silently skip

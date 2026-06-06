@@ -14,6 +14,7 @@ use App\Http\Controllers\Tenant\PageController;
 use App\Http\Controllers\Tenant\StudentPortalController;
 use App\Http\Controllers\Tenant\TestimonialController;
 use App\Http\Controllers\Tenant\TeacherController;  // public-facing teacher list
+use App\Http\Controllers\Tenant\PublicCalendarController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -53,9 +54,14 @@ Route::middleware('website.published')->group(function () {
     Route::get('/gallery',       [GalleryController::class,     'index'])->name('gallery.index');
     Route::get('/gallery/{id}',  [GalleryController::class,     'show']) ->name('gallery.show');
     Route::get('/contact',       [ContactController::class,     'show']) ->name('contact');
-    Route::post('/contact',      [ContactController::class,     'store'])->name('contact.store');
+    // Audit C2 FIX: rate limit public forms — prevents spam flood attacks
+    Route::post('/contact',      [ContactController::class,     'store'])->middleware('throttle:contact-form')->name('contact.store');
     Route::get('/admissions',    [AdmissionController::class,   'show']) ->name('admissions');
-    Route::post('/admissions',   [AdmissionController::class,   'store'])->name('admissions.store');
+    Route::post('/admissions',   [AdmissionController::class,   'store'])->middleware('throttle:admission-form')->name('admissions.store');
+
+    // ── Academic Calendar (pulls from SMS CalendarEvent) ─────────────────
+    Route::get('/calendar',              [PublicCalendarController::class, 'index'])       ->name('calendar.index');
+    Route::get('/api/calendar/upcoming', [PublicCalendarController::class, 'upcomingJson'])->name('calendar.upcoming.json');
 
     // Static CMS page shortcuts
     Route::get('/about',  [PageController::class, 'show'])->defaults('slug', 'about') ->name('about');

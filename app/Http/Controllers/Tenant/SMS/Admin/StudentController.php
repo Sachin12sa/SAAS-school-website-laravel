@@ -231,6 +231,12 @@ class StudentController extends Controller
     // ── Get roll number (AJAX) ───────────────────────────────────────
     public function getRollNumber(Request $request)
     {
+        // Audit S1 FIX: validate class_id belongs to current tenant
+        $request->validate([
+            'class_id' => ['required', 'integer',
+                Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+        ]);
+
         $last = User::where('class_id', $request->class_id)
             ->where('user_type', 3)
             ->whereNotNull('roll_number')
@@ -247,6 +253,12 @@ class StudentController extends Controller
     // ── Get sections by class (AJAX) ─────────────────────────────────
     public function getSections(Request $request)
     {
+        // Audit S2 FIX: validate class_id belongs to current tenant
+        $request->validate([
+            'class_id' => ['required', 'integer',
+                Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+        ]);
+
         $sections = ClassSectionModel::where('class_id', $request->class_id)
             ->where('is_delete', 0)
             ->get(['id', 'name']);
@@ -279,24 +291,33 @@ class StudentController extends Controller
             'admission_date' => 'required|date',
             'email' => [
                 'nullable', 'email',
+                // Audit S7 FIX: email must be unique per TENANT (not per session)
+                // Original constraint allowed same email in different sessions — wrong
                 Rule::unique('users', 'email')
                     ->where('tenant_id', $tenantId)
-                    ->where('session_id', AcademicSessionModel::getCurrent()?->id)
                     ->whereNotNull('email'),
             ],
             'username' => [
                 'nullable', 'string', 'max:100',
                 Rule::unique('users', 'username')->where('tenant_id', $tenantId),
             ],
-            'password' => 'required|min:5',
+            // Audit S5 FIX: minimum 8 characters (was 5 — too weak)
+            'password' => 'required|min:8',
             'status' => 'required|in:0,1',
-            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            // Audit S6 FIX: raised from 2MB to 8MB to match system-wide setting
+            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'mobile_number' => 'nullable|string|min:8|max:15',
             'blood_group' => 'nullable|string|max:10',
             'religion' => 'nullable|string|max:50',
             'height' => 'nullable|string|max:10',
             'weight' => 'nullable|string|max:10',
-            'category_id' => 'nullable|integer',
+            'category_id'        => 'nullable|integer',
+            // Service allocation (can be set at admission time)
+            'transport_mode'     => 'nullable|in:bus,walking,dropped_by_parent,personal_vehicle,other',
+            'accommodation_type' => 'nullable|in:hostel,day_scholar,boarding,other',
+            'coaching_center'    => 'nullable|in:none,school_coaching,external',
+            'canteen_enrolled'   => 'nullable|boolean',
+            'remarks'            => 'nullable|string|max:1000',
             'perm_province' => 'nullable|string|max:100',
             'perm_district' => 'nullable|string|max:100',
             'perm_municipality' => 'nullable|string|max:150',
@@ -308,42 +329,77 @@ class StudentController extends Controller
         ]);
 
         $student = new User;
-        $student->tenant_id = $tenantId;
-        $student->user_type = 3;
-        $student->name = trim($request->name);
-        $student->middle_name = trim($request->middle_name);
-        $student->last_name = trim($request->last_name);
+        $student->tenant_id        = $tenantId;
+        $student->user_type        = 3;
+        $student->name             = trim($request->name);
+        $student->middle_name      = trim($request->middle_name)       ?: null;
+        $student->last_name        = trim($request->last_name);
         $student->admission_number = trim($request->admission_number);
-        $student->roll_number = trim($request->roll_number);
-        $student->class_id = $request->class_id;
-        $student->section_id = $request->section_id ?: null;
-        $student->session_id = $request->session_id ?: AcademicSessionModel::getCurrent()?->id;
-        $student->gender = $request->gender;
-        $student->date_of_birth = $request->date_of_birth;
-        $student->admission_date = $request->admission_date;
-        $student->blood_group = trim($request->blood_group);
-        $student->mobile_number = trim($request->mobile_number);
-        $student->religion = trim($request->religion);
-        $student->height = trim($request->height);
-        $student->weight = trim($request->weight);
-        $student->status = $request->status;
-        $student->email = $request->filled('email') ? trim($request->email) : null;
-        $student->username = trim($request->username) ?: User::generateUsername(tenant('subdomain'), 's');
-        $student->password = Hash::make($request->password);
-        $student->profile_pic = $this->uploadPic($request, null, $tenantId);
-        $student->category_id = $request->category_id ?: null;
-        $student->perm_province = $request->perm_province;
-        $student->perm_district = $request->perm_district;
-        $student->perm_municipality = $request->perm_municipality;
-        $student->perm_address = $request->perm_address;
-        $student->temp_province = $request->temp_province;
-        $student->temp_district = $request->temp_district;
-        $student->temp_municipality = $request->temp_municipality;
-        $student->temp_address = $request->temp_address;
+        $student->roll_number      = $request->filled('roll_number')   ? trim($request->roll_number) : null;
+        $student->class_id         = $request->class_id;
+        $student->section_id       = $request->section_id              ?: null;
+        $student->session_id       = $request->session_id              ?: AcademicSessionModel::getCurrent()?->id;
+        $student->gender           = $request->gender;
+        $student->date_of_birth    = $request->date_of_birth;
+        $student->admission_date   = $request->admission_date;
+        $student->blood_group      = trim($request->blood_group)       ?: null;
+        $student->mobile_number    = trim($request->mobile_number)     ?: null;
+        $student->religion         = trim($request->religion)          ?: null;
+        $student->height           = trim($request->height)            ?: null;
+        $student->weight           = trim($request->weight)            ?: null;
+        $student->status           = $request->status;
+        $student->email            = $request->filled('email')         ? trim($request->email) : null;
+        $student->username         = trim($request->username)          ?: User::generateUsername(tenant('subdomain'), 's');
+        $student->password         = Hash::make($request->password);
+        $student->profile_pic      = $this->uploadPic($request, null, $tenantId);
+        $student->category_id      = $request->category_id             ?: null;
+        $student->perm_province    = trim($request->perm_province)     ?: null;
+        $student->perm_district    = trim($request->perm_district)     ?: null;
+        $student->perm_municipality= trim($request->perm_municipality) ?: null;
+        $student->perm_address     = trim($request->perm_address)      ?: null;
+        $student->temp_province    = trim($request->temp_province)     ?: null;
+        $student->temp_district    = trim($request->temp_district)     ?: null;
+        $student->temp_municipality= trim($request->temp_municipality) ?: null;
+        $student->temp_address     = trim($request->temp_address)      ?: null;
+        // TODO: prev_school_name[], prev_school_level[] etc. collected in form but need a
+        //       student_previous_schools pivot table to persist. Skipping silently for now.
+
+        // Service allocation set at admission time
+        $student->transport_mode     = $request->transport_mode     ?: null;
+        $student->accommodation_type = $request->accommodation_type ?: null;
+        $student->coaching_center    = $request->coaching_center    ?: null;
+        $student->canteen_enrolled   = $request->boolean('canteen_enrolled', false);
+        $student->remarks            = $request->remarks            ?: null;
         $student->save();
 
         if (! empty($request->user_id)) {
             $student->parents()->sync($request->user_id);
+        }
+
+        // Audit S11 FIX: save previous school history (was silently dropped with a TODO comment)
+        $prevNames = $request->input('prev_school_name', []);
+        if (! empty($prevNames)) {
+            $previousSchools = [];
+            foreach ($prevNames as $i => $schoolName) {
+                if (empty(trim($schoolName))) continue;
+                $previousSchools[] = [
+                    'tenant_id'     => $tenantId,
+                    'student_id'    => $student->id,
+                    'school_name'   => trim($schoolName),
+                    'level'         => $request->input("prev_school_level.{$i}") ?: null,
+                    'board'         => $request->input("prev_school_board.{$i}") ?: null,
+                    'school_type'   => $request->input("prev_school_type.{$i}") ?: null,
+                    'symbol_number' => $request->input("prev_school_symbol.{$i}") ?: null,
+                    'pass_year'     => $request->input("prev_school_year.{$i}") ?: null,
+                    'percentage'    => $request->input("prev_school_pct.{$i}") ?: null,
+                    'sort_order'    => $i,
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
+                ];
+            }
+            if (! empty($previousSchools)) {
+                \Illuminate\Support\Facades\DB::table('student_previous_schools')->insert($previousSchools);
+            }
         }
 
         // Higher Ed: auto-create program enrollment + first level enrollment
@@ -428,9 +484,9 @@ class StudentController extends Controller
             'admission_date' => 'required|date',
             'email' => [
                 'nullable', 'email',
+                // Audit S7 FIX: unique per tenant, not per session
                 Rule::unique('users', 'email')
                     ->where('tenant_id', $tenantId)
-                    ->where('session_id', $student->session_id)
                     ->ignore($id)
                     ->whereNotNull('email'),
             ],
@@ -440,15 +496,22 @@ class StudentController extends Controller
                     ->where('tenant_id', $tenantId)
                     ->ignore($id),
             ],
-            'password' => 'nullable|min:5',
+            // Audit S5 FIX: minimum 8 chars on update too
+            'password' => 'nullable|min:8',
             'status' => 'required|in:0,1',
-            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            // Audit S6 FIX: 8MB
+            'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'mobile_number' => 'nullable|string|min:8|max:15',
             'blood_group' => 'nullable|string|max:10',
             'religion' => 'nullable|string|max:50',
             'height' => 'nullable|string|max:10',
             'weight' => 'nullable|string|max:10',
-            'category_id' => 'nullable|integer',
+            'category_id'        => 'nullable|integer',
+            'transport_mode'     => 'nullable|in:bus,walking,dropped_by_parent,personal_vehicle,other',
+            'accommodation_type' => 'nullable|in:hostel,day_scholar,boarding,other',
+            'coaching_center'    => 'nullable|in:none,school_coaching,external',
+            'canteen_enrolled'   => 'nullable|boolean',
+            'remarks'            => 'nullable|string|max:1000',
             'perm_province' => 'nullable|string|max:100',
             'perm_district' => 'nullable|string|max:100',
             'perm_municipality' => 'nullable|string|max:150',
@@ -459,34 +522,39 @@ class StudentController extends Controller
             'temp_address' => 'nullable|string|max:255',
         ]);
 
-        $student->name = trim($request->name);
-        $student->middle_name = trim($request->middle_name);
-        $student->last_name = trim($request->last_name);
+        $student->name             = trim($request->name);
+        $student->middle_name      = trim($request->middle_name)      ?: null;
+        $student->last_name        = trim($request->last_name);
         $student->admission_number = trim($request->admission_number);
-        $student->roll_number = trim($request->roll_number);
-        $student->class_id = $request->class_id;
-        $student->section_id = $request->section_id ?: null;
-        $student->session_id = $request->session_id ?: $student->session_id;
-        $student->gender = $request->gender;
-        $student->date_of_birth = $request->date_of_birth;
-        $student->admission_date = $request->admission_date;
-        $student->blood_group = trim($request->blood_group);
-        $student->mobile_number = trim($request->mobile_number);
-        $student->religion = trim($request->religion);
-        $student->height = trim($request->height);
-        $student->weight = trim($request->weight);
-        $student->status = $request->status;
-        $student->email = $request->filled('email') ? trim($request->email) : null;
-        $student->username = trim($request->username) ?: $student->username;
-        $student->category_id = $request->category_id ?: null;
-        $student->perm_province = $request->perm_province;
-        $student->perm_district = $request->perm_district;
-        $student->perm_municipality = $request->perm_municipality;
-        $student->perm_address = $request->perm_address;
-        $student->temp_province = $request->temp_province;
-        $student->temp_district = $request->temp_district;
-        $student->temp_municipality = $request->temp_municipality;
-        $student->temp_address = $request->temp_address;
+        $student->roll_number      = $request->filled('roll_number')  ? trim($request->roll_number) : null; // INT col — never pass ''
+        $student->class_id         = $request->class_id;
+        $student->section_id       = $request->section_id             ?: null;
+        $student->session_id       = $request->session_id             ?: $student->session_id;
+        $student->gender           = $request->gender;
+        $student->date_of_birth    = $request->date_of_birth;
+        $student->admission_date   = $request->admission_date;
+        $student->blood_group      = trim($request->blood_group)      ?: null;
+        $student->mobile_number    = trim($request->mobile_number)    ?: null;
+        $student->religion         = trim($request->religion)         ?: null;
+        $student->height           = trim($request->height)           ?: null;
+        $student->weight           = trim($request->weight)           ?: null;
+        $student->status           = $request->status;
+        $student->email            = $request->filled('email')        ? trim($request->email) : null;
+        $student->username         = trim($request->username)         ?: $student->username;
+        $student->category_id      = $request->category_id            ?: null;
+        $student->perm_province    = trim($request->perm_province)    ?: null;
+        $student->perm_district    = trim($request->perm_district)    ?: null;
+        $student->perm_municipality= trim($request->perm_municipality)?: null;
+        $student->perm_address     = trim($request->perm_address)     ?: null;
+        $student->temp_province    = trim($request->temp_province)    ?: null;
+        $student->temp_district    = trim($request->temp_district)    ?: null;
+        $student->temp_municipality= trim($request->temp_municipality)?: null;
+        $student->temp_address     = trim($request->temp_address)     ?: null;
+        $student->transport_mode     = $request->transport_mode     ?: null;
+        $student->accommodation_type = $request->accommodation_type ?: null;
+        $student->coaching_center    = $request->coaching_center    ?: null;
+        $student->canteen_enrolled   = $request->boolean('canteen_enrolled', false);
+        $student->remarks            = $request->remarks            ?: null;
 
         if ($request->filled('password')) {
             $student->password = Hash::make($request->password);
@@ -500,6 +568,37 @@ class StudentController extends Controller
         $student->save();
         $student->parents()->sync($request->user_id ?? []);
 
+        // Audit S11 FIX: save/replace previous school history on update
+        $prevNames = $request->input('prev_school_name', []);
+        if ($request->has('prev_school_name')) {
+            \Illuminate\Support\Facades\DB::table('student_previous_schools')
+                ->where('student_id', $student->id)
+                ->where('tenant_id', $tenantId)
+                ->delete();
+
+            $previousSchools = [];
+            foreach ($prevNames as $i => $schoolName) {
+                if (empty(trim($schoolName))) continue;
+                $previousSchools[] = [
+                    'tenant_id'     => $tenantId,
+                    'student_id'    => $student->id,
+                    'school_name'   => trim($schoolName),
+                    'level'         => $request->input("prev_school_level.{$i}") ?: null,
+                    'board'         => $request->input("prev_school_board.{$i}") ?: null,
+                    'school_type'   => $request->input("prev_school_type.{$i}") ?: null,
+                    'symbol_number' => $request->input("prev_school_symbol.{$i}") ?: null,
+                    'pass_year'     => $request->input("prev_school_year.{$i}") ?: null,
+                    'percentage'    => $request->input("prev_school_pct.{$i}") ?: null,
+                    'sort_order'    => $i,
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
+                ];
+            }
+            if (! empty($previousSchools)) {
+                \Illuminate\Support\Facades\DB::table('student_previous_schools')->insert($previousSchools);
+            }
+        }
+
         return redirect()->route('admin.students.index')
             ->with('success', 'Student successfully updated.');
     }
@@ -507,10 +606,26 @@ class StudentController extends Controller
     // ── Destroy (soft delete) ────────────────────────────────────────
     public function destroy($id)
     {
-        $this->findOrFail($id)->update(['is_delete' => 1]);
+        $student = $this->findOrFail($id);
 
-        return redirect()->route('admin.students.index')
-            ->with('success', 'Student deleted.');
+        // Audit S10 FIX: warn about unpaid fees before soft-delete
+        // Student records are kept (is_delete=1) but fees remain outstanding
+        $unpaidFees = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('student_fees')) {
+            $unpaidFees = \App\Models\StudentFee::where('student_id', $student->id)
+                ->whereIn('status', ['pending', 'partial', 'overdue'])
+                ->where('is_delete', 0)
+                ->count();
+        }
+
+        $student->update(['is_delete' => 1]);
+
+        $msg = 'Student deleted (soft delete — records retained).';
+        if ($unpaidFees > 0) {
+            $msg .= " ⚠ Note: this student had {$unpaidFees} unpaid fee record(s). Finance records are preserved.";
+        }
+
+        return redirect()->route('admin.students.index')->with('success', $msg);
     }
 
     // ── Search parent (AJAX — used in create/edit form) ──────────────
@@ -570,15 +685,26 @@ class StudentController extends Controller
     // ── Service Allocation ───────────────────────────────────────────
     public function servicesPage(Request $request)
     {
-        $getClass = ClassModel::getClass();
-        // Build id→name maps for classes so the view doesn't need relationships
+        $user = auth()->user();
+
+        // Audit S3 FIX: teachers can only see their assigned classes
+        if ((int) $user->user_type === 2) {
+            $scope    = $user->teacherScope();
+            $classIds = $scope->assignedClassIds();
+            $getClass = ClassModel::whereIn('id', $classIds)->orderBy('name')->get();
+        } else {
+            $getClass = ClassModel::getClass();
+            $classIds = null; // null = no restriction
+        }
+
         $classMap = ClassModel::pluck('name', 'id');
 
         $students = User::where('user_type', 3)
             ->where('is_delete', 0)
+            ->when($classIds !== null, fn ($q) => $q->whereIn('class_id', $classIds))
             ->when($request->class_id, fn ($q) => $q->where('class_id', $request->class_id))
             ->orderBy('name')
-            ->get(['id', 'name', 'last_name', 'class_id', 'section_id', 'admission_number', 'transport_mode', 'accommodation_type']);
+            ->get(['id', 'name', 'last_name', 'class_id', 'section_id', 'admission_number', 'transport_mode', 'accommodation_type', 'coaching_center', 'canteen_enrolled']);
 
         return view('tenant.sms.admin.students.services', [
             'students' => $students,
@@ -592,8 +718,10 @@ class StudentController extends Controller
         $request->validate([
             'services' => 'required|array',
             'services.*.id' => 'required|integer|exists:users,id',
-            'services.*.transport_mode' => 'nullable|in:bus,walking,dropped_by_parent,personal_vehicle,other',
+            'services.*.transport_mode'     => 'nullable|in:bus,walking,dropped_by_parent,personal_vehicle,other',
             'services.*.accommodation_type' => 'nullable|in:hostel,day_scholar,boarding,other',
+            'services.*.coaching_center'    => 'nullable|in:none,school_coaching,external',
+            'services.*.canteen_enrolled'   => 'nullable|boolean',
         ]);
 
         $tenantId = tenant('id');
@@ -604,8 +732,10 @@ class StudentController extends Controller
                 ->where('tenant_id', $tenantId)
                 ->where('user_type', 3)
                 ->update([
-                    'transport_mode' => $row['transport_mode'] ?? null,
+                    'transport_mode'     => $row['transport_mode']     ?? null,
                     'accommodation_type' => $row['accommodation_type'] ?? null,
+                    'coaching_center'    => $row['coaching_center']    ?? null,
+                    'canteen_enrolled'   => isset($row['canteen_enrolled']) ? (bool) $row['canteen_enrolled'] : false,
                 ]);
             $updated += $affected;
         }
@@ -614,23 +744,84 @@ class StudentController extends Controller
     }
 
     // ── Exportable trait implementation ──────────────────────────────
-    protected function getExportData()
+
+    /**
+     * Block export entirely for teachers (user_type=2, non-principal).
+     * Even if they craft the export URL manually, they get a 403.
+     */
+    protected function beforeExport(): void
     {
-        return User::getStudents()->map(fn ($s) => [
-            $s->admission_number,
-            $s->name.' '.$s->last_name,
-            $s->class_name ?? '—',
-            $s->section_name ?? '—',
-            $s->gender ?? '—',
-            $s->mobile_number ?? '—',
-            $s->email,
+        $user = auth()->user();
+        if ((int) ($user?->user_type) === 2) {
+            $designation = \Illuminate\Support\Str::of($user?->getAttribute('designation') ?? '')
+                ->lower()->replace(['-', ' '], '_')->toString();
+            $isPrincipal = in_array($designation, ['principal', 'vice_principal', 'principle', 'vice_principle'], true);
+            if (! $isPrincipal) {
+                abort(403, 'Teachers are not permitted to export student data.');
+            }
+        }
+    }
+
+    protected function getExportData(array $ids = [])
+    {
+        // Audit S8 FIX: was ->get() loading ALL students into memory at once.
+        // For 1000+ students this causes OOM. Use a scoped query instead.
+        $query = User::select('users.*', 'classes.name as class_name', 'class_sections.name as section_name',
+                              'academic_sessions.name as session_name', 'student_categories.name as category_name')
+            ->leftJoin('classes',             'classes.id',             '=', 'users.class_id')
+            ->leftJoin('class_sections',      'class_sections.id',      '=', 'users.section_id')
+            ->leftJoin('academic_sessions',   'academic_sessions.id',   '=', 'users.session_id')
+            ->leftJoin('student_categories',  'student_categories.id',  '=', 'users.category_id')
+            ->where('users.user_type', 3)
+            ->where('users.is_delete', 0)
+            ->orderByDesc('users.id');
+
+        // If specific IDs were selected, filter to only those
+        if (! empty($ids)) {
+            $query->whereIn('users.id', array_map('intval', $ids));
+        }
+
+        return $query->get()->map(fn ($s) => [
+            $s->admission_number                 ?? '—',
+            trim(($s->name ?? '').' '.($s->middle_name ?? '').' '.($s->last_name ?? '')),
+            $s->class_name                       ?? '—',
+            $s->section_name                     ?? '—',
+            $s->roll_number                      ?? '—',
+            $s->session_name                     ?? '—',
+            $s->category_name                    ?? '—',
+            $s->gender                           ?? '—',
+            $s->date_of_birth                    ?? '—',
+            $s->blood_group                      ?? '—',
+            $s->religion                         ?? '—',
+            $s->mobile_number                    ?? '—',
+            $s->email                            ?? '—',
+            $s->username                         ?? '—',
+            $s->perm_province                    ?? '—',
+            $s->perm_district                    ?? '—',
+            $s->perm_municipality                ?? '—',
+            $s->perm_address                     ?? '—',
+            $s->temp_address                     ?? '—',
+            ucwords(str_replace('_', ' ', $s->transport_mode      ?? '')),
+            ucwords(str_replace('_', ' ', $s->accommodation_type  ?? '')),
+            ucwords(str_replace('_', ' ', $s->coaching_center     ?? '')),
+            $s->canteen_enrolled ? 'Yes' : 'No',
+            $s->height ? $s->height.' cm' : '—',
+            $s->weight ? $s->weight.' kg' : '—',
             $s->status == 1 ? 'Active' : 'Inactive',
+            $s->remarks                          ?? '',
         ]);
     }
 
     protected function exportColumns(): array
     {
-        return ['Admission No', 'Name', 'Class', 'Section', 'Gender', 'Mobile', 'Email', 'Status'];
+        return [
+            'Admission No', 'Full Name', 'Class', 'Section', 'Roll No', 'Session', 'Category',
+            'Gender', 'Date of Birth', 'Blood Group', 'Religion',
+            'Mobile', 'Email', 'Username',
+            'Perm. Province', 'Perm. District', 'Perm. Municipality', 'Perm. Address', 'Temp. Address',
+            'Transport', 'Accommodation', 'Coaching', 'Canteen',
+            'Height', 'Weight', 'Status', 'Remarks',
+        ];
     }
 
     protected function exportFilename(): string
@@ -645,6 +836,13 @@ class StudentController extends Controller
      */
     public function ajaxStudents(Request $request)
     {
+        // Audit S4 FIX: teachers can only query their assigned classes
+        $requestingUser = auth()->user();
+        $teacherClassIds = null;
+        if ((int) $requestingUser?->user_type === 2) {
+            $teacherClassIds = $requestingUser->teacherScope()->assignedClassIds();
+        }
+
         if ($request->filled('program_id')) {
             $programId = (int) $request->program_id;
             $batchId   = $request->filled('batch_id') ? (int) $request->batch_id : null;
@@ -666,6 +864,11 @@ class StudentController extends Controller
             $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
 
             if (! $classId) {
+                return response()->json([]);
+            }
+
+            // Block teacher from querying classes outside their scope
+            if ($teacherClassIds !== null && ! in_array($classId, $teacherClassIds)) {
                 return response()->json([]);
             }
 

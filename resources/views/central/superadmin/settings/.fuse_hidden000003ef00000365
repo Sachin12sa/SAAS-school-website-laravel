@@ -1,6 +1,6 @@
 @extends('central.superadmin.layouts.app')
 @section('heading', 'Platform Settings')
-@section('subheading', 'Global configuration for VidyaSetu SaaS')
+@section('subheading', 'Global configuration for Shikshara SaaS')
 
 @section('content')
     <div class="max-w-3xl">

@@ -50,5 +50,18 @@ class TenancyServiceProvider extends ServiceProvider
                 }
             }
         }
+
+        // Auto-seed finance defaults for every newly created tenant
+        Event::listen(Events\TenantCreated::class, function (Events\TenantCreated $event) {
+            try {
+                tenancy()->initialize($event->tenant);
+                (new \Database\Seeders\ChartOfAccountsSeeder)->run();
+                app(\App\Services\Finance\FeeConfigService::class)->seedDefaults();
+                tenancy()->end();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('[TenancyServiceProvider] Finance seed failed for tenant '
+                    . $event->tenant->id . ': ' . $e->getMessage());
+            }
+        });
     }
 }

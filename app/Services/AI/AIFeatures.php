@@ -34,6 +34,13 @@ final class AIFeatures
     const RISK_ANALYSIS      = 'ai_risk_analysis';
     const KNOWLEDGE_BASE     = 'ai_knowledge_base';
 
+    // ── AI Insights Hub (multi-period school health report) ───────────────────
+    const SCHOOL_HEALTH      = 'ai_school_health';
+
+    // ── Automation (Smart Triggers, Morning Briefing) ─────────────────────────
+    const SMART_TRIGGER      = 'ai_smart_trigger';
+    const MORNING_BRIEFING   = 'ai_morning_briefing';
+
     // ── All slugs grouped for reference ──────────────────────────────────────
 
     const GENERATORS = [
@@ -55,12 +62,20 @@ final class AIFeatures
         self::COPILOT,
         self::RISK_ANALYSIS,
         self::KNOWLEDGE_BASE,
+        self::SCHOOL_HEALTH,
+    ];
+
+    // Automation features run as system jobs (no user_id) — tracked separately
+    const AUTOMATION = [
+        self::SMART_TRIGGER,
+        self::MORNING_BRIEFING,
     ];
 
     const ALL = [
         ...self::GENERATORS,
         ...self::INSIGHTS,
         ...self::PREMIUM,
+        ...self::AUTOMATION,
     ];
 
     // ── Default monthly limits per plan slug ──────────────────────────────────
@@ -83,29 +98,41 @@ final class AIFeatures
     //
     //  ── Legacy slugs kept for backward compatibility ──────────────────────────
 
+    /**
+     * Weekly AI token budgets by plan slug.
+     *
+     * tokens = combined WEEKLY token allowance across ALL AI features:
+     *   Copilot Q&A · Notice/SMS generators · Morning Briefing · Smart Trigger drafts
+     *
+     * Resets every Monday at midnight (school week rhythm).
+     *
+     * Tier design (Groq Llama 3.3-70B — completely free to us):
+     *   free/null  →   30,000 tokens/week  ≈ 25 Copilot Q&A
+     *   lite       →   50,000 tokens/week  ≈ 40 Copilot Q&A
+     *   gold       →  100,000 tokens/week  ≈ 80 Copilot Q&A
+     *   premium    →  200,000 tokens/week  ≈ 160 Copilot Q&A
+     *   pro/max    →  unlimited
+     */
     const PLAN_LIMITS = [
         // Shikshara tiers
-        'free'    => ['generations' => 0,           'tokens' => 0],
-        'lite'    => ['generations' => 200,         'tokens' => 100_000],
-        'pro'     => ['generations' => 50_000,      'tokens' => 25_000_000],
+        'free'    => ['generations' => 0,           'tokens' => 30_000],
+        'lite'    => ['generations' => 200,         'tokens' => 50_000],
+        'pro'     => ['generations' => 50_000,      'tokens' => PHP_INT_MAX],
         'max'     => ['generations' => PHP_INT_MAX, 'tokens' => PHP_INT_MAX],
         // Legacy slugs (kept so tenants on old plans don't suddenly lose access)
-        'silver'  => ['generations' => 200,         'tokens' => 100_000],
-        'gold'    => ['generations' => 1_000,       'tokens' => 500_000],
-        'premium' => ['generations' => 5_000,       'tokens' => 2_000_000],
+        'silver'  => ['generations' => 200,         'tokens' => 50_000],
+        'gold'    => ['generations' => 1_000,       'tokens' => 100_000],
+        'premium' => ['generations' => 5_000,       'tokens' => 200_000],
     ];
 
     /**
-     * Monthly limits applied when a school accesses AI through a purchased
-     * add-on rather than a plan that natively includes AI.
-     * Checked in priority order: ai_unlimited → ai_pro → ai_starter → override.
-     * 'override' covers schools granted access via Super Admin module-access toggle.
+     * Weekly limits for add-on access (same rhythm as PLAN_LIMITS).
      */
     const ADDON_LIMITS = [
         'ai_unlimited' => ['generations' => PHP_INT_MAX, 'tokens' => PHP_INT_MAX],
-        'ai_pro'       => ['generations' => 1000,        'tokens' => 500_000],
-        'ai_starter'   => ['generations' => 200,         'tokens' => 100_000],
-        'override'     => ['generations' => 200,         'tokens' => 100_000],
+        'ai_pro'       => ['generations' => 1000,        'tokens' => 100_000],
+        'ai_starter'   => ['generations' => 200,         'tokens' => 50_000],
+        'override'     => ['generations' => 200,         'tokens' => 50_000],
     ];
 
     // ── Feature tier — controls which provider is used ────────────────────────
@@ -133,6 +160,7 @@ final class AIFeatures
         self::COPILOT            => 'advanced',
         self::RISK_ANALYSIS      => 'advanced',
         self::KNOWLEDGE_BASE     => 'advanced',
+        self::SCHOOL_HEALTH      => 'advanced',
     ];
 
     /** True when this feature should always route to Groq (free). */
@@ -239,6 +267,11 @@ final class AIFeatures
             ->active()
             ->exists();
 
-        return $hasOverride ? self::ADDON_PROVIDERS['override'] : [];
+        // Groq + Gemini are always free — no add-on or plan upgrade needed.
+        // Gemini 2.5 Flash free-tier gives 1,500 req/day — more than enough for
+        // school content generators. OpenAI + Claude require a paid add-on.
+        return $hasOverride
+            ? self::ADDON_PROVIDERS['override']
+            : ['groq', 'gemini'];
     }
 }

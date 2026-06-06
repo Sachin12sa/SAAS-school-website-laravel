@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Channels\FcmChannel;
 use App\Events\DraftApproved;
 use App\Events\StudentMarkedAbsent;
+use App\Models\FinanceApprovalRequest;
+use App\Observers\FinanceApprovalObserver;
 use App\Listeners\HandleDraftApproval;
 use App\Services\AI\AIService;
 use App\Http\ViewComposers\TenantComposer;
@@ -43,6 +45,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(StudentMarkedAbsent::class, NotifyParentOnAbsence::class);
         Event::listen(DraftApproved::class,       HandleDraftApproval::class);
 
+        // Library: complete fine waiver when Finance approves
+        FinanceApprovalRequest::observe(FinanceApprovalObserver::class);
+
         Gate::define('manage-substitutions', [TimetablePolicy::class, 'markSubstitution']);
         Gate::define('approve-payroll', [TimetablePolicy::class, 'approveWorkload']);
         Gate::define('view-workload', [TimetablePolicy::class, 'viewWorkload']);
@@ -50,6 +55,28 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         View::composer('tenant.*', TenantComposer::class);
+
+        // Share current academic session with ALL tenant views.
+        // Finance/fee pages use $currentAcademicSession as the default session in every dropdown.
+        View::composer('tenant.*', function ($view) {
+            if (!tenancy()->initialized) {
+                $view->with('currentAcademicSession', null);
+                $view->with('currentAcademicSessionId', 0);
+                return;
+            }
+            try {
+                $session = \Illuminate\Support\Facades\Cache::remember(
+                    'current_academic_session_' . tenant('id'),
+                    120,
+                    fn () => \App\Models\AcademicSessionModel::getCurrent()
+                );
+                $view->with('currentAcademicSession', $session);
+                $view->with('currentAcademicSessionId', $session?->id ?? 0);
+            } catch (\Throwable) {
+                $view->with('currentAcademicSession', null);
+                $view->with('currentAcademicSessionId', 0);
+            }
+        });
 
         // Share Smart Trigger pending draft count with all tenant views.
         // Used by the sidebar badge on the AI Inbox nav item.
@@ -125,12 +152,28 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // ── API login limiter ─────────────────────────────────────────────────
-        // Stricter than the default 'api' group because auth endpoints are
-        // the highest-value brute-force target.
-        // 10 attempts/minute per login identifier+IP.
         RateLimiter::for('api-login', function (Request $request) {
             return Limit::perMinute(10)
                 ->by(strtolower((string) $request->input('login', '')).'|'.$request->ip());
+        });
+
+        // ── Audit C2 FIX: Public form spam protection ─────────────────────────
+        // Contact form: 5 submissions per hour per IP — prevents spam floods
+        RateLimiter::for('contact-form', function (Request $request) {
+            return Limit::perHour(5)
+                ->by('contact|'.$request->ip())
+                ->response(fn () => back()->withErrors([
+                    'message' => 'Too many submissions. Please wait before sending another message.',
+                ]));
+        });
+
+        // Admission form: 3 applications per hour per IP
+        RateLimiter::for('admission-form', function (Request $request) {
+            return Limit::perHour(3)
+                ->by('admission|'.$request->ip())
+                ->response(fn () => back()->withErrors([
+                    'first_name' => 'Too many applications from this IP. Please try again later.',
+                ]));
         });
     }
 }

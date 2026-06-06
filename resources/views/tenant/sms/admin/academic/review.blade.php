@@ -23,8 +23,8 @@
                         </div>
                     </div>
                     <div class="col-sm-6 text-end d-flex gap-2 justify-content-end flex-wrap">
-                        {{-- Rollback (only if not yet confirmed) --}}
-                        @if (!($summary['promoted'] ?? 0) || true)
+                        {{-- Rollback (only if there are unconfirmed promotions) --}}
+                        @if (($summary['pending'] ?? 0) > 0)
                             <form method="POST" action="{{ url('admin/academic/rollback') }}"
                                 onsubmit="return confirm('Rollback this promotion batch? All new student records will be removed.')">
                                 @csrf

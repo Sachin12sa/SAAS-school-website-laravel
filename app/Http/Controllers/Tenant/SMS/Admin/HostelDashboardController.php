@@ -16,6 +16,7 @@ use App\Models\HostelRule;
 use App\Models\HostelViolation;
 use App\Models\FinanceApprovalRequest;
 use App\Models\OfficeAccount;
+use App\Models\RecurringBillingSchedule;
 use App\Models\OfficeTransaction;
 use App\Models\OfficeVoucherHead;
 use App\Models\FeePayment;
@@ -28,7 +29,10 @@ use Illuminate\Support\Facades\DB;
 
 class HostelDashboardController extends Controller
 {
-    public function __construct(private RecurringBillingService $recurringBilling) {}
+    public function __construct(
+        private RecurringBillingService $recurringBilling,
+        private \App\Services\Finance\AllotmentFeeService $allotmentFeeService,
+    ) {}
 
     // ── Dashboard ─────────────────────────────────────────────────────────────
 
@@ -242,17 +246,28 @@ class HostelDashboardController extends Controller
     public function storeRoom(Request $request)
     {
         $data = $request->validate([
-            'hostel_id' => 'required|exists:hostels,id',
-            'room_no' => 'required|string|max:20',
-            'capacity' => 'required|integer|min:1|max:50',
+            'hostel_id'   => 'required|exists:hostels,id',
+            'room_no'     => 'required|string|max:20',
+            'capacity'    => 'required|integer|min:1|max:50',
             'monthly_fee' => 'nullable|numeric|min:0',
-            'has_ac' => 'nullable|boolean',
-            'is_active' => 'nullable|boolean',
+            'has_ac'      => 'nullable|boolean',
+            'is_active'   => 'nullable|boolean',
         ]);
 
+        // Audit H4: prevent duplicate room numbers within same hostel
+        $exists = HostelRoom::where('hostel_id', $data['hostel_id'])
+            ->where('room_no', $data['room_no'])
+            ->exists();
+        if ($exists) {
+            $msg = "Room number \"{$data['room_no']}\" already exists in this hostel.";
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
         $data['monthly_fee'] = $data['monthly_fee'] ?? 0;
-        $data['has_ac'] = $data['has_ac'] ?? false;
-        $data['is_active'] = $data['is_active'] ?? true;
+        $data['has_ac']      = $data['has_ac']      ?? false;
+        $data['is_active']   = $data['is_active']   ?? true;
 
         $room = HostelRoom::create($data);
 
@@ -304,46 +319,127 @@ class HostelDashboardController extends Controller
             return redirect()->back()->with('error', 'Room is full. No beds available.');
         }
 
-        $allotment = HostelAllotment::create([
-            'student_id' => $data['student_id'],
-            'hostel_id' => $data['hostel_id'],
-            'hostel_room_id' => $data['hostel_room_id'],
-            'allotted_at' => $data['allotted_at'],
-            'remarks' => $data['remarks'] ?? null,
-            'status' => 'Active',
-        ]);
+        // Audit H3: wrap everything — allotment + user update + billing — in ONE transaction
+        $allotment = DB::transaction(function () use ($data, $room) {
+            $allotment = HostelAllotment::create([
+                'student_id'     => $data['student_id'],
+                'hostel_id'      => $data['hostel_id'],
+                'hostel_room_id' => $data['hostel_room_id'],
+                'allotted_at'    => $data['allotted_at'],
+                'remarks'        => $data['remarks'] ?? null,
+                'status'         => 'Active',
+            ]);
 
-        User::whereKey($data['student_id'])->update(['accommodation_type' => 'hostel']);
+            // Update accommodation_type inside transaction so it rolls back if billing fails
+            User::whereKey($data['student_id'])->update(['accommodation_type' => 'hostel']);
 
-        $this->recurringBilling->createHostelSchedule($allotment, [
-            'amount' => $data['monthly_fee'] ?? $room->monthly_fee,
-            'frequency' => $data['billing_frequency'] ?? 'monthly',
-            'due_day' => $data['billing_due_day'] ?? 1,
-            'start_date' => $data['allotted_at'],
-            'generate_now' => (bool) ($data['generate_fee_now'] ?? true),
-        ]);
+            $this->recurringBilling->createHostelSchedule($allotment, [
+                'amount'      => $data['monthly_fee'] ?? $room->monthly_fee,
+                'frequency'   => $data['billing_frequency'] ?? 'monthly',
+                'due_day'     => $data['billing_due_day'] ?? 1,
+                'start_date'  => $data['allotted_at'],
+                'generate_now'=> (bool) ($data['generate_fee_now'] ?? true),
+            ]);
+
+            return $allotment;
+        });
 
         if ($request->expectsJson()) {
             return response()->json(['success' => true, 'message' => 'Room allotted successfully.', 'allotment' => $allotment]);
         }
 
-        return redirect()->route('admin.hostel.allotments')->with('success', 'Student allotted to room and recurring hostel fee prepared.');
+        // Auto-add hostel fee line to the student's current draft invoice (v2 system)
+        $hostelFeeAmount = (float)($data['monthly_fee'] ?? $allotment->room?->monthly_fee ?? 0);
+        $hostelName      = $allotment->hostel?->name ?? 'Hostel';
+        $roomNo          = $allotment->room?->room_no ?? '';
+        $this->allotmentFeeService->addHostelFee($data['student_id'], $hostelFeeAmount, $hostelName, $roomNo);
+
+        return redirect()->route('admin.hostel.allotments')->with('success', 'Student allotted to room. Hostel fee added to their current invoice draft.');
     }
 
     public function vacateRoom(Request $request, $id)
     {
         $allotment = HostelAllotment::findOrFail($id);
-        $allotment->update([
-            'status' => 'Vacated',
-            'vacated_at' => $request->input('vacated_at', today()->toDateString()),
-            'remarks' => $request->input('remarks', $allotment->remarks),
-        ]);
 
-        if ($request->expectsJson()) {
-            return response()->json(['success' => true, 'message' => 'Student vacated successfully.']);
+        if ($allotment->status === 'Vacated') {
+            $msg = 'Student has already vacated.';
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
         }
 
-        return redirect()->route('admin.hostel.allotments')->with('success', 'Student vacated successfully.');
+        DB::transaction(function () use ($allotment, $request) {
+            $allotment->update([
+                'status'     => 'Vacated',
+                'vacated_at' => $request->input('vacated_at', today()->toDateString()),
+                'remarks'    => $request->input('remarks', $allotment->remarks),
+            ]);
+
+            // Audit H2: cancel recurring billing so no more monthly invoices are generated
+            $cancelledSchedules = RecurringBillingSchedule::where('billable_id', $allotment->student_id)
+                ->where('module', 'hostel')
+                ->where('status', 'active')
+                ->get();
+
+            foreach ($cancelledSchedules as $schedule) {
+                $this->recurringBilling->cancelSchedule($schedule);
+            }
+
+            // Revert accommodation_type on the student
+            User::whereKey($allotment->student_id)->update(['accommodation_type' => null]);
+        });
+
+        $msg = 'Student vacated. ' . ($cancelledSchedules->count() ?? 0) . ' recurring billing schedule(s) cancelled.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => 'Student vacated and billing stopped.']);
+        }
+
+        return redirect()->route('admin.hostel.allotments')->with('success', 'Student vacated and hostel billing stopped.');
+    }
+
+    // ── Room Transfer (Audit H10: new feature) ────────────────────────────────
+
+    public function transferRoom(Request $request)
+    {
+        $data = $request->validate([
+            'allotment_id'       => 'required|exists:hostel_allotments,id',
+            'new_hostel_room_id' => 'required|exists:hostel_rooms,id',
+            'transfer_date'      => 'required|date',
+            'remarks'            => 'nullable|string|max:500',
+        ]);
+
+        $allotment = HostelAllotment::findOrFail($data['allotment_id']);
+
+        if ($allotment->status !== 'Active') {
+            return back()->with('error', 'Can only transfer an active allotment.');
+        }
+
+        $newRoom = HostelRoom::findOrFail($data['new_hostel_room_id']);
+        $occupied = HostelAllotment::where('hostel_room_id', $newRoom->id)->where('status', 'Active')->count();
+
+        if ($occupied >= $newRoom->capacity) {
+            return back()->with('error', "Target room {$newRoom->room_no} is full ({$newRoom->capacity}/{$newRoom->capacity}).");
+        }
+
+        DB::transaction(function () use ($allotment, $newRoom, $data) {
+            $oldRoom = $allotment->hostel_room_id;
+            $allotment->update([
+                'hostel_room_id' => $newRoom->id,
+                'hostel_id'      => $newRoom->hostel_id,
+                'remarks'        => ($data['remarks'] ?? '') . " [Transferred from Room #{$oldRoom} on {$data['transfer_date']}]",
+            ]);
+
+            // Update recurring billing amount if new room has different fee
+            if ($newRoom->monthly_fee > 0) {
+                RecurringBillingSchedule::where('billable_id', $allotment->student_id)
+                    ->where('module', 'hostel')
+                    ->where('status', 'active')
+                    ->update(['amount' => $newRoom->monthly_fee]);
+            }
+        });
+
+        return back()->with('success', "Student transferred to room {$newRoom->room_no}.");
     }
 
     // ── Attendance ────────────────────────────────────────────────────────────
@@ -414,15 +510,39 @@ class HostelDashboardController extends Controller
     public function storeGatePass(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|exists:users,id',
-            'hostel_id' => 'required|exists:hostels,id',
-            'out_at' => 'required|date',
+            'student_id'         => 'required|exists:users,id',
+            'hostel_id'          => 'required|exists:hostels,id',
+            'out_at'             => 'required|date',
             'expected_return_at' => 'required|date|after:out_at',
-            'purpose' => 'nullable|string|max:255',
+            'purpose'            => 'nullable|string|max:255',
         ]);
 
+        // Audit H6: verify student is actually allotted to this hostel
+        $isHostelStudent = HostelAllotment::where('student_id', $data['student_id'])
+            ->where('hostel_id', $data['hostel_id'])
+            ->where('status', 'Active')
+            ->exists();
+
+        if (! $isHostelStudent) {
+            $msg = 'Student does not have an active allotment in this hostel.';
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
+        // Block if student already has an open pass (still Outside)
+        $openPass = HostelGatePass::where('student_id', $data['student_id'])
+            ->where('status', 'Outside')
+            ->exists();
+        if ($openPass) {
+            $msg = 'Student already has an open gate pass. Mark them as returned first.';
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
+        }
+
         $pass = HostelGatePass::create(array_merge($data, [
-            'status' => 'Outside',
+            'status'      => 'Outside',
             'approved_by' => Auth::id(),
         ]));
 
@@ -436,16 +556,45 @@ class HostelDashboardController extends Controller
     public function returnGatePass(Request $request, $id)
     {
         $pass = HostelGatePass::findOrFail($id);
-        $pass->update([
-            'returned_at' => $request->input('returned_at', now()->toDateTimeString()),
-            'status' => 'Returned',
-        ]);
 
-        if ($request->expectsJson()) {
-            return response()->json(['success' => true, 'message' => 'Gate pass marked returned.']);
+        // Audit H7: prevent marking already-returned pass as returned again
+        if ($pass->status === 'Returned') {
+            $msg = 'This gate pass is already marked as returned.';
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $msg], 422)
+                : back()->with('error', $msg);
         }
 
-        return redirect()->route('admin.hostel.gate-passes-page')->with('success', 'Student marked as returned.');
+        $returnedAt = $request->input('returned_at', now()->toDateTimeString());
+
+        // Auto-detect late return
+        $isLate = $pass->expected_return_at && Carbon::parse($returnedAt)->gt(Carbon::parse($pass->expected_return_at));
+
+        $pass->update([
+            'returned_at' => $returnedAt,
+            'status'      => 'Returned',
+        ]);
+
+        $msg = $isLate
+            ? 'Student marked returned (⚠ Late return — arrived after expected time).'
+            : 'Student marked as returned.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'message' => $msg, 'is_late' => $isLate]);
+        }
+
+        return redirect()->route('admin.hostel.gate-passes-page')->with('success', $msg);
+    }
+
+    /**
+     * Auto-flag gate passes where expected_return_at has passed and student is still 'Outside'.
+     * Called by the daily scheduler at 06:00.
+     */
+    public function flagOverdueGatePasses(): void
+    {
+        HostelGatePass::where('status', 'Outside')
+            ->where('expected_return_at', '<', now())
+            ->update(['status' => 'Overdue']);
     }
 
     // ── Violations ────────────────────────────────────────────────────────────
@@ -461,6 +610,14 @@ class HostelDashboardController extends Controller
             'fine_amount' => 'nullable|numeric|min:0',
             'reported_at' => 'required|date',
         ]);
+
+        // Audit H8: auto-fill fine from rule's penalty_amount if not manually set
+        if (empty($data['fine_amount']) && ! empty($data['hostel_rule_id'])) {
+            $rule = HostelRule::find($data['hostel_rule_id']);
+            if ($rule && $rule->penalty_amount > 0) {
+                $data['fine_amount'] = $rule->penalty_amount;
+            }
+        }
 
         $violation = HostelViolation::create(array_merge($data, ['reported_by' => Auth::id()]));
 
@@ -579,30 +736,54 @@ class HostelDashboardController extends Controller
         $allotments = $query->get();
 
         $created = 0;
+        $skipped = 0;
+
         foreach ($allotments as $allotment) {
+            $fee = (float) ($allotment->room?->monthly_fee ?? 0);
+
+            // Audit H5: skip Rs. 0 invoices — no room fee configured
+            if ($fee <= 0) {
+                $skipped++;
+                continue;
+            }
+
             $exists = HostelFeeCollection::where('student_id', $allotment->student_id)
                 ->where('billing_month', $monthStart)->exists();
+
             if (! $exists) {
                 HostelFeeCollection::create([
-                    'student_id' => $allotment->student_id,
-                    'hostel_id' => $allotment->hostel_id,
-                    'hostel_allotment_id' => $allotment->id,
-                    'billing_month' => $monthStart,
-                    'amount' => $allotment->room->monthly_fee ?? 0,
-                    'paid_amount' => 0,
-                    'status' => 'pending',
+                    'student_id'         => $allotment->student_id,
+                    'hostel_id'          => $allotment->hostel_id,
+                    'hostel_allotment_id'=> $allotment->id,
+                    'billing_month'      => $monthStart,
+                    'amount'             => $fee,
+                    'paid_amount'        => 0,
+                    'status'             => 'pending',
                 ]);
-                $this->recurringBilling->createHostelSchedule($allotment, [
-                    'amount' => $allotment->room->monthly_fee ?? 0,
-                    'frequency' => 'monthly',
-                    'start_date' => $monthStart,
-                    'generate_now' => true,
-                ]);
+
+                // Audit H1: only create recurring schedule if none exists yet
+                $scheduleExists = RecurringBillingSchedule::where('billable_id', $allotment->student_id)
+                    ->where('module', 'hostel')
+                    ->where('status', 'active')
+                    ->exists();
+
+                if (! $scheduleExists) {
+                    $this->recurringBilling->createHostelSchedule($allotment, [
+                        'amount'      => $fee,
+                        'frequency'   => 'monthly',
+                        'start_date'  => $monthStart,
+                        'generate_now'=> true,
+                    ]);
+                }
+
                 $created++;
             }
         }
 
-        return response()->json(['success' => true, 'message' => "{$created} invoice(s) generated."]);
+        $msg = "{$created} invoice(s) generated.";
+        if ($skipped > 0) $msg .= " {$skipped} skipped (no room fee configured).";
+
+        return response()->json(['success' => true, 'message' => $msg]);
     }
 
     public function collectHostelFee(Request $request, $id)

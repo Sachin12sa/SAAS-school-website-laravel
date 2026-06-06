@@ -104,7 +104,11 @@ class WhatsAppWebhookController extends Controller
     private function verifySignature(string $body, string $signature): bool
     {
         if (empty($signature)) {
-            // During development / if no app secret configured, allow through
+            // In production, a missing signature header must be rejected.
+            // In local/staging environments we allow through so Postman/ngrok testing works.
+            if (app()->environment('production')) {
+                return false;
+            }
             return true;
         }
 

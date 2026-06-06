@@ -14,8 +14,6 @@ class SchoolAlertNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public string $queue = 'notifications';
-
     public function __construct(
         public string $category,
         public string $title,
@@ -25,6 +23,7 @@ class SchoolAlertNotification extends Notification implements ShouldQueue
         public string $tone = 'info',
         public array $meta = [],
     ) {
+        $this->onQueue('notifications');
     }
 
     public function via(object $notifiable): array
@@ -78,15 +77,28 @@ class SchoolAlertNotification extends Notification implements ShouldQueue
     /** Payload sent as FCM push notification. FcmChannel calls this automatically. */
     public function toFcm(object $notifiable): array
     {
+        // Map category → mobile deep link so Flutter navigates to the right screen
+        $deepLink = match ($this->category) {
+            'attendance'  => 'shikshara://attendance',
+            'fee'         => 'shikshara://fees',
+            'notice'      => 'shikshara://notices',
+            'exam'        => 'shikshara://exams',
+            'homework'    => 'shikshara://homework',
+            'emergency'   => 'shikshara://notices',
+            'ai_briefing' => 'shikshara://dashboard',
+            default       => 'shikshara://dashboard',
+        };
+
         return [
             'title' => $this->title,
             'body'  => $this->body ?? '',
             'data'  => array_filter([
-                'type'     => 'school_alert',
-                'category' => $this->category,
-                'url'      => $this->url,
-                'icon'     => $this->icon,
-                'tone'     => $this->tone,
+                'type'      => 'school_alert',
+                'category'  => $this->category,
+                'url'       => $this->url,
+                'icon'      => $this->icon,
+                'tone'      => $this->tone,
+                'deep_link' => $deepLink,
             ]),
         ];
     }

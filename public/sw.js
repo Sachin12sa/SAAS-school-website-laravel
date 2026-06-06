@@ -1,5 +1,5 @@
 /**
- * VidyaSetu Service Worker — Web Push Notifications
+ * Shikshara Service Worker — Web Push Notifications
  *
  * Handles:
  *  - push events  → show browser notification
@@ -9,7 +9,7 @@
  * Installed at scope '/' so it covers the entire admin panel.
  */
 
-const CACHE_NAME = 'vidyasetu-sw-v1';
+const CACHE_NAME = 'shikshara-sw-v1';
 
 // ─── Install ──────────────────────────────────────────────────────────────────
 self.addEventListener('install', () => {
@@ -38,12 +38,12 @@ self.addEventListener('push', (event) => {
         }
     }
 
-    const title   = data.title  || 'VidyaSetu';
+    const title   = data.title  || 'Shikshara';
     const options = {
         body:    data.body   || '',
         icon:    data.icon   || '/images/pwa-icon-192.png',
         badge:   data.badge  || '/images/pwa-badge-72.png',
-        tag:     data.tag    || 'vidyasetu-alert',
+        tag:     data.tag    || 'shikshara-alert',
         // Store the target URL so notificationclick can open it
         data:    { url: data.url || '/admin' },
         // Vibrate pattern: buzz, pause, buzz

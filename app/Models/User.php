@@ -7,12 +7,13 @@ use App\Traits\HasProfilePic;
 use App\Models\StaffContract;
 use App\Models\StaffAvailability;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, Notifiable, HasTenantScope, HasProfilePic;
+    use HasApiTokens, HasFactory, Notifiable, HasTenantScope, HasProfilePic;
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'avatar',
@@ -44,11 +45,29 @@ class User extends Authenticatable
         'perm_province',    'perm_district',    'perm_municipality', 'perm_address',
         'temp_province',    'temp_district',    'temp_municipality', 'temp_address',
         'access_role_id',   'permissions',
+        // Student service allocation
+        'transport_mode', 'accommodation_type', 'coaching_center', 'canteen_enrolled',
+        // Notes
+        'remarks',
         // Mobile app fields
-        'fcm_token',        'last_api_login_at',
+        'fcm_token',        'last_api_login_at',    'notifications_last_read_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
+
+    /**
+     * Audit C6: Fields that must NEVER be mass-assigned via fill($request->all())
+     * or create($request->all()). These control user privilege and tenant ownership.
+     * Listed here for documentation — enforced by explicit field-by-field assignment
+     * in all controllers that touch the User model.
+     *
+     * Although these are in $fillable (needed for seeding/migrations), any controller
+     * receiving user input MUST validate these fields explicitly or not include them.
+     *
+     * Dangerous fields: user_type, tenant_id, is_delete, status, password
+     * These fields elevate privilege, change tenant ownership, or bypass soft-delete.
+     */
+    public const PROTECTED_FIELDS = ['user_type', 'tenant_id', 'is_delete', 'status'];
 
     protected function casts(): array
     {
@@ -58,8 +77,10 @@ class User extends Authenticatable
             'joining_date'      => 'date',   // actual column name used in fillable
             'date_of_joining'   => 'date',   // keep for any legacy code
             'admission_date'    => 'date',
-            'password'          => 'hashed',
-            'permissions'       => 'array',
+            'password'                    => 'hashed',
+            'canteen_enrolled'            => 'boolean',
+            'permissions'                 => 'array',
+            'notifications_last_read_at'  => 'datetime',
         ];
     }
 

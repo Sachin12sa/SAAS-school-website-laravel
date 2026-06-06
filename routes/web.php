@@ -5,6 +5,13 @@ use App\Http\Controllers\Central\BillingController;
 use App\Http\Controllers\Central\LandingController;
 use App\Http\Controllers\Central\RegistrationController;
 use App\Http\Controllers\Central\SuperAdmin\AdminUserController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\AntiCheatController as SuperAdminQuizAntiCheatController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\AnalyticsController as SuperAdminQuizAnalyticsController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\CurriculumController as SuperAdminQuizCurriculumController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\QuestionBankController as SuperAdminQuizQuestionBankController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\CompetitionController as SuperAdminQuizCompetitionController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\LeaderboardController as SuperAdminQuizLeaderboardController;
+use App\Http\Controllers\Central\SuperAdmin\Quiz\ReadinessController as SuperAdminQuizReadinessController;
 use App\Http\Controllers\Central\SuperAdmin\CustomDomainController;
 use App\Http\Controllers\Central\SuperAdmin\DashboardController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
@@ -111,6 +118,41 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     // ── Add-on Catalog ────────────────────────────────────────────────────────
     Route::get ('addons',         [AddonCatalogController::class, 'index'])          ->name('addons.index');
     Route::put ('addons/{addon}', [AddonCatalogController::class, 'update'])         ->name('addons.update');
+    Route::prefix('quiz')->name('quiz.')->group(function () {
+        Route::get('curriculum', [SuperAdminQuizCurriculumController::class, 'index'])->name('curriculum.index');
+        Route::post('curriculum/chapters', [SuperAdminQuizCurriculumController::class, 'storeChapter'])->name('curriculum.chapters.store');
+        Route::put('curriculum/chapters/{chapter}', [SuperAdminQuizCurriculumController::class, 'updateChapter'])->name('curriculum.chapters.update');
+        Route::delete('curriculum/chapters/{chapter}', [SuperAdminQuizCurriculumController::class, 'destroyChapter'])->name('curriculum.chapters.destroy');
+        Route::post('curriculum/topics', [SuperAdminQuizCurriculumController::class, 'storeTopic'])->name('curriculum.topics.store');
+        Route::put('curriculum/topics/{topic}', [SuperAdminQuizCurriculumController::class, 'updateTopic'])->name('curriculum.topics.update');
+        Route::delete('curriculum/topics/{topic}', [SuperAdminQuizCurriculumController::class, 'destroyTopic'])->name('curriculum.topics.destroy');
+        Route::get('questions', [SuperAdminQuizQuestionBankController::class, 'index'])->name('questions.index');
+        Route::get('questions/import', [SuperAdminQuizQuestionBankController::class, 'import'])->name('questions.import');
+        Route::post('questions/import', [SuperAdminQuizQuestionBankController::class, 'importStore'])->name('questions.import.store');
+        Route::get('questions/import-template', [SuperAdminQuizQuestionBankController::class, 'downloadTemplate'])->name('questions.import.template');
+        Route::get('questions/activity', [SuperAdminQuizQuestionBankController::class, 'activity'])->name('questions.activity');
+        Route::get('questions/review', [SuperAdminQuizQuestionBankController::class, 'reviewQueue'])->name('questions.review');
+        Route::get('questions/create', [SuperAdminQuizQuestionBankController::class, 'create'])->name('questions.create');
+        Route::post('questions', [SuperAdminQuizQuestionBankController::class, 'store'])->name('questions.store');
+        Route::post('questions/bulk-action', [SuperAdminQuizQuestionBankController::class, 'bulkAction'])->name('questions.bulk-action');
+        Route::patch('questions/{question}/review', [SuperAdminQuizQuestionBankController::class, 'reviewAction'])->name('questions.review-action');
+        Route::get('questions/{question}/edit', [SuperAdminQuizQuestionBankController::class, 'edit'])->name('questions.edit');
+        Route::put('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'update'])->name('questions.update');
+        Route::patch('questions/{question}/status', [SuperAdminQuizQuestionBankController::class, 'updateStatus'])->name('questions.status');
+        Route::delete('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'destroy'])->name('questions.destroy');
+        Route::get('competitions', [SuperAdminQuizCompetitionController::class, 'index'])->name('competitions.index');
+        Route::get('competitions/create', [SuperAdminQuizCompetitionController::class, 'create'])->name('competitions.create');
+        Route::post('competitions', [SuperAdminQuizCompetitionController::class, 'store'])->name('competitions.store');
+        Route::get('competitions/{competition}', [SuperAdminQuizCompetitionController::class, 'show'])->name('competitions.show');
+        Route::get('competitions/{competition}/edit', [SuperAdminQuizCompetitionController::class, 'edit'])->name('competitions.edit');
+        Route::put('competitions/{competition}', [SuperAdminQuizCompetitionController::class, 'update'])->name('competitions.update');
+        Route::patch('competitions/{competition}/status', [SuperAdminQuizCompetitionController::class, 'updateStatus'])->name('competitions.status');
+        Route::get('leaderboards', [SuperAdminQuizLeaderboardController::class, 'index'])->name('leaderboards.index');
+        Route::get('anti-cheat', [SuperAdminQuizAntiCheatController::class, 'index'])->name('anti-cheat.index');
+        Route::patch('anti-cheat/{attempt}/review', [SuperAdminQuizAntiCheatController::class, 'review'])->name('anti-cheat.review');
+        Route::get('analytics', [SuperAdminQuizAnalyticsController::class, 'index'])->name('analytics.index');
+        Route::get('readiness', [SuperAdminQuizReadinessController::class, 'index'])->name('readiness.index');
+    });
     Route::resource('admins', AdminUserController::class);
 
     // ── Global Broadcasts ─────────────────────────────────────────────────────
@@ -149,11 +191,18 @@ Route::post('/impersonate/exit', [TenantController::class, 'exitImpersonation'])
 
 // Fallback admin routes for tenant admin CRUD screens.
 // These mirror tenant routes to avoid runtime 404s when tenant route mapping is unavailable.
-Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+// IMPORTANT: names use 'central.' prefix to avoid conflicts with tenant route names on route:cache
+Route::prefix('admin')->name('admin.central.')->middleware(['auth'])->group(function () {
     Route::get('admins/edit/{id}', [TenantAdminController::class, 'edit'])->name('admins.edit.by-id');
     Route::match(['PUT', 'PATCH'], 'admins/edit/{id}', [TenantAdminController::class, 'update'])->name('admins.update.by-id');
-    Route::resource('admins', TenantAdminController::class)->except(['show']);
     Route::get('admins/export', [TenantAdminController::class, 'export'])->name('admins.export');
+    // Use explicit routes instead of resource() to avoid route name collision with tenant.php
+    Route::get   ('admins',              [TenantAdminController::class, 'index'])->name('admins.index');
+    Route::get   ('admins/create',       [TenantAdminController::class, 'create'])->name('admins.create');
+    Route::post  ('admins',              [TenantAdminController::class, 'store'])->name('admins.store');
+    Route::get   ('admins/{id}/edit',    [TenantAdminController::class, 'edit'])->name('admins.edit');
+    Route::put   ('admins/{id}',         [TenantAdminController::class, 'update'])->name('admins.update');
+    Route::delete('admins/{id}',         [TenantAdminController::class, 'destroy'])->name('admins.destroy');
 });
 
 // ── Billing ───────────────────────────────────────────────────────

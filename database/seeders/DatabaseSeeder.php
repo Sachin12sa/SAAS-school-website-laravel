@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         // ── 1. Super Admin (central domain) ───────────────────────────────────
         // Logged in at: http://yoursaas.test/superadmin/login
         Admin::firstOrCreate(
-            ['email' => 'superadmin@vidyasetu.test'],
+            ['email' => 'superadmin@shikshara.test'],
             [
                 'name'     => 'Super Admin',
                 'password' => Hash::make('password'),

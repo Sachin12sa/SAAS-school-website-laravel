@@ -54,7 +54,7 @@ class UserLoginLogController extends Controller
                 match ($activeChannel) {
                     'mobile_app' => $q->where(function ($q) {
                         $q->where('browser', 'like', 'Mobile App%')
-                            ->orWhere('user_agent', 'like', '%vidyasetu-app%')
+                            ->orWhere('user_agent', 'like', '%shikshara-app%')
                             ->orWhere('user_agent', 'like', '%school-app%');
                     }),
                     'mobile_web' => $q->where(function ($q) {
@@ -105,13 +105,16 @@ class UserLoginLogController extends Controller
             $counts[$roleKey] = UserLoginLog::query()->roleTab($roleKey)->count();
         }
 
-        // ── Counts per channel ─────────────────────────────────────────────────
-        $allLogs = UserLoginLog::all();
+        // ── Channel counts — table uses 'browser'+'platform', no access_channel column ──
+        $totalCount      = UserLoginLog::query()->count();
+        $mobileAppCount  = UserLoginLog::query()->where('platform', 'like', '%mobile%')->where('browser', 'like', '%app%')->count();
+        $mobileWebCount  = UserLoginLog::query()->where('platform', 'like', '%mobile%')->where('browser', 'not like', '%app%')->count();
+
         $channelCounts = [
-            'all' => $allLogs->count(),
-            'website' => $allLogs->filter(fn ($l) => $l->access_channel === 'Website')->count(),
-            'mobile_web' => $allLogs->filter(fn ($l) => $l->access_channel === 'Mobile Web')->count(),
-            'mobile_app' => $allLogs->filter(fn ($l) => $l->access_channel === 'Mobile App')->count(),
+            'all'        => $totalCount,
+            'website'    => max(0, $totalCount - $mobileAppCount - $mobileWebCount),
+            'mobile_web' => $mobileWebCount,
+            'mobile_app' => $mobileAppCount,
         ];
 
         return view('tenant.sms.admin.settings.login_logs', [

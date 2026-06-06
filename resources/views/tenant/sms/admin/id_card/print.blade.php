@@ -280,21 +280,12 @@
         }
 
         /* ── QR code stub / barcode ── */
-        .qr-area {
-            width: 36px;
-            height: 36px;
-            background: #fff;
-            border-radius: 5px;
-            padding: 3px;
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 1.5px;
-        }
+        /* Real QR code container */
+        .qr-real { width:44px; height:44px; background:#fff; border-radius:4px; overflow:hidden; }
+        .qr-real img, .qr-real canvas { width:44px !important; height:44px !important; display:block !important; }
 
-        .qr-area span {
-            background: {{ $template->accent_color }};
-            border-radius: 1px;
-        }
+        /* Blood group red highlight */
+        .blood-val { color:#dc2626; font-weight:800; }
 
         /* ── Signature ── */
         .signature-area {
@@ -397,7 +388,7 @@
                             <div class="school-logo-placeholder">🎓</div>
                         @endif
                         <div class="school-info">
-                            <div class="school-name">Brain Fart Institute</div>
+                            <div class="school-name">{{ $schoolName }}</div>
                             <div class="school-sub">School Management System</div>
                         </div>
                     </div>
@@ -406,7 +397,7 @@
                 {{-- Photo --}}
                 <div class="photo-wrap">
                     <img src="{{ $user->getProfile() }}" class="photo-img" alt="{{ $fullName }}"
-                        onerror="this.src='{{ asset('dist/assets/img/user.jpg') }}'">
+                        onerror="this.src='{{ url('dist/assets/img/user.jpg') }}'">
                 </div>
 
                 {{-- Body --}}
@@ -416,49 +407,47 @@
 
                     <div class="divider"></div>
 
+                    {{-- ── CUSTOMIZABLE FIELD GRID ── --}}
+                    @php
+                        $displayFields = $template->display_fields ?? ['admission_number','class_name','blood_group','mobile_number'];
+                        $allFields = \App\Models\IdCardTemplate::availableFields($user->user_type == 2 ? 'staff' : 'student')
+                            + \App\Models\IdCardTemplate::availableFields('staff');
+
+                        $fieldValues = [
+                            'admission_number' => $user->admission_number,
+                            'roll_number'      => $user->roll_number,
+                            'class_name'       => isset($user->class_name) && $user->class_name
+                                                    ? $user->class_name . (isset($user->section_name) && $user->section_name ? ' — '.$user->section_name : '')
+                                                    : null,
+                            'section_name'     => $user->section_name ?? null,
+                            'blood_group'      => $user->blood_group,
+                            'mobile_number'    => $user->mobile_number,
+                            'email'            => $user->email,
+                            'gender'           => $user->gender,
+                            'date_of_birth'    => $user->date_of_birth ? \Carbon\Carbon::parse($user->date_of_birth)->format('Y-m-d') : null,
+                            'religion'         => $user->religion,
+                            'current_address'  => $user->current_address ?? $user->perm_address,
+                            'parent_name'      => $user->parents->first() ? trim(($user->parents->first()->name ?? '') . ' ' . ($user->parents->first()->last_name ?? '')) : null,
+                            'parent_phone'     => $user->parents->first()?->mobile_number,
+                            // Staff fields
+                            'username'         => $user->username,
+                            'designation_name' => $user->designation?->name ?? $user->designation_name ?? null,
+                            'department_name'  => $user->department?->name ?? $user->department_name ?? null,
+                            'joining_date'     => $user->joining_date ? \Carbon\Carbon::parse($user->joining_date)->format('Y-m-d') : null,
+                            'qualification'    => $user->qualification,
+                        ];
+                    @endphp
+
                     <div class="info-grid">
-                        @if ($user->admission_number)
+                        @foreach($displayFields as $fieldKey)
+                            @php $val = $fieldValues[$fieldKey] ?? null; @endphp
+                            @if($val)
                             <div class="info-item">
-                                <span class="info-label">Adm. No.</span>
-                                <span class="info-val">{{ $user->admission_number }}</span>
+                                <span class="info-label">{{ $allFields[$fieldKey] ?? ucwords(str_replace('_',' ',$fieldKey)) }}</span>
+                                <span class="info-val {{ $fieldKey === 'blood_group' ? 'blood-val' : '' }}">{{ $val }}</span>
                             </div>
-                        @endif
-                        @if ($user->roll_number)
-                            <div class="info-item">
-                                <span class="info-label">Roll No.</span>
-                                <span class="info-val">{{ $user->roll_number }}</span>
-                            </div>
-                        @endif
-                        @if (isset($user->class_name) && $user->class_name)
-                            <div class="info-item">
-                                <span class="info-label">Class</span>
-                                <span class="info-val">
-                                    {{ $user->class_name }}
-                                    @if (isset($user->section_name) && $user->section_name)
-                                        — {{ $user->section_name }}
-                                    @endif
-                                </span>
-                            </div>
-                        @endif
-                        @if ($user->blood_group)
-                            <div class="info-item">
-                                <span class="info-label">Blood Group</span>
-                                <span class="info-val"
-                                    style="color:#dc2626;font-weight:800;">{{ $user->blood_group }}</span>
-                            </div>
-                        @endif
-                        @if ($user->mobile_number)
-                            <div class="info-item">
-                                <span class="info-label">Mobile</span>
-                                <span class="info-val">{{ $user->mobile_number }}</span>
-                            </div>
-                        @endif
-                        @if ($user->gender)
-                            <div class="info-item">
-                                <span class="info-label">Gender</span>
-                                <span class="info-val">{{ $user->gender }}</span>
-                            </div>
-                        @endif
+                            @endif
+                        @endforeach
                     </div>
                 </div>
 
@@ -483,13 +472,20 @@
                             <div class="vld-label">Expires</div>
                             <div class="vld-date">{{ $expiryDateBs }}</div>
                         </div>
-                        {{-- QR stub representing unique ID --}}
-                        <div class="qr-area" style="margin-top:4px;">
-                            @for ($q = 0; $q < 25; $q++)
-                                <span
-                                    style="{{ in_array($q, [0, 1, 5, 10, 11, 12, 15, 16, 20, 24, 3, 8, 23, 6]) ? '' : 'background:transparent;' }}"></span>
-                            @endfor
-                        </div>
+                        {{-- Real QR code (rendered by qrcode.js) --}}
+                        @if($template->qr_enabled ?? true)
+                        @php
+                            $qrField = $template->qr_data_field ?? 'admission_number';
+                            $qrValue = $fieldValues[$qrField] ?? ($user->admission_number ?? $user->username ?? $user->id);
+                            $qrJson  = json_encode([
+                                'id'   => $user->admission_number ?? $user->username,
+                                'name' => trim($user->name . ' ' . $user->last_name),
+                                'type' => $user->user_type == 2 ? 'staff' : 'student',
+                            ]);
+                        @endphp
+                        <div class="qr-real" id="qr-{{ $user->id }}"
+                             data-value="{{ $qrJson }}" style="margin-top:4px;width:44px;height:44px;"></div>
+                        @endif
                     </div>
                 </div>
 
@@ -497,13 +493,67 @@
                 @if ($template->extra_content)
                     <div class="card-footer-text">{{ $template->extra_content }}</div>
                 @else
-                    <div class="card-footer-text">Brain Fart Institute • Kathmandu, Nepal</div>
+                    <div class="card-footer-text">{{ $schoolName }}{{ $schoolAddress ? ' • ' . $schoolAddress : '' }}</div>
                 @endif
 
             </div>
         @endforeach
 
     </div>
+
+{{-- ── Barcode strip (printed below each card if enabled) ── --}}
+@if($template->barcode_enabled ?? false)
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;" class="no-screen">
+    @foreach($users as $user)
+    @php
+        $bcField = $template->qr_data_field ?? 'admission_number';
+        $bcValue = $user->admission_number ?? $user->username ?? (string)$user->id;
+    @endphp
+    <div style="text-align:center;">
+        <svg class="barcode-svg" data-value="{{ $bcValue }}" data-format="{{ $template->barcode_format ?? 'CODE128' }}"></svg>
+        <div style="font-size:7pt;color:#555;margin-top:2px;">{{ trim($user->name . ' ' . $user->last_name) }}</div>
+    </div>
+    @endforeach
+</div>
+@endif
+
+{{-- ── QR + Barcode JS Libraries (load from CDN, render client-side) ── --}}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script>
+// Generate real QR codes
+document.querySelectorAll('.qr-real[data-value]').forEach(el => {
+    try {
+        new QRCode(el, {
+            text:            el.dataset.value,
+            width:           44,
+            height:          44,
+            colorDark:       '#000000',
+            colorLight:      '#ffffff',
+            correctLevel:    QRCode.CorrectLevel.M,
+        });
+        // Remove the canvas border QRCode.js adds
+        const img = el.querySelector('img');
+        if (img) img.style.cssText = 'width:44px;height:44px;display:block;';
+        const canvas = el.querySelector('canvas');
+        if (canvas) canvas.style.cssText = 'width:44px;height:44px;display:block;';
+    } catch(e) { console.warn('QR error', e); }
+});
+
+// Generate barcodes
+document.querySelectorAll('.barcode-svg[data-value]').forEach(svg => {
+    try {
+        JsBarcode(svg, svg.dataset.value, {
+            format:      svg.dataset.format || 'CODE128',
+            width:       1.2,
+            height:      28,
+            displayValue:true,
+            fontSize:    9,
+            margin:      4,
+        });
+    } catch(e) { console.warn('Barcode error', e); }
+});
+</script>
 
 </body>
 

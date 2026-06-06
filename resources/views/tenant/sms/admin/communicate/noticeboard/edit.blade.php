@@ -77,6 +77,14 @@
                     <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mt-4">
                         <span class="form-text">Last updated notice will replace the current version.</span>
                         <div class="d-flex gap-2">
+                            {{-- Audit C4: explicit checkbox so admin decides whether to re-notify --}}
+                            <div class="form-check me-3">
+                                <input class="form-check-input" type="checkbox" name="send_notification"
+                                    value="1" id="chk_notify">
+                                <label class="form-check-label small text-muted" for="chk_notify">
+                                    <i class="bi bi-bell me-1"></i>Re-send notification to recipients
+                                </label>
+                            </div>
                             <a href="{{ url('admin/communicate/notice_board') }}" class="btn btn-outline-secondary px-4">
                                 Cancel
                             </a>

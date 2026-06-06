@@ -23,9 +23,9 @@ class FrontendGalleryController extends Controller
             'title'           => 'required|string|max:255',
             'category_id'     => 'nullable|integer',
             'description'     => 'nullable|string',
-            'thumb_image'     => 'nullable|image|max:2048',
+            'thumb_image'     => 'nullable|image|max:8192',
             'show_on_website' => 'nullable',
-            'images.*'        => 'nullable|image|max:4096',
+            'images.*'        => 'nullable|image|max:10240',
         ]);
 
         $data['tenant_id']      = tenant('id');
@@ -66,7 +66,7 @@ class FrontendGalleryController extends Controller
             'title'           => 'required|string|max:255',
             'category_id'     => 'nullable|integer',
             'description'     => 'nullable|string',
-            'thumb_image'     => 'nullable|image|max:2048',
+            'thumb_image'     => 'nullable|image|max:8192',
             'show_on_website' => 'nullable',
         ]);
 
@@ -86,7 +86,7 @@ class FrontendGalleryController extends Controller
     {
         $request->validate([
             'images'   => 'required|array|min:1',
-            'images.*' => 'required|image|max:5120',
+            'images.*' => 'required|image|max:10240',
         ]);
 
         $uploaded = 0;

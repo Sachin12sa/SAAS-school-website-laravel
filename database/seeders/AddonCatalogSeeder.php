@@ -76,6 +76,20 @@ class AddonCatalogSeeder extends Seeder
                 'sort_order'       => 20,
                 'is_active'        => true,
             ],
+
+            // ── Quiz & Competition Add-on ───────────────────────────────────
+            [
+                'slug'             => 'quiz_competition',
+                'name'             => 'Quiz & Competition Engine',
+                'description'      => 'Smart practice quizzes, class and school competitions, global championships, leaderboards, and quiz analytics.',
+                'features'         => [],
+                'price'            => 1500,
+                'currency'         => 'NPR',
+                'billing_interval' => 'month',
+                'badge'            => 'Premium',
+                'sort_order'       => 30,
+                'is_active'        => true,
+            ],
         ];
     }
 }

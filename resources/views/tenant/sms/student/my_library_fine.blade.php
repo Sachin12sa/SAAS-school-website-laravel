@@ -95,25 +95,13 @@
                                                         $issue->fine_per_day
                                                     : $issue->fine_amount;
 
-                                            $daysLate = $issue->return_date
-                                                ? max(
-                                                    0,
-                                                    \Carbon\Carbon::parse($issue->due_date)->diffInDays(
-                                                        \Carbon\Carbon::parse($issue->return_date),
-                                                        false,
-                                                    ) * -1,
-                                                )
-                                                : ($issue->status === 'overdue'
-                                                    ? \Carbon\Carbon::parse($issue->due_date)->diffInDays(now())
-                                                    : 0);
-                                            // Simplified: just check if returned after due
-                                            $daysLate = \Carbon\Carbon::parse($issue->due_date)->isPast()
-                                                ? ($issue->return_date
-                                                    ? \Carbon\Carbon::parse($issue->due_date)->diffInDays(
-                                                        \Carbon\Carbon::parse($issue->return_date),
-                                                    )
-                                                    : \Carbon\Carbon::parse($issue->due_date)->diffInDays(now()))
-                                                : 0;
+                                            // BUG 9 FIX: correct days-late calculation
+                                            // A book returned ON the due date = 0 days late
+                                            $due    = \Carbon\Carbon::parse($issue->due_date)->startOfDay();
+                                            $retD   = $issue->return_date
+                                                        ? \Carbon\Carbon::parse($issue->return_date)->startOfDay()
+                                                        : now()->startOfDay();
+                                            $daysLate = $retD->lessThanOrEqualTo($due) ? 0 : (int) $due->diffInDays($retD);
                                         @endphp
                                         <tr
                                             class="{{ ($issue->fine_status ?? 'none') === 'unpaid' ? 'table-warning' : '' }}">

@@ -16,7 +16,8 @@ class EmployeePermissionController extends Controller
      */
     public function index()
     {
-        $designations = Designation::withCount('employees')->orderBy('name')->get();
+        $designations = Designation::withCount(['employees' => fn ($q) => $q->where('is_delete', 0)])
+            ->orderBy('name')->get();
         return view('tenant.sms.admin.employees.permissions', compact('designations'));
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 use App\Events\StudentMarkedAbsent;
 use App\Helpers\ExportHelper;
 use App\Http\Controllers\Controller;
+use App\Services\Notifications\SchoolNotificationService;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\HESubjectAttendance;
@@ -125,6 +126,24 @@ class AttendanceController extends Controller
         $student = User::find($data['student_id']);
         $classId = $isHE ? ($student->class_id ?? null) : $data['class_id'];
 
+        // Detect whether this is a real change (new record or a different status),
+        // so we only notify parents/admins when something actually changed.
+        $existing = StudentAttendanceModel::where('tenant_id', tenant('id'))
+            ->where('student_id', $data['student_id'])
+            ->where('class_id', $classId ?? 0)
+            ->where('attendance_date', $data['attendance_date'])
+            ->first();
+
+        $previousType = $existing?->attendance_type;
+        $statusChanged = (int) $previousType !== (int) $data['attendance_type'];
+
+        // Preserve the original created_by; record updated_by on edits.
+        $values = [
+            'attendance_type' => $data['attendance_type'],
+            'remarks'         => $data['remarks'] ?? null,
+        ];
+        $values[$existing ? 'updated_by' : 'created_by'] = Auth::id();
+
         StudentAttendanceModel::updateOrCreate(
             [
                 'tenant_id'       => tenant('id'),
@@ -132,20 +151,153 @@ class AttendanceController extends Controller
                 'class_id'        => $classId ?? 0,
                 'attendance_date' => $data['attendance_date'],
             ],
-            [
-                'attendance_type' => $data['attendance_type'],
-                'remarks'         => $data['remarks'] ?? null,
-                'created_by'      => Auth::id(),
-            ]
+            $values
         );
 
-        // Fire parent notification when student is marked Absent
+        $holidayNotice = $this->holidayNotice($data['attendance_date']);
+
+        // Nothing changed → don't re-notify anyone.
+        if (! $statusChanged) {
+            return response()->json([
+                'message' => 'No change.',
+                'notice'  => $holidayNotice,
+                'summary' => $this->studentDailySummary($request),
+            ]);
+        }
+
+        // Fire parent notification only when NEWLY marked Absent.
         if ((int) $data['attendance_type'] === 2) {
             event(new StudentMarkedAbsent($student, $data['attendance_date'], $data['remarks'] ?? null));
         }
 
+        // ── Bell notification → admins (only on a real status change) ─
+        try {
+            $typeLabels = [1 => 'Present', 2 => 'Absent', 3 => 'Late', 4 => 'Leave'];
+            $typeLabel  = $typeLabels[$data['attendance_type']] ?? 'Marked';
+            $className  = isset($data['class_id'])
+                ? (ClassModel::find($data['class_id'])?->name ?? 'Class')
+                : 'Class';
+            $admins = User::where('user_type', 1)->where('is_delete', 0)->get();
+            app(SchoolNotificationService::class)->alert(
+                recipients: $admins,
+                category:   'attendance',
+                title:      '📅 Attendance: ' . $student->name . ' ' . $student->last_name . ' — ' . $typeLabel,
+                body:       $className . ' · ' . Carbon::parse($data['attendance_date'])->format('d M Y'),
+                url:        route('admin.attendance.student', ['subdomain' => tenant('subdomain') ?? tenant('id')]),
+                icon:       'bi-calendar-check-fill',
+                tone:       (int) $data['attendance_type'] === 2 ? 'warning' : 'info',
+            );
+        } catch (\Throwable) {}
+
         return response()->json([
             'message' => 'Attendance saved.',
+            'notice'  => $holidayNotice,
+            'summary' => $this->studentDailySummary($request),
+        ]);
+    }
+
+    /**
+     * Bulk save a whole class's attendance in ONE request.
+     * Only newly-absent students notify their parents, and admins receive a
+     * single digest bell instead of one per student.
+     */
+    public function saveBulkStudentAttendance(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'class_id'             => ['required', 'integer', Rule::exists('classes', 'id')->where('tenant_id', tenant('id'))],
+            'section_id'           => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', tenant('id'))],
+            'attendance_date'      => ['required', 'date'],
+            'entries'              => ['required', 'array', 'min:1'],
+            'entries.*.student_id' => ['required', 'integer'],
+            'entries.*.attendance_type' => ['required', 'integer', Rule::in(self::TYPES)],
+            'entries.*.remarks'    => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $classId = (int) $data['class_id'];
+        $date    = $data['attendance_date'];
+        $user    = auth()->user();
+
+        // Valid students for this class/section (prevents cross-class injection).
+        $validStudents = User::where('user_type', 3)->where('status', 1)->where('is_delete', 0)
+            ->where('class_id', $classId)
+            ->when(! empty($data['section_id']), fn ($q) => $q->where('section_id', $data['section_id']))
+            ->get(['id', 'name', 'last_name'])->keyBy('id');
+
+        // Preload existing attendance for this class+date (one query, no N+1).
+        $existing = StudentAttendanceModel::where('tenant_id', tenant('id'))
+            ->where('class_id', $classId)
+            ->where('attendance_date', $date)
+            ->get()->keyBy('student_id');
+
+        $saved = 0;
+        $counts = [1 => 0, 2 => 0, 3 => 0, 4 => 0];
+        $newlyAbsent = [];
+
+        \Illuminate\Support\Facades\DB::transaction(function () use (
+            $data, $classId, $date, $validStudents, $existing, $user,
+            &$saved, &$counts, &$newlyAbsent
+        ) {
+            foreach ($data['entries'] as $entry) {
+                $sid  = (int) $entry['student_id'];
+                $type = (int) $entry['attendance_type'];
+
+                if (! $validStudents->has($sid)) {
+                    continue; // skip students not in this class/section
+                }
+                // Teacher scope: skip students this teacher can't access.
+                if ($user->user_type === 2 && ! $user->teacherScope()->canAccessStudent($sid)) {
+                    continue;
+                }
+
+                $alreadyExists = $existing->has($sid);
+                $prevType = $existing->get($sid)?->attendance_type;
+                $changed  = (int) $prevType !== $type;
+
+                $vals = ['attendance_type' => $type, 'remarks' => $entry['remarks'] ?? null];
+                $vals[$alreadyExists ? 'updated_by' : 'created_by'] = Auth::id();
+
+                StudentAttendanceModel::updateOrCreate(
+                    ['tenant_id' => tenant('id'), 'student_id' => $sid, 'class_id' => $classId, 'attendance_date' => $date],
+                    $vals
+                );
+
+                $saved++;
+                $counts[$type] = ($counts[$type] ?? 0) + 1;
+
+                // Notify parents only for students NEWLY marked absent.
+                if ($changed && $type === 2 && $validStudents->has($sid)) {
+                    $newlyAbsent[] = $validStudents->get($sid);
+                }
+            }
+        });
+
+        // Parent notifications for the newly-absent only.
+        foreach ($newlyAbsent as $stu) {
+            try {
+                event(new StudentMarkedAbsent(User::find($stu->id), $date, null));
+            } catch (\Throwable) {}
+        }
+
+        // ONE digest bell to admins (instead of one per student).
+        try {
+            $className = ClassModel::find($classId)?->name ?? 'Class';
+            $admins = User::where('user_type', 1)->where('is_delete', 0)->get();
+            app(SchoolNotificationService::class)->alert(
+                recipients: $admins,
+                category:   'attendance',
+                title:      "📅 Attendance recorded — {$className}",
+                body:       Carbon::parse($date)->format('d M Y')
+                            . " · {$counts[1]} present, {$counts[2]} absent, {$counts[3]} late, {$counts[4]} leave",
+                url:        route('admin.attendance.student', ['subdomain' => tenant('subdomain') ?? tenant('id')]),
+                icon:       'bi-calendar-check-fill',
+                tone:       $counts[2] > 0 ? 'warning' : 'info',
+            );
+        } catch (\Throwable) {}
+
+        return response()->json([
+            'message' => "Saved attendance for {$saved} student(s).",
+            'counts'  => $counts,
+            'notice'  => $this->holidayNotice($date),
             'summary' => $this->studentDailySummary($request),
         ]);
     }
@@ -212,10 +364,11 @@ class AttendanceController extends Controller
     public function dashboard(Request $request)
     {
         $month = $request->filled('month') ? $request->month : now()->format('Y-m');
+        if (! preg_match('/^\d{4}-\d{2}$/', $month)) $month = now()->format('Y-m');
         [$year, $mon] = explode('-', $month);
 
-        $from = Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateString();
-        $to   = Carbon::createFromDate($year, $mon, 1)->endOfMonth()->toDateString();
+        $from = Carbon::createFromDate((int)$year, (int)$mon, 1)->startOfMonth()->toDateString();
+        $to   = Carbon::createFromDate((int)$year, (int)$mon, 1)->endOfMonth()->toDateString();
 
         // ── Overall student stats for this month ──────────────────────────
         $totalStudents = User::where('user_type', 3)->where('is_delete', 0)->where('status', 1)->count();
@@ -242,8 +395,7 @@ class AttendanceController extends Controller
             ->groupBy('attendance_date')
             ->get()
             ->mapWithKeys(fn ($r) => [
-                // attendance_date is cast to Carbon — convert to string for use as array key
-                (string) $r->attendance_date->toDateString() => $r->total > 0 ? round(($r->attended / $r->total) * 100) : 0,
+                Carbon::parse($r->attendance_date)->toDateString() => $r->total > 0 ? round(($r->attended / $r->total) * 100) : 0,
             ]);
 
         // ── Class-wise breakdown ──────────────────────────────────────────
@@ -281,12 +433,31 @@ class AttendanceController extends Controller
      */
     public function calendarData(Request $request): JsonResponse
     {
+        // Validate month format to prevent 500 crash on malformed input
         $month = $request->get('month', now()->format('Y-m'));
+        if (! preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $month = now()->format('Y-m');
+        }
         [$year, $mon] = explode('-', $month);
-        $from = Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateString();
-        $to   = Carbon::createFromDate($year, $mon, 1)->endOfMonth()->toDateString();
+        $from = Carbon::createFromDate((int)$year, (int)$mon, 1)->startOfMonth()->toDateString();
+        $to   = Carbon::createFromDate((int)$year, (int)$mon, 1)->endOfMonth()->toDateString();
 
-        $studentId = $request->get('student_id', auth()->id());
+        $user      = auth()->user();
+        $studentId = (int) $request->get('student_id', $user->id);
+
+        // Authorization: students can only see their own data
+        if ((int) $user->user_type === 3 && $studentId !== (int) $user->id) {
+            return response()->json(['error' => 'Forbidden'], 403);
+        }
+        // Parents can only see their linked children
+        if ((int) $user->user_type === 4) {
+            $owned = $user->students()->where('users.id', $studentId)->exists();
+            if (! $owned) return response()->json(['error' => 'Forbidden'], 403);
+        }
+        // Always scope to current tenant
+        if (! User::where('id', $studentId)->where('tenant_id', tenant('id'))->where('user_type', 3)->exists()) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
 
         $rows = StudentAttendanceModel::where('student_id', $studentId)
             ->whereBetween('attendance_date', [$from, $to])
@@ -335,23 +506,69 @@ class AttendanceController extends Controller
             'remarks'         => ['nullable', 'string', 'max:500'],
         ]);
 
+        // ── Integrity: block edits to months whose payroll attendance is LOCKED ──
+        // Staff attendance is the basis for salary; once a month is locked and
+        // salaries are paid, its attendance must not change.
+        if ($lockMonth = $this->lockedMonthFor($data['attendance_date'])) {
+            return response()->json([
+                'error' => "Attendance for {$lockMonth} is locked for payroll. Unlock it from Payroll → Attendance Locks before editing.",
+            ], 422);
+        }
+
+        $exists = TeacherAttendanceModel::where('tenant_id', tenant('id'))
+            ->where('teacher_id', $data['teacher_id'])
+            ->where('attendance_date', $data['attendance_date'])
+            ->exists();
+
+        $values = ['attendance_type' => $data['attendance_type'], 'remarks' => $data['remarks'] ?? null];
+        $values[$exists ? 'updated_by' : 'created_by'] = Auth::id();
+
         TeacherAttendanceModel::updateOrCreate(
             [
                 'tenant_id'       => tenant('id'),
                 'teacher_id'      => $data['teacher_id'],
                 'attendance_date' => $data['attendance_date'],
             ],
-            [
-                'attendance_type' => $data['attendance_type'],
-                'remarks'         => $data['remarks'] ?? null,
-                'created_by'      => Auth::id(),
-            ]
+            $values
         );
 
         return response()->json([
             'message' => 'Employee attendance saved.',
+            'notice'  => $this->holidayNotice($data['attendance_date']),
             'summary' => $this->employeeDailySummary($request),
         ]);
+    }
+
+    /**
+     * Returns the locked-month string (YYYY-MM) if the given date falls in a
+     * month whose payroll attendance is locked, otherwise null.
+     */
+    private function lockedMonthFor(string $date): ?string
+    {
+        $month = Carbon::parse($date)->format('Y-m');
+        $locked = \App\Models\PayrollAttendanceLock::locked()
+            ->where('locked_month', $month)
+            ->exists();
+
+        return $locked ? $month : null;
+    }
+
+    /**
+     * Non-blocking holiday notice: returns a warning string if the date is a
+     * declared holiday (calendar_events.is_holiday), otherwise null.
+     * Schools sometimes hold classes on holidays, so this informs but never blocks.
+     */
+    private function holidayNotice(string $date): ?string
+    {
+        $d = Carbon::parse($date)->toDateString();
+        $holiday = \App\Models\CalendarEvent::where('is_holiday', 1)
+            ->whereDate('start_date', '<=', $d)
+            ->where(function ($q) use ($d) {
+                $q->whereNull('end_date')->orWhereDate('end_date', '>=', $d);
+            })
+            ->first();
+
+        return $holiday ? "Note: {$date} is a holiday ({$holiday->title}). Attendance saved anyway." : null;
     }
 
     public function employeeReport(Request $request)
@@ -480,7 +697,21 @@ class AttendanceController extends Controller
     {
         abort_unless(tenant()->hasFeature('higher_education'), 404);
 
-        $studentId = (int) ($request->get('student_id', auth()->id()));
+        $user      = auth()->user();
+        $studentId = (int) ($request->get('student_id', $user->id));
+
+        // Authorization: same IDOR guard as calendarData
+        if ((int) $user->user_type === 3 && $studentId !== (int) $user->id) {
+            return response()->json(['error' => 'Forbidden'], 403);
+        }
+        if ((int) $user->user_type === 4) {
+            $owned = $user->students()->where('users.id', $studentId)->exists();
+            if (! $owned) return response()->json(['error' => 'Forbidden'], 403);
+        }
+        if (! User::where('id', $studentId)->where('tenant_id', tenant('id'))->where('user_type', 3)->exists()) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
+
         $programId = $request->filled('program_id') ? (int) $request->program_id : null;
         $from      = Carbon::now()->startOfYear()->toDateString();
 
@@ -511,6 +742,11 @@ class AttendanceController extends Controller
 
     public function atRiskAlert(Request $request)
     {
+        $request->validate([
+            'threshold' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'from'      => ['nullable', 'date', 'before_or_equal:today'],
+            'to'        => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
         $threshold = (int) $request->get('threshold', 75);
         $from      = $request->get('from', now()->startOfMonth()->toDateString());
         $to        = $request->get('to', now()->toDateString());
@@ -536,9 +772,10 @@ class AttendanceController extends Controller
         }
 
         $month = $request->get('month', now()->format('Y-m'));
+        if (! preg_match('/^\d{4}-\d{2}$/', $month)) $month = now()->format('Y-m');
         [$year, $mon] = explode('-', $month);
-        $from = Carbon::createFromDate($year, $mon, 1)->startOfMonth()->toDateString();
-        $to   = Carbon::createFromDate($year, $mon, 1)->endOfMonth()->toDateString();
+        $from = Carbon::createFromDate((int)$year, (int)$mon, 1)->startOfMonth()->toDateString();
+        $to   = Carbon::createFromDate((int)$year, (int)$mon, 1)->endOfMonth()->toDateString();
 
         // Monthly summary
         $summary = StudentAttendanceModel::getSummary($studentId, $from, $to);
@@ -576,36 +813,39 @@ class AttendanceController extends Controller
 
     private function atRiskStudents(string $from, string $to, int $threshold = 75): \Illuminate\Support\Collection
     {
-        // Count distinct school days in the period (any attendance record = school day)
-        $days = StudentAttendanceModel::whereBetween('attendance_date', [$from, $to])
-            ->distinct('attendance_date')
-            ->count('attendance_date');
-
-        if ($days === 0) return collect();
-
-        // Single aggregate query: attended = present(1) + late(3) per student
-        $attendedMap = StudentAttendanceModel::selectRaw(
-                'student_id, SUM(attendance_type IN (1,3)) as attended'
+        // Per-student aggregate: total marked days + attended days
+        // Using per-student total avoids the wrong-denominator bug for mid-period enrollees
+        $statsMap = StudentAttendanceModel::selectRaw(
+                'student_id,
+                 COUNT(*) as total_days,
+                 SUM(attendance_type IN (1,3)) as attended'
             )
             ->whereBetween('attendance_date', [$from, $to])
             ->groupBy('student_id')
-            ->pluck('attended', 'student_id');
+            ->get()
+            ->keyBy('student_id');
+
+        if ($statsMap->isEmpty()) return collect();
 
         return User::where('user_type', 3)->where('is_delete', 0)->where('status', 1)
+            ->whereIn('id', $statsMap->keys())   // only students who have attendance records
             ->with('myClass')
             ->get()
-            ->map(function ($student) use ($days, $attendedMap, $threshold) {
-                $attended = (int) ($attendedMap[$student->id] ?? 0);
-                $rate     = round($attended / $days * 100, 1);
+            ->map(function ($student) use ($statsMap, $threshold) {
+                $stat     = $statsMap[$student->id] ?? null;
+                if (! $stat || (int) $stat->total_days === 0) return null;
+                $attended = (int) $stat->attended;
+                $total    = (int) $stat->total_days;
+                $rate     = round($attended / $total * 100, 1);
 
                 return [
                     'student'  => $student,
                     'attended' => $attended,
-                    'total'    => $days,
+                    'total'    => $total,
                     'rate'     => $rate,
                 ];
             })
-            ->filter(fn ($r) => $r['rate'] < $threshold)
+            ->filter(fn ($r) => $r !== null && $r['rate'] < $threshold)
             ->sortBy('rate')
             ->values();
     }
@@ -622,7 +862,7 @@ class AttendanceController extends Controller
                 'created_by.name as created_name',
                 'created_by.last_name as created_last_name'
             )
-            ->join('classes', 'classes.id', '=', 'student_attendances.class_id')
+            ->leftJoin('classes', 'classes.id', '=', 'student_attendances.class_id')   // LEFT: HE students may have class_id=0
             ->join('users as student', 'student.id', '=', 'student_attendances.student_id')
             ->leftJoin('class_sections', 'class_sections.id', '=', 'student.section_id')
             ->leftJoin('users as created_by', 'created_by.id', '=', 'student_attendances.created_by')

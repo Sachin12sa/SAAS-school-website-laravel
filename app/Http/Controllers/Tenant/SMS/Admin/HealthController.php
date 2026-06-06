@@ -24,11 +24,23 @@ class HealthController extends Controller
 
     public function dashboard()
     {
-        $stats          = $this->service->getDashboardStats();
-        $recentVisits   = ClinicVisit::with('person')->latest()->limit(10)->get();
+        $stats           = $this->service->getDashboardStats();
+        $recentVisits    = ClinicVisit::with('person')->latest()->limit(10)->get();
         $overdueVaccines = VaccinationRecord::overdue()->with('person')->limit(10)->get();
 
-        return view('tenant.sms.admin.health.dashboard', compact('stats', 'recentVisits', 'overdueVaccines'));
+        // Audit H8: surface follow-up visits due today
+        $followUpsDue = ClinicVisit::whereDate('follow_up_date', today())
+            ->where('status', '!=', 'discharged')
+            ->with('person')->get();
+
+        // Critical vital alerts from last 24 hours
+        $vitalAlerts = ClinicVisit::where('vital_alert', true)
+            ->where('created_at', '>=', now()->subHours(24))
+            ->with('person')->latest()->get();
+
+        return view('tenant.sms.admin.health.dashboard', compact(
+            'stats', 'recentVisits', 'overdueVaccines', 'followUpsDue', 'vitalAlerts'
+        ));
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -173,11 +185,20 @@ class HealthController extends Controller
             $query->where('status', $request->status);
         }
 
-        $visits   = $query->paginate(25)->withQueryString();
-        $students = User::where('user_type', 3)->orderBy('name')->get();
-        $staff    = User::whereIn('user_type', [2, 5, 6])->orderBy('name')->get();
+        $visits = $query->paginate(25)->withQueryString();
 
-        return view('tenant.sms.admin.health.clinic', compact('visits', 'students', 'staff'));
+        // Audit H5: select only needed columns for dropdowns — not full user objects
+        $students = User::where('user_type', 3)->where('is_delete', 0)
+            ->orderBy('name')->get(['id', 'name', 'last_name']);
+        $staff = User::whereIn('user_type', [2, 5, 6])->where('is_delete', 0)
+            ->orderBy('name')->get(['id', 'name', 'last_name']);
+
+        // Today's follow-up visits due (Audit H8)
+        $followUpsDue = ClinicVisit::whereDate('follow_up_date', today())
+            ->where('status', '!=', 'discharged')
+            ->with('person')->get();
+
+        return view('tenant.sms.admin.health.clinic', compact('visits', 'students', 'staff', 'followUpsDue'));
     }
 
     public function storeClinicVisit(Request $request)
@@ -202,9 +223,48 @@ class HealthController extends Controller
             'examined_by'     => 'nullable|integer|exists:users,id',
         ]);
 
+        // Audit H2: verify person_type matches the actual user type in DB
+        $person = User::findOrFail($data['person_id']);
+        $isStudent = $person->user_type == 3;
+        $isStaff   = in_array($person->user_type, [2, 5, 6]);
+
+        if ($data['person_type'] === 'student' && ! $isStudent) {
+            return back()->withErrors(['person_id' => 'Selected person is not a student.'])->withInput();
+        }
+        if ($data['person_type'] === 'staff' && ! $isStaff) {
+            return back()->withErrors(['person_id' => 'Selected person is not a staff member.'])->withInput();
+        }
+
+        // Audit H3: detect critical vitals
+        $vitalAlert     = false;
+        $vitalAlertNote = null;
+        $alerts         = [];
+
+        if (! empty($data['temperature'])) {
+            $temp = (float) $data['temperature'];
+            if ($temp >= 39.5)  $alerts[] = "High fever ({$temp}°C)";
+            elseif ($temp < 35) $alerts[] = "Hypothermia ({$temp}°C)";
+        }
+        if (! empty($data['pulse'])) {
+            $pulse = (int) $data['pulse'];
+            if ($pulse > 150)  $alerts[] = "Tachycardia (pulse {$pulse} bpm)";
+            elseif ($pulse < 50) $alerts[] = "Bradycardia (pulse {$pulse} bpm)";
+        }
+        if (! empty($alerts)) {
+            $vitalAlert     = true;
+            $vitalAlertNote = implode('; ', $alerts);
+            $data['vital_alert']      = true;
+            $data['vital_alert_note'] = $vitalAlertNote;
+        }
+
         $this->service->createClinicVisit($data);
 
-        return back()->with('success', 'Clinic visit recorded.');
+        $msg = 'Clinic visit recorded.';
+        if ($vitalAlert) {
+            $msg .= " ⚠ CRITICAL VITALS: {$vitalAlertNote} — please take immediate action.";
+        }
+
+        return back()->with($vitalAlert ? 'warning' : 'success', $msg);
     }
 
     public function updateClinicVisit(Request $request, ClinicVisit $visit)
@@ -232,6 +292,11 @@ class HealthController extends Controller
 
     public function dischargeVisit(Request $request, ClinicVisit $visit)
     {
+        // Audit H1: guard against double-discharge
+        if ($visit->status === 'discharged') {
+            return back()->with('error', 'Patient has already been discharged.');
+        }
+
         $this->service->dischargeVisit($visit, $request->input('follow_up_notes'));
 
         return back()->with('success', 'Patient discharged.');
@@ -264,8 +329,11 @@ class HealthController extends Controller
         }
 
         $records  = $query->paginate(25)->withQueryString();
-        $students = User::where('user_type', 3)->orderBy('name')->get();
-        $staff    = User::whereIn('user_type', [2, 5, 6])->orderBy('name')->get();
+        // Audit H6: select only needed columns
+        $students = User::where('user_type', 3)->where('is_delete', 0)
+            ->orderBy('name')->get(['id', 'name', 'last_name']);
+        $staff = User::whereIn('user_type', [2, 5, 6])->where('is_delete', 0)
+            ->orderBy('name')->get(['id', 'name', 'last_name']);
 
         return view('tenant.sms.admin.health.vaccinations', compact('records', 'students', 'staff'));
     }

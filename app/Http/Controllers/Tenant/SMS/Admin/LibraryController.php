@@ -8,39 +8,31 @@ use App\Models\BookIssue;
 use App\Models\FinanceApprovalRequest;
 use App\Models\OfficeAccount;
 use App\Models\OfficeTransaction;
+use App\Models\SiteSetting;
 use App\Models\User;
+use App\Services\LibraryService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class LibraryController extends Controller
 {
-    // ── Helpers ───────────────────────────────────────────────────────
+    public function __construct(private LibraryService $library) {}
 
-    private function ds($date): string
+    // ── Helpers (delegated to LibraryService) ────────────────────────────────
+
+    private function ds(mixed $date): string
     {
         if ($date instanceof Carbon) return $date->format('Y-m-d');
         return substr((string) $date, 0, 10);
     }
 
-    private function daysLate($dueDate, $returnDate): int
+    private function daysLate(mixed $dueDate, mixed $returnDate): int
     {
-        $due    = Carbon::parse($dueDate)->startOfDay();
-        $return = Carbon::parse($returnDate)->startOfDay();
-        return $return->lessThanOrEqualTo($due) ? 0 : (int) $due->diffInDays($return);
-    }
-
-    /** Sync issued → overdue for current tenant only */
-    private function syncOverdue(): void
-    {
-        DB::table('book_issues')
-            ->where('tenant_id', tenant('id'))
-            ->where('status', 'issued')
-            ->where('due_date', '<', now()->toDateString())
-            ->where('is_delete', 0)
-            ->update(['status' => 'overdue', 'updated_at' => now()]);
+        return $this->library->daysLate($dueDate, $returnDate);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -49,11 +41,13 @@ class LibraryController extends Controller
 
     public function dashboard()
     {
-        $this->syncOverdue();
+        $this->library->syncOverdue();   // use service (tenant-scoped)
 
+        $tid = tenant('id');
         $bookSummary  = Book::getSummary();
         $issueSummary = BookIssue::getSummary();
 
+        // BUG 3 FIX: add tenant_id filter to every raw DB::table query
         $recentIssues = DB::table('book_issues')
             ->join('books as b', 'b.id', '=', 'book_issues.book_id')
             ->join('users as m', 'm.id', '=', 'book_issues.member_id')
@@ -64,6 +58,7 @@ class LibraryController extends Controller
                 'm.name as member_name', 'm.last_name as member_last_name',
                 'm.user_type',
             ])
+            ->where('book_issues.tenant_id', $tid)   // tenant scope
             ->where('book_issues.is_delete', 0)
             ->orderByDesc('book_issues.created_at')
             ->limit(10)
@@ -75,6 +70,7 @@ class LibraryController extends Controller
                 'm.id', 'm.name', 'm.last_name', 'm.user_type', 'm.admission_number',
                 DB::raw('COUNT(book_issues.id) as borrow_count'),
             ])
+            ->where('book_issues.tenant_id', $tid)   // tenant scope
             ->where('book_issues.is_delete', 0)
             ->groupBy('m.id', 'm.name', 'm.last_name', 'm.user_type', 'm.admission_number')
             ->orderByDesc('borrow_count')
@@ -82,11 +78,15 @@ class LibraryController extends Controller
             ->get();
 
         $popularBooks = DB::table('books')
-            ->leftJoin('book_issues', 'book_issues.book_id', '=', 'books.id')
+            ->leftJoin('book_issues', function ($j) use ($tid) {
+                $j->on('book_issues.book_id', '=', 'books.id')
+                  ->where('book_issues.tenant_id', $tid);
+            })
             ->select([
                 'books.id', 'books.title', 'books.author', 'books.available', 'books.quantity',
                 DB::raw('COUNT(book_issues.id) as issue_count'),
             ])
+            ->where('books.tenant_id', $tid)         // tenant scope
             ->where('books.is_delete', 0)
             ->groupBy('books.id', 'books.title', 'books.author', 'books.available', 'books.quantity')
             ->orderByDesc('issue_count')
@@ -123,6 +123,7 @@ class LibraryController extends Controller
 
         if ($memberId) {
             $member = User::find($memberId);
+            $tid    = tenant('id');
 
             $query = DB::table('book_issues')
                 ->join('books as b', 'b.id', '=', 'book_issues.book_id')
@@ -130,9 +131,10 @@ class LibraryController extends Controller
                     'book_issues.id', 'book_issues.issue_date', 'book_issues.due_date',
                     'book_issues.return_date', 'book_issues.status',
                     'book_issues.fine_status', 'book_issues.fine_amount',
-                    'book_issues.return_type',
+                    'book_issues.return_type', 'book_issues.renewal_count',
                     'b.title as book_title', 'b.author as book_author', 'b.category',
                 ])
+                ->where('book_issues.tenant_id', $tid)   // BUG 3 FIX
                 ->where('book_issues.member_id', $memberId)
                 ->where('book_issues.is_delete', 0);
 
@@ -141,6 +143,7 @@ class LibraryController extends Controller
             $history = $query->orderByDesc('book_issues.issue_date')->paginate(15)->withQueryString();
 
             $allIssues = DB::table('book_issues')
+                ->where('tenant_id', $tid)               // BUG 3 FIX
                 ->where('member_id', $memberId)
                 ->where('is_delete', 0)
                 ->selectRaw('
@@ -181,15 +184,20 @@ class LibraryController extends Controller
         ]);
 
         $issue = BookIssue::findOrFail($id);
-        if ($issue->status === 'returned')
-            return back()->with('error', 'Returned books cannot be renewed.');
 
-        $issue->due_date = $request->new_due_date;
-        if ($issue->status === 'overdue') $issue->status = 'issued';
-        $issue->note     = $request->note ?? $issue->note;
-        $issue->save();
+        try {
+            $maxR = $this->library->maxRenewals();
+            $updated = $this->library->renewIssue($issue, $request->new_due_date, $request->note);
+            $msg = 'Due date extended to ' . Carbon::parse($request->new_due_date)->format('d M Y') . '.';
+            if ($maxR > 0) {
+                $remaining = $maxR - $updated->renewal_count;
+                $msg .= " Renewals remaining: {$remaining}.";
+            }
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
-        return redirect(url('admin/library/issue/list'))->with('success', 'Due date extended to '.\Carbon\Carbon::parse($request->new_due_date)->format('d M Y').'.');
+        return redirect(url('admin/library/issue/list'))->with('success', $msg);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -214,7 +222,53 @@ class LibraryController extends Controller
 
     public function returnPolicy()
     {
-        return view('tenant.sms.admin.library.return_policy');
+        return view('tenant.sms.admin.library.return_policy', [
+            'settings' => [
+                'default_loan_days'       => $this->library->defaultLoanDays(),
+                'max_books_per_member'    => $this->library->maxBooksPerMember(),
+                'block_on_unpaid_fine'    => $this->library->blockOnUnpaidFine(),
+                'max_renewals'            => $this->library->maxRenewals(),
+                'default_fine_per_day'    => $this->library->defaultFinePerDay(),
+            ],
+        ]);
+    }
+
+    /**
+     * Library Settings — configurable loan policy stored in site_settings.
+     */
+    public function settings()
+    {
+        $settings = [
+            'library_default_loan_days'       => SiteSetting::get('library_default_loan_days', 14),
+            'library_max_books_per_member'    => SiteSetting::get('library_max_books_per_member', 3),
+            'library_block_on_unpaid_fine'    => SiteSetting::get('library_block_on_unpaid_fine', '1'),
+            'library_max_renewals'            => SiteSetting::get('library_max_renewals', 2),
+            'library_default_fine_per_day'    => SiteSetting::get('library_default_fine_per_day', 5),
+        ];
+
+        return view('tenant.sms.admin.library.settings', compact('settings'));
+    }
+
+    public function saveSettings(Request $request)
+    {
+        $request->validate([
+            'library_default_loan_days'    => 'required|integer|min:1|max:365',
+            'library_max_books_per_member' => 'required|integer|min:0|max:50',
+            'library_max_renewals'         => 'required|integer|min:0|max:10',
+            'library_default_fine_per_day' => 'required|numeric|min:0',
+        ]);
+
+        $keys = [
+            'library_default_loan_days', 'library_max_books_per_member',
+            'library_block_on_unpaid_fine', 'library_max_renewals',
+            'library_default_fine_per_day',
+        ];
+
+        foreach ($keys as $key) {
+            SiteSetting::set($key, $request->input($key, ''));
+        }
+
+        return back()->with('success', 'Library settings saved.');
     }
 
     public function bookInsert(Request $request)
@@ -222,8 +276,9 @@ class LibraryController extends Controller
         $request->validate([
             'title'        => 'required|string|max:255',
             'author'       => 'required|string|max:255',
-            'isbn'         => 'nullable|string|max:30|unique:books,isbn',
-            'accession_number' => 'nullable|string|max:30|unique:books,accession_number',
+            // BUG 4 FIX: uniqueness scoped to current tenant only
+            'isbn'             => ['nullable', 'string', 'max:30', Rule::unique('books', 'isbn')->where('tenant_id', tenant('id'))],
+            'accession_number' => ['nullable', 'string', 'max:30', Rule::unique('books', 'accession_number')->where('tenant_id', tenant('id'))],
             'publisher' => 'nullable|string|max:30',
             'published_location' => 'nullable|string|max:30',
             'edition' => 'nullable|string|max:30',
@@ -299,8 +354,9 @@ class LibraryController extends Controller
             'title'        => 'required|string|max:255',
             'author'       => 'required|string|max:255',
             'quantity'     => 'required|integer|min:1',
-            'isbn'         => 'nullable|string|max:30|unique:books,isbn,'.$id,
-            'accession_number' => 'nullable|string|max:30|unique:books,accession_number,'.$id,
+            // BUG 4 FIX: tenant-scoped uniqueness with ignore
+            'isbn'             => ['nullable', 'string', 'max:30', Rule::unique('books', 'isbn')->where('tenant_id', tenant('id'))->ignore($id)],
+            'accession_number' => ['nullable', 'string', 'max:30', Rule::unique('books', 'accession_number')->where('tenant_id', tenant('id'))->ignore($id)],
             'status'       => 'required|in:0,1',
             'fine_per_day' => 'nullable|integer|min:0',
             'cover_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
@@ -349,6 +405,16 @@ class LibraryController extends Controller
 
     public function bookDelete($id)
     {
+        // BUG 5 FIX: block deletion when active issues exist
+        $activeIssues = BookIssue::where('book_id', $id)
+            ->whereIn('status', ['issued', 'overdue'])
+            ->where('is_delete', 0)
+            ->count();
+
+        if ($activeIssues > 0) {
+            return back()->with('error', "Cannot delete: {$activeIssues} active issue(s) exist for this book. Return them first.");
+        }
+
         Book::where('id', $id)->update(['is_delete' => 1]);
         return redirect(url('admin/library/book/list'))->with('success', 'Book deleted.');
     }
@@ -359,7 +425,7 @@ class LibraryController extends Controller
 
     public function issueList(Request $request)
     {
-        $this->syncOverdue();
+        $this->library->syncOverdue();
         return view('tenant.sms.admin.library.issue.list', [
             'getRecord' => BookIssue::getRecord($request->only(['member_name', 'book_id', 'status'])),
             'getBooks'  => Book::where('is_delete', 0)->orderBy('title')->get(),
@@ -414,12 +480,11 @@ class LibraryController extends Controller
     public function issueInsert(Request $request)
     {
         $request->validate([
-            'book_id'      => 'required|exists:books,id',
-            'member_id'    => 'required|exists:users,id',
+            'book_id'      => ['required', Rule::exists('books', 'id')->where('tenant_id', tenant('id'))],
+            'member_id'    => ['required', Rule::exists('users', 'id')->where('tenant_id', tenant('id'))],
             'issue_date'   => 'required|date',
-            
             'due_date'     => 'required|date|after_or_equal:issue_date',
-            'fine_per_day' => 'nullable|integer|min:0',
+            'fine_per_day' => 'nullable|numeric|min:0',
         ]);
 
         $member = User::whereKey($request->member_id)
@@ -432,31 +497,20 @@ class LibraryController extends Controller
             return back()->withInput()->withErrors(['member_id' => 'Select an active student or employee.']);
         }
 
-        $book = Book::findOrFail($request->book_id);
-        if ($book->available <= 0)
-            return back()->withInput()->withErrors(['book_id' => 'No copies available.']);
+        try {
+            // LibraryService handles: race condition lock, availability, eligibility, max books, unpaid fines
+            $this->library->issueBook(
+                (int) $request->book_id,
+                $member,
+                $request->issue_date,
+                $request->due_date,
+                $request->filled('fine_per_day') ? (int) $request->fine_per_day : null,
+                $request->note
+            );
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->withErrors(['book_id' => $e->getMessage()]);
+        }
 
-        if (BookIssue::where('book_id', $request->book_id)
-            ->where('member_id', $request->member_id)
-            ->whereIn('status', ['issued', 'overdue'])
-            ->where('is_delete', 0)->exists())
-            return back()->withInput()->withErrors(['member_id' => 'This member already has this book.']);
-
-        BookIssue::create([
-            'tenant_id'    => tenant('id'),
-            'book_id'      => $request->book_id,
-            'member_id'    => $request->member_id,
-            'issue_date'   => $request->issue_date,
-            'due_date'     => $request->due_date,
-            'fine_per_day' => $request->fine_per_day ?? $book->fine_per_day,
-            'fine_status'  => 'none',
-            'book_condition' => 'good',
-            'status'       => 'issued',
-            'note'         => $request->note,
-            'created_by'   => Auth::id(),
-        ]);
-
-        $book->decrement('available');
         return redirect(url('admin/library/issue/list'))->with('success', 'Book issued successfully.');
     }
 
@@ -469,18 +523,37 @@ class LibraryController extends Controller
 
     public function issueUpdate(Request $request, $id)
     {
+        // BUG 6 FIX: add validation (previously had zero validation)
+        $rules = [
+            'issue_date'   => 'required|date',
+            'due_date'     => 'required|date|after_or_equal:issue_date',
+            'fine_per_day' => 'nullable|numeric|min:0',
+            'note'         => 'nullable|string|max:500',
+        ];
+
         $issue = BookIssue::findOrFail($id);
+        if ($issue->status === 'returned') {
+            $rules['return_date']    = 'required|date|after_or_equal:issue_date';
+            $rules['fine_amount']    = 'nullable|numeric|min:0';
+            $rules['fine_status']    = 'nullable|in:none,unpaid,paid,waived';
+            $rules['book_condition'] = 'nullable|in:good,damaged,torn,lost';
+            $rules['damage_charge']  = 'nullable|numeric|min:0';
+            $rules['damage_note']    = 'nullable|string|max:500';
+        }
+
+        $request->validate($rules);
+
         $issue->issue_date   = $request->issue_date;
         $issue->due_date     = $request->due_date;
-        $issue->fine_per_day = $request->fine_per_day;
+        $issue->fine_per_day = $request->fine_per_day ?: $issue->fine_per_day;
         $issue->note         = $request->note;
 
         if ($issue->status === 'returned') {
             $issue->return_date    = $request->return_date;
-            $issue->fine_amount    = $request->fine_amount;
-            $issue->fine_status    = $request->fine_status;
-            $issue->book_condition = $request->book_condition;
-            $issue->damage_charge  = $request->damage_charge;
+            $issue->fine_amount    = $request->fine_amount ?? 0;
+            $issue->fine_status    = $request->fine_status ?? 'none';
+            $issue->book_condition = $request->book_condition ?? 'good';
+            $issue->damage_charge  = $request->damage_charge ?? 0;
             $issue->damage_note    = $request->damage_note;
         }
 
@@ -514,43 +587,35 @@ class LibraryController extends Controller
      */
     public function returnBook($id, Request $request)
     {
-        $issue = BookIssue::findOrFail($id);
-        if ($issue->status === 'returned')
-            return back()->with('error', 'This book has already been returned.');
-
-        $returnDate   = $request->return_date ?? now()->toDateString();
-        $late         = $this->daysLate($this->ds($issue->due_date), $returnDate);
-        $lateFine     = $late * (int) $issue->fine_per_day;
-        $condition    = $request->book_condition ?? 'good';
-        $damageCharge = max(0, (float) ($request->damage_charge ?? 0));
-        $totalFine    = $lateFine + $damageCharge;
-
-        DB::table('book_issues')->where('id', $id)->update([
-            'return_date'   => $returnDate,
-            'fine_amount'   => $totalFine,
-            'fine_status'   => $totalFine > 0 ? 'unpaid' : 'none',
-            'return_type'   => $late > 0 ? 'late' : 'on_time',
-            'status'        => 'returned',
-            'returned_by'   => Auth::id(),
-            'book_condition'=> $condition,
-            'damage_charge' => $damageCharge,
-            'damage_note'   => $request->damage_note,
-            'note'          => $request->note ?? $issue->note,
-            'updated_at'    => now(),
+        $request->validate([
+            'return_date'   => 'nullable|date',
+            'book_condition'=> 'nullable|in:good,damaged,torn,lost',
+            'damage_charge' => 'nullable|numeric|min:0',
+            'damage_note'   => 'nullable|string|max:500',
+            'note'          => 'nullable|string|max:500',
         ]);
 
-        // Stock adjustment
-        if (in_array($condition, ['torn', 'lost'])) {
-            Book::where('id', $issue->book_id)->decrement('quantity');
-        } else {
-            Book::where('id', $issue->book_id)->increment('available');
+        $issue = BookIssue::findOrFail($id);
+
+        try {
+            // LibraryService handles stock integrity (torn/lost fix), fine calc, transaction
+            $result = $this->library->returnBook(
+                $issue,
+                $request->return_date ?? now()->toDateString(),
+                $request->book_condition ?? 'good',
+                (float) ($request->damage_charge ?? 0),
+                $request->damage_note,
+                $request->note
+            );
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         $msg = 'Book returned.';
-        if ($late > 0)         $msg .= ' '.$late.' day(s) late.';
-        if ($lateFine > 0)     $msg .= ' Late fine: Rs.'.number_format($lateFine, 2).'.';
-        if ($damageCharge > 0) $msg .= ' Damage: Rs.'.number_format($damageCharge, 2).'.';
-        if ($totalFine > 0)    $msg .= ' Total Rs.'.number_format($totalFine, 2).' recorded as unpaid.';
+        if ($result['late_days'] > 0)     $msg .= ' ' . $result['late_days'] . ' day(s) late.';
+        if ($result['late_fine'] > 0)     $msg .= ' Late fine: Rs.' . number_format($result['late_fine'], 2) . '.';
+        if ($result['damage_charge'] > 0) $msg .= ' Damage: Rs.' . number_format($result['damage_charge'], 2) . '.';
+        if ($result['total_fine'] > 0)    $msg .= ' Total Rs.' . number_format($result['total_fine'], 2) . ' recorded as unpaid.';
 
         return redirect(url('admin/library/issue/list'))->with('success', $msg);
     }
@@ -561,12 +626,13 @@ class LibraryController extends Controller
 
     public function fineList(Request $request)
     {
-        $this->syncOverdue();
+        $this->library->syncOverdue();
 
         $tab        = $request->get('tab', 'unpaid');
         $memberName = $request->get('member_name');
         $memberType = $request->get('member_type');
 
+        $tid = tenant('id');
         $query = DB::table('book_issues')
             ->join('books as b',  'b.id',  '=', 'book_issues.book_id')
             ->join('users as m',  'm.id',  '=', 'book_issues.member_id')
@@ -589,6 +655,7 @@ class LibraryController extends Controller
                 'm.user_type as member_type', 'm.admission_number',
                 DB::raw("TRIM(CONCAT(COALESCE(fc.name,''),' ',COALESCE(fc.last_name,''))) as collector_name"),
             ])
+            ->where('book_issues.tenant_id', $tid)   // BUG 3 FIX
             ->where('book_issues.is_delete', 0);
 
         match ($tab) {
@@ -723,12 +790,24 @@ class LibraryController extends Controller
         $dateFrom = $request->get('date_from', now()->startOfMonth()->toDateString());
         $dateTo   = $request->get('date_to',   now()->toDateString());
 
+        $tid  = tenant('id');
+        // BUG 3 FIX + BUG 13 FIX: include overdue (still-out) fines, not just returned
         $base = DB::table('book_issues')
             ->join('books as b', 'b.id', '=', 'book_issues.book_id')
             ->join('users as m', 'm.id', '=', 'book_issues.member_id')
+            ->where('book_issues.tenant_id', $tid)   // tenant scope
             ->where('book_issues.is_delete', 0)
-            ->where('book_issues.status', 'returned')
-            ->whereRaw('DATE(book_issues.return_date) BETWEEN ? AND ?', [$dateFrom, $dateTo]);
+            ->where(function ($q) use ($dateFrom, $dateTo) {
+                $q->where(function ($r) use ($dateFrom, $dateTo) {
+                    // Returned books in date range
+                    $r->where('book_issues.status', 'returned')
+                      ->whereRaw('DATE(book_issues.return_date) BETWEEN ? AND ?', [$dateFrom, $dateTo]);
+                })->orWhere(function ($r) use ($dateTo) {
+                    // Overdue books due before report end date (accruing fines)
+                    $r->where('book_issues.status', 'overdue')
+                      ->whereRaw('DATE(book_issues.due_date) <= ?', [$dateTo]);
+                });
+            });
 
         $fineBase = (clone $base)->where('book_issues.fine_amount', '>', 0);
 

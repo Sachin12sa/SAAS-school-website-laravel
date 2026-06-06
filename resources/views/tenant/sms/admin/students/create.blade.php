@@ -634,6 +634,95 @@
                     </div>
                 </div>
 
+                {{-- ── Services & Facilities ───────────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-bus-front-fill text-success" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Services & Facilities <span class="badge bg-secondary-subtle text-secondary fw-normal ms-1" style="font-size:.68rem;">Optional</span></h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3"><i class="bi bi-info-circle me-1"></i>These can also be set later from <strong>Student Services</strong>. Fill here to save time.</p>
+                        <div class="row g-3">
+
+                            {{-- Transport Mode --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-bus-front-fill text-primary me-1"></i>Transport Mode
+                                </label>
+                                <select name="transport_mode" class="form-select form-select-sm">
+                                    <option value="">— Not set —</option>
+                                    <option value="bus"               {{ old('transport_mode') === 'bus'               ? 'selected' : '' }}>🚌 Bus</option>
+                                    <option value="walking"           {{ old('transport_mode') === 'walking'           ? 'selected' : '' }}>🚶 Walking</option>
+                                    <option value="dropped_by_parent" {{ old('transport_mode') === 'dropped_by_parent' ? 'selected' : '' }}>🚗 Dropped by Parent</option>
+                                    <option value="personal_vehicle"  {{ old('transport_mode') === 'personal_vehicle'  ? 'selected' : '' }}>🛵 Personal Vehicle</option>
+                                    <option value="other"             {{ old('transport_mode') === 'other'             ? 'selected' : '' }}>Other</option>
+                                </select>
+                            </div>
+
+                            {{-- Accommodation Type (Hostel) --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-house-fill text-warning me-1"></i>Accommodation / Hostel
+                                </label>
+                                <select name="accommodation_type" class="form-select form-select-sm">
+                                    <option value="">— Not set —</option>
+                                    <option value="day_scholar" {{ old('accommodation_type') === 'day_scholar' ? 'selected' : '' }}>Day Scholar</option>
+                                    <option value="hostel"      {{ old('accommodation_type') === 'hostel'      ? 'selected' : '' }}>🏠 Hostel</option>
+                                    <option value="boarding"    {{ old('accommodation_type') === 'boarding'    ? 'selected' : '' }}>Boarding</option>
+                                    <option value="other"       {{ old('accommodation_type') === 'other'       ? 'selected' : '' }}>Other</option>
+                                </select>
+                            </div>
+
+                            {{-- Coaching Center --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-mortarboard-fill text-info me-1"></i>Coaching Center
+                                </label>
+                                <select name="coaching_center" class="form-select form-select-sm">
+                                    <option value="">— Not set —</option>
+                                    <option value="none"            {{ old('coaching_center') === 'none'            ? 'selected' : '' }}>None</option>
+                                    <option value="school_coaching" {{ old('coaching_center') === 'school_coaching' ? 'selected' : '' }}>📚 School Coaching</option>
+                                    <option value="external"        {{ old('coaching_center') === 'external'        ? 'selected' : '' }}>External Coaching</option>
+                                </select>
+                            </div>
+
+                            {{-- Canteen --}}
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold small text-secondary">
+                                    <i class="bi bi-cup-hot-fill text-danger me-1"></i>Canteen Enrolled
+                                </label>
+                                <div class="d-flex align-items-center gap-3 mt-2">
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" role="switch"
+                                            name="canteen_enrolled" value="1" id="canteenSwitch"
+                                            {{ old('canteen_enrolled') ? 'checked' : '' }}>
+                                        <label class="form-check-label small text-muted" for="canteenSwitch">
+                                            Enrolled in canteen
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ── Admin Remarks ───────────────────────────────────────── --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-chat-left-text-fill text-secondary" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Admin Remarks <span class="badge bg-secondary-subtle text-secondary fw-normal ms-1" style="font-size:.68rem;">Optional — not visible to student</span></h6>
+                    </div>
+                    <div class="card-body">
+                        <textarea name="remarks" rows="3"
+                            class="form-control @error('remarks') is-invalid @enderror"
+                            placeholder="Internal notes about this student (health conditions, special needs, behaviour, etc.)…"
+                            maxlength="1000">{{ old('remarks') }}</textarea>
+                        <div class="form-text text-muted small mt-1">Max 1000 characters. Only visible to admin and staff.</div>
+                        @error('remarks')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+
             </div>{{-- end col-lg-9 --}}
         </div>{{-- end row --}}
 

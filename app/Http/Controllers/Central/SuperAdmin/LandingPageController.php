@@ -67,6 +67,18 @@ class LandingPageController extends Controller
             'landing_sales_url' => ['nullable','string','max:255'],
             'landing_meta_title' => ['required','string','max:255'],
             'landing_meta_description' => ['nullable','string'],
+            'landing_color_page_bg' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_surface' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_text' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_muted' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_primary' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_primary_dark' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_accent' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_accent_soft' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_border' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_info' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_success' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'landing_color_danger' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
         PlatformSetting::setMany($data);
         return back()->with('success', 'Landing brand settings saved.');

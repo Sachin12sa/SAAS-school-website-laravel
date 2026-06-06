@@ -156,41 +156,39 @@
             form._bsDateGuarded = true;
 
             form.addEventListener('submit', function(e) {
-                // Find all bs-date-wrapper required hidden fields in this form
                 var allHidden = form.querySelectorAll('input[type="hidden"][id^="ad_bsdp_"]');
                 var hasError = false;
 
                 allHidden.forEach(function(h) {
-                    // Find the matching visible input
-                    var visId = h.id.replace(/^ad_/, '');
-                    var visEl = document.getElementById(visId);
-                    var isReq = visEl && visEl.getAttribute('data-required') === 'true';
+                    var visId  = h.id.replace(/^ad_/, '');
+                    var visEl  = document.getElementById(visId);
+                    var isReq  = visEl && visEl.getAttribute('data-required') === 'true';
 
-                    if (isReq && !h.value) {
+                    if (!isReq) return; // optional field — never block
+
+                    // Hidden field already has a value (set by PHP or a prior successful conversion)
+                    if (h.value) return;
+
+                    // Hidden is empty — try once to convert the visible value
+                    if (visEl && visEl.value && visEl.value.trim()) {
+                        convertAndStore(visEl.value.trim());
+                    }
+
+                    // After attempted conversion, check again
+                    if (!h.value) {
                         hasError = true;
-                        if (visEl) {
-                            visEl.classList.add('is-invalid');
-                            // Try to convert whatever is in the visible input right now
-                            convertAndStore(visEl.value);
-                            // If still empty after conversion, mark invalid
-                            if (!h.value) {
-                                var info = document.getElementById(visId + '_info');
-                                if (info) info.innerHTML =
-                                    '<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Please select or type a valid B.S. date</span>';
-                            }
-                        }
+                        if (visEl) visEl.classList.add('is-invalid');
+                        var info = document.getElementById(visId + '_info');
+                        if (info) info.innerHTML =
+                            '<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Please enter a valid B.S. date (YYYY-MM-DD)</span>';
                     }
                 });
 
                 if (hasError) {
                     e.preventDefault();
                     e.stopPropagation();
-                    // Scroll to first invalid date input
-                    var first = form.querySelector('.bs-date-wrapper .is-invalid');
-                    if (first) first.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center'
-                    });
+                    var first = form.querySelector('[id^="bsdp_"].is-invalid');
+                    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             });
         }
@@ -238,9 +236,14 @@
                 }
             });
 
-            // Pre-fill: if a BS value is already in the visible input on load, convert it
+            // Pre-fill: only convert if the hidden AD field is not already set by PHP.
+            // Do NOT overwrite a valid server-side value — that is the root cause of the
+            // "update does nothing" bug (JS clears hidden field → submit guard blocks form).
             @if ($bsDisplay)
-                convertAndStore(el.value);
+                var existingHidden = document.getElementById(HIDDEN_ID);
+                if (!existingHidden || !existingHidden.value) {
+                    convertAndStore(el.value);
+                }
             @endif
 
             // Attach submit guard to the parent form

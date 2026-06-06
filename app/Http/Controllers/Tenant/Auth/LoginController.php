@@ -54,6 +54,17 @@ class LoginController extends Controller
         if ($authed) {
             $request->session()->regenerate();
 
+            // Block deactivated or soft-deleted users immediately
+            $authedUser = Auth::user();
+            if ((int) $authedUser->status !== 1 || (int) $authedUser->is_delete === 1) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return back()
+                    ->withErrors(['email' => 'Your account has been deactivated. Please contact your administrator.'])
+                    ->onlyInput('email');
+            }
+
             // Block super admin accounts from logging into school portals
             $authedEmail = Auth::user()->email;
             if ($authedEmail && Admin::where('email', $authedEmail)->exists()) {

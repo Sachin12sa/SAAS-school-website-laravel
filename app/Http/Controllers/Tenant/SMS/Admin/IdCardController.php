@@ -33,7 +33,12 @@ class IdCardController extends Controller
     public function add()
     {
         return view('tenant.sms.admin.id_card.add', [
-            'header_title' => 'Add ID Card Template',
+            'header_title'   => 'Add ID Card Template',
+            'schoolName'     => \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'Your School'),
+            'schoolAddress'  => \App\Models\SiteSetting::get('institute_address', ''),
+            'availableFields'=> IdCardTemplate::availableFields('student'),
+            'staffFields'    => IdCardTemplate::availableFields('staff'),
+            'defaultFields'  => IdCardTemplate::defaultFields('student'),
         ]);
     }
 
@@ -55,16 +60,26 @@ class IdCardController extends Controller
             'signature_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'logo_image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'background_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'display_fields'   => 'nullable|array',
+            'display_fields.*' => 'nullable|string',
+            'qr_enabled'       => 'nullable|boolean',
+            'qr_data_field'    => 'nullable|string|max:40',
+            'barcode_enabled'  => 'nullable|boolean',
+            'barcode_format'   => 'nullable|in:CODE128,EAN13,ITF14',
         ]);
 
         $tpl = new IdCardTemplate($request->only([
             'name', 'applicable_user', 'layout_width', 'layout_height',
             'photo_style', 'photo_size', 'top_space', 'bottom_space',
             'left_space', 'right_space', 'extra_content',
+            'qr_data_field', 'barcode_format',
         ]));
-        $tpl->name = trim($request->name);
-        $tpl->accent_color = $request->accent_color ?: '#1a56a0';
-        $tpl->text_color = $request->text_color ?: '#ffffff';
+        $tpl->name            = trim($request->name);
+        $tpl->accent_color    = $request->accent_color ?: '#1a56a0';
+        $tpl->text_color      = $request->text_color   ?: '#ffffff';
+        $tpl->display_fields  = $request->input('display_fields', IdCardTemplate::defaultFields($request->applicable_user));
+        $tpl->qr_enabled      = $request->boolean('qr_enabled', true);
+        $tpl->barcode_enabled = $request->boolean('barcode_enabled', false);
 
         foreach (['signature_image', 'logo_image', 'background_image'] as $field) {
             if ($request->hasFile($field)) {
@@ -75,7 +90,7 @@ class IdCardController extends Controller
         }
 
         $tpl->save();
-        return redirect('admin/id_card/list')->with('success', 'Template created successfully.');
+        return redirect('admin/certificate/list#id-cards')->with('success', 'Template created successfully.');
     }
 
     // ─── EDIT TEMPLATE ────────────────────────────────────────────
@@ -86,8 +101,13 @@ class IdCardController extends Controller
         if (!$tpl) abort(404);
 
         return view('tenant.sms.admin.id_card.edit', [
-            'getRecord'    => $tpl,
-            'header_title' => 'Edit ID Card Template',
+            'getRecord'      => $tpl,
+            'header_title'   => 'Edit ID Card Template',
+            'schoolName'     => \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'Your School'),
+            'schoolAddress'  => \App\Models\SiteSetting::get('institute_address', ''),
+            'availableFields'=> IdCardTemplate::availableFields($tpl->applicable_user ?? 'student'),
+            'staffFields'    => IdCardTemplate::availableFields('staff'),
+            'defaultFields'  => $tpl->display_fields ?? IdCardTemplate::defaultFields($tpl->applicable_user ?? 'student'),
         ]);
     }
 
@@ -112,6 +132,11 @@ class IdCardController extends Controller
             'signature_image'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'logo_image'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'background_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'display_fields'   => 'nullable|array',
+            'qr_enabled'       => 'nullable|boolean',
+            'qr_data_field'    => 'nullable|string|max:40',
+            'barcode_enabled'  => 'nullable|boolean',
+            'barcode_format'   => 'nullable|in:CODE128,EAN13,ITF14',
         ]);
 
         $tpl->name            = trim($request->name);
@@ -127,6 +152,11 @@ class IdCardController extends Controller
         $tpl->accent_color    = $request->accent_color  ?? $tpl->accent_color;
         $tpl->text_color      = $request->text_color    ?? $tpl->text_color;
         $tpl->extra_content   = $request->extra_content ?? '';
+        $tpl->display_fields  = $request->input('display_fields', $tpl->display_fields ?? IdCardTemplate::defaultFields($request->applicable_user));
+        $tpl->qr_enabled      = $request->boolean('qr_enabled', true);
+        $tpl->qr_data_field   = $request->qr_data_field ?? 'admission_number';
+        $tpl->barcode_enabled = $request->boolean('barcode_enabled', false);
+        $tpl->barcode_format  = $request->barcode_format ?? 'CODE128';
 
         foreach (['signature_image', 'logo_image', 'background_image'] as $field) {
             if ($request->hasFile($field)) {
@@ -140,14 +170,14 @@ class IdCardController extends Controller
         }
 
         $tpl->save();
-        return redirect('admin/id_card/list')->with('success', 'Template updated successfully.');
+        return redirect('admin/certificate/list#id-cards')->with('success', 'Template updated successfully.');
     }
 
     public function delete($id)
     {
         $tpl = IdCardTemplate::getSingle($id);
         if ($tpl) { $tpl->is_delete = 1; $tpl->save(); }
-        return redirect('admin/id_card/list')->with('success', 'Template deleted.');
+        return redirect('admin/certificate/list#id-cards')->with('success', 'Template deleted.');
     }
 
     // ─── STUDENT ID CARD GENERATE ─────────────────────────────────
@@ -267,8 +297,13 @@ class IdCardController extends Controller
         $printDateBs  = NepaliCalendar::format($printDate,  'd M Y');
         $expiryDateBs = NepaliCalendar::format($expiryDate, 'd M Y');
 
+        $schoolName    = \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'School');
+        $schoolAddress = \App\Models\SiteSetting::get('institute_address', '');
+        $schoolPhone   = \App\Models\SiteSetting::get('institute_phone', '');
+
         return view('tenant.sms.admin.id_card.print', compact(
-            'template', 'users', 'printDate', 'expiryDate', 'printDateBs', 'expiryDateBs'
+            'template', 'users', 'printDate', 'expiryDate', 'printDateBs', 'expiryDateBs',
+            'schoolName', 'schoolAddress', 'schoolPhone'
         ));
     }
 }

@@ -362,7 +362,7 @@
       </div>
 
       <div class="vs-school-info">
-        <div class="vs-school-name">{{ tenant('name') ?? tenant('subdomain') ?? 'VidyaSetu' }}</div>
+        <div class="vs-school-name">{{ tenant('name') ?? tenant('subdomain') ?? 'Shikshara' }}</div>
         <div class="vs-school-date">
           @php
             try { $vsSession = \App\Models\AcademicSessionModel::getCurrent(); } catch(\Throwable $e) { $vsSession = null; }

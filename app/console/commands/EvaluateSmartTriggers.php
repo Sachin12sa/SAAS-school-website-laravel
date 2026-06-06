@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\SiteSetting;
 use App\Models\SmartTrigger;
 use App\Models\Tenant;
 use App\Services\SmartTrigger\SmartTriggerService;
@@ -47,6 +48,12 @@ class EvaluateSmartTriggers extends Command
             tenancy()->initialize($tenant);
 
             try {
+                // Skip schools that have not given AI consent
+                if (SiteSetting::get('ai_consent_given', 'false') !== 'true') {
+                    tenancy()->end();
+                    continue;
+                }
+
                 $triggers = SmartTrigger::active()->get();
 
                 if ($triggers->isEmpty()) {

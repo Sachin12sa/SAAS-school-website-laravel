@@ -11,9 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (! Schema::hasTable('academic_sessions')) {
+            return;
+        }
+
         Schema::table('academic_sessions', function (Blueprint $table) {
-            $table->dropUnique(['tenant_id']);
-            $table->index('tenant_id');
+            if (Schema::hasIndex('academic_sessions', 'academic_sessions_tenant_id_unique')) {
+                $table->dropUnique(['tenant_id']);
+            }
+
+            if (! Schema::hasIndex('academic_sessions', 'academic_sessions_tenant_id_index')) {
+                $table->index('tenant_id');
+            }
         });
     }
 

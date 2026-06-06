@@ -151,6 +151,9 @@
                             <button type="button" class="btn btn-sm btn-outline-info mark-all-btn" data-val="4">
                                 <i class="bi bi-calendar2-half me-1"></i>Half Day
                             </button>
+                            <button type="button" class="btn btn-sm btn-success ms-auto" id="saveAllAttendance">
+                                <i class="bi bi-save me-1"></i>Save All
+                            </button>
                         </div>
 
                         <div class="card-body p-0">
@@ -231,7 +234,7 @@
                                                                data-student-id="{{ $value->id }}"
                                                                value="{{ $attendance_remarks }}"
                                                                placeholder="Optional note…"
-                                                               maxlength="200">
+                                                               maxlength="500">
                                                     </td>
                                                 </tr>
                                             @endforeach
@@ -366,16 +369,70 @@
             syncSectionFilter();
         });
 
-        // Mark-all buttons
+        // Mark-all buttons → set every radio, then ONE bulk save (no per-student spam)
         $(document).on('click', '.mark-all-btn', function() {
             const val = $(this).data('val');
             $('.SaveAttendance[value="' + val + '"]').each(function() {
                 $(this).prop('checked', true);
                 applyLabel($(this));
-                const remarkVal = $(this).closest('tr').find('.att-remark').val();
-                saveAttendance($(this), remarkVal);
             });
+            saveBulkAttendance();
         });
+
+        // Explicit "Save All" button (after manual per-row edits)
+        $(document).on('click', '#saveAllAttendance', function() {
+            saveBulkAttendance();
+        });
+
+        // Collect every selected row and save in ONE request.
+        function saveBulkAttendance() {
+            const he_mode = $('input[name="he_mode"]:checked').val() || 'k12';
+            if (he_mode === 'higher_ed') {
+                // HE uses its own subject-wise flow; fall back to per-student here.
+                $('.SaveAttendance:checked').each(function() {
+                    saveAttendance($(this), $(this).closest('tr').find('.att-remark').val());
+                });
+                return;
+            }
+
+            const class_id        = $('#he_class_id').val() || $('select[name="class_id"]').val();
+            const section_id      = $('#getSection').val();
+            const attendance_date = $('input[name="attendance_date"]').val();
+
+            if (!class_id || !attendance_date) {
+                showAjaxMessage('Please select class and date first.', 'danger');
+                return;
+            }
+
+            const entries = [];
+            $('.SaveAttendance:checked').each(function() {
+                entries.push({
+                    student_id: $(this).data('student-id'),
+                    attendance_type: $(this).val(),
+                    remarks: $(this).closest('tr').find('.att-remark').val() || ''
+                });
+            });
+            if (!entries.length) {
+                showAjaxMessage('No students marked yet.', 'danger');
+                return;
+            }
+
+            $.ajax({
+                type: 'POST',
+                url: '{{ route('admin.attendance.student.save-bulk') }}',
+                data: { _token: '{{ csrf_token() }}', class_id, section_id, attendance_date, entries },
+                dataType: 'json',
+                success: function(data) {
+                    showAjaxMessage(data.message, 'success');
+                    if (data.notice) showAjaxMessage(data.notice, 'warning');
+                    if (data.summary) updateSummaryCards(data.summary);
+                },
+                error: function(xhr) {
+                    const msg = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'A server error occurred.';
+                    showAjaxMessage(msg, 'danger');
+                }
+            });
+        }
 
         // Individual change
         $(document).on('change', '.SaveAttendance', function() {
