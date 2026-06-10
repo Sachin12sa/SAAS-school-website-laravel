@@ -32,3 +32,5 @@ backup_*.sql
 *.sql
 # Claude Code local state — never track worktrees or local settings
 .claude/
+# Debug probes / scratch scripts in storage are never committed
+/storage/*.php
