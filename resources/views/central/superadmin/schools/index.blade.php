@@ -3,10 +3,12 @@
 @section('subheading', $tenants->total() . ' schools registered on the platform')
 
 @section('actions')
-    <a href="{{ route('superadmin.schools.create') }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
-        style="background:#00d4a0;color:#0a0a0f">
-        + New school
-    </a>
+    @if(auth('admin')->user()?->isSuperAdmin())
+        <a href="{{ route('superadmin.schools.create') }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
+            style="background:#00d4a0;color:#0a0a0f">
+            + New school
+        </a>
+    @endif
 @endsection
 
 @section('content')
@@ -80,26 +82,28 @@
                                     onmouseover="this.style.color='#e8e8f0'" onmouseout="this.style.color='#6b6b80'">
                                     View
                                 </a>
-                                @if ($t->status === 'active')
-                                    <form method="POST" action="{{ route('superadmin.schools.suspend', $t) }}">
-                                        @csrf
-                                        <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                                            style="border:1px solid rgba(255,77,77,.2);color:#ff4d4d"
-                                            onmouseover="this.style.background='rgba(255,77,77,.1)'"
-                                            onmouseout="this.style.background=''">
-                                            Suspend
-                                        </button>
-                                    </form>
-                                @else
-                                    <form method="POST" action="{{ route('superadmin.schools.activate', $t) }}">
-                                        @csrf
-                                        <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                                            style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                                            onmouseover="this.style.background='rgba(0,212,160,.08)'"
-                                            onmouseout="this.style.background=''">
-                                            Activate
-                                        </button>
-                                    </form>
+                                @if(auth('admin')->user()?->isSuperAdmin())
+                                    @if ($t->status === 'active')
+                                        <form method="POST" action="{{ route('superadmin.schools.suspend', $t) }}">
+                                            @csrf
+                                            <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
+                                                style="border:1px solid rgba(255,77,77,.2);color:#ff4d4d"
+                                                onmouseover="this.style.background='rgba(255,77,77,.1)'"
+                                                onmouseout="this.style.background=''">
+                                                Suspend
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form method="POST" action="{{ route('superadmin.schools.activate', $t) }}">
+                                            @csrf
+                                            <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
+                                                style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
+                                                onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                                                onmouseout="this.style.background=''">
+                                                Activate
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endif
                             </div>
                         </td>

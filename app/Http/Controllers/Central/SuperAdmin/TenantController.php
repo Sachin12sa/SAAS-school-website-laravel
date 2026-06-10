@@ -11,8 +11,11 @@ use App\Models\TenantAddon;
 use App\Models\TenantFeature;
 use App\Models\Plan;
 use App\Models\User;
+use App\Mail\PlanChangedMail;
 use App\Mail\SchoolWelcomeMail;
+use App\Mail\TenantStatusChangedMail;
 use App\Services\ImpersonationService;
+use App\Services\TenantProvisioningService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -70,7 +73,7 @@ class TenantController extends Controller
         return view('central.superadmin.schools.create', compact('plans', 'planHasWebsite'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, TenantProvisioningService $provisioning)
     {
         if ($request->filled('subdomain')) {
             $request->merge(['subdomain' => Str::slug(strtolower((string) $request->subdomain))]);
@@ -96,126 +99,33 @@ class TenantController extends Controller
             $logoPath = $request->file('logo')->store('logos', 'public');
         }
 
-        // Determine website template only when plan has the website feature
-        $selectedPlan = Plan::where('slug', $data['plan'])->first();
-        $planHasWebsite = in_array('website', $selectedPlan?->features ?? []);
-        $websiteTemplate = $planHasWebsite ? ($data['website_template'] ?? 'template_1') : null;
-
-        // Create the tenant record
-        $tenant = Tenant::create([
-            'id'               => Str::uuid(),
+        // Create the tenant + seed all default tenant data (settings, pages, menus, admin user)
+        $tenant = $provisioning->provision([
             'name'             => $data['name'],
             'email'            => $data['email'],
             'subdomain'        => $data['subdomain'],
             'plan'             => $data['plan'],
-            'status'           => 'active',
             'mobile_no'        => $data['contact_number'] ?? null,
             'city'             => $data['district'] ?? null,
             'system_logo'      => $logoPath ? Storage::url($logoPath) : null,
-            'website_template' => $websiteTemplate,
-        ]);
-
-        // Register domain
-        $tenant->syncPrimaryDomain();
-
-        // Boot tenant context and seed default data
-        tenancy()->initialize($tenant);
-
-        // Default site settings
-        foreach ([
-            'school_name'    => $data['name'],
-            'cms_title'      => $data['name'],
-            'school_email'   => $data['email'],
-            'email'          => $data['email'],
-            'admission_open' => 'true',
-            'cms_frontend'     => 'disabled',
-            'online_admission' => 'disabled',
-            'website_template' => $websiteTemplate,
-            'school_phone'     => $data['contact_number'] ?? '',
-            'school_district'  => $data['district'] ?? '',
             'school_logo'      => $logoPath ? Storage::url($logoPath) : '',
-            'primary_color'  => '#0D1B2E',
-            'secondary_color'=> '#C9A227',
-            'accent_color'   => '#E2B93B',
-            'surface_color'  => '#FAF7F2',
-            'nav_bg_color'   => '#ffffff',
-            'nav_text_color' => '#0D1B2E',
-            'hero_bg_color'  => '#060e1c',
-            'hero_text_color'=> '#ffffff',
-            'footer_bg_color'=> '#07172e',
-            'footer_text_color' => '#d8d8d8',
-            'display_font'   => 'cormorant',
-            'body_font'      => 'jakarta',
-            'button_radius'  => '10',
-            'card_radius'    => '14',
-            'animation_style'=> 'elegant',
-            'particle_style' => 'stars',
-            'footer_about_text' => 'A complete school community built around excellence, care, and character.',
-            'show_admit_card' => 'enabled',
-            'show_exam_results' => 'enabled',
-            'show_certificates' => 'enabled',
-            'map_address' => '123 School Lane, Education City, Country',
-            'map_embed' => '',
-        ] as $key => $value) {
-            \App\Models\SiteSetting::set($key, $value);
-        }
-
-        // Admin user
-        User::create([
-            'tenant_id' => $tenant->id,
-            'name'      => $data['admin_name'],
-            'email'     => $data['admin_email'],
-            'password'  => Hash::make($data['admin_password']),
-            // 'role'      => 'admin',
-            'user_type' => 1,
+            'website_template' => $data['website_template'] ?? null,
+            'admin_name'       => $data['admin_name'],
+            'admin_email'      => $data['admin_email'],
+            'admin_password'   => Hash::make($data['admin_password']),
         ]);
-
-        // Default website pages + nav menu
-        foreach ([
-            ['home', 'Home', ''],
-            ['about', 'About Us', '<p>Share the school history, mission, vision, and values here.</p>'],
-            ['programs', 'Programs', '<p>Describe academic levels, curriculum, activities, and student support.</p>'],
-            ['life-at-ssss', 'Life at School', '<p>Show campus life, clubs, celebrations, routines, and student culture.</p>'],
-            ['boarding', 'Boarding', '<p>Explain hostel facilities, daily routine, safety, care, and admission details.</p>'],
-            ['transportation', 'Transportation', '<p>List routes, bus safety, timings, and transport registration details.</p>'],
-            ['admit-card', 'Admit Card', '<p>Students can search and print admit cards using their SMS roll number, class, and exam.</p>'],
-            ['exam-results', 'Exam Results', '<p>Students can view published exam results from the SMS examination records.</p>'],
-            ['certificates', 'Certificates', '<p>Students can search and download available certificate records.</p>'],
-        ] as [$slug, $title, $content]) {
-            \App\Models\Page::firstOrCreate(
-                ['tenant_id' => $tenant->id, 'slug' => $slug],
-                ['tenant_id' => $tenant->id, 'title' => $title, 'content' => $content, 'is_visible' => true]
-            );
-        }
-        \App\Models\PageHero::ensureDefaults();
-        \App\Models\CmsMenu::seedDefaults($tenant->id);
-        $menu = \App\Models\Menu::create(['tenant_id'=>$tenant->id,'name'=>'Main Menu','location'=>'header','is_active'=>true]);
-        $more = null;
-        foreach ([['About','/about'],['Programs','/programs'],['Life at School','/life-at-ssss'],['Boarding','/boarding'],['Transportation','/transportation'],['Admissions','/admissions'],['Gallery','/gallery'],['More','#'],['Contact','/contact']] as $i=>[$t,$u]) {
-            $item = \App\Models\MenuItem::create(['menu_id'=>$menu->id,'tenant_id'=>$tenant->id,'title'=>$t,'url'=>$u,'sort_order'=>$i]);
-            if ($t === 'More') {
-                $more = $item;
-            }
-        }
-        foreach ([['News','/news'],['Events','/events'],['Testimonials','/testimonials'],['Admit Card','/admit-card'],['Exam Results','/exam-results'],['Certificates','/certificates']] as $i=>[$t,$u]) {
-            \App\Models\MenuItem::create(['menu_id'=>$menu->id,'tenant_id'=>$tenant->id,'title'=>$t,'url'=>$u,'parent_id'=>$more?->id,'sort_order'=>$i]);
-        }
-
-        tenancy()->end();
 
         // Send welcome email to the new school admin
-        $centralDomain = config('tenancy.central_domains')[0];
-        $loginUrl = 'https://' . $data['subdomain'] . '.' . $centralDomain . '/admin/login';
         try {
             Mail::to($data['admin_email'])->send(new SchoolWelcomeMail(
                 schoolName:    $data['name'],
                 adminName:     $data['admin_name'],
                 adminEmail:    $data['admin_email'],
                 adminPassword: $data['admin_password'],
-                loginUrl:      $loginUrl,
+                loginUrl:      $provisioning->loginUrl($tenant),
             ));
-        } catch (\Throwable) {
-            // Mail failure should not block school creation
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return redirect()->route('superadmin.schools.show', $tenant)
@@ -314,6 +224,10 @@ class TenantController extends Controller
         $planHasWebsite = in_array('website', $selectedPlan?->features ?? []);
         $websiteTemplate = $planHasWebsite ? ($data['website_template'] ?? 'template_1') : null;
 
+        // Capture the previous plan + status so we can notify the school of any change.
+        $oldPlanSlug = $tenant->plan;
+        $oldStatus   = $tenant->status;
+
         $updateData = [
             'name'             => $data['name'],
             'email'            => $data['email'],
@@ -379,19 +293,65 @@ class TenantController extends Controller
         \App\Models\SiteSetting::set('school_district', $data['district'] ?? '');
         tenancy()->end();
 
+        // Notify the school if its plan was changed by the super admin.
+        if ($oldPlanSlug !== $data['plan'] && $selectedPlan && $tenant->email) {
+            $oldPlan = $oldPlanSlug ? Plan::where('slug', $oldPlanSlug)->first() : null;
+
+            try {
+                Mail::to($tenant->email)->queue(new PlanChangedMail($tenant, $oldPlan, $selectedPlan));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        // Notify the school if its status was changed by the super admin.
+        if ($oldStatus !== $data['status'] && $tenant->email) {
+            try {
+                Mail::to($tenant->email)->queue(new TenantStatusChangedMail($tenant, $data['status']));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         return redirect()->route('superadmin.schools.show', $tenant)
                          ->with('success', 'School updated successfully.');
     }
 
     public function suspend(Tenant $tenant)
     {
+        if ($tenant->status === 'suspended') {
+            return back()->with('error', "\"{$tenant->name}\" is already suspended.");
+        }
+
         $tenant->update(['status' => 'suspended']);
+
+        if ($tenant->email) {
+            try {
+                Mail::to($tenant->email)->queue(new TenantStatusChangedMail($tenant, 'suspended'));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         return back()->with('success', "\"{$tenant->name}\" has been suspended.");
     }
 
     public function activate(Tenant $tenant)
     {
+        if ($tenant->status === 'active') {
+            return back()->with('error', "\"{$tenant->name}\" is already active.");
+        }
+
         $tenant->update(['status' => 'active']);
+
+        if ($tenant->email) {
+            try {
+                Mail::to($tenant->email)->queue(new TenantStatusChangedMail($tenant, 'active'));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         return back()->with('success', "\"{$tenant->name}\" has been reactivated.");
     }
 

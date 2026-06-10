@@ -5,12 +5,14 @@
 @section('subheading', now()->format('F Y') . ' · Cross-school AI consumption, model health & per-school limits')
 
 @section('actions')
-    <a href="{{ route('superadmin.ai-policies.index') }}"
-        class="px-4 py-2 rounded-lg font-mono text-[10px] transition-all"
-        style="border:1px solid rgba(255,255,255,.07);color:#6b6b80"
-        onmouseover="this.style.color='#e8e8f0'" onmouseout="this.style.color='#6b6b80'">
-        ⚙ Model Policies
-    </a>
+    @if(auth('admin')->user()?->isSuperAdmin())
+        <a href="{{ route('superadmin.ai-policies.index') }}"
+            class="px-4 py-2 rounded-lg font-mono text-[10px] transition-all"
+            style="border:1px solid rgba(255,255,255,.07);color:#6b6b80"
+            onmouseover="this.style.color='#e8e8f0'" onmouseout="this.style.color='#6b6b80'">
+            ⚙ Model Policies
+        </a>
+    @endif
 @endsection
 
 @php

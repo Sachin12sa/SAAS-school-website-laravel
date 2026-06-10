@@ -157,24 +157,21 @@ class PlanController extends Controller
     public function destroy(Plan $plan)
     {
         $plan->loadCount('tenants');
-        $affectedCount = $plan->tenants_count;
 
-        // Clear the plan reference for any schools still on this plan.
-        // plan column is NOT NULL — use empty string; admin can reassign a plan later.
-        if ($affectedCount > 0) {
-            \App\Models\Tenant::where('plan', $plan->slug)
-                ->update(['plan' => '', 'payment_status' => '']);
+        // Never delete a plan that schools are still subscribed to — doing so
+        // would blank tenant.plan and silently strip every plan-gated feature
+        // (CheckFeature middleware would deny access to everything).
+        if ($plan->tenants_count > 0) {
+            return redirect()
+                ->route('superadmin.plans.index')
+                ->with('error', "Cannot delete \"{$plan->name}\" — {$plan->tenants_count} school(s) are still subscribed to it. Reassign those schools to a different plan first (Schools → edit school → Plan), then delete this plan.");
         }
 
         $plan->delete();
 
-        $suffix = $affectedCount > 0
-            ? " ({$affectedCount} school(s) removed from this plan — reassign them a new plan.)"
-            : '';
-
         return redirect()
             ->route('superadmin.plans.index')
-            ->with('success', "Plan deleted.{$suffix}");
+            ->with('success', 'Plan deleted.');
     }
 
     /** AJAX — toggle active status. */

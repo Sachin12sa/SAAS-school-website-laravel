@@ -59,11 +59,13 @@
                         </td>
                         <td class="px-4 py-4">
                             <span class="font-mono text-[9px] px-2 py-1 rounded font-bold uppercase"
-                                style="background:{{ $badge['bg'] }};color:{{ $badge['color'] }}">
+                                style="background:{{ $badge['bg'] }};color:{{ $badge['color'] }}"
+                                @if($d->status === 'rejected' && $d->rejection_reason) title="{{ $d->rejection_reason }}" @endif>
                                 {{ ucfirst($d->status) }}
                             </span>
                         </td>
                         <td class="px-4 py-4">
+                            @if(auth('admin')->user()?->isSuperAdmin())
                             <div class="flex items-center gap-1.5">
                                 @if ($d->status === 'pending')
                                     <form method="POST" action="{{ route('superadmin.custom-domains.approve', $d) }}">
@@ -103,6 +105,9 @@
                                     </button>
                                 </form>
                             </div>
+                            @else
+                            <span class="font-mono text-[10px]" style="color:#475569">—</span>
+                            @endif
                         </td>
                     </tr>
                 @empty

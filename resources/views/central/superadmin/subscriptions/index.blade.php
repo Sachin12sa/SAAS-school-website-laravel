@@ -3,10 +3,12 @@
 @section('subheading', $counts['all'] . ' schools total · ' . $counts['active'] . ' active')
 
 @section('actions')
-    <a href="{{ route('superadmin.schools.create') }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
-        style="background:#00d4a0;color:#0a0a0f">
-        + Add School
-    </a>
+    @if(auth('admin')->user()?->isSuperAdmin())
+        <a href="{{ route('superadmin.schools.create') }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
+            style="background:#00d4a0;color:#0a0a0f">
+            + Add School
+        </a>
+    @endif
 @endsection
 
 @section('content')
@@ -133,6 +135,7 @@
                                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
                                 </a>
+                                @if(auth('admin')->user()?->isSuperAdmin())
                                 <a href="{{ route('superadmin.schools.edit', $t) }}"
                                     class="p-1.5 rounded-lg transition-all"
                                     style="border:1px solid rgba(255,255,255,.07);color:#6b6b80" title="Edit"
@@ -157,6 +160,7 @@
                                         </svg>
                                     </button>
                                 </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

@@ -84,6 +84,7 @@
                             <span style="color:#6b6b80;font-size:9px">{{ $tx->created_at->format('H:i A') }}</span>
                         </td>
                         <td class="px-4 py-4">
+                            @if(auth('admin')->user()?->isSuperAdmin())
                             <div class="flex items-center gap-1.5">
                                 @if ($tx->status === 'pending')
                                     <form method="POST" action="{{ route('superadmin.subscriptions.approve', $tx) }}">
@@ -127,6 +128,9 @@
                                     </button>
                                 </form>
                             </div>
+                            @else
+                            <span class="font-mono text-[10px]" style="color:#475569">—</span>
+                            @endif
                         </td>
                     </tr>
                 @empty

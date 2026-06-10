@@ -1922,14 +1922,19 @@
 
                 @php
                     // ── Helper: is any URL in array active?
-                    function vsActive(array $patterns): bool
-                    {
-                        foreach ($patterns as $p) {
-                            if (request()->is($p)) {
-                                return true;
+                    // function_exists guard: this view can render more than once per
+                    // PHP process (tests, queue-rendered mails, Octane) and a bare
+                    // function declaration would fatal with "cannot redeclare".
+                    if (! function_exists('vsActive')) {
+                        function vsActive(array $patterns): bool
+                        {
+                            foreach ($patterns as $p) {
+                                if (request()->is($p)) {
+                                    return true;
+                                }
                             }
+                            return false;
                         }
-                        return false;
                     }
                 @endphp
 

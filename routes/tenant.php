@@ -126,9 +126,38 @@ Route::post('admin/live-classes/zoom/webhook', [ZoomWebhookController::class, 'h
         \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
     ]);
 
+// ── PUBLIC tenant routes (no auth) — kept OUTSIDE the admin auth group ────────
+// These were previously declared inside the authenticated admin group below,
+// which made them unreachable: the Khalti server-to-server webhook got a 401
+// and fees were never marked paid. The 'admin.' name prefix is preserved
+// because controllers reference these by name (e.g. KhaltiService uses
+// route('admin.fee.gateway.khalti.return'); FormBuilder uses
+// 'admin.form-builder.public.submit'). CSRF for the webhook is excluded via
+// the '*/fee/gateway/khalti/webhook' pattern in bootstrap/app.php.
+Route::name('admin.')->group(function () {
+    // Public Form Builder: preview + submit accessible by anyone (students/parents/guests)
+    Route::get ('forms/{form}/view',   [\App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController::class, 'publicPreview'])->name('form-builder.public.preview');
+    Route::post('forms/{form}/submit', [\App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController::class, 'submit'])->name('form-builder.public.submit');
+
+    // Payment Gateway Webhooks — called by Khalti/eSewa servers (no login, no CSRF)
+    Route::post('fee/gateway/khalti/webhook', [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'webhook'])->name('fee.gateway.khalti.webhook');
+    Route::get ('fee/gateway/khalti/return',  [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'returnUrl'])->name('fee.gateway.khalti.return');
+});
+
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant_auth', 'admin_access'])->group(function () {
 // ── Dashboard ──────────────────────────────────────────────────────────────────
-Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+// 'onboarding.check' bounces a school admin into the setup wizard until the
+// school has a current session + classes (or the admin skips). Dashboard only —
+// every other admin page stays reachable so the wizard never traps anyone.
+Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+    ->middleware('onboarding.check')->name('dashboard');
+
+// ── First-login setup wizard (school admin only — see ADMIN_ONLY_PATHS) ───────
+Route::get ('/onboarding',          [\App\Http\Controllers\Tenant\SMS\Admin\OnboardingController::class, 'show'])        ->name('onboarding.show');
+Route::post('/onboarding/session',  [\App\Http\Controllers\Tenant\SMS\Admin\OnboardingController::class, 'storeSession'])->name('onboarding.session');
+Route::post('/onboarding/classes',  [\App\Http\Controllers\Tenant\SMS\Admin\OnboardingController::class, 'storeClasses'])->name('onboarding.classes');
+Route::post('/onboarding/fees',     [\App\Http\Controllers\Tenant\SMS\Admin\OnboardingController::class, 'storeFees'])   ->name('onboarding.fees');
+Route::post('/onboarding/skip',     [\App\Http\Controllers\Tenant\SMS\Admin\OnboardingController::class, 'skip'])        ->name('onboarding.skip');
 Route::get('/reports', [ReportsCenterController::class, 'index'])->name('reports.index');
 Route::get('/reports/export', [ReportsCenterController::class, 'export'])->name('reports.export')->middleware('audit:export,reports');
 Route::post('/reports/views', [ReportsCenterController::class, 'storeView'])->name('reports.views.store');
@@ -208,14 +237,10 @@ Route::middleware('check_feature:live_class')->group(function () {
     Route::resource('live-classes', LiveClassController::class)->only(['index', 'create', 'store', 'destroy']);
 });
 
-// ── Public Form Builder: preview + submit accessible by anyone (students/parents/guests) ──
-Route::get ('/forms/{form}/view',   [\App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController::class, 'publicPreview'])->name('form-builder.public.preview');
-Route::post('/forms/{form}/submit', [\App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController::class, 'submit'])->name('form-builder.public.submit');
-
-// ── Payment Gateway Webhooks (no auth, no CSRF — called by Khalti/eSewa servers) ──
-// These MUST be excluded from CSRF — see bootstrap/app.php validateCsrfTokens(except:[])
-Route::post('fee/gateway/khalti/webhook', [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'webhook'])->name('fee.gateway.khalti.webhook');
-Route::get ('fee/gateway/khalti/return',  [\App\Http\Controllers\Tenant\SMS\Fee\KhaltiFeeWebhookController::class, 'returnUrl'])->name('fee.gateway.khalti.return');
+// NOTE: the public form-builder routes and the Khalti webhook/return routes
+// that used to live here were moved ABOVE the admin auth group (search for
+// "PUBLIC tenant routes") — inside this authenticated group they returned 401
+// to Khalti's server and fees never got marked paid.
 
 // ── Khalti payment initiation (requires auth) ──
 Route::prefix('admin')->name('admin.')->middleware(['auth','tenant_auth','admin_access'])->group(function () {

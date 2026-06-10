@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use App\Models\AcademicSessionModel;
 
 class AcademicSessionController extends Controller
@@ -34,7 +35,14 @@ class AcademicSessionController extends Controller
     public function insert(Request $request)
     {
         $request->validate([
-            'name'       => 'required|string|max:20|unique:academic_sessions,name',
+            // Tenant-scoped: another school using "2081/82" must not block this one
+            // (DB unique is (tenant_id, name) — see 2026_06_10_000002 migration).
+            'name' => [
+                'required', 'string', 'max:20',
+                Rule::unique('academic_sessions', 'name')
+                    ->where('tenant_id', tenant('id'))
+                    ->where('is_delete', 0),
+            ],
             'label'      => 'nullable|string|max:100',
             'start_date' => 'nullable|date',
             'end_date'   => 'nullable|date|after_or_equal:start_date',
@@ -72,7 +80,13 @@ class AcademicSessionController extends Controller
     public function update($id, Request $request)
     {
         $request->validate([
-            'name'       => 'required|string|max:20|unique:academic_sessions,name,' . $id,
+            'name' => [
+                'required', 'string', 'max:20',
+                Rule::unique('academic_sessions', 'name')
+                    ->ignore($id)
+                    ->where('tenant_id', tenant('id'))
+                    ->where('is_delete', 0),
+            ],
             'label'      => 'nullable|string|max:100',
             'start_date' => 'nullable|date',
             'end_date'   => 'nullable|date|after_or_equal:start_date',

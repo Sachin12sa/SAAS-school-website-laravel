@@ -35,13 +35,16 @@ return new class extends Migration
         });
 
         // 3. Vital alert flag on clinic visits
+        // No ->after('blood_pressure'): column ordering is cosmetic and the
+        // anchor column may not exist on databases created before the
+        // clinic_visits schema was corrected (see 2026_06_10 repair migration).
         Schema::table('clinic_visits', function (Blueprint $table) {
             if (! Schema::hasColumn('clinic_visits', 'vital_alert')) {
-                $table->boolean('vital_alert')->default(false)->after('blood_pressure')
+                $table->boolean('vital_alert')->default(false)
                     ->comment('True when temperature/pulse/BP is in critical range');
             }
             if (! Schema::hasColumn('clinic_visits', 'vital_alert_note')) {
-                $table->string('vital_alert_note', 255)->nullable()->after('vital_alert')
+                $table->string('vital_alert_note', 255)->nullable()
                     ->comment('Human-readable description of the critical reading');
             }
         });

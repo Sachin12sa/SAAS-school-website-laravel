@@ -5,6 +5,7 @@
     $totalUsers = max(1, $stats['total_schools']);
     $maxRevenue = max(1, $monthlyRevenue->max('amount'));
     $maxSignups = max(1, $monthlySignups->max('count'));
+    $__isSuperAdmin = auth('admin')->user()?->isSuperAdmin() ?? false;
 @endphp
 
 @section('title', 'Dashboard')
@@ -12,9 +13,11 @@
 @section('subheading', now()->format('l, F j, Y') . ' - Platform subscription and school operations')
 
 @section('actions')
+    @if($__isSuperAdmin)
     <a href="{{ route('superadmin.schools.create') }}" class="sa-action sa-action-primary">
         <span>+</span> New School
     </a>
+    @endif
     <a href="{{ route('superadmin.subscriptions.transactions') }}" class="sa-action">
         Review Payments
     </a>
@@ -29,7 +32,9 @@
         </div>
         <div class="sa-hero-actions">
             <a href="{{ route('superadmin.schools.index') }}">All Schools</a>
+            @if($__isSuperAdmin)
             <a href="{{ route('superadmin.plans.index') }}">Plans</a>
+            @endif
             <a href="{{ route('superadmin.health') }}">System Health</a>
         </div>
     </section>
@@ -125,7 +130,9 @@
         <article class="sa-card sa-span-5">
             <div class="sa-card-head">
                 <h3>Plan Mix</h3>
+                @if($__isSuperAdmin)
                 <a href="{{ route('superadmin.plans.index') }}">Edit plans</a>
+                @endif
             </div>
             <div class="sa-plan-list">
                 @forelse ($allPlans as $plan)
@@ -154,17 +161,18 @@
             </div>
             <div class="sa-quick-grid">
                 @foreach ([
-                    ['New School', 'superadmin.schools.create', '+', '#38bdf8'],
-                    ['All Schools', 'superadmin.schools.index', 'S', '#00d4a0'],
-                    ['Subscriptions', 'superadmin.subscriptions.index', 'Pay', '#a78bfa'],
-                    ['Pending Payments', 'superadmin.subscriptions.transactions', 'P', '#f5a623'],
-                    ['Plans', 'superadmin.plans.index', 'L', '#22c55e'],
-                    ['Custom Domains', 'superadmin.custom-domains.index', 'D', '#06b6d4'],
-                    ['Support Requests', 'superadmin.support-requests', 'R', '#f87171'],
-                    ['Broadcasts', 'superadmin.broadcasts.index', 'B', '#f59e0b'],
-                    ['System Health', 'superadmin.health', 'H', '#94a3b8'],
-                    ['Settings', 'superadmin.settings.index', 'Set', '#a78bfa'],
-                ] as [$label, $route, $icon, $color])
+                    ['New School', 'superadmin.schools.create', '+', '#38bdf8', true],
+                    ['All Schools', 'superadmin.schools.index', 'S', '#00d4a0', false],
+                    ['Subscriptions', 'superadmin.subscriptions.index', 'Pay', '#a78bfa', false],
+                    ['Pending Payments', 'superadmin.subscriptions.transactions', 'P', '#f5a623', false],
+                    ['Plans', 'superadmin.plans.index', 'L', '#22c55e', true],
+                    ['Custom Domains', 'superadmin.custom-domains.index', 'D', '#06b6d4', false],
+                    ['Support Requests', 'superadmin.support-requests', 'R', '#f87171', false],
+                    ['Broadcasts', 'superadmin.broadcasts.index', 'B', '#f59e0b', true],
+                    ['System Health', 'superadmin.health', 'H', '#94a3b8', false],
+                    ['Settings', 'superadmin.settings.index', 'Set', '#a78bfa', true],
+                ] as [$label, $route, $icon, $color, $fullOnly])
+                    @continue($fullOnly && ! $__isSuperAdmin)
                     <a href="{{ route($route) }}" class="sa-quick" style="--accent:{{ $color }}">
                         <span>{{ $icon }}</span>
                         {{ $label }}

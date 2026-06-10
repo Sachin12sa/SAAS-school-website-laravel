@@ -56,134 +56,181 @@ Route::prefix('superadmin')->name('superadmin.')->group(function () {
 });
 
 // ── Super Admin Panel (central domain only + auth) ────────────────
+//
+// RBAC model: any authenticated central Admin (role 'super_admin' OR
+// 'support') passes the 'superadmin' middleware and can reach the
+// READ-ONLY routes below. Anything that writes, deletes, approves
+// money/domains, or manages plans/admins/CMS additionally requires
+// 'superadmin.full' (role 'super_admin' only).
 Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 'superadmin'])->group(function () {
+
+    // ════════════════════════════════════════════════════════════════
+    // READ-ONLY — both 'super_admin' and 'support' roles
+    // ════════════════════════════════════════════════════════════════
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/schools', [TenantController::class, 'index'])->name('schools.index');
-    Route::get('/schools/create', [TenantController::class, 'create'])->name('schools.create');
-    Route::post('/schools', [TenantController::class, 'store'])->name('schools.store');
-    Route::get('/schools/{tenant}', [TenantController::class, 'show'])->name('schools.show');
-    Route::get('/schools/{tenant}/edit', [TenantController::class, 'edit'])->name('schools.edit');
-    Route::put('/schools/{tenant}', [TenantController::class, 'update'])->name('schools.update');
-    Route::post('/schools/{tenant}/suspend', [TenantController::class, 'suspend'])->name('schools.suspend');
-    Route::post('/schools/{tenant}/activate', [TenantController::class, 'activate'])->name('schools.activate');
-    Route::delete('/schools/{tenant}', [TenantController::class, 'destroy'])->name('schools.destroy');
-    Route::get('/schools/check-subdomain', [TenantController::class, 'checkSubdomain'])->name('schools.check-subdomain');
 
-    // ── School Subscriptions ─────────────────────────────────────────────────────
+    // NOTE: these two literal-path routes MUST be registered before the
+    // '/schools/{tenant}' wildcard below, or the wildcard would swallow
+    // them (e.g. "create"/"check-subdomain" treated as a tenant ID).
+    // They're still super_admin-only via an explicit middleware call.
+    Route::get('/schools/create', [TenantController::class, 'create'])->name('schools.create')->middleware('superadmin.full');
+    Route::get('/schools/check-subdomain', [TenantController::class, 'checkSubdomain'])->name('schools.check-subdomain')->middleware('superadmin.full');
+
+    Route::get('/schools/{tenant}', [TenantController::class, 'show'])->name('schools.show');
+
+    // ── School Subscriptions (view only — approvals are super-admin only) ────────
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::get('/subscriptions/transactions', [SubscriptionController::class, 'transactions'])->name('subscriptions.transactions');
-    Route::post('/subscriptions/{transaction}/approve', [SubscriptionController::class, 'approve'])->name('subscriptions.approve');
-    Route::post('/subscriptions/{transaction}/reject', [SubscriptionController::class, 'reject'])->name('subscriptions.reject');
-    Route::delete('/subscriptions/{transaction}', [SubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
 
-    // ── Custom Domains ────────────────────────────────────────────────────────────
+    // ── Custom Domains (view only — approvals are super-admin only) ──────────────
     Route::get('/custom-domains', [CustomDomainController::class, 'index'])->name('custom-domains.index');
-    Route::post('/custom-domains/{domain}/approve', [CustomDomainController::class, 'approve'])->name('custom-domains.approve');
-    Route::post('/custom-domains/{domain}/reject', [CustomDomainController::class, 'reject'])->name('custom-domains.reject');
-    Route::delete('/custom-domains/{domain}', [CustomDomainController::class, 'destroy'])->name('custom-domains.destroy');
 
-    // ── Platform Settings ─────────────────────────────────────────────────────────
-    Route::get('/settings', [PlatformSettingController::class, 'index'])->name('settings.index');
-    Route::post('/settings', [PlatformSettingController::class, 'update'])->name('settings.update');
-
-    // ── Public Landing Page CMS ───────────────────────────────────────────────
-    Route::get('/landing-page', [LandingPageController::class, 'index'])->name('landing.index');
-    Route::post('/landing-page/brand', [LandingPageController::class, 'updateBrand'])->name('landing.brand');
-    Route::post('/landing-page', [LandingPageController::class, 'store'])->name('landing.store');
-    Route::put('/landing-page/{section}', [LandingPageController::class, 'update'])->name('landing.update');
-    Route::delete('/landing-page/{section}', [LandingPageController::class, 'destroy'])->name('landing.destroy');
-    Route::post('/landing-page/reorder', [LandingPageController::class, 'reorder'])->name('landing.reorder');
-    Route::post('/landing-page/seed', [LandingPageController::class, 'seedDefaults'])->name('landing.seed');
-
-    // ── Impersonation ──────────────────────────────────────────────────────────
-    Route::post('/schools/{tenant}/impersonate', [TenantController::class, 'impersonate'])->name('schools.impersonate');
+    // ── Impersonation audit log + Support request queue ───────────────────────
+    // This is the support role's core workflow: review and action support tickets.
     Route::get('/impersonation-logs', [TenantController::class, 'impersonationLogs'])->name('impersonation-logs');
     Route::post('/impersonation-logs/{log}/close', [TenantController::class, 'closeImpersonationLog'])->name('impersonation-logs.close');
-    // Support request queue
     Route::get('/support-requests', [TenantController::class, 'supportRequests'])->name('support-requests');
     Route::post('/support-requests/{impersonationRequest}/approve', [TenantController::class, 'approveRequest'])->name('support-requests.approve');
     Route::post('/support-requests/{impersonationRequest}/reject', [TenantController::class, 'rejectRequest'])->name('support-requests.reject');
 
-    // ── Module Access (per-school feature overrides) ──────────────────────────
-    Route::get ('module-access',             [ModuleAccessController::class, 'index'])     ->name('module-access.index');
-    Route::post('module-access/toggle',      [ModuleAccessController::class, 'toggle'])    ->name('module-access.toggle');
-    Route::post('module-access/bulk',        [ModuleAccessController::class, 'bulk'])      ->name('module-access.bulk');
-    Route::post('module-access/set-ai-tier', [ModuleAccessController::class, 'setAiTier'])->name('module-access.set-ai-tier');
-
-    Route::resource('plans', PlanController::class);
-    Route::patch('plans/{plan}/toggle-active', [PlanController::class, 'toggleActive'])->name('plans.toggle-active');
-
-    // ── Add-on Catalog ────────────────────────────────────────────────────────
-    Route::get ('addons',         [AddonCatalogController::class, 'index'])          ->name('addons.index');
-    Route::put ('addons/{addon}', [AddonCatalogController::class, 'update'])         ->name('addons.update');
-    Route::prefix('quiz')->name('quiz.')->group(function () {
-        Route::get('curriculum', [SuperAdminQuizCurriculumController::class, 'index'])->name('curriculum.index');
-        Route::post('curriculum/chapters', [SuperAdminQuizCurriculumController::class, 'storeChapter'])->name('curriculum.chapters.store');
-        Route::put('curriculum/chapters/{chapter}', [SuperAdminQuizCurriculumController::class, 'updateChapter'])->name('curriculum.chapters.update');
-        Route::delete('curriculum/chapters/{chapter}', [SuperAdminQuizCurriculumController::class, 'destroyChapter'])->name('curriculum.chapters.destroy');
-        Route::post('curriculum/topics', [SuperAdminQuizCurriculumController::class, 'storeTopic'])->name('curriculum.topics.store');
-        Route::put('curriculum/topics/{topic}', [SuperAdminQuizCurriculumController::class, 'updateTopic'])->name('curriculum.topics.update');
-        Route::delete('curriculum/topics/{topic}', [SuperAdminQuizCurriculumController::class, 'destroyTopic'])->name('curriculum.topics.destroy');
-        Route::get('questions', [SuperAdminQuizQuestionBankController::class, 'index'])->name('questions.index');
-        Route::get('questions/import', [SuperAdminQuizQuestionBankController::class, 'import'])->name('questions.import');
-        Route::post('questions/import', [SuperAdminQuizQuestionBankController::class, 'importStore'])->name('questions.import.store');
-        Route::get('questions/import-template', [SuperAdminQuizQuestionBankController::class, 'downloadTemplate'])->name('questions.import.template');
-        Route::get('questions/activity', [SuperAdminQuizQuestionBankController::class, 'activity'])->name('questions.activity');
-        Route::get('questions/review', [SuperAdminQuizQuestionBankController::class, 'reviewQueue'])->name('questions.review');
-        Route::get('questions/create', [SuperAdminQuizQuestionBankController::class, 'create'])->name('questions.create');
-        Route::post('questions', [SuperAdminQuizQuestionBankController::class, 'store'])->name('questions.store');
-        Route::post('questions/bulk-action', [SuperAdminQuizQuestionBankController::class, 'bulkAction'])->name('questions.bulk-action');
-        Route::patch('questions/{question}/review', [SuperAdminQuizQuestionBankController::class, 'reviewAction'])->name('questions.review-action');
-        Route::get('questions/{question}/edit', [SuperAdminQuizQuestionBankController::class, 'edit'])->name('questions.edit');
-        Route::put('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'update'])->name('questions.update');
-        Route::patch('questions/{question}/status', [SuperAdminQuizQuestionBankController::class, 'updateStatus'])->name('questions.status');
-        Route::delete('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'destroy'])->name('questions.destroy');
-        Route::get('competitions', [SuperAdminQuizCompetitionController::class, 'index'])->name('competitions.index');
-        Route::get('competitions/create', [SuperAdminQuizCompetitionController::class, 'create'])->name('competitions.create');
-        Route::post('competitions', [SuperAdminQuizCompetitionController::class, 'store'])->name('competitions.store');
-        Route::get('competitions/{competition}', [SuperAdminQuizCompetitionController::class, 'show'])->name('competitions.show');
-        Route::get('competitions/{competition}/edit', [SuperAdminQuizCompetitionController::class, 'edit'])->name('competitions.edit');
-        Route::put('competitions/{competition}', [SuperAdminQuizCompetitionController::class, 'update'])->name('competitions.update');
-        Route::patch('competitions/{competition}/status', [SuperAdminQuizCompetitionController::class, 'updateStatus'])->name('competitions.status');
-        Route::get('leaderboards', [SuperAdminQuizLeaderboardController::class, 'index'])->name('leaderboards.index');
-        Route::get('anti-cheat', [SuperAdminQuizAntiCheatController::class, 'index'])->name('anti-cheat.index');
-        Route::patch('anti-cheat/{attempt}/review', [SuperAdminQuizAntiCheatController::class, 'review'])->name('anti-cheat.review');
-        Route::get('analytics', [SuperAdminQuizAnalyticsController::class, 'index'])->name('analytics.index');
-        Route::get('readiness', [SuperAdminQuizReadinessController::class, 'index'])->name('readiness.index');
-    });
-    Route::resource('admins', AdminUserController::class);
-
-    // ── Global Broadcasts ─────────────────────────────────────────────────────
-    Route::get('/broadcasts', [GlobalBroadcastController::class, 'index'])->name('broadcasts.index');
-    Route::get('/broadcasts/create', [GlobalBroadcastController::class, 'create'])->name('broadcasts.create');
-    Route::post('/broadcasts', [GlobalBroadcastController::class, 'store'])->name('broadcasts.store');
-    Route::post('/broadcasts/{broadcast}/toggle', [GlobalBroadcastController::class, 'toggle'])->name('broadcasts.toggle');
-    Route::delete('/broadcasts/{broadcast}', [GlobalBroadcastController::class, 'destroy'])->name('broadcasts.destroy');
-
-    // ── System Health ─────────────────────────────────────────────────────────
-    Route::get('/health', [SystemHealthController::class, 'index'])->name('health');
-    Route::post('/health/retry-all', [SystemHealthController::class, 'retryAll'])->name('health.retry-all');
-    Route::post('/health/flush-all', [SystemHealthController::class, 'flushAll'])->name('health.flush-all');
-    Route::post('/health/retry/{uuid}', [SystemHealthController::class, 'retryJob'])->name('health.retry');
-    Route::post('/health/delete-job/{uuid}', [SystemHealthController::class, 'deleteJob'])->name('health.delete-job');
+    // ── Module Access (view only — toggles are super-admin only) ─────────────────
+    Route::get('module-access', [ModuleAccessController::class, 'index'])->name('module-access.index');
 
     // ── AI Usage Dashboard ────────────────────────────────────────────────────
     Route::get('/ai-usage',                    [AiUsageDashboardController::class, 'index']) ->name('ai-usage.index');
     Route::get('/ai-usage/school/{tenantId}',  [AiUsageDashboardController::class, 'school'])->name('ai-usage.school');
 
-    // ── AI Model Policy Control ───────────────────────────────────────────────
-    Route::get  ('/ai-policies',              [AiModelPolicyController::class, 'index'])        ->name('ai-policies.index');
-    Route::put  ('/ai-policies/{policy}',     [AiModelPolicyController::class, 'update'])       ->name('ai-policies.update');
-    Route::patch('/ai-policies/{policy}/toggle', [AiModelPolicyController::class, 'toggle'])   ->name('ai-policies.toggle');
-    Route::post ('/ai-policies/budgets',      [AiModelPolicyController::class, 'updateBudgets'])->name('ai-policies.budgets');
-
-    // ── School Registrations (from landing page) ──────────────────────────────
+    // ── School Registrations (view only — approve/reject provisions tenants) ─────
     Route::get('/registrations', [SchoolRegistrationController::class, 'index'])->name('registrations.index');
     Route::get('/registrations/{reg}', [SchoolRegistrationController::class, 'show'])->name('registrations.show');
-    Route::post('/registrations/{reg}/approve', [SchoolRegistrationController::class, 'approve'])->name('registrations.approve');
-    Route::post('/registrations/{reg}/reject', [SchoolRegistrationController::class, 'reject'])->name('registrations.reject');
+
+    // ── System Health (view only — remediation actions are super-admin only) ─────
+    Route::get('/health', [SystemHealthController::class, 'index'])->name('health');
+
+    // ── Global Search ──────────────────────────────────────────────────────────
+    Route::get('/search', [GlobalSearchController::class, 'index'])->name('search.index');
+    Route::get('/search/schools', [GlobalSearchController::class, 'schools'])->name('search.schools');
+
+    // ════════════════════════════════════════════════════════════════
+    // FULL ACCESS — 'super_admin' role only
+    // ════════════════════════════════════════════════════════════════
+    Route::middleware('superadmin.full')->group(function () {
+
+        // ── Schools: create / edit / lifecycle / impersonate ──────────────────
+        // (schools.create and schools.check-subdomain are registered earlier,
+        // above the '/schools/{tenant}' wildcard, but are still gated by
+        // 'superadmin.full' via an explicit middleware() call there.)
+        Route::post('/schools', [TenantController::class, 'store'])->name('schools.store');
+        Route::get('/schools/{tenant}/edit', [TenantController::class, 'edit'])->name('schools.edit');
+        Route::put('/schools/{tenant}', [TenantController::class, 'update'])->name('schools.update');
+        Route::post('/schools/{tenant}/suspend', [TenantController::class, 'suspend'])->name('schools.suspend');
+        Route::post('/schools/{tenant}/activate', [TenantController::class, 'activate'])->name('schools.activate');
+        Route::delete('/schools/{tenant}', [TenantController::class, 'destroy'])->name('schools.destroy');
+        Route::post('/schools/{tenant}/impersonate', [TenantController::class, 'impersonate'])->name('schools.impersonate');
+
+        // ── School Subscriptions: billing approvals + destroy ─────────────────
+        Route::post('/subscriptions/{transaction}/approve', [SubscriptionController::class, 'approve'])->name('subscriptions.approve');
+        Route::post('/subscriptions/{transaction}/reject', [SubscriptionController::class, 'reject'])->name('subscriptions.reject');
+        Route::delete('/subscriptions/{transaction}', [SubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
+
+        // ── Custom Domains: approve / reject / destroy ─────────────────────────
+        Route::post('/custom-domains/{domain}/approve', [CustomDomainController::class, 'approve'])->name('custom-domains.approve');
+        Route::post('/custom-domains/{domain}/reject', [CustomDomainController::class, 'reject'])->name('custom-domains.reject');
+        Route::delete('/custom-domains/{domain}', [CustomDomainController::class, 'destroy'])->name('custom-domains.destroy');
+
+        // ── Platform Settings ─────────────────────────────────────────────────
+        Route::get('/settings', [PlatformSettingController::class, 'index'])->name('settings.index');
+        Route::post('/settings', [PlatformSettingController::class, 'update'])->name('settings.update');
+
+        // ── Public Landing Page CMS ────────────────────────────────────────────
+        Route::get('/landing-page', [LandingPageController::class, 'index'])->name('landing.index');
+        Route::post('/landing-page/brand', [LandingPageController::class, 'updateBrand'])->name('landing.brand');
+        Route::post('/landing-page', [LandingPageController::class, 'store'])->name('landing.store');
+        Route::put('/landing-page/{section}', [LandingPageController::class, 'update'])->name('landing.update');
+        Route::delete('/landing-page/{section}', [LandingPageController::class, 'destroy'])->name('landing.destroy');
+        Route::post('/landing-page/reorder', [LandingPageController::class, 'reorder'])->name('landing.reorder');
+        Route::post('/landing-page/seed', [LandingPageController::class, 'seedDefaults'])->name('landing.seed');
+
+        // ── Module Access: toggles ─────────────────────────────────────────────
+        Route::post('module-access/toggle',      [ModuleAccessController::class, 'toggle'])    ->name('module-access.toggle');
+        Route::post('module-access/bulk',        [ModuleAccessController::class, 'bulk'])      ->name('module-access.bulk');
+        Route::post('module-access/set-ai-tier', [ModuleAccessController::class, 'setAiTier'])->name('module-access.set-ai-tier');
+
+        // ── Plans ───────────────────────────────────────────────────────────────
+        Route::resource('plans', PlanController::class);
+        Route::patch('plans/{plan}/toggle-active', [PlanController::class, 'toggleActive'])->name('plans.toggle-active');
+
+        // ── Add-on Catalog ──────────────────────────────────────────────────────
+        Route::get ('addons',         [AddonCatalogController::class, 'index'])  ->name('addons.index');
+        Route::put ('addons/{addon}', [AddonCatalogController::class, 'update']) ->name('addons.update');
+
+        // ── Quiz management ─────────────────────────────────────────────────────
+        Route::prefix('quiz')->name('quiz.')->group(function () {
+            Route::get('curriculum', [SuperAdminQuizCurriculumController::class, 'index'])->name('curriculum.index');
+            Route::post('curriculum/chapters', [SuperAdminQuizCurriculumController::class, 'storeChapter'])->name('curriculum.chapters.store');
+            Route::put('curriculum/chapters/{chapter}', [SuperAdminQuizCurriculumController::class, 'updateChapter'])->name('curriculum.chapters.update');
+            Route::delete('curriculum/chapters/{chapter}', [SuperAdminQuizCurriculumController::class, 'destroyChapter'])->name('curriculum.chapters.destroy');
+            Route::post('curriculum/topics', [SuperAdminQuizCurriculumController::class, 'storeTopic'])->name('curriculum.topics.store');
+            Route::put('curriculum/topics/{topic}', [SuperAdminQuizCurriculumController::class, 'updateTopic'])->name('curriculum.topics.update');
+            Route::delete('curriculum/topics/{topic}', [SuperAdminQuizCurriculumController::class, 'destroyTopic'])->name('curriculum.topics.destroy');
+            Route::get('questions', [SuperAdminQuizQuestionBankController::class, 'index'])->name('questions.index');
+            Route::get('questions/import', [SuperAdminQuizQuestionBankController::class, 'import'])->name('questions.import');
+            Route::post('questions/import', [SuperAdminQuizQuestionBankController::class, 'importStore'])->name('questions.import.store');
+            Route::get('questions/import-template', [SuperAdminQuizQuestionBankController::class, 'downloadTemplate'])->name('questions.import.template');
+            Route::get('questions/activity', [SuperAdminQuizQuestionBankController::class, 'activity'])->name('questions.activity');
+            Route::get('questions/review', [SuperAdminQuizQuestionBankController::class, 'reviewQueue'])->name('questions.review');
+            Route::get('questions/create', [SuperAdminQuizQuestionBankController::class, 'create'])->name('questions.create');
+            Route::post('questions', [SuperAdminQuizQuestionBankController::class, 'store'])->name('questions.store');
+            Route::post('questions/bulk-action', [SuperAdminQuizQuestionBankController::class, 'bulkAction'])->name('questions.bulk-action');
+            Route::patch('questions/{question}/review', [SuperAdminQuizQuestionBankController::class, 'reviewAction'])->name('questions.review-action');
+            Route::get('questions/{question}/edit', [SuperAdminQuizQuestionBankController::class, 'edit'])->name('questions.edit');
+            Route::put('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'update'])->name('questions.update');
+            Route::patch('questions/{question}/status', [SuperAdminQuizQuestionBankController::class, 'updateStatus'])->name('questions.status');
+            Route::delete('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'destroy'])->name('questions.destroy');
+            Route::get('competitions', [SuperAdminQuizCompetitionController::class, 'index'])->name('competitions.index');
+            Route::get('competitions/create', [SuperAdminQuizCompetitionController::class, 'create'])->name('competitions.create');
+            Route::post('competitions', [SuperAdminQuizCompetitionController::class, 'store'])->name('competitions.store');
+            Route::get('competitions/{competition}', [SuperAdminQuizCompetitionController::class, 'show'])->name('competitions.show');
+            Route::get('competitions/{competition}/edit', [SuperAdminQuizCompetitionController::class, 'edit'])->name('competitions.edit');
+            Route::put('competitions/{competition}', [SuperAdminQuizCompetitionController::class, 'update'])->name('competitions.update');
+            Route::patch('competitions/{competition}/status', [SuperAdminQuizCompetitionController::class, 'updateStatus'])->name('competitions.status');
+            Route::get('leaderboards', [SuperAdminQuizLeaderboardController::class, 'index'])->name('leaderboards.index');
+            Route::get('anti-cheat', [SuperAdminQuizAntiCheatController::class, 'index'])->name('anti-cheat.index');
+            Route::patch('anti-cheat/{attempt}/review', [SuperAdminQuizAntiCheatController::class, 'review'])->name('anti-cheat.review');
+            Route::get('analytics', [SuperAdminQuizAnalyticsController::class, 'index'])->name('analytics.index');
+            Route::get('readiness', [SuperAdminQuizReadinessController::class, 'index'])->name('readiness.index');
+        });
+
+        // ── Admin Users ──────────────────────────────────────────────────────────
+        Route::resource('admins', AdminUserController::class);
+
+        // ── Global Broadcasts ────────────────────────────────────────────────────
+        Route::get('/broadcasts', [GlobalBroadcastController::class, 'index'])->name('broadcasts.index');
+        Route::get('/broadcasts/create', [GlobalBroadcastController::class, 'create'])->name('broadcasts.create');
+        Route::post('/broadcasts', [GlobalBroadcastController::class, 'store'])->name('broadcasts.store');
+        Route::post('/broadcasts/{broadcast}/toggle', [GlobalBroadcastController::class, 'toggle'])->name('broadcasts.toggle');
+        Route::delete('/broadcasts/{broadcast}', [GlobalBroadcastController::class, 'destroy'])->name('broadcasts.destroy');
+
+        // ── System Health: remediation actions ───────────────────────────────────
+        Route::post('/health/retry-all', [SystemHealthController::class, 'retryAll'])->name('health.retry-all');
+        Route::post('/health/flush-all', [SystemHealthController::class, 'flushAll'])->name('health.flush-all');
+        Route::post('/health/retry/{uuid}', [SystemHealthController::class, 'retryJob'])->name('health.retry');
+        Route::post('/health/delete-job/{uuid}', [SystemHealthController::class, 'deleteJob'])->name('health.delete-job');
+        Route::post('/health/clear-cache', [SystemHealthController::class, 'clearCache'])->name('health.clear-cache');
+
+        // ── AI Model Policy Control (full page + changes — plan/cost control) ────
+        Route::get  ('/ai-policies',                 [AiModelPolicyController::class, 'index'])        ->name('ai-policies.index');
+        Route::put  ('/ai-policies/{policy}',        [AiModelPolicyController::class, 'update'])       ->name('ai-policies.update');
+        Route::patch('/ai-policies/{policy}/toggle', [AiModelPolicyController::class, 'toggle'])       ->name('ai-policies.toggle');
+        Route::post ('/ai-policies/budgets',         [AiModelPolicyController::class, 'updateBudgets'])->name('ai-policies.budgets');
+
+        // ── School Registrations: approve/reject (provisions a new tenant) ───────
+        Route::post('/registrations/{reg}/approve', [SchoolRegistrationController::class, 'approve'])->name('registrations.approve');
+        Route::post('/registrations/{reg}/reject', [SchoolRegistrationController::class, 'reject'])->name('registrations.reject');
+    });
 });
 
 // ── Exit Impersonation (accessible outside superadmin group — user is logged in as tenant user) ──
@@ -219,10 +266,6 @@ Route::prefix('billing')->name('billing.')->group(function () {
 // Stripe signs every request with STRIPE_WEBHOOK_SECRET — that is the auth mechanism.
 Route::post('/webhooks/stripe', [\App\Http\Controllers\Central\StripeWebhookController::class, 'handle'])
     ->name('webhooks.stripe');
-
-Route::get('search', [GlobalSearchController::class, 'index'])->name('search.index');
-Route::get('search/schools', [GlobalSearchController::class, 'schools'])->name('search.schools');
-
 
 // ── WhatsApp Webhook ──────────────────────────────────────────────
 // No auth · No CSRF (Meta signs with X-Hub-Signature-256 instead).

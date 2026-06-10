@@ -65,11 +65,12 @@ class DashboardController extends Controller
             ->groupBy('tenant_id')
             ->orderByDesc('total_amount')
             ->take(6)
-            ->get()
-            ->map(function ($row) {
-                $row->tenant = Tenant::find($row->tenant_id);
-                return $row;
-            });
+            ->get();
+
+        $topRevenueTenants = Tenant::whereIn('id', $topRevenueSchools->pluck('tenant_id'))->get()->keyBy('id');
+        $topRevenueSchools->each(function ($row) use ($topRevenueTenants) {
+            $row->tenant = $topRevenueTenants->get($row->tenant_id);
+        });
 
         // Monthly signups for the last 6 months
         $monthlySignups = collect(range(5, 0))->map(function ($i) {

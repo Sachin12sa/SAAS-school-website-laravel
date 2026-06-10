@@ -34,6 +34,11 @@
                         <p class="font-mono text-[9px]" style="color:#6b6b80">
                             Last: {{ $admin->last_login_at?->diffForHumans() ?? 'never' }}
                         </p>
+                        <a href="{{ route('superadmin.admins.edit', $admin) }}"
+                            class="font-mono text-[10px] transition-all" style="color:#6b6b80"
+                            onmouseover="this.style.color='#00d4a0'" onmouseout="this.style.color='#6b6b80'">
+                            Edit
+                        </a>
                         @if ($admin->id !== auth('admin')->id())
                             <form method="POST" action="{{ route('superadmin.admins.destroy', $admin) }}"
                                 onsubmit="return confirm('Remove this admin?')">

@@ -4,18 +4,11 @@ namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\SchoolWelcomeMail;
-use App\Models\CmsMenu;
-use App\Models\Menu;
-use App\Models\MenuItem;
-use App\Models\Page;
-use App\Models\PageHero;
 use App\Models\SchoolRegistration;
-use App\Models\SiteSetting;
 use App\Models\Tenant;
-use App\Models\User;
+use App\Services\TenantProvisioningService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 
 class SchoolRegistrationController extends Controller
 {
@@ -54,7 +47,7 @@ class SchoolRegistrationController extends Controller
         return view('central.superadmin.registrations.show', compact('reg'));
     }
 
-    public function approve(SchoolRegistration $reg)
+    public function approve(SchoolRegistration $reg, TenantProvisioningService $provisioning)
     {
         abort_unless($reg->isPending(), 422, 'This registration is no longer pending.');
 
@@ -63,131 +56,18 @@ class SchoolRegistrationController extends Controller
             return back()->with('error', "The subdomain \"{$reg->subdomain}\" is already in use. Cannot provision this school.");
         }
 
-        // Create the tenant record (same logic as TenantController::store)
-        $tenant = Tenant::create([
-            'id' => Str::uuid(),
-            'name' => $reg->school_name,
-            'email' => $reg->admin_email,
-            'subdomain' => $reg->subdomain,
-            'plan' => $reg->plan_slug ?? 'starter',
-            'status' => 'active',
-            'mobile_no' => $reg->admin_phone,
-            'city' => $reg->address,
+        // Create the tenant + seed all default tenant data (settings, pages, menus, admin user)
+        $tenant = $provisioning->provision([
+            'name'           => $reg->school_name,
+            'email'          => $reg->admin_email,
+            'subdomain'      => $reg->subdomain,
+            'plan'           => $reg->plan_slug ?? 'starter',
+            'mobile_no'      => $reg->admin_phone,
+            'city'           => $reg->address,
+            'admin_name'     => $reg->admin_name,
+            'admin_email'    => $reg->admin_email,
+            'admin_password' => $reg->admin_password, // already bcrypt hashed at registration time
         ]);
-
-        $tenant->syncPrimaryDomain();
-
-        tenancy()->initialize($tenant);
-
-        // Default site settings
-        foreach ([
-            'school_name' => $reg->school_name,
-            'cms_title' => $reg->school_name,
-            'school_email' => $reg->admin_email,
-            'email' => $reg->admin_email,
-            'admission_open' => 'true',
-            'cms_frontend' => 'disabled',
-            'online_admission' => 'disabled',
-            'website_template' => 'template_1',
-            'school_phone' => $reg->admin_phone ?? '',
-            'school_district' => '',
-            'school_logo' => '',
-            'primary_color' => '#0D1B2E',
-            'secondary_color' => '#C9A227',
-            'accent_color' => '#E2B93B',
-            'surface_color' => '#FAF7F2',
-            'nav_bg_color' => '#ffffff',
-            'nav_text_color' => '#0D1B2E',
-            'hero_bg_color' => '#060e1c',
-            'hero_text_color' => '#ffffff',
-            'footer_bg_color' => '#07172e',
-            'footer_text_color' => '#d8d8d8',
-            'display_font' => 'cormorant',
-            'body_font' => 'jakarta',
-            'button_radius' => '10',
-            'card_radius' => '14',
-            'animation_style' => 'elegant',
-            'particle_style' => 'stars',
-            'footer_about_text' => 'A complete school community built around excellence, care, and character.',
-            'show_admit_card' => 'enabled',
-            'show_exam_results' => 'enabled',
-            'show_certificates' => 'enabled',
-            'map_address' => '',
-            'map_embed' => '',
-        ] as $key => $value) {
-            SiteSetting::set($key, $value);
-        }
-
-        // Admin user — password is already hashed
-        User::create([
-            'tenant_id' => $tenant->id,
-            'name' => $reg->admin_name,
-            'email' => $reg->admin_email,
-            'password' => $reg->admin_password, // already bcrypt hashed
-            'user_type' => 1,
-        ]);
-
-        // Default website pages + nav menu
-        foreach ([
-            ['home',            'Home',             ''],
-            ['about',           'About Us',         '<p>Share the school history, mission, vision, and values here.</p>'],
-            ['programs',        'Programs',         '<p>Describe academic levels, curriculum, activities, and student support.</p>'],
-            ['life-at-ssss',    'Life at School',   '<p>Show campus life, clubs, celebrations, routines, and student culture.</p>'],
-            ['boarding',        'Boarding',         '<p>Explain hostel facilities, daily routine, safety, care, and admission details.</p>'],
-            ['transportation',  'Transportation',   '<p>List routes, bus safety, timings, and transport registration details.</p>'],
-            ['admit-card',      'Admit Card',       '<p>Students can search and print admit cards using their SMS roll number, class, and exam.</p>'],
-            ['exam-results',    'Exam Results',     '<p>Students can view published exam results from the SMS examination records.</p>'],
-            ['certificates',    'Certificates',     '<p>Students can search and download available certificate records.</p>'],
-        ] as [$slug, $title, $content]) {
-            Page::firstOrCreate(
-                ['tenant_id' => $tenant->id, 'slug' => $slug],
-                ['tenant_id' => $tenant->id, 'title' => $title, 'content' => $content, 'is_visible' => true]
-            );
-        }
-
-        PageHero::ensureDefaults();
-        CmsMenu::seedDefaults($tenant->id);
-
-        $menu = Menu::create([
-            'tenant_id' => $tenant->id,
-            'name' => 'Main Menu',
-            'location' => 'header',
-            'is_active' => true,
-        ]);
-
-        $more = null;
-        foreach ([
-            ['About', '/about'], ['Programs', '/programs'], ['Life at School', '/life-at-ssss'],
-            ['Boarding', '/boarding'], ['Transportation', '/transportation'],
-            ['Admissions', '/admissions'], ['Gallery', '/gallery'], ['More', '#'], ['Contact', '/contact'],
-        ] as $i => [$t, $u]) {
-            $item = MenuItem::create([
-                'menu_id' => $menu->id,
-                'tenant_id' => $tenant->id,
-                'title' => $t,
-                'url' => $u,
-                'sort_order' => $i,
-            ]);
-            if ($t === 'More') {
-                $more = $item;
-            }
-        }
-
-        foreach ([
-            ['News', '/news'], ['Events', '/events'], ['Testimonials', '/testimonials'],
-            ['Admit Card', '/admit-card'], ['Exam Results', '/exam-results'], ['Certificates', '/certificates'],
-        ] as $i => [$t, $u]) {
-            MenuItem::create([
-                'menu_id' => $menu->id,
-                'tenant_id' => $tenant->id,
-                'title' => $t,
-                'url' => $u,
-                'parent_id' => $more?->id,
-                'sort_order' => $i,
-            ]);
-        }
-
-        tenancy()->end();
 
         // Mark registration as approved
         $reg->update([
@@ -198,19 +78,16 @@ class SchoolRegistrationController extends Controller
         ]);
 
         // Send welcome email
-        $centralDomain = config('tenancy.central_domains')[0];
-        $loginUrl = 'https://'.$reg->subdomain.'.'.$centralDomain.'/admin/login';
-
         try {
             Mail::to($reg->admin_email)->send(new SchoolWelcomeMail(
                 schoolName: $reg->school_name,
                 adminName: $reg->admin_name,
                 adminEmail: $reg->admin_email,
                 adminPassword: '(the password you set during registration)',
-                loginUrl: $loginUrl,
+                loginUrl: $provisioning->loginUrl($tenant),
             ));
-        } catch (\Throwable) {
-            // Mail failure should not block school provisioning
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return redirect()->route('superadmin.registrations.index')

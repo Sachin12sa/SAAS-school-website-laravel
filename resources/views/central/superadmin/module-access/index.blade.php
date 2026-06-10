@@ -4,6 +4,10 @@
 
 @section('content')
 
+@php
+    $__isSuperAdmin = auth('admin')->user()?->isSuperAdmin() ?? false;
+@endphp
+
 {{-- ── Toast notification ──────────────────────────────────────────── --}}
 <div id="toast" style="
     position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;
@@ -19,6 +23,17 @@
     </svg>
     <span id="toast-msg">Done.</span>
 </div>
+
+@unless($__isSuperAdmin)
+<div class="rounded-xl px-4 py-3 mb-4 flex items-center gap-2.5" style="background:rgba(245,166,35,.06);border:1px solid rgba(245,166,35,.18)">
+    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="#f5a623" viewBox="0 0 24 24" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+    </svg>
+    <p class="font-mono text-[10px]" style="color:#f5a623">
+        Read-only view — toggling modules, bulk actions, AI tiers and add-on edits require full Super Admin access.
+    </p>
+</div>
+@endunless
 
 {{-- ── Header actions ───────────────────────────────────────────────── --}}
 <div class="flex items-center justify-between mb-5 gap-4">
@@ -104,6 +119,7 @@
                         <div class="flex flex-col items-center gap-1">
                             <span>{{ $label }}</span>
                             {{-- Bulk actions --}}
+                            @if($__isSuperAdmin)
                             <div class="flex gap-1 mt-0.5">
                                 <button onclick="bulkAction('{{ $slug }}','grant')"
                                     title="Grant to all schools"
@@ -122,6 +138,7 @@
                                     revoke
                                 </button>
                             </div>
+                            @endif
                         </div>
                     </th>
                     @endforeach
@@ -206,18 +223,22 @@
                             data-tenant="{{ $tenant->id }}"
                             data-feature="{{ $slug }}"
                             data-in-plan="{{ $inPlan ? 'true' : 'false' }}"
-                            onclick="toggleModule(this)"
-                            title="{{ $inPlan ? 'Included in plan — change plan to remove' : ($override ? 'Click to revoke override' : 'Click to grant access') }}"
+                            @if($__isSuperAdmin) onclick="toggleModule(this)" @endif
+                            title="{{ $inPlan
+                                ? 'Included in plan — change plan to remove'
+                                : ($override
+                                    ? ($__isSuperAdmin ? 'Click to revoke override' : 'Override granted (read-only)')
+                                    : ($__isSuperAdmin ? 'Click to grant access' : 'Not enabled (read-only)')) }}"
                             class="module-toggle w-7 h-7 rounded-lg flex items-center justify-center mx-auto transition-all"
                             style="
                                 {{ $inPlan
                                     ? 'background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);cursor:default'
                                     : ($override
-                                        ? 'background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);cursor:pointer'
-                                        : 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);cursor:pointer')
+                                        ? 'background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);cursor:'.($__isSuperAdmin ? 'pointer' : 'default')
+                                        : 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);cursor:'.($__isSuperAdmin ? 'pointer' : 'default'))
                                 }}
                             "
-                            {{ $inPlan ? 'disabled' : '' }}>
+                            {{ ($inPlan || ! $__isSuperAdmin) ? 'disabled' : '' }}>
 
                             @if($enabled)
                             <svg class="w-3.5 h-3.5" fill="none" stroke="{{ $inPlan ? '#00d4a0' : '#8b5cf6' }}"
@@ -253,14 +274,15 @@
                                 class="ai-tier-select"
                                 data-tenant="{{ $tenant->id }}"
                                 data-plan-tier="{{ $aiPlan }}"
-                                onchange="setAiTier(this)"
+                                @if($__isSuperAdmin) onchange="setAiTier(this)" @else disabled @endif
                                 style="
                                     background:{{ $tierBg }};
                                     border:1px solid {{ $tierBorder }};
                                     color:{{ $tierColor }};
                                     font-family:monospace;font-size:.65rem;font-weight:600;
-                                    padding:.3rem .45rem;border-radius:8px;cursor:pointer;
+                                    padding:.3rem .45rem;border-radius:8px;cursor:{{ $__isSuperAdmin ? 'pointer' : 'default' }};
                                     outline:none;min-width:90px;text-align:center;
+                                    {{ $__isSuperAdmin ? '' : 'opacity:.85;' }}
                                 ">
                                 <option value="none"      {{ $aiCurrent === 'none'      ? 'selected' : '' }}>None</option>
                                 <option value="starter"   {{ $aiCurrent === 'starter'   ? 'selected' : '' }}>Starter</option>
@@ -273,18 +295,25 @@
                         </div>
                     </td>
 
-                    {{-- Edit link --}}
+                    {{-- Edit / View link --}}
                     <td style="padding:.5rem 1rem;text-align:center">
-                        <a href="{{ route('superadmin.schools.edit', $tenant) }}"
-                           title="Edit school"
+                        <a href="{{ $__isSuperAdmin ? route('superadmin.schools.edit', $tenant) : route('superadmin.schools.show', $tenant) }}"
+                           title="{{ $__isSuperAdmin ? 'Edit school' : 'View school' }}"
                            class="inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all"
                            style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#6b6b80"
                            onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
                            onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
+                            @if($__isSuperAdmin)
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round"
                                       d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                             </svg>
+                            @else
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            @endif
                         </a>
                     </td>
                 </tr>
@@ -309,12 +338,14 @@
                 <span style="color:#818cf8">AI access is controlled by the ✦ AI Tier column above.</span>
             </p>
         </div>
+        @if($__isSuperAdmin)
         <a href="{{ route('superadmin.addons.index') }}"
             class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
             style="border:1px solid rgba(99,102,241,.2);color:#818cf8"
             onmouseover="this.style.background='rgba(99,102,241,.08)'" onmouseout="this.style.background=''">
             Edit Add-on Catalog →
         </a>
+        @endif
     </div>
 
     @if($tenants->isEmpty())
@@ -406,18 +437,25 @@
                         </td>
                         @endforeach
 
-                        {{-- Edit school --}}
+                        {{-- Edit / View school add-ons --}}
                         <td style="padding:.5rem 1rem;text-align:center">
-                            <a href="{{ route('superadmin.schools.edit', $tenant) }}"
-                               title="Edit school add-ons"
+                            <a href="{{ $__isSuperAdmin ? route('superadmin.schools.edit', $tenant) : route('superadmin.schools.show', $tenant) }}"
+                               title="{{ $__isSuperAdmin ? 'Edit school add-ons' : 'View school' }}"
                                class="inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all"
                                style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#6b6b80"
                                onmouseover="this.style.borderColor='rgba(99,102,241,.3)';this.style.color='#818cf8'"
                                onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
+                                @if($__isSuperAdmin)
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round"
                                           d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                 </svg>
+                                @else
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                @endif
                             </a>
                         </td>
                     </tr>
@@ -444,7 +482,11 @@
             <span class="font-mono text-[9px]" style="color:#6b6b80">not active</span>
         </div>
         <span class="font-mono text-[9px] ml-2" style="color:#475569">
-            To grant or revoke — use the edit button on each row.
+            @if($__isSuperAdmin)
+                To grant or revoke — use the edit button on each row.
+            @else
+                Read-only — ask a Super Admin to grant or revoke add-ons.
+            @endif
         </span>
     </div>
     @endif

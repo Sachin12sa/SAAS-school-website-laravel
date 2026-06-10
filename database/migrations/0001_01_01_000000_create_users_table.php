@@ -25,10 +25,9 @@ return new class extends Migration
 
             // Scoped unique: same email allowed across different tenants
             $table->unique(['tenant_id', 'email']);
-            $table->foreign('tenant_id')
-                  ->references('id')
-                  ->on('tenants')
-                  ->cascadeOnDelete();
+            // NOTE: the tenant_id foreign key is added by
+            // 2019_09_15_000010_create_tenants_table — the tenants table
+            // does not exist yet when this migration runs on a fresh install.
             $table->index('tenant_id');
         });
     

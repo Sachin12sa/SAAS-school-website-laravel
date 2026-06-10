@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\SubscriptionApprovedMail;
+use App\Mail\SubscriptionRejectedMail;
 use App\Models\Plan;
 use App\Models\SubscriptionTransaction;
 use App\Models\Tenant;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class SubscriptionController extends Controller
 {
@@ -87,40 +91,81 @@ class SubscriptionController extends Controller
      */
     public function approve(SubscriptionTransaction $transaction)
     {
-        $transaction->update([
-            'status'      => 'approved',
-            'approved_at' => now(),
-            'approved_by' => auth('admin')->id(),
-        ]);
+        // Idempotency guard — never re-process a transaction that's already been decided.
+        if ($transaction->status !== 'pending') {
+            return back()->with('error', "Transaction #{$transaction->reference_no} has already been {$transaction->status} — no action taken.");
+        }
 
-        // Update the tenant's plan and subscription period
         $tenant = Tenant::find($transaction->tenant_id);
         $plan   = $transaction->plan;
 
-        if ($tenant && $plan) {
-            $expiry = $plan->calculateExpiry();
-            $tenant->update([
-                'plan'                 => $plan->slug,
-                'status'               => 'active',
-                'payment_status'       => $transaction->payment_status,
-                'subscription_start'   => now()->toDateString(),
-                'subscription_expiry'  => $expiry?->toDateString(),
-            ]);
+        if (! $tenant || ! $plan) {
+            return back()->with('error', "Cannot approve transaction #{$transaction->reference_no} — the related school or plan no longer exists.");
         }
 
-        return back()->with('success', "Transaction #{$transaction->reference_no} approved. School plan updated.");
+        DB::transaction(function () use ($transaction, $tenant, $plan) {
+            $expiry = $plan->calculateExpiry();
+
+            $transaction->update([
+                'status'         => 'approved',
+                'payment_status' => 'paid',
+                'approved_at'    => now(),
+                'approved_by'    => auth('admin')->id(),
+            ]);
+
+            $tenant->update([
+                'plan'                => $plan->slug,
+                'status'              => 'active',
+                'payment_status'      => 'paid',
+                'subscription_start'  => now()->toDateString(),
+                'subscription_expiry' => $expiry?->toDateString(),
+            ]);
+        });
+
+        $tenant->refresh();
+
+        // Email failures must never undo a financial state change that already committed.
+        try {
+            if ($tenant->email) {
+                Mail::to($tenant->email)->queue(new SubscriptionApprovedMail($tenant, $plan, $transaction));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $warning = $plan->is_active ? '' : ' Note: this plan is currently marked inactive (not offered to new schools).';
+
+        return back()->with('success', "Transaction #{$transaction->reference_no} approved. {$tenant->name} is now on the {$plan->name} plan.{$warning}");
     }
 
     /**
      * Reject a pending transaction.
      */
-    public function reject(SubscriptionTransaction $transaction)
+    public function reject(Request $request, SubscriptionTransaction $transaction)
     {
+        // Idempotency guard — never re-process a transaction that's already been decided.
+        if ($transaction->status !== 'pending') {
+            return back()->with('error', "Transaction #{$transaction->reference_no} has already been {$transaction->status} — no action taken.");
+        }
+
+        $reason = $request->input('reason');
+
         $transaction->update([
             'status'      => 'rejected',
             'approved_at' => now(),
             'approved_by' => auth('admin')->id(),
+            'notes'       => $reason ?: $transaction->notes,
         ]);
+
+        $tenant = Tenant::find($transaction->tenant_id);
+
+        if ($tenant && $tenant->email) {
+            try {
+                Mail::to($tenant->email)->queue(new SubscriptionRejectedMail($tenant, $transaction, $reason));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return back()->with('success', "Transaction #{$transaction->reference_no} rejected.");
     }

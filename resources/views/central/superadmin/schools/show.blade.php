@@ -15,10 +15,12 @@
         onmouseout="this.style.color='#6b6b80'">
         Admin panel ↗
     </a>
-    <a href="{{ route('superadmin.schools.edit', $tenant) }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
-        style="background:#00d4a0;color:#0a0a0f">
-        Edit school
-    </a>
+    @if(auth('admin')->user()?->isSuperAdmin())
+        <a href="{{ route('superadmin.schools.edit', $tenant) }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
+            style="background:#00d4a0;color:#0a0a0f">
+            Edit school
+        </a>
+    @endif
 @endsection
 
 @section('content')
@@ -66,29 +68,38 @@
                 <p class="font-mono text-[10px] mb-4 leading-relaxed" style="color:#6b6b80">
                     Log in as this school's admin to manage their data directly. A persistent banner lets you exit at any time.
                 </p>
-                @if($tenant->status === 'active')
-                    <form method="POST" action="{{ route('superadmin.schools.impersonate', $tenant) }}">
-                        @csrf
-                        <input type="hidden" name="reason" value="Direct superadmin access from school detail page">
-                        <button class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
-                            style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);color:#00d4a0"
-                            onmouseover="this.style.background='rgba(0,212,160,.2)'"
-                            onmouseout="this.style.background='rgba(0,212,160,.12)'">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                            </svg>
-                            Login as this school
-                        </button>
-                    </form>
+                @if(auth('admin')->user()?->isSuperAdmin())
+                    @if($tenant->status === 'active')
+                        <form method="POST" action="{{ route('superadmin.schools.impersonate', $tenant) }}">
+                            @csrf
+                            <input type="hidden" name="reason" value="Direct superadmin access from school detail page">
+                            <button class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
+                                style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);color:#00d4a0"
+                                onmouseover="this.style.background='rgba(0,212,160,.2)'"
+                                onmouseout="this.style.background='rgba(0,212,160,.12)'">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                                </svg>
+                                Login as this school
+                            </button>
+                        </form>
+                    @else
+                        <div class="w-full py-2.5 rounded-xl text-xs font-mono text-center"
+                            style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:#6b6b80">
+                            School is suspended
+                        </div>
+                    @endif
                 @else
-                    <div class="w-full py-2.5 rounded-xl text-xs font-mono text-center"
-                        style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:#6b6b80">
-                        School is suspended
-                    </div>
+                    <a href="{{ route('superadmin.support-requests') }}"
+                        class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
+                        style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:#6b6b80;text-decoration:none">
+                        Use Support Requests to enter this school
+                    </a>
                 @endif
             </div>
 
             {{-- Actions --}}
+            @if(auth('admin')->user()?->isSuperAdmin())
             <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
                 <h3 class="font-mono text-[10px] uppercase tracking-widest mb-4" style="color:#6b6b80">Actions</h3>
                 <div class="space-y-2">
@@ -125,6 +136,7 @@
                     </form>
                 </div>
             </div>
+            @endif
         </div>
 
         {{-- Right: stats + admissions --}}

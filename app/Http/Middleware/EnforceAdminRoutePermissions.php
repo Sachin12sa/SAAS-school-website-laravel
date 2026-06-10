@@ -25,6 +25,7 @@ class EnforceAdminRoutePermissions
     private const ADMIN_ONLY_PATHS = [
         'admin/support-access*',
         'admin/admins*',
+        'admin/onboarding*',
     ];
 
     private const PERMISSION_PATHS = [

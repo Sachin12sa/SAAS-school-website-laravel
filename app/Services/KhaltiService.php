@@ -12,7 +12,10 @@ class KhaltiService
 
     public function __construct()
     {
-        $this->secretKey = config('services.khalti.secret_key', '');
+        // ?? '' (not the config default): the key exists but is null when
+        // KHALTI_SECRET_KEY is unset, and null cannot be assigned to a
+        // string property — otherwise the service 500s on construction.
+        $this->secretKey = config('services.khalti.secret_key') ?? '';
     }
 
     /**

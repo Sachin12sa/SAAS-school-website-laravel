@@ -44,3 +44,12 @@ Schedule::command('triggers:evaluate')->dailyAt('07:00');
 // Runs every 5 minutes so per-tenant timezone delivery windows (configurable per school)
 // are checked frequently — each school gets exactly one briefing per configured slot per day.
 Schedule::command('copilot:briefing')->everyFiveMinutes();
+
+// ── Backups (spatie/laravel-backup) ──────────────────────────────────────────
+// Nightly DB-only dump + weekly full (db + files), pruned by backup:clean.
+// Production: BACKUP_DISK=s3 in .env so dumps land off-server (DO Spaces).
+// backup:monitor alerts if the newest backup is older than a day (UnHealthyBackupWasFound).
+Schedule::command('backup:clean')->dailyAt('01:00');
+Schedule::command('backup:run --only-db')->dailyAt('01:30');
+Schedule::command('backup:run')->weeklyOn(7, '02:00');
+Schedule::command('backup:monitor')->dailyAt('08:00');

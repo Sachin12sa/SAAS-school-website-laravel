@@ -12,7 +12,11 @@ class StripeService
 
     public function __construct()
     {
-        $this->secret = config('services.stripe.secret', '');
+        // ?? '' (not the config default): the key exists but is null when
+        // STRIPE_SECRET is unset, and null cannot be assigned to a string
+        // property. Without this the whole webhook/billing path 500s on
+        // construction instead of degrading gracefully.
+        $this->secret = config('services.stripe.secret') ?? '';
     }
 
     /**
@@ -106,16 +110,25 @@ class StripeService
      */
     public function verifyWebhook(string $payload, string $signature): ?array
     {
-        $secret = config('services.stripe.webhook_secret', '');
+        $secret = config('services.stripe.webhook_secret') ?? '';
 
         if (empty($secret)) {
             Log::warning('[StripeService] STRIPE_WEBHOOK_SECRET is not set.');
             return null;
         }
 
+        // A missing / empty signature header is an invalid request, not a 500.
+        if (trim($signature) === '') {
+            return null;
+        }
+
         // Stripe signature format: t=timestamp,v1=hash,...
+        // Skip malformed segments rather than letting list() warn (→ 500).
         $parts = [];
         foreach (explode(',', $signature) as $part) {
+            if (! str_contains($part, '=')) {
+                continue;
+            }
             [$k, $v] = explode('=', $part, 2);
             $parts[$k][] = $v;
         }

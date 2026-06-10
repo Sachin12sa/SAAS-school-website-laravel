@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Cross-Tenant Session Hijack Prevention
@@ -28,8 +29,18 @@ class EnsureUserBelongsToTenant
 {
     public function handle(Request $request, Closure $next): mixed
     {
-        // Only enforce when tenancy is initialised (tenant subdomain requests).
+        // This middleware only guards tenant-subdomain routes. If tenancy is
+        // not initialised here, the subdomain failed to resolve to a tenant
+        // (unknown / unprovisioned school). Such a request must not reach a
+        // tenant controller — which would run queries with no tenant scope —
+        // so hard-fail with 404 rather than proceed. Central-domain hosts are
+        // exempt (they never carry tenant_auth in practice, but stay safe).
         if (! function_exists('tenant') || ! tenant()) {
+            $host = $request->getHost();
+            $isCentral = in_array($host, config('tenancy.central_domains', []), true);
+
+            abort_unless($isCentral, 404);
+
             return $next($request);
         }
 
@@ -43,7 +54,7 @@ class EnsureUserBelongsToTenant
         // ── Core check ────────────────────────────────────────────────────────
         if ((string) $user->tenant_id !== (string) tenant('id')) {
             // Log the cross-tenant attempt for audit purposes.
-            \Log::warning('Cross-tenant session attempt blocked', [
+            Log::warning('Cross-tenant session attempt blocked', [
                 'user_id'        => $user->id,
                 'user_tenant_id' => $user->tenant_id,
                 'current_tenant' => tenant('id'),

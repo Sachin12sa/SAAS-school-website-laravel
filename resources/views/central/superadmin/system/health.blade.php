@@ -3,8 +3,12 @@
 @section('heading', 'System Health')
 @section('subheading', 'Platform metrics, queue status, and failed job monitor')
 
+@php
+    $__isSuperAdmin = auth('admin')->user()?->isSuperAdmin() ?? false;
+@endphp
+
 @section('actions')
-    @if($health['failed_jobs_count'] > 0)
+    @if($__isSuperAdmin && $health['failed_jobs_count'] > 0)
         <form method="POST" action="{{ route('superadmin.health.retry-all') }}"
             onsubmit="return confirm('Re-queue all {{ $health['failed_jobs_count'] }} failed jobs?')">
             @csrf
@@ -108,8 +112,10 @@
         <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
             <h2 class="font-head text-sm font-semibold mb-4 pb-3"
                 style="color:#e8e8f0;border-bottom:1px solid rgba(255,255,255,.07)">Artisan Quick Actions</h2>
+            @if($__isSuperAdmin)
             <div class="space-y-2">
                 @foreach([
+                    [route('superadmin.health.clear-cache'), 'Clear application cache', '#38bdf8', 'rgba(56,189,248,.2)', 'Clears cache, config, route, and view caches'],
                     [route('superadmin.health.retry-all'), 'Retry all failed jobs', '#f5a623', 'rgba(245,166,35,.2)', 'Caution: re-processes all failures'],
                     [route('superadmin.health.flush-all'), 'Flush all failed jobs',  '#ff4d4d', 'rgba(255,77,77,.2)',  'Warning: permanently deletes failures'],
                 ] as [$action, $label, $color, $border, $hint])
@@ -125,6 +131,11 @@
                     </form>
                 @endforeach
             </div>
+            @else
+            <p class="font-mono text-[10px] leading-relaxed" style="color:#6b6b80">
+                Read-only — cache clearing and queue remediation require full Super Admin access.
+            </p>
+            @endif
 
             <div class="mt-4 pt-4" style="border-top:1px solid rgba(255,255,255,.07)">
                 <p class="font-mono text-[9px] uppercase tracking-widest mb-2" style="color:#6b6b80">Note</p>
@@ -189,6 +200,7 @@
                             </span>
                         </td>
                         <td class="px-5 py-4">
+                            @if($__isSuperAdmin)
                             <div class="flex items-center gap-2">
                                 <form method="POST" action="{{ route('superadmin.health.retry', $job->uuid) }}">
                                     @csrf
@@ -210,6 +222,9 @@
                                     </button>
                                 </form>
                             </div>
+                            @else
+                            <span class="font-mono text-[10px]" style="color:#475569">—</span>
+                            @endif
                         </td>
                     </tr>
                 @empty

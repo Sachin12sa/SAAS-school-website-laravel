@@ -1,0 +1,72 @@
+# Shikshara CI — runs the full PHPUnit suite on every push.
+#
+# The suite runs against REAL MySQL (never sqlite): migrations use
+# MySQL-specific syntax and production is MySQL 8.0 (CLAUDE.md §3).
+# phpunit.xml hardcodes 127.0.0.1:3307 / shikshara_testing / root / "",
+# so the MySQL 8 service container maps host port 3307 → container 3306
+# and creates that database — phpunit.xml works unchanged here and locally.
+#
+# No npm build step: the Blade views under test don't use @vite.
+
+name: tests
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: shikshara_testing
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, dom, fileinfo, gd, zip, bcmath, intl, curl, xml
+          coverage: none
+
+      - name: Get composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache composer packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare testing environment
+        # .env.testing is gitignored; phpunit.xml supplies APP_ENV + all DB
+        # values (phpunit env vars take precedence over the file), so this
+        # file only needs to exist and carry an APP_KEY.
+        run: |
+          cp .env.example .env.testing
+          php artisan key:generate --env=testing --force
+
+      - name: Run security audit
+        run: composer audit
+
+      - name: Run tests
+        run: php artisan test

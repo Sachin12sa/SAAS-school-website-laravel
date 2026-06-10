@@ -50,8 +50,9 @@ return new class extends Migration
                 $table->id();
                 $table->string('tenant_id')->index();
                 $table->string('fiscal_year', 20);          // e.g. "2081/82"
-                $table->enum('gender', ['Male', 'Female', 'Other', 'Any'])->default('Any');
-                $table->enum('marital_status', ['single', 'married', 'any'])->default('any');
+                // Values match PayrollTaxConfigController validation + PayrollTaxService
+                $table->enum('gender', ['male', 'female', 'other', 'any'])->default('any');
+                $table->enum('marital_status', ['single', 'couple', 'any'])->default('any');
                 $table->decimal('slab_min', 14, 2)->default(0);
                 $table->decimal('slab_max', 14, 2)->nullable();   // null = unlimited
                 $table->decimal('rate', 6, 4)->default(0);         // e.g. 0.1000 = 10 %
@@ -120,84 +121,126 @@ return new class extends Migration
         }
 
         // ── Health: Staff Health Records ──────────────────────────────
+        // Columns mirror App\Models\StaffHealthRecord + HealthService::saveStaffRecord()
         if (! Schema::hasTable('staff_health_records')) {
             Schema::create('staff_health_records', function (Blueprint $table) {
                 $table->id();
                 $table->string('tenant_id')->index();
-                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->date('record_date');
+                $table->foreignId('staff_id')->constrained('users')->cascadeOnDelete();
                 $table->string('blood_group', 10)->nullable();
-                $table->decimal('height_cm', 6, 2)->nullable();
-                $table->decimal('weight_kg', 6, 2)->nullable();
+                $table->decimal('height', 6, 2)->nullable();
+                $table->decimal('weight', 6, 2)->nullable();
+                $table->decimal('bmi', 5, 2)->nullable();
+                $table->string('vision_left', 20)->nullable();
+                $table->string('vision_right', 20)->nullable();
                 $table->string('allergies', 255)->nullable();
                 $table->string('chronic_conditions', 255)->nullable();
+                $table->string('physical_disability', 255)->nullable();
+                $table->string('emergency_contact_name', 120)->nullable();
+                $table->string('emergency_contact_phone', 30)->nullable();
+                $table->string('emergency_contact_relation', 50)->nullable();
                 $table->text('notes')->nullable();
-                $table->unsignedBigInteger('recorded_by')->nullable();
+                $table->unsignedBigInteger('examined_by')->nullable();
+                $table->date('examined_date')->nullable();
+                $table->unsignedBigInteger('created_by')->nullable();
                 $table->timestamps();
 
-                $table->index(['tenant_id', 'user_id']);
+                // updateOrCreate(['staff_id' => …]) → one record per staff per tenant
+                $table->unique(['tenant_id', 'staff_id']);
                 $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
             });
         }
 
         // ── Health: Student Health Records ────────────────────────────
+        // Columns mirror App\Models\StudentHealthRecord + HealthService::saveStudentRecord()
         if (! Schema::hasTable('student_health_records')) {
             Schema::create('student_health_records', function (Blueprint $table) {
                 $table->id();
                 $table->string('tenant_id')->index();
                 $table->foreignId('student_id')->constrained('users')->cascadeOnDelete();
-                $table->date('record_date');
+                $table->unsignedBigInteger('academic_session_id')->nullable();
                 $table->string('blood_group', 10)->nullable();
-                $table->decimal('height_cm', 6, 2)->nullable();
-                $table->decimal('weight_kg', 6, 2)->nullable();
+                $table->decimal('height', 6, 2)->nullable();
+                $table->decimal('weight', 6, 2)->nullable();
+                $table->decimal('bmi', 5, 2)->nullable();
+                $table->string('vision_left', 20)->nullable();
+                $table->string('vision_right', 20)->nullable();
+                $table->string('hearing_left', 20)->nullable();
+                $table->string('hearing_right', 20)->nullable();
+                $table->string('dental_status', 100)->nullable();
                 $table->string('allergies', 255)->nullable();
                 $table->string('chronic_conditions', 255)->nullable();
+                $table->string('physical_disability', 255)->nullable();
+                $table->string('emergency_contact_name', 120)->nullable();
+                $table->string('emergency_contact_phone', 30)->nullable();
+                $table->string('emergency_contact_relation', 50)->nullable();
                 $table->text('notes')->nullable();
-                $table->unsignedBigInteger('recorded_by')->nullable();
+                $table->unsignedBigInteger('examined_by')->nullable();
+                $table->date('examined_date')->nullable();
+                $table->unsignedBigInteger('created_by')->nullable();
                 $table->timestamps();
 
-                $table->index(['tenant_id', 'student_id']);
+                // updateOrCreate(['student_id' => …]) → one record per student per tenant
+                $table->unique(['tenant_id', 'student_id']);
                 $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
             });
         }
 
         // ── Health: Clinic Visits ─────────────────────────────────────
+        // Columns mirror App\Models\ClinicVisit + HealthService::createClinicVisit()
+        // (vital_alert / vital_alert_note are added later by 2026_05_31_700001)
         if (! Schema::hasTable('clinic_visits')) {
             Schema::create('clinic_visits', function (Blueprint $table) {
                 $table->id();
                 $table->string('tenant_id')->index();
-                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->enum('user_type', ['student', 'staff'])->default('student');
+                $table->foreignId('person_id')->constrained('users')->cascadeOnDelete();
+                $table->enum('person_type', ['student', 'staff'])->default('student');
                 $table->date('visit_date');
-                $table->string('reason', 255)->nullable();
-                $table->string('diagnosis', 255)->nullable();
-                $table->text('treatment')->nullable();
-                $table->string('prescribed_medicine', 255)->nullable();
-                $table->boolean('referred_to_hospital')->default(false);
-                $table->unsignedBigInteger('attended_by')->nullable();
+                $table->time('visit_time')->nullable();
+                $table->string('complaint', 255)->nullable();
+                $table->decimal('temperature', 4, 1)->nullable();
+                $table->unsignedSmallInteger('pulse')->nullable();
+                $table->string('blood_pressure', 20)->nullable();
+                $table->text('treatment_given')->nullable();
+                $table->text('medicines_given')->nullable();
+                $table->boolean('rest_given')->default(false);
+                $table->boolean('referred')->default(false);
+                $table->string('referred_to', 150)->nullable();
+                $table->date('follow_up_date')->nullable();
+                $table->text('follow_up_notes')->nullable();
+                $table->string('status', 30)->default('treated');
+                $table->unsignedBigInteger('examined_by')->nullable();
+                $table->unsignedBigInteger('created_by')->nullable();
                 $table->timestamps();
 
-                $table->index(['tenant_id', 'user_id', 'visit_date']);
+                $table->index(['tenant_id', 'person_id', 'visit_date']);
+                $table->index(['tenant_id', 'visit_date']);
                 $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
             });
         }
 
         // ── Health: Vaccination Records ───────────────────────────────
+        // Columns mirror App\Models\VaccinationRecord + HealthService::createVaccinationRecord()
         if (! Schema::hasTable('vaccination_records')) {
             Schema::create('vaccination_records', function (Blueprint $table) {
                 $table->id();
                 $table->string('tenant_id')->index();
-                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-                $table->enum('user_type', ['student', 'staff'])->default('student');
+                $table->foreignId('person_id')->constrained('users')->cascadeOnDelete();
+                $table->enum('person_type', ['student', 'staff'])->default('student');
                 $table->string('vaccine_name', 150);
-                $table->date('vaccination_date');
-                $table->date('next_due_date')->nullable();
+                $table->unsignedTinyInteger('dose_number')->default(1);
+                $table->string('dose_label', 50)->nullable();
+                $table->date('administered_date')->nullable();
                 $table->string('administered_by', 150)->nullable();
-                $table->string('batch_number', 80)->nullable();
+                $table->string('batch_no', 80)->nullable();
+                $table->date('next_due_date')->nullable();
                 $table->text('notes')->nullable();
+                $table->string('status', 20)->default('pending');
+                $table->unsignedBigInteger('created_by')->nullable();
                 $table->timestamps();
 
-                $table->index(['tenant_id', 'user_id']);
+                $table->index(['tenant_id', 'person_id']);
+                $table->index(['tenant_id', 'status', 'next_due_date']);
                 $table->foreign('tenant_id')->references('id')->on('tenants')->cascadeOnDelete();
             });
         }

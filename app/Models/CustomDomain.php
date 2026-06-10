@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 
 class CustomDomain extends Model
 {
+    use HasTenantScope;
+
     protected $fillable = [
         'tenant_id', 'origin_url', 'custom_domain',
         'domain_type', 'status', 'approved_at', 'approved_by',
+        'rejection_reason',
     ];
 
     protected $casts = [

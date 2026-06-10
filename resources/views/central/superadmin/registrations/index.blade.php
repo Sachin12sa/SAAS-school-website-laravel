@@ -229,7 +229,7 @@
                         </td>
                         <td>
                             <div style="display:flex;gap:6px;align-items:center">
-                                @if($reg->isPending())
+                                @if($reg->isPending() && auth('admin')->user()?->isSuperAdmin())
                                     <button
                                         onclick="openApproveModal({{ $reg->id }}, '{{ addslashes($reg->school_name) }}', '{{ $reg->subdomain }}', '{{ addslashes($reg->admin_email) }}', '{{ $reg->plan_slug ?? 'N/A' }}')"
                                         class="btn-sm btn-approve">

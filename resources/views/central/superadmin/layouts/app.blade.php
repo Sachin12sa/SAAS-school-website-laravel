@@ -415,13 +415,15 @@
             <div class="logo-icon" aria-hidden="true"></div>
             <div class="logo-text">
                 <div class="logo-name">Shiksha<span style="color:#7B73D8">ra</span></div>
-                <div class="logo-role">super_admin</div>
+                <div class="logo-role">{{ auth('admin')->user()?->role ?? 'super_admin' }}</div>
             </div>
         </div>
 
         {{-- Nav --}}
         <nav class="nav-scroll">
             @php
+                $__isSuperAdmin = auth('admin')->user()?->isSuperAdmin() ?? false;
+
                 $nav = [
                     'Platform' => [
                         ['route' => 'superadmin.dashboard', 'label' => 'Dashboard',
@@ -434,25 +436,27 @@
                          'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
                         ['route' => 'superadmin.custom-domains.index',     'label' => 'Custom Domains',
                          'icon' => 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-                        ['route' => 'superadmin.plans.index',              'label' => 'Plans',
+                        ['route' => 'superadmin.plans.index',              'label' => 'Plans', 'super_admin_only' => true,
                          'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
-                        ['route' => 'superadmin.addons.index',             'label' => 'Extra Add-ons',
+                        ['route' => 'superadmin.addons.index',             'label' => 'Extra Add-ons', 'super_admin_only' => true,
                          'icon' => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4'],
-                        ['route' => 'superadmin.settings.index',           'label' => 'Settings',
+                        ['route' => 'superadmin.settings.index',           'label' => 'Settings', 'super_admin_only' => true,
                          'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'],
-                        ['route' => 'superadmin.landing.index',            'label' => 'Landing Page',
+                        ['route' => 'superadmin.landing.index',            'label' => 'Landing Page', 'super_admin_only' => true,
                          'icon' => 'M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 2h8M8 11h8M8 15h5'],
                     ],
                     'Management' => [
                         ['route' => 'superadmin.schools.index',       'label' => 'All Schools',
                          'icon' => 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z'],
+                        ['route' => 'superadmin.search.index',        'label' => 'Global Search',
+                         'icon' => 'M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z'],
                         ['route' => 'superadmin.module-access.index', 'label' => 'Module Access',
                          'icon' => 'M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z'],
                         ['route' => 'superadmin.registrations.index', 'label' => 'Registrations',
                          'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                        ['route' => 'superadmin.admins.index',        'label' => 'Admin Users',
+                        ['route' => 'superadmin.admins.index',        'label' => 'Admin Users', 'super_admin_only' => true,
                          'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
-                        ['route' => 'superadmin.schools.create',      'label' => '+ New School',
+                        ['route' => 'superadmin.schools.create',      'label' => '+ New School', 'super_admin_only' => true,
                          'icon' => 'M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z'],
                     ],
                     'Quiz' => [
@@ -460,6 +464,7 @@
                         [
                             'type'  => 'group',
                             'label' => 'Quiz Management',
+                            'super_admin_only' => true,
                             'icon'  => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.546-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
                             'children' => [
                                 ['route' => 'superadmin.quiz.questions.index',    'label' => 'Question Bank',        'icon' => 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.546-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
@@ -476,16 +481,28 @@
                     'AI Control' => [
                         ['route' => 'superadmin.ai-usage.index',    'label' => 'AI Usage',
                          'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
-                        ['route' => 'superadmin.ai-policies.index', 'label' => 'AI Policies',
+                        ['route' => 'superadmin.ai-policies.index', 'label' => 'AI Policies', 'super_admin_only' => true,
                          'icon' => 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4'],
                     ],
                     'System' => [
-                        ['route' => 'superadmin.broadcasts.index', 'label' => 'Broadcasts',
+                        ['route' => 'superadmin.broadcasts.index', 'label' => 'Broadcasts', 'super_admin_only' => true,
                          'icon' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z'],
                         ['route' => 'superadmin.health',          'label' => 'System Health',
                          'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
                     ],
                 ];
+
+                // Hide super-admin-only nav items (and any section left empty as a
+                // result) from admins with the 'support' role.
+                if (! $__isSuperAdmin) {
+                    $nav = collect($nav)
+                        ->map(fn ($items) => array_values(array_filter(
+                            $items,
+                            fn ($item) => ! ($item['super_admin_only'] ?? false)
+                        )))
+                        ->filter(fn ($items) => count($items) > 0)
+                        ->all();
+                }
             @endphp
 
             @foreach ($nav as $section => $items)
@@ -552,6 +569,10 @@
             @endforeach
 
             {{-- ── School Access ─────────────────────────────────── --}}
+            {{-- Direct/ad-hoc impersonation is super_admin only (support staff use
+                 the Support Requests approval flow instead, which has its own
+                 audited entry point). --}}
+            @if($__isSuperAdmin)
             <p class="nav-section-label">School Access</p>
 
             @php
@@ -610,6 +631,7 @@
                 </button>
                 <p style="font-size:.58rem;color:var(--muted);text-align:center;margin-top:4px;font-family:'JetBrains Mono',monospace">Session is logged &amp; auditable</p>
             </div>
+            @endif
 
             {{-- Audit log --}}
             @php $active = request()->routeIs('superadmin.impersonation-logs'); @endphp

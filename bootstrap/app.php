@@ -43,12 +43,21 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
 
-        $middleware->redirectGuestsTo(function () {
-            if (function_exists('tenant') && tenant()) {
-                return route('tenant.admin.login');
+        $middleware->redirectGuestsTo(function (Illuminate\Http\Request $request) {
+            // Decide by host, not tenant(): the guest-redirect closure can run
+            // after tenancy context has been torn down, so tenant() may be null
+            // even on a school subdomain. Any non-central host is a tenant.
+            $host = $request->getHost();
+            $isCentral = in_array($host, config('tenancy.central_domains', []), true);
+
+            if ($isCentral) {
+                return route('login');
             }
 
-            return route('login');
+            // Stay on the current school subdomain. The named tenant login
+            // route needs a {subdomain} parameter that is not always bound at
+            // redirect time, so build the path against the current host.
+            return $request->getSchemeAndHttpHost().'/admin/login';
         });
 
         // Audit C3 FIX: Security headers on every response
@@ -60,6 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth'           => \Illuminate\Auth\Middleware\Authenticate::class,
             'guest'          => \Illuminate\Auth\Middleware\RedirectIfAuthenticated::class,
             'superadmin'     => \App\Http\Middleware\EnsureSuperAdmin::class,
+            'superadmin.full' => \App\Http\Middleware\EnsureSuperAdminFull::class,
             'central_only'   => \App\Http\Middleware\EnsureCentralDomain::class,
             'admin.role'     => \App\Http\Middleware\EnsureAdminRole::class,
             'user_type'      => \App\Http\Middleware\CheckUserType::class,
@@ -69,10 +79,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'website.published' => \App\Http\Middleware\EnsureWebsitePublished::class,
             // Prevents cross-tenant session hijack via shared *.yoursaas.test cookie
             'tenant_auth'    => \App\Http\Middleware\EnsureUserBelongsToTenant::class,
+            // API counterpart — rejects a Sanctum token used on another school's subdomain
+            'api_tenant'     => \App\Http\Middleware\EnsureApiTenantAccess::class,
             // AI consent gate — school must opt-in before any generation route is hit
             'ai.consent'     => \App\Http\Middleware\CheckAIConsent::class,
             'tenant_addon'    => \App\Http\Middleware\EnsureTenantAddonEnabled::class,
             'audit'           => \App\Http\Middleware\AuditActivity::class,
+            // First-login setup wizard redirect (dashboard route only)
+            'onboarding.check' => \App\Http\Middleware\RedirectIfNeedsOnboarding::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
@@ -99,6 +113,27 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Console\Commands\CleanQuizQuestionText::class,
     ])
     ->withExceptions(function (Exceptions $exceptions) {
+        // Sentry error monitoring — inert until SENTRY_LARAVEL_DSN is set in .env.
+        \Sentry\Laravel\Integration::handles($exceptions);
+
+        // Unknown / unprovisioned school subdomain → clean 404, never a 500.
+        // stancl throws this at InitializeTenancyByDomain before any controller
+        // runs, so converting it here keeps unresolved subdomains from leaking
+        // stack traces (web) and gives the mobile app a predictable JSON 404.
+        $exceptions->render(function (
+            \Stancl\Tenancy\Contracts\TenantCouldNotBeIdentifiedException $e,
+            \Illuminate\Http\Request $request
+        ) {
+            if ($request->expectsJson() || $request->is('*/api/*', 'api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'School not found.',
+                ], 404);
+            }
+
+            return response('School not found.', 404);
+        });
+
         // Audit Q2: On production, never expose stack traces or .env values to users.
         // APP_DEBUG=true is dangerous on live servers:
         //   - Full exception traces are shown (reveals file paths, DB structure)

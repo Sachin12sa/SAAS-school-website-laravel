@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\HasTenantScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 class SubscriptionTransaction extends Model
 {
+    use HasTenantScope;
+
     protected $fillable = [
         'reference_no', 'tenant_id', 'plan_id', 'amount',
         'status', 'payment_status', 'payment_method', 'notes',

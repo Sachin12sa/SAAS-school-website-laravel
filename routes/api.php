@@ -51,7 +51,9 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/forgot-password', [AuthApiController::class, 'forgotPassword'])->middleware('throttle:api-login');
 
     // ── Protected — valid Sanctum token required ───────────────────────
-    Route::middleware('auth:sanctum')->group(function () {
+    // api_tenant runs after auth:sanctum to reject a token minted for another
+    // school (Sanctum tokens are valid on every subdomain by default).
+    Route::middleware(['auth:sanctum', 'api_tenant'])->group(function () {
 
         // Auth
         Route::post('auth/logout',          [AuthApiController::class, 'logout']);

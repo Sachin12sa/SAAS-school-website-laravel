@@ -106,7 +106,7 @@
                 <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
                     style="border:1px solid rgba(255,77,77,.15);color:#ff4d4d"
                     onmouseover="this.style.background='rgba(255,77,77,.08)'" onmouseout="this.style.background=''"
-                    title="{{ $plan->tenants_count > 0 ? $plan->tenants_count . ' school(s) will lose this plan' : 'Delete this plan' }}">
+                    title="{{ $plan->tenants_count > 0 ? 'Cannot delete — '.$plan->tenants_count.' school(s) subscribed' : 'Delete this plan' }}">
                     Delete
                 </button>
             </form>
@@ -258,13 +258,8 @@
 <script>
 function confirmDeletePlan(form, name, tenantCount) {
     if (tenantCount > 0) {
-        const msg = `⚠️ DELETE "${name}"?\n\nThis plan currently has ${tenantCount} school(s) subscribed.\nDeleting it will remove the plan from all those schools — they will have no plan until reassigned.\n\nType DELETE to confirm:`;
-        const input = prompt(msg);
-        if (input !== 'DELETE') {
-            alert('Deletion cancelled (you must type DELETE exactly).');
-            return false;
-        }
-        return true;
+        alert(`Cannot delete "${name}" — ${tenantCount} school(s) are still subscribed to this plan.\n\nReassign those schools to a different plan first (Schools → edit school → Plan), then delete this plan.`);
+        return false;
     }
     return confirm(`Permanently delete "${name}" plan?`);
 }

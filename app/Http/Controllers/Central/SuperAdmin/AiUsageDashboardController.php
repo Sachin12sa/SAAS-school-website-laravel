@@ -118,23 +118,35 @@ class AiUsageDashboardController extends Controller
             ')
             ->groupBy('tenant_id')
             ->orderByDesc('total_calls')
-            ->get()
-            ->map(function ($row) {
-                $row->tenant = Tenant::find($row->tenant_id);
-                $row->plan   = $row->tenant ? Plan::where('slug', $row->tenant->plan)->first() : null;
-                return $row;
-            });
+            ->get();
 
         // ── Recent failures ───────────────────────────────────────────────────
         $recentFailures = AiUsageLog::allTenants()
             ->where('status', 'failed')
             ->latest('created_at')
             ->limit(12)
-            ->get()
-            ->map(function ($log) {
-                $log->tenant = Tenant::find($log->tenant_id);
-                return $log;
-            });
+            ->get();
+
+        // Batch-load tenants + plans referenced by schoolUsage and recentFailures
+        // (avoids Tenant::find() N+1 inside the map loops below)
+        $usageTenantIds = $schoolUsage->pluck('tenant_id')
+            ->merge($recentFailures->pluck('tenant_id'))
+            ->unique()
+            ->filter();
+
+        $usageTenants = Tenant::whereIn('id', $usageTenantIds)->get()->keyBy('id');
+        $usagePlans   = Plan::whereIn('slug', $usageTenants->pluck('plan')->filter()->unique())->get()->keyBy('slug');
+
+        $schoolUsage = $schoolUsage->map(function ($row) use ($usageTenants, $usagePlans) {
+            $row->tenant = $usageTenants->get($row->tenant_id);
+            $row->plan   = $row->tenant ? $usagePlans->get($row->tenant->plan) : null;
+            return $row;
+        });
+
+        $recentFailures = $recentFailures->map(function ($log) use ($usageTenants) {
+            $log->tenant = $usageTenants->get($log->tenant_id);
+            return $log;
+        });
 
         // ── Groq today health (last 2 hours for near-realtime feel) ──────────
         $groqHealth = AiUsageLog::allTenants()

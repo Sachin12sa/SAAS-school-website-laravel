@@ -27,7 +27,8 @@ class GlobalSearchController extends Controller
         if ($request->filled('school')) {
             $tenants = Tenant::query()
                 ->where(function ($q) use ($request) {
-                    $q->whereRaw("JSON_EXTRACT(data, '$.name') LIKE ?", ['%'.$request->school.'%'])
+                    $q->where('name', 'like', '%'.$request->school.'%')
+                      ->orWhere('subdomain', 'like', '%'.$request->school.'%')
                       ->orWhereHas('domains', fn($d) =>
                           $d->where('domain', 'like', '%'.$request->school.'%')
                       );
@@ -76,7 +77,7 @@ class GlobalSearchController extends Controller
             tenancy()->end();
         }
 
-        return view('central.superadmin.search.index', compact(
+        return view('central.superadmin.search-index', compact(
             'tenants',
             'users',
             'selectedTenant',
@@ -92,7 +93,8 @@ class GlobalSearchController extends Controller
     {
         $results = Tenant::query()
             ->where(function ($q) use ($request) {
-                $q->whereRaw("JSON_EXTRACT(data, '$.name') LIKE ?", ['%'.$request->q.'%'])
+                $q->where('name', 'like', '%'.$request->q.'%')
+                  ->orWhere('subdomain', 'like', '%'.$request->q.'%')
                   ->orWhereHas('domains', fn($d) =>
                       $d->where('domain', 'like', '%'.$request->q.'%')
                   );
@@ -102,9 +104,9 @@ class GlobalSearchController extends Controller
             ->get()
             ->map(fn($t) => [
                 'id'       => $t->id,
-                'name'     => $t->data['name'] ?? $t->id,
+                'name'     => $t->name ?? $t->id,
                 'domain'   => $t->domains->first()?->domain ?? '—',
-                'plan'     => $t->plan?->name ?? '—',
+                'plan'     => $t->planModel()?->name ?? '—',
             ]);
 
         return response()->json($results);

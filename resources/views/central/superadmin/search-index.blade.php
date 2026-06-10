@@ -1,5 +1,8 @@
 @extends('central.superadmin.layouts.app')
 
+@section('heading', 'Global Search')
+@section('subheading', 'Find a school, then browse its students, teachers, parents & admins')
+
 @section('content')
 <div class="container-fluid py-4">
 
@@ -75,17 +78,17 @@
                         @foreach($tenants as $tenant)
                         <tr>
                             <td class="ps-4">
-                                <div class="fw-semibold small">{{ $tenant->data['name'] ?? $tenant->id }}</div>
+                                <div class="fw-semibold small">{{ $tenant->name ?? $tenant->id }}</div>
                                 <div class="text-muted" style="font-size:.72rem">ID: {{ $tenant->id }}</div>
                             </td>
                             <td class="small text-muted">{{ $tenant->primaryDomain() }}</td>
                             <td>
                                 <span class="badge bg-warning bg-opacity-10 text-warning small">
-                                    {{ $tenant->plan?->name ?? 'No plan' }}
+                                    {{ $tenant->planModel()?->name ?? 'No plan' }}
                                 </span>
                             </td>
                             <td>
-                                <x-status :value="$tenant->subscription_status === 'active' ? 1 : 0" />
+                                <x-status :value="$tenant->subscriptionStatus() === 'active' ? 1 : 0" />
                             </td>
                             <td class="text-center pe-4">
                                 <div class="d-flex justify-content-center gap-2">
@@ -94,7 +97,8 @@
                                        class="btn btn-sm btn-outline-primary px-3">
                                         <i class="bi bi-people me-1"></i>Browse data
                                     </a>
-                                    {{-- Enter school as admin --}}
+                                    {{-- Enter school as admin (full Super Admin only) --}}
+                                    @if(auth('admin')->user()?->isSuperAdmin())
                                     <form action="{{ route('superadmin.schools.impersonate', $tenant->id) }}" method="POST">
                                         @csrf
                                         <input type="hidden" name="reason" value="Direct superadmin access from global search">
@@ -102,6 +106,7 @@
                                             <i class="bi bi-box-arrow-in-right me-1"></i>Enter school
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -124,7 +129,7 @@
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <h6 class="mb-0 fw-semibold">
                     <i class="bi bi-people me-2 text-primary"></i>
-                    {{ $selectedTenant->data['name'] ?? $selectedTenant->id }}
+                    {{ $selectedTenant->name ?? $selectedTenant->id }}
                 </h6>
 
                 {{-- Type tabs --}}
