@@ -1149,11 +1149,23 @@
                         <textarea name="notes" class="f-ctrl" rows="2" placeholder="Any special requirements or questions...">{{ old('notes') }}</textarea>
                     </div>
 
+                    <div class="f-grp" style="display:flex;align-items:flex-start;gap:10px;">
+                        <input type="checkbox" name="agree_terms" id="agree_terms" value="1"
+                               {{ old('agree_terms') ? 'checked' : '' }} required
+                               style="margin-top:4px;width:16px;height:16px;flex-shrink:0;">
+                        <label for="agree_terms" style="font-size:13px;line-height:1.5;cursor:pointer;">
+                            I have read and agree to the
+                            <a href="{{ route('landing.terms') }}" target="_blank">Terms of Service</a> and
+                            <a href="{{ route('landing.privacy') }}" target="_blank">Privacy Policy</a>,
+                            and I am authorised to register this school. <span class="req">*</span>
+                        </label>
+                    </div>
+                    @error('agree_terms')<div class="f-err">{{ $message }}</div>@enderror
+
                     <button type="submit" class="btn-submit">
                         <i class="bi bi-send-fill me-2"></i>Submit Registration Request
                     </button>
-                    <p class="f-note">By submitting you agree to our Terms &amp; Privacy Policy.<br>
-                        We review applications and respond within 24 hours.</p>
+                    <p class="f-note">We review applications and respond within 24 hours.</p>
                 </form>
             </div>
         </div>

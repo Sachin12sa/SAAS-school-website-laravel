@@ -95,6 +95,20 @@ class LandingController extends Controller
         return view('central.landing_contact', compact('footer', 'landingSettings'));
     }
 
+    /**
+     * Privacy Policy / Terms of Service — shared template, $page picks content.
+     */
+    public function legal(string $page)
+    {
+        abort_unless(in_array($page, ['privacy', 'terms'], true), 404);
+
+        $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+
+        return view('central.landing_legal', compact('page', 'footer', 'landingSettings'));
+    }
+
     public function docs()
     {
         LandingSection::ensureDefaults();

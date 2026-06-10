@@ -16,8 +16,8 @@
             ['label' => 'School Login', 'url' => url('/login')],
         ]],
         ['group' => 'Legal', 'links' => [
-            ['label' => 'Privacy Policy', 'url' => '#'],
-            ['label' => 'Terms', 'url' => '#'],
+            ['label' => 'Privacy Policy', 'url' => route('landing.privacy')],
+            ['label' => 'Terms of Service', 'url' => route('landing.terms')],
         ]],
     ];
 @endphp

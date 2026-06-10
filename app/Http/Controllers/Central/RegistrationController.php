@@ -44,10 +44,14 @@ class RegistrationController extends Controller
             'plan_slug' => ['required', Rule::in($activePlanSlugs)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'notes' => ['nullable', 'string'],
+            // Consent is required at registration — schools enter children's
+            // data, so explicit agreement is a launch requirement.
+            'agree_terms' => ['accepted'],
         ], [
             'subdomain.unique' => 'This subdomain is already taken. Please choose a different one.',
             'admin_email.unique' => 'A registration with this email already exists.',
             'plan_slug.in' => 'Please select a valid plan.',
+            'agree_terms.accepted' => 'You must agree to the Terms of Service and Privacy Policy to register.',
         ]);
 
         $reg = SchoolRegistration::create([
