@@ -2,16 +2,32 @@
 @php
     $hero = $homeHero;
     $managedBlocks = $blocks->isNotEmpty();
+    if ($managedBlocks) {
+        $blocks = $blocks
+            ->groupBy('type')
+            ->map(fn ($group) => $group->firstWhere('template_key', 'template_2') ?: $group->first())
+            ->sortBy(fn ($block) => $block->display_order)
+            ->values();
+    }
     $about = $blocks->firstWhere('type', 'about_intro');
     $programBlock = $blocks->firstWhere('type', 'programs');
     $valuesBlock = $blocks->firstWhere('type', 'values');
     $legacyBlock = $blocks->firstWhere('type', 'legacy');
     $ctaBlock = $blocks->firstWhere('type', 'cta_banner');
-    $programItems = $programBlock?->merged_extra['items'] ?? [
-        ['title'=>'Primary Wing','badge'=>'Grade 1 - 5','description'=>'Foundation of curiosity, character and confidence.'],
-        ['title'=>'Middle School','badge'=>'Grade 6 - 8','description'=>'Discovery through inquiry, arts and inner growth.'],
-        ['title'=>'Senior Secondary','badge'=>'Grade 9 - 12','description'=>'Excellence with humility for university and life.'],
-    ];
+    $programItems = ($programs ?? collect())->isNotEmpty()
+        ? $programs->map(fn ($program) => [
+            'title' => $program->name,
+            'badge' => $program->badge,
+            'description' => $program->summary,
+            'url' => route('academics.program', $program->slug),
+            'image' => $program->coverUrl(),
+        ])->values()->all()
+        : ($programBlock?->merged_extra['items'] ?? [
+            ['title'=>'Primary Wing','badge'=>'Grade 1 - 5','description'=>'Foundation of curiosity, character and confidence.'],
+            ['title'=>'Middle School','badge'=>'Grade 6 - 8','description'=>'Discovery through inquiry, arts and inner growth.'],
+            ['title'=>'Senior Secondary','badge'=>'Grade 9 - 12','description'=>'Excellence with humility for university and life.'],
+        ]);
+    $programCount = min(count($programItems), 8);
     $timelineItems = $legacyBlock?->merged_extra['timeline'] ?? [
         ['year'=>'1992','text'=>'Founded with a vision of values-based education.'],
         ['year'=>'2001','text'=>'Expanded with senior school programs.'],
@@ -24,7 +40,7 @@
     $galleryItems = collect();
     foreach ($galleries as $album) {
         if ($album->thumb_image) $galleryItems->push(['image' => url('storage/'.$album->thumb_image), 'caption' => $album->title]);
-        foreach ($album->images->take(2) as $img) $galleryItems->push(['image' => url('storage/'.$img->image_path), 'caption' => $img->caption ?: $album->title]);
+        foreach ($album->images->where('media_type', 'image')->filter(fn ($img) => !empty($img->image_path))->take(2) as $img) $galleryItems->push(['image' => url('storage/'.$img->image_path), 'caption' => $img->caption ?: $album->title]);
     }
     $galleryItems = $galleryItems->take(4)->values();
     $aboutImage = $about?->image_url ?: ($galleryItems[1]['image'] ?? null);
@@ -37,6 +53,23 @@
 @endphp
 @section('title', $hero?->meta_title ?? ($settings['school_name'] ?? tenant('name')))
 @section('meta_description', $hero?->meta_description ?? $settings['meta_description'] ?? '')
+
+@push('styles')
+<style>
+    .plus-program-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:28px;margin-top:76px}
+    .plus-program-card{grid-column:span 4}
+    .plus-program-count-1 .plus-program-card{grid-column:4 / span 6}
+    .plus-program-count-2 .plus-program-card,.plus-program-count-4 .plus-program-card{grid-column:span 6}
+    .plus-program-count-3 .plus-program-card:first-child{grid-column:5 / span 4}
+    .plus-program-count-3 .plus-program-card:nth-child(n+2){grid-column:span 6}
+    .plus-program-count-5 .plus-program-card:nth-child(-n+2){grid-column:span 6}
+    .plus-program-count-5 .plus-program-card:nth-child(n+3){grid-column:span 4}
+    .plus-program-count-7 .plus-program-card:nth-child(-n+4),.plus-program-count-8 .plus-program-card{grid-column:span 3}
+    .plus-program-count-7 .plus-program-card:nth-child(n+5){grid-column:span 4}
+    @media(max-width:980px){.plus-program-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plus-program-card,.plus-program-count-1 .plus-program-card,.plus-program-count-2 .plus-program-card,.plus-program-count-3 .plus-program-card:first-child,.plus-program-count-3 .plus-program-card:nth-child(n+2),.plus-program-count-4 .plus-program-card,.plus-program-count-5 .plus-program-card:nth-child(-n+2),.plus-program-count-5 .plus-program-card:nth-child(n+3),.plus-program-count-7 .plus-program-card:nth-child(-n+4),.plus-program-count-7 .plus-program-card:nth-child(n+5),.plus-program-count-8 .plus-program-card{grid-column:span 1}}
+    @media(max-width:620px){.plus-program-grid{grid-template-columns:1fr}}
+</style>
+@endpush
 
 @section('content')
 <section class="plus-hero plus-hero-scene-{{ $heroScene }} plus-hero-motion-{{ $heroMotion }} plus-hero-align-{{ $heroAlign }}" id="home" style="min-height:{{ $heroHeight }}">
@@ -96,7 +129,7 @@
             </section>
             @break
         @case('programs')
-            <section class="plus-section" id="programs"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">Programmes</div><h2 class="plus-heading">{!! $programBlock?->title ?: 'A path for every <em class="plus-gradient">stage</em>' !!}</h2></div><div class="plus-card-grid">@foreach($programItems as $item)<article class="plus-card reveal" data-tilt><div class="plus-icon">@include('tenant.website.templates.website2.partials.icon', ['name' => $loop->iteration === 1 ? 'book' : ($loop->iteration === 2 ? 'compass' : 'award')])</div><div class="plus-kicker" style="font-size:10px">{{ $item['badge'] ?? $item['grades'] ?? 'Program' }}</div><h3>{{ $item['title'] ?? '' }}</h3><p>{{ $item['description'] ?? $item['desc'] ?? '' }}</p></article>@endforeach</div></div></section>
+            <section class="plus-section" id="programs"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">Programmes</div><h2 class="plus-heading">{!! $programBlock?->title ?: 'A path for every <em class="plus-gradient">stage</em>' !!}</h2></div><div class="plus-program-grid plus-program-count-{{ $programCount }}">@foreach($programItems as $item)<a href="{{ $item['url'] ?? route('academics.landing') }}" class="plus-card plus-program-card reveal" data-tilt>@if(!empty($item['image']))<div class="plus-frame" style="margin:-38px -38px 28px;border-radius:22px 22px 0 0;border:0"><img src="{{ $item['image'] }}" alt="{{ $item['title'] ?? 'Program' }}" style="height:190px"></div>@else<div class="plus-icon">@include('tenant.website.templates.website2.partials.icon', ['name' => $loop->iteration === 1 ? 'book' : ($loop->iteration === 2 ? 'compass' : 'award')])</div>@endif<div class="plus-kicker" style="font-size:10px">{{ $item['badge'] ?? $item['grades'] ?? 'Program' }}</div><h3>{{ $item['title'] ?? '' }}</h3><p>{{ \Illuminate\Support\Str::limit($item['description'] ?? $item['desc'] ?? '', 140) }}</p></a>@endforeach</div></div></section>
             @break
         @case('legacy')
             <section class="plus-section" id="timeline"><div class="plus-container"><div class="reveal" style="text-align:center"><div class="plus-kicker">{{ $legacyBlock?->subtitle ?: 'Our Journey' }}</div><h2 class="plus-heading">{!! $legacyBlock?->title ?: 'Three decades of <em class="plus-gradient">light</em>' !!}</h2></div><div class="plus-timeline">@foreach($timelineItems as $item)<div class="plus-milestone reveal"><div class="plus-milestone-body"><div class="plus-year">{{ $item['year'] ?? '' }}</div><h3>{{ $item['title'] ?? ($loop->first ? 'Founded' : 'Milestone') }}</h3><p>{{ $item['description'] ?? $item['text'] ?? '' }}</p></div><div class="plus-node">@include('tenant.website.templates.website2.partials.icon', ['name' => 'sparkles'])</div><div class="plus-milestone-spacer"></div></div>@endforeach</div></div></section>

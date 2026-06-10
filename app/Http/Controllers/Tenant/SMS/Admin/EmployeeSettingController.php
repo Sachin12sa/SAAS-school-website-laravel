@@ -57,9 +57,25 @@ class EmployeeSettingController extends Controller
 
     public function designation()
     {
+        // First visit seeds the built-in roles (Principal, Teacher, …) for this school.
+        Designation::ensureDefaultsSeeded();
+
         $designations = Designation::withCount(['employees' => fn ($q) => $q->where('is_delete', 0)])
             ->orderBy('name')->get();
         return view('tenant.sms.admin.employees.designation', compact('designations'));
+    }
+
+    /**
+     * Re-create any missing built-in roles on demand (e.g. after the admin
+     * deleted some). Never overwrites existing roles or their permissions.
+     */
+    public function restoreDefaultDesignations()
+    {
+        $created = Designation::seedDefaults();
+
+        return back()->with('success', $created > 0
+            ? "Added {$created} standard role".($created === 1 ? '' : 's').'.'
+            : 'All standard roles are already present.');
     }
 
     public function storeDesignation(Request $request)

@@ -1,144 +1,99 @@
+@php
+    use App\Models\SiteSetting;
+    $name     = $schoolName ?? SiteSetting::get('school_name', tenant('name') ?? 'Our School');
+    $tagline  = SiteSetting::get('landing_tagline', 'Excellence in Education');
+    $intro    = SiteSetting::get('landing_intro', "Welcome to {$name}. We're nurturing curious minds and building a brighter future, one student at a time.");
+    $logo     = SiteSetting::get('school_logo');
+    $brand    = SiteSetting::get('primary_color', '#1F6F5B');
+    $email    = SiteSetting::get('school_email');
+    $phone    = SiteSetting::get('school_phone');
+    $address  = SiteSetting::get('school_address');
+    $showContact = SiteSetting::get('landing_show_contact', 'enabled') !== 'disabled';
+    $comingSoon  = SiteSetting::get('landing_coming_soon', 'disabled') === 'enabled';
+    // Logo URL → absolute, else build initials
+    $logoUrl = $logo ? (str_starts_with($logo, 'http') ? $logo : url('storage/' . ltrim($logo, '/'))) : null;
+    $initials = collect(preg_split('/\s+/', trim($name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Website Not Available — {{ $schoolName }}</title>
+    <title>{{ $name }}</title>
+    <meta name="description" content="{{ $name }} — {{ $tagline }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
     <style>
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #060c1a;
-            color: #e8e8f0;
-            overflow: hidden;
-        }
-
-        /* Ambient orbs */
-        .orb {
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(80px);
-            pointer-events: none;
-            z-index: 0;
-        }
-        .orb-1 { width: 400px; height: 400px; background: rgba(56,189,248,.07); top: -80px; left: -100px; }
-        .orb-2 { width: 300px; height: 300px; background: rgba(99,102,241,.06); bottom: -60px; right: -60px; }
-
-        .card {
-            position: relative;
-            z-index: 1;
-            max-width: 460px;
-            width: calc(100% - 32px);
-            background: rgba(255,255,255,.04);
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 20px;
-            padding: 48px 40px;
-            text-align: center;
-            backdrop-filter: blur(20px);
-        }
-
-        .icon-wrap {
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            background: rgba(148,163,184,.1);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 24px;
-            font-size: 28px;
-        }
-
-        .school-name {
-            font-size: .75rem;
-            font-weight: 700;
-            letter-spacing: .1em;
-            text-transform: uppercase;
-            color: #64748b;
-            margin-bottom: 12px;
-        }
-
-        h1 {
-            font-size: 1.6rem;
-            font-weight: 800;
-            color: #f1f5f9;
-            line-height: 1.2;
-            margin-bottom: 12px;
-        }
-
-        .subtitle {
-            font-size: .9rem;
-            color: #94a3b8;
-            line-height: 1.6;
-            margin-bottom: 32px;
-        }
-
-        .divider {
-            border: none;
-            border-top: 1px solid rgba(255,255,255,.07);
-            margin: 28px 0;
-        }
-
-        .login-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: .82rem;
-            font-weight: 600;
-            color: #38bdf8;
-            text-decoration: none;
-            transition: opacity .15s;
-        }
-        .login-link:hover { opacity: .8; }
-
-        .hint {
-            margin-top: 16px;
-            font-size: .72rem;
-            color: #475569;
-        }
+        :root{ --brand: {{ $brand }}; }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{min-height:100dvh;font-family:'Outfit',system-ui,-apple-system,sans-serif;color:#1e293b;
+            background:
+                radial-gradient(1100px 560px at 82% -10%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 60%),
+                radial-gradient(900px 480px at 8% 110%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 55%),
+                #f8fafc;
+            display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+        .ribbon{position:fixed;top:0;left:0;right:0;background:color-mix(in srgb,var(--brand) 92%,#000);color:#fff;
+            text-align:center;font-size:13px;font-weight:600;padding:8px;letter-spacing:.02em;z-index:10}
+        .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:48px 20px}
+        .card{position:relative;width:100%;max-width:540px;background:#fff;border:1px solid #e8ecf2;border-radius:26px;
+            padding:48px 44px;text-align:center;box-shadow:0 40px 100px -40px rgba(15,23,42,.28);animation:rise .7s cubic-bezier(.16,1,.3,1) both}
+        @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+        .avatar{width:88px;height:88px;border-radius:24px;margin:0 auto 22px;display:grid;place-items:center;
+            background:linear-gradient(140deg,var(--brand),color-mix(in srgb,var(--brand) 60%,#000));
+            color:#fff;font-size:32px;font-weight:800;letter-spacing:-.02em;overflow:hidden;
+            box-shadow:0 18px 40px -16px color-mix(in srgb,var(--brand) 70%,transparent)}
+        .avatar img{width:100%;height:100%;object-fit:cover}
+        h1{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;color:#0f172a;margin-bottom:8px}
+        .tagline{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--brand);margin-bottom:22px}
+        .intro{font-size:16px;line-height:1.7;color:#64748b;max-width:42ch;margin:0 auto 30px}
+        .cta{display:inline-flex;align-items:center;gap:9px;background:var(--brand);color:#fff;text-decoration:none;
+            font-size:15px;font-weight:700;padding:14px 28px;border-radius:13px;
+            transition:transform .2s cubic-bezier(.16,1,.3,1),box-shadow .2s;
+            box-shadow:0 14px 30px -12px color-mix(in srgb,var(--brand) 75%,transparent)}
+        .cta:hover{transform:translateY(-2px);box-shadow:0 20px 40px -14px color-mix(in srgb,var(--brand) 75%,transparent)}
+        .cta:active{transform:translateY(0) scale(.98)}
+        .cta-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+        .cta-ghost{background:transparent;color:var(--brand);border:1.5px solid color-mix(in srgb,var(--brand) 32%,transparent);box-shadow:none}
+        .cta-ghost:hover{background:color-mix(in srgb,var(--brand) 7%,transparent);box-shadow:none}
+        .contact{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;margin-top:32px;padding-top:26px;border-top:1px solid #eef1f5}
+        .contact a,.contact span{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#475569;text-decoration:none}
+        .contact a:hover{color:var(--brand)}
+        .contact i{color:var(--brand);font-size:15px}
+        footer{text-align:center;padding:22px;font-size:12.5px;color:#94a3b8}
+        footer a{color:#64748b;text-decoration:none;font-weight:600}
+        @media(max-width:520px){.card{padding:38px 26px}h1{font-size:25px}}
     </style>
 </head>
 <body>
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
+    @if($comingSoon)
+        <div class="ribbon"><i class="bi bi-cone-striped"></i> Our full website is coming soon — explore the portal in the meantime.</div>
+    @endif
 
-    <div class="card">
-        <div class="icon-wrap">
-            @if(($reason ?? '') === 'plan')
-                🔒
-            @else
-                🚧
+    <div class="wrap">
+        <div class="card">
+            <div class="avatar">
+                @if($logoUrl)<img src="{{ $logoUrl }}" alt="{{ $name }}">@else{{ $initials ?: 'S' }}@endif
+            </div>
+            <div class="tagline">{{ $tagline }}</div>
+            <h1>{{ $name }}</h1>
+            <p class="intro">{{ $intro }}</p>
+
+            <div class="cta-row">
+                <a href="{{ route('tenant.login') }}" class="cta"><i class="bi bi-box-arrow-in-right"></i> Portal Login</a>
+                @if($email)<a href="mailto:{{ $email }}" class="cta cta-ghost"><i class="bi bi-envelope"></i> Enquire</a>@endif
+            </div>
+
+            @if($showContact && ($phone || $email || $address))
+                <div class="contact">
+                    @if($phone)<a href="tel:{{ $phone }}"><i class="bi bi-telephone-fill"></i>{{ $phone }}</a>@endif
+                    @if($email)<a href="mailto:{{ $email }}"><i class="bi bi-envelope-fill"></i>{{ $email }}</a>@endif
+                    @if($address)<span><i class="bi bi-geo-alt-fill"></i>{{ $address }}</span>@endif
+                </div>
             @endif
         </div>
-
-        <p class="school-name">{{ $schoolName }}</p>
-
-        @if(($reason ?? '') === 'plan')
-            <h1>Website Not Available</h1>
-            <p class="subtitle">
-                This school has not subscribed to the Website module.<br>
-                The public website is not active.
-            </p>
-        @else
-            <h1>Coming Soon</h1>
-            <p class="subtitle">
-                The school is setting up their website.<br>
-                Check back soon — it'll be ready shortly.
-            </p>
-        @endif
-
-        <hr class="divider">
-
-        <a href="{{ url('/admin/login') }}" class="login-link">
-            → Admin Login
-        </a>
-
-        <p class="hint">If you're a student or parent, use the SMS portal.</p>
     </div>
+
+    <footer>© {{ date('Y') }} {{ $name }}. Students &amp; parents — use the <a href="{{ route('tenant.login') }}">portal login</a>.</footer>
 </body>
 </html>

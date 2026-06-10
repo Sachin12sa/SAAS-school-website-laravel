@@ -6,15 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\CmsGallery;
 use App\Models\CmsGalleryCategory;
 use App\Models\CmsGalleryImage;
+use App\Models\CmsProgram;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FrontendGalleryController extends Controller
 {
     public function index()
     {
-        $galleries   = CmsGallery::with(['category','images'])->withCount('images')->orderByDesc('id')->get();
+        $galleries   = CmsGallery::with(['category','program','images'])->withCount('images')->orderByDesc('id')->get();
         $categories  = CmsGalleryCategory::orderBy('name')->get();
-        return view('tenant.admin.frontend.gallery.index', compact('galleries', 'categories'));
+        $programs    = CmsProgram::ordered()->get();
+        return view('tenant.admin.frontend.gallery.index', compact('galleries', 'categories', 'programs'));
     }
 
     public function store(Request $request)
@@ -22,14 +25,20 @@ class FrontendGalleryController extends Controller
         $data = $request->validate([
             'title'           => 'required|string|max:255',
             'category_id'     => 'nullable|integer',
+            'program_id'      => ['nullable', Rule::exists('cms_programs', 'id')->where('tenant_id', tenant('id'))],
             'description'     => 'nullable|string',
             'thumb_image'     => 'nullable|image|max:8192',
             'show_on_website' => 'nullable',
+            'main_gallery'    => 'nullable',
+            'video_urls'      => 'nullable|string',
             'images.*'        => 'nullable|image|max:10240',
         ]);
 
-        $data['tenant_id']      = tenant('id');
+        $data['tenant_id']       = tenant('id');
+        $data['program_id']      = $data['program_id'] ?: null;
         $data['show_on_website'] = $request->boolean('show_on_website');
+        $data['main_gallery']    = $request->boolean('main_gallery');
+        unset($data['video_urls']);
 
         if ($request->hasFile('thumb_image')) {
             $data['thumb_image'] = $request->file('thumb_image')->store('cms/gallery', 'public');
@@ -43,11 +52,14 @@ class FrontendGalleryController extends Controller
                 CmsGalleryImage::create([
                     'tenant_id'  => tenant('id'),
                     'gallery_id' => $gallery->id,
+                    'media_type' => 'image',
                     'image_path' => $file->store('cms/gallery/images', 'public'),
                     'sort_order' => $i,
                 ]);
             }
         }
+
+        $this->createVideos($gallery, $request->input('video_urls'));
 
         return redirect()->route('admin.frontend.galleries.index')
                          ->with('success', 'Gallery created.');
@@ -55,9 +67,10 @@ class FrontendGalleryController extends Controller
 
     public function edit(CmsGallery $gallery)
     {
-        $galleries  = CmsGallery::with('category')->withCount('images')->orderByDesc('id')->get();
+        $galleries  = CmsGallery::with(['category','program'])->withCount('images')->orderByDesc('id')->get();
         $categories = CmsGalleryCategory::orderBy('name')->get();
-        return view('tenant.admin.frontend.gallery.index', compact('galleries', 'categories', 'gallery'));
+        $programs   = CmsProgram::ordered()->get();
+        return view('tenant.admin.frontend.gallery.index', compact('galleries', 'categories', 'programs', 'gallery'));
     }
 
     public function update(Request $request, CmsGallery $gallery)
@@ -65,21 +78,51 @@ class FrontendGalleryController extends Controller
         $data = $request->validate([
             'title'           => 'required|string|max:255',
             'category_id'     => 'nullable|integer',
+            'program_id'      => ['nullable', Rule::exists('cms_programs', 'id')->where('tenant_id', tenant('id'))],
             'description'     => 'nullable|string',
             'thumb_image'     => 'nullable|image|max:8192',
             'show_on_website' => 'nullable',
+            'main_gallery'    => 'nullable',
+            'video_urls'      => 'nullable|string',
         ]);
 
+        $data['program_id']      = $data['program_id'] ?: null;
         $data['show_on_website'] = $request->boolean('show_on_website');
+        $data['main_gallery']    = $request->boolean('main_gallery');
+        unset($data['video_urls']);
 
         if ($request->hasFile('thumb_image')) {
             $data['thumb_image'] = $request->file('thumb_image')->store('cms/gallery', 'public');
         }
 
         $gallery->update($data);
+        $this->createVideos($gallery, $request->input('video_urls'));
 
         return redirect()->route('admin.frontend.galleries.index')
                          ->with('success', 'Gallery updated.');
+    }
+
+    /** Create video items from a newline-separated list of URLs. */
+    private function createVideos(CmsGallery $gallery, ?string $urls): void
+    {
+        if (! $urls) {
+            return;
+        }
+
+        $start = $gallery->images()->count();
+        foreach (preg_split('/\r\n|\r|\n/', $urls) as $i => $line) {
+            $url = trim($line);
+            if ($url === '') {
+                continue;
+            }
+            CmsGalleryImage::create([
+                'tenant_id'  => tenant('id'),
+                'gallery_id' => $gallery->id,
+                'media_type' => 'video',
+                'video_url'  => $url,
+                'sort_order' => $start + $i,
+            ]);
+        }
     }
 
     public function uploadImages(Request $request, CmsGallery $gallery)

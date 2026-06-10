@@ -146,6 +146,13 @@ class StudentController extends Controller
             'pending' => (float) $allFeeRecords->sum(fn ($fee) => max(0, (float) $fee->final_amount - (float) $fee->paid_amount)),
             'overdue' => $allFeeRecords->filter->is_overdue->count(),
         ];
+        // Flat list of individual payments (for the Payment Receipts section).
+        $payments = $allFeeRecords->flatMap(function ($fee) {
+            return $fee->payments->map(function ($payment) use ($fee) {
+                $payment->setRelation('studentFee', $fee);   // keeps feeType available for display
+                return $payment;
+            });
+        })->sortByDesc('payment_date')->values()->take(20);
         $notifications = Schema::hasTable('notifications')
             ? $student->notifications()->latest()->limit(8)->get()
             : collect();
@@ -174,6 +181,7 @@ class StudentController extends Controller
             'promotionRecords' => $promotionRecords,
             'feeRecords' => $feeRecords,
             'feeSummary' => $feeSummary,
+            'payments' => $payments,
             'siblings' => $siblings,
             'siblingClassNames' => $siblingClassNames,
             'idCardTemplates' => IdCardTemplate::getForUser('student'),
@@ -199,6 +207,32 @@ class StudentController extends Controller
         return response($codes->barcodeSvg($student), 200, [
             'Content-Type' => 'image/svg+xml',
             'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /**
+     * Reset-only password: generate a new password, save it (hashed) and return
+     * it once for the admin to share. Nothing recoverable is stored. Permission
+     * is enforced by the can_access:student_reset_password route middleware.
+     */
+    public function resetPassword($id)
+    {
+        $student = $this->findOrFail($id);
+
+        $newPassword = Str::password(10, true, true, false, false);
+        $student->password = Hash::make($newPassword);
+        $student->save();
+
+        // Force re-login everywhere (mobile tokens) with the new password.
+        if (method_exists($student, 'tokens')) {
+            $student->tokens()->delete();
+        }
+
+        return response()->json([
+            'success'  => true,
+            'name'     => trim($student->name.' '.($student->last_name ?? '')),
+            'username' => $student->username,
+            'password' => $newPassword,
         ]);
     }
 

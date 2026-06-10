@@ -637,7 +637,7 @@
         </div>
 
         {{-- Login form --}}
-        <form method="POST" action="{{ route('tenant.admin.login.post') }}" novalidate>
+        <form method="POST" action="{{ route('tenant.login.post') }}" novalidate>
             @csrf
 
             <div class="fld">

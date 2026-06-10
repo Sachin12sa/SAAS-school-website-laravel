@@ -145,6 +145,12 @@ Route::name('admin.')->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'tenant_auth', 'admin_access'])->group(function () {
+// ── Custom Domain (school self-service request) — part of the Website add-on ────
+Route::middleware('check_feature:website')->group(function () {
+    Route::get('custom-domain', [\App\Http\Controllers\Tenant\SMS\Admin\CustomDomainController::class, 'index'])->name('custom-domain.index');
+    Route::post('custom-domain', [\App\Http\Controllers\Tenant\SMS\Admin\CustomDomainController::class, 'store'])->name('custom-domain.store');
+    Route::delete('custom-domain/{domain}', [\App\Http\Controllers\Tenant\SMS\Admin\CustomDomainController::class, 'destroy'])->name('custom-domain.destroy');
+});
 // ── Dashboard ──────────────────────────────────────────────────────────────────
 // 'onboarding.check' bounces a school admin into the setup wizard until the
 // school has a current session + classes (or the admin skips). Dashboard only —
@@ -282,6 +288,7 @@ Route::post('students/services', [StudentController::class, 'saveServices'])->na
 Route::resource('students', StudentController::class)->except(['show']);
 Route::get('students/{id}/identity/qr', [StudentController::class, 'identityQr'])->whereNumber('id')->name('students.identity.qr');
 Route::get('students/{id}/identity/barcode', [StudentController::class, 'identityBarcode'])->whereNumber('id')->name('students.identity.barcode');
+Route::post('students/{id}/reset-password', [StudentController::class, 'resetPassword'])->whereNumber('id')->middleware('can_access:student_reset_password')->name('students.reset-password');
 Route::get('students/{student}',      [StudentController::class, 'show'])->whereNumber('student')->name('students.show');
 
 // ── Login Access Toggle (AJAX) ─────────────────────────────────────────────────
@@ -298,6 +305,7 @@ Route::get('employees/designation',      [\App\Http\Controllers\Tenant\SMS\Admin
 Route::post('employees/designation',     [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'storeDesignation'])->name('employees.designation.store');
 Route::put('employees/designation/{id}', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'updateDesignation'])->name('employees.designation.update');
 Route::delete('employees/designation/{id}',[\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'destroyDesignation'])->name('employees.designation.destroy');
+Route::post('employees/designation/restore-defaults', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeSettingController::class, 'restoreDefaultDesignations'])->name('employees.designation.restore-defaults');
 
 // ── Employee Permissions — assign permissions to Designations (MUST be before employees/{id}) ─
 Route::get('employees/permissions',          [\App\Http\Controllers\Tenant\SMS\Admin\EmployeePermissionController::class, 'index']) ->name('employees.permissions');
@@ -540,7 +548,10 @@ Route::get   ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\Emp
 Route::get   ('employees/export',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'export']) ->name('employees.export')->middleware('audit:export,employees');
 Route::get   ('employees/create',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'create']) ->name('employees.create');
 Route::patch ('employees/{id}/personal-permissions', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'updatePersonalPermissions'])->name('employees.personal-permissions.update');
-Route::get   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'show'])   ->name('employees.show');
+Route::get   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'show'])   ->whereNumber('id')->name('employees.show');
+Route::get   ('employees/{id}/identity/qr',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'identityQr'])     ->whereNumber('id')->name('employees.identity.qr');
+Route::get   ('employees/{id}/identity/barcode', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'identityBarcode'])->whereNumber('id')->name('employees.identity.barcode');
+Route::post  ('employees/{id}/reset-password',   [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'resetPassword'])  ->whereNumber('id')->middleware('can_access:create_user')->name('employees.reset-password');
 Route::post  ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'store'])  ->name('employees.store');
 Route::get   ('employees/{id}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'edit'])   ->name('employees.edit');
 Route::put   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'update']) ->name('employees.update');
@@ -1411,6 +1422,14 @@ Route::middleware('check_feature:transport')->prefix('transport')->name('transpo
 Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website')->group(function () {
 
     Route::get('/', [FrontendDashboardController::class, 'index'])->name('dashboard');
+
+    // ── Academics Programs (dynamic) ────────────────────────────────────────
+    Route::post('programs/restore-defaults', [\App\Http\Controllers\Tenant\Admin\Frontend\FrontendProgramController::class, 'restoreDefaults'])->name('programs.restore-defaults');
+    Route::resource('programs', \App\Http\Controllers\Tenant\Admin\Frontend\FrontendProgramController::class)->except(['show']);
+
+    // ── Learning Partners ───────────────────────────────────────────────────
+    Route::post('partners/restore-defaults', [\App\Http\Controllers\Tenant\Admin\Frontend\FrontendPartnerController::class, 'restoreDefaults'])->name('partners.restore-defaults');
+    Route::resource('partners', \App\Http\Controllers\Tenant\Admin\Frontend\FrontendPartnerController::class)->except(['show']);
 
     // Template 1 Homepage Blocks
     Route::get ('homepage-blocks',         [FrontendHomepageBlockController::class, 'index'])       ->name('homepage-blocks.index');

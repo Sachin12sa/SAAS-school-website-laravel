@@ -7,17 +7,17 @@ use Illuminate\Support\Collection;
 class LandingTheme
 {
     public const DEFAULTS = [
-        'page_bg' => '#F7F3EA',
+        'page_bg' => '#FFF8EE',
         'surface' => '#FFFFFF',
-        'text' => '#1E2521',
-        'muted' => '#6F766D',
-        'primary' => '#1F6F5B',
-        'primary_dark' => '#164C40',
-        'accent' => '#B8872D',
-        'accent_soft' => '#E8F1EC',
-        'border' => '#DDD6C8',
-        'info' => '#2F6F73',
-        'success' => '#2F855A',
+        'text' => '#23291F',
+        'muted' => '#66705F',
+        'primary' => '#2D6A4F',
+        'primary_dark' => '#1B5E3F',
+        'accent' => '#F5A623',
+        'accent_soft' => '#FFD166',
+        'border' => '#E7DCCB',
+        'info' => '#3A7C68',
+        'success' => '#2D6A4F',
         'danger' => '#B24A3A',
     ];
 
@@ -35,11 +35,11 @@ class LandingTheme
         if ($dark) {
             return [
                 'background' => $theme['primary_dark'],
-                'surface' => '#20372F',
-                'text' => '#F7F3EA',
-                'muted' => '#C8D4CB',
+                'surface' => '#244B39',
+                'text' => '#FFF8EE',
+                'muted' => '#D9E4D8',
                 'accent' => $theme['accent'],
-                'primary' => '#F7F3EA',
+                'primary' => '#FFF8EE',
             ];
         }
 

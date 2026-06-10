@@ -47,7 +47,7 @@ class WebCrossTenantAccessTest extends TestCase
         // EnsureUserBelongsToTenant logs the attempt, kills the session and
         // bounces to that school's login page.
         $response->assertRedirect();
-        $this->assertStringContainsString('/admin/login', $response->headers->get('Location'));
+        $this->assertStringContainsString('/login', $response->headers->get('Location'));
         $this->assertGuest();
     }
 
@@ -60,7 +60,7 @@ class WebCrossTenantAccessTest extends TestCase
         // pass the auth + tenant_auth middleware on the user's own school.
         if ($response->isRedirection()) {
             $this->assertStringNotContainsString(
-                '/admin/login',
+                '/login',
                 $response->headers->get('Location'),
                 'A tenant admin was bounced to login on their OWN subdomain.'
             );

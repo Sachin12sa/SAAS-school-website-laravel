@@ -7,14 +7,16 @@ use Closure;
 use Illuminate\Http\Request;
 
 /**
- * Guards the public school website.
+ * Decides what a school's public subdomain serves.
  *
- * Blocks public visitors when EITHER condition is true:
- *   (a) The school's plan does not include the `website` feature, OR
- *   (b) The school admin has not yet enabled the site (cms_frontend ≠ 'enabled')
+ *   • Full website     → plan includes the `website` feature AND the admin
+ *                        published it (cms_frontend = 'enabled').
+ *   • One-page landing → every other case: a branded, auto-generated single
+ *                        page built from the school's own details. Never a
+ *                        dead end — it always links to the portal login.
  *
  * Auth routes (login, logout, password reset) are always allowed through
- * so the school admin can still log in to configure and publish.
+ * so the school admin can still log in to configure the site.
  */
 class EnsureWebsitePublished
 {
@@ -26,22 +28,18 @@ class EnsureWebsitePublished
             return $next($request);
         }
 
-        // ── Plan does not include website feature ─────────────────────────────
-        if (! $tenant->hasFeature('website')) {
-            return response()->view('tenant.errors.website-offline', [
-                'reason'    => 'plan',
-                'schoolName'=> SiteSetting::get('school_name', $tenant->name ?? 'This school'),
-            ], 404);
+        $websiteLive = $tenant->hasFeature('website')
+            && SiteSetting::get('cms_frontend', 'disabled') === 'enabled';
+
+        // Full website is live → serve it.
+        if ($websiteLive) {
+            return $next($request);
         }
 
-        // ── Admin has not published the site yet ──────────────────────────────
-        if (SiteSetting::get('cms_frontend', 'disabled') !== 'enabled') {
-            return response()->view('tenant.errors.website-offline', [
-                'reason'    => 'unpublished',
-                'schoolName'=> SiteSetting::get('school_name', $tenant->name ?? 'This school'),
-            ], 404);
-        }
-
-        return $next($request);
+        // Otherwise show the branded one-page landing (a real page, HTTP 200).
+        return response()->view('tenant.errors.website-offline', [
+            'reason'     => $tenant->hasFeature('website') ? 'unpublished' : 'plan',
+            'schoolName' => SiteSetting::get('school_name', $tenant->name ?? 'Our School'),
+        ], 200);
     }
 }

@@ -57,7 +57,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Stay on the current school subdomain. The named tenant login
             // route needs a {subdomain} parameter that is not always bound at
             // redirect time, so build the path against the current host.
-            return $request->getSchemeAndHttpHost().'/admin/login';
+            // /login is the canonical tenant login (older /admin/login 301s to it).
+            return $request->getSchemeAndHttpHost().'/login';
         });
 
         // Audit C3 FIX: Security headers on every response

@@ -24,6 +24,21 @@
 @endsection
 
 @section('content')
+    @if(session('admin_password'))
+        @php $ap = session('admin_password'); @endphp
+        <div class="rounded-xl p-4 mb-5" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.3)">
+            <p class="font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#00d4a0">Admin password reset — shown once</p>
+            <div class="flex flex-wrap gap-x-8 gap-y-1 font-mono text-xs" style="color:#e8e8f0">
+                <span><span style="color:#6b6b80">Email:</span> {{ $ap['email'] }}</span>
+                @if(!empty($ap['username']))<span><span style="color:#6b6b80">Username:</span> {{ $ap['username'] }}</span>@endif
+                <span><span style="color:#6b6b80">New password:</span> <strong style="color:#00d4a0">{{ $ap['password'] }}</strong></span>
+            </div>
+            <p class="font-mono text-[10px] mt-2" style="color:#6b6b80">Copy and share it now — it won't be shown again.</p>
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="rounded-xl p-4 mb-5 font-mono text-xs" style="background:rgba(255,77,77,.08);border:1px solid rgba(255,77,77,.3);color:#ff8a8a">{{ session('error') }}</div>
+    @endif
     <div class="grid grid-cols-3 gap-5">
 
         {{-- Left: school info + actions --}}
@@ -46,7 +61,7 @@
                         </span>
                     </div>
                 </div>
-                @foreach ([['Subdomain', $tenant->primaryDomain()], ['Email', $tenant->email], ['Plan', strtoupper($tenant->plan)], ['Created', $tenant->created_at->format('M d, Y')], ['Tenant ID', substr($tenant->id, 0, 8) . '...']] as [$k, $v])
+                @foreach ([['Subdomain', $tenant->primaryDomain()], ['Email', $tenant->email], ['Plan', strtoupper($tenant->plan)], ['Students', $tenantStats['students'] ?? 0], ['Staff', $tenantStats['staff'] ?? 0], ['Parents', $tenantStats['parents'] ?? 0], ['Add-ons', count($addons) ? implode(', ', $addons) : '—'], ['Created', $tenant->created_at->format('M d, Y')], ['Tenant ID', substr($tenant->id, 0, 8) . '...']] as [$k, $v])
                     <div class="flex justify-between items-start py-2.5"
                         style="border-bottom:1px solid rgba(255,255,255,.04)">
                         <span class="font-mono text-[10px]" style="color:#6b6b80">{{ $k }}</span>
@@ -54,6 +69,28 @@
                             style="color:#e8e8f0;max-width:160px;word-break:break-all">{{ $v }}</span>
                     </div>
                 @endforeach
+            </div>
+
+            {{-- Admin account + password reset --}}
+            <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
+                <h3 class="font-mono text-[10px] uppercase tracking-widest mb-3" style="color:#6b6b80">Admin Account</h3>
+                @if($adminUser)
+                    <div class="space-y-1.5 mb-4 font-mono text-[10px]">
+                        <div class="flex justify-between"><span style="color:#6b6b80">Name</span><span style="color:#e8e8f0">{{ $adminUser->name }}</span></div>
+                        <div class="flex justify-between"><span style="color:#6b6b80">Email</span><span style="color:#e8e8f0;word-break:break-all">{{ $adminUser->email }}</span></div>
+                        <div class="flex justify-between"><span style="color:#6b6b80">Username</span><span style="color:#e8e8f0">{{ $adminUser->username ?: '—' }}</span></div>
+                    </div>
+                    <form method="POST" action="{{ route('superadmin.schools.reset-admin-password', $tenant) }}"
+                          onsubmit="return confirm('Reset this school admin\'s password? A new password will be shown to you once.')">
+                        @csrf
+                        <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all"
+                                style="background:rgba(139,92,246,.12);color:#a78bfa;border:1px solid rgba(139,92,246,.3)">
+                            Reset admin password
+                        </button>
+                    </form>
+                @else
+                    <p class="font-mono text-[10px]" style="color:#6b6b80">No admin account found for this school.</p>
+                @endif
             </div>
 
             {{-- Impersonate --}}

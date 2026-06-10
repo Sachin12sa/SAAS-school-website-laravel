@@ -6,12 +6,25 @@ use App\Http\Controllers\Controller;
 use App\Models\CertificateTemplate;
 use App\Models\Department;
 use App\Models\Designation;
+use App\Models\HomeworkModel;
 use App\Models\IdCardTemplate;
+use App\Models\StaffAdvanceSalary;
+use App\Models\StaffAward;
+use App\Models\StaffContract;
+use App\Models\StaffDuty;
+use App\Models\StaffHealthRecord;
+use App\Models\StaffLeaveApplication;
+use App\Models\StaffLoan;
+use App\Models\StaffPayslip;
+use App\Models\StaffSalaryAssignment;
+use App\Models\TeacherAttendanceModel;
 use App\Models\User;
+use App\Services\StudentIdentityCodeService;
 use App\Support\PermissionList;
 use App\Traits\Exportable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -73,9 +86,163 @@ class EmployeeController extends Controller
             ->with(['designation', 'department'])
             ->findOrFail($id);
 
+        $eid = $employee->id;
+
+        // Attendance — summary by type + recent records.
+        $attendanceSummary = Schema::hasTable('teacher_attendances')
+            ? TeacherAttendanceModel::where('teacher_id', $eid)
+                ->selectRaw('attendance_type, COUNT(*) as total')
+                ->groupBy('attendance_type')
+                ->pluck('total', 'attendance_type')
+            : collect();
+        $recentAttendance = Schema::hasTable('teacher_attendances')
+            ? TeacherAttendanceModel::where('teacher_id', $eid)
+                ->orderByDesc('attendance_date')
+                ->limit(10)
+                ->get()
+            : collect();
+
+        // Payroll — recent payslips, current salary template, active contract.
+        $payslips = Schema::hasTable('staff_payslips')
+            ? StaffPayslip::where('employee_id', $eid)
+                ->orderByDesc('salary_year')->orderByDesc('salary_month')
+                ->limit(8)->get()
+            : collect();
+        $salaryAssignment = Schema::hasTable('staff_salary_assignments')
+            ? StaffSalaryAssignment::with('template')
+                ->where('employee_id', $eid)
+                ->orderByDesc('effective_from')
+                ->first()
+            : null;
+        $activeContract = Schema::hasTable('staff_contracts')
+            ? StaffContract::where('staff_id', $eid)
+                ->orderByDesc('contract_start_date')
+                ->first()
+            : null;
+
+        // Leave applications.
+        $leaveApplications = Schema::hasTable('staff_leave_applications')
+            ? StaffLeaveApplication::with('category')
+                ->where('employee_id', $eid)
+                ->orderByDesc('start_date')
+                ->limit(8)->get()
+            : collect();
+
+        // Homework created by this staff member (teachers).
+        $homeworkCreated = Schema::hasTable('homeworks')
+            ? HomeworkModel::with(['classRoom', 'subject'])
+                ->where('created_by', $eid)
+                ->where('is_delete', 0)
+                ->orderByDesc('homework_date')
+                ->limit(8)->get()
+            : collect();
+
+        // Awards / recognitions.
+        $awards = Schema::hasTable('staff_awards')
+            ? StaffAward::where('employee_id', $eid)
+                ->orderByDesc('given_date')
+                ->limit(6)->get()
+            : collect();
+
+        // Duties.
+        $duties = Schema::hasTable((new StaffDuty)->getTable())
+            ? StaffDuty::where('staff_id', $eid)
+                ->orderByDesc('duty_date')
+                ->limit(8)->get()
+            : collect();
+
+        // Health record (latest).
+        $healthRecord = Schema::hasTable((new StaffHealthRecord)->getTable())
+            ? StaffHealthRecord::where('staff_id', $eid)
+                ->orderByDesc('id')
+                ->first()
+            : null;
+
+        // Loans & salary advances.
+        $loans = Schema::hasTable((new StaffLoan)->getTable())
+            ? StaffLoan::where('employee_id', $eid)
+                ->orderByDesc('disbursed_date')
+                ->limit(8)->get()
+            : collect();
+        $advances = Schema::hasTable((new StaffAdvanceSalary)->getTable())
+            ? StaffAdvanceSalary::where('employee_id', $eid)
+                ->orderByDesc('applied_on')
+                ->limit(8)->get()
+            : collect();
+
         return view('tenant.sms.admin.employees.show', [
-            'employee' => $employee,
-            'roleLabels' => self::ROLE_LABELS,
+            'employee'           => $employee,
+            'roleLabels'         => self::ROLE_LABELS,
+            'attendanceSummary'  => $attendanceSummary,
+            'recentAttendance'   => $recentAttendance,
+            'payslips'           => $payslips,
+            'salaryAssignment'   => $salaryAssignment,
+            'activeContract'     => $activeContract,
+            'leaveApplications'  => $leaveApplications,
+            'homeworkCreated'    => $homeworkCreated,
+            'awards'             => $awards,
+            'duties'             => $duties,
+            'healthRecord'       => $healthRecord,
+            'loans'              => $loans,
+            'advances'           => $advances,
+        ]);
+    }
+
+    /**
+     * Staff identity QR — SVG, reuses the shared identity-code service.
+     */
+    public function identityQr($id, StudentIdentityCodeService $codes)
+    {
+        $employee = User::whereIn('user_type', self::STAFF_TYPES)
+            ->where('is_delete', 0)
+            ->findOrFail($id);
+
+        return response($codes->qrSvg($employee), 200, [
+            'Content-Type'  => 'image/svg+xml',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /**
+     * Staff identity barcode — SVG.
+     */
+    public function identityBarcode($id, StudentIdentityCodeService $codes)
+    {
+        $employee = User::whereIn('user_type', self::STAFF_TYPES)
+            ->where('is_delete', 0)
+            ->findOrFail($id);
+
+        return response($codes->barcodeSvg($employee), 200, [
+            'Content-Type'  => 'image/svg+xml',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /**
+     * Reset-only password: generate a new password, save it (hashed) and return
+     * it once for the admin to share. Nothing recoverable is stored. Permission
+     * is enforced by the can_access:create_user route middleware.
+     */
+    public function resetPassword($id)
+    {
+        $employee = User::whereIn('user_type', self::STAFF_TYPES)
+            ->where('is_delete', 0)
+            ->findOrFail($id);
+
+        $newPassword = Str::password(10, true, true, false, false);
+        $employee->password = Hash::make($newPassword);
+        $employee->save();
+
+        // Force re-login everywhere (mobile tokens) with the new password.
+        if (method_exists($employee, 'tokens')) {
+            $employee->tokens()->delete();
+        }
+
+        return response()->json([
+            'success'  => true,
+            'name'     => trim($employee->name.' '.($employee->last_name ?? '')),
+            'username' => $employee->username,
+            'password' => $newPassword,
         ]);
     }
 

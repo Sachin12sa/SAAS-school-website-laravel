@@ -57,6 +57,9 @@
             @include('tenant.website.templates.website.blocks.features', ['features' => $features])
         @endif
 
+        {{-- ── ACADEMIC PROGRAMS (dynamic) ─────────────────────────────── --}}
+        @include('tenant.website.partials.home-programs', ['programs' => $programs ?? collect(), 'settings' => $settings])
+
         {{-- News --}}
         @if ($news->count())
             @include('tenant.website.templates.website.partials.home-news', ['news' => $news])

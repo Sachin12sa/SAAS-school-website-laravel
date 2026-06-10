@@ -36,7 +36,10 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/features', [LandingController::class, 'features'])->name('landing.features');
 Route::get('/modules', [LandingController::class, 'modules'])->name('landing.modules');
 Route::get('/plans', [LandingController::class, 'plans'])->name('landing.plans');
+Route::get('/getting-started', [LandingController::class, 'docs'])->name('landing.docs');
 Route::get('/contact', [LandingController::class, 'contact'])->name('landing.contact');
+Route::get('/sitemap.xml', [LandingController::class, 'sitemap'])->name('landing.sitemap');
+Route::get('/robots.txt', [LandingController::class, 'robots'])->name('landing.robots');
 
 // ── Public registration & demo ────────────────────────────────────
 Route::post('/register-school', [RegistrationController::class, 'store'])->name('central.register.store');
@@ -128,6 +131,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
         Route::put('/schools/{tenant}', [TenantController::class, 'update'])->name('schools.update');
         Route::post('/schools/{tenant}/suspend', [TenantController::class, 'suspend'])->name('schools.suspend');
         Route::post('/schools/{tenant}/activate', [TenantController::class, 'activate'])->name('schools.activate');
+        Route::post('/schools/{tenant}/reset-admin-password', [TenantController::class, 'resetAdminPassword'])->name('schools.reset-admin-password');
         Route::delete('/schools/{tenant}', [TenantController::class, 'destroy'])->name('schools.destroy');
         Route::post('/schools/{tenant}/impersonate', [TenantController::class, 'impersonate'])->name('schools.impersonate');
 
@@ -136,7 +140,8 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
         Route::post('/subscriptions/{transaction}/reject', [SubscriptionController::class, 'reject'])->name('subscriptions.reject');
         Route::delete('/subscriptions/{transaction}', [SubscriptionController::class, 'destroy'])->name('subscriptions.destroy');
 
-        // ── Custom Domains: approve / reject / destroy ─────────────────────────
+        // ── Custom Domains: verify / approve / reject / destroy ────────────────
+        Route::post('/custom-domains/{domain}/verify', [CustomDomainController::class, 'verify'])->name('custom-domains.verify');
         Route::post('/custom-domains/{domain}/approve', [CustomDomainController::class, 'approve'])->name('custom-domains.approve');
         Route::post('/custom-domains/{domain}/reject', [CustomDomainController::class, 'reject'])->name('custom-domains.reject');
         Route::delete('/custom-domains/{domain}', [CustomDomainController::class, 'destroy'])->name('custom-domains.destroy');
@@ -239,7 +244,7 @@ Route::post('/impersonate/exit', [TenantController::class, 'exitImpersonation'])
 // Fallback admin routes for tenant admin CRUD screens.
 // These mirror tenant routes to avoid runtime 404s when tenant route mapping is unavailable.
 // IMPORTANT: names use 'central.' prefix to avoid conflicts with tenant route names on route:cache
-Route::prefix('admin')->name('admin.central.')->middleware(['auth'])->group(function () {
+Route::prefix('admin')->name('admin.central.')->middleware(['central_only', 'superadmin'])->group(function () {
     Route::get('admins/edit/{id}', [TenantAdminController::class, 'edit'])->name('admins.edit.by-id');
     Route::match(['PUT', 'PATCH'], 'admins/edit/{id}', [TenantAdminController::class, 'update'])->name('admins.update.by-id');
     Route::get('admins/export', [TenantAdminController::class, 'export'])->name('admins.export');

@@ -66,15 +66,18 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         // entirely in ShiksharaController and uses Groq directly. That stays free.
         // Everything below is the proper gated access chain.
 
+        // Expand bundles: a plan holding "ai_generators" also satisfies "ai_notices" etc.
+        $keys = \App\Support\PlanFeatureCatalog::expand($feature);
+
         // 1. Plan-level features
         $plan = $this->planModel();
-        if ($plan && in_array($feature, $plan->features ?? [], strict: true)) {
+        if ($plan && array_intersect($keys, $plan->features ?? [])) {
             return true;
         }
 
         // 2. Super Admin granted features (TenantFeature override)
         if (\App\Models\TenantFeature::where('tenant_id', $this->id)
-                ->where('feature', $feature)
+                ->whereIn('feature', $keys)
                 ->active()
                 ->exists()) {
             return true;
@@ -84,9 +87,9 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return \App\Models\TenantAddon::forTenant($this->id)
             ->active()
             ->get()
-            ->contains(function ($addon) use ($feature) {
+            ->contains(function ($addon) use ($keys) {
                 $catalog = $addon->catalog();
-                return $catalog && in_array($feature, $catalog->features ?? [], strict: true);
+                return $catalog && array_intersect($keys, $catalog->features ?? []);
             });
     }
 

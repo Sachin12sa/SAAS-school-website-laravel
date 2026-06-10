@@ -74,6 +74,7 @@
                 </div>
             </div>
 
+            @if(!empty($sections))
             <div class="profile-grid">
                 @foreach($sections as $section)
                     <section class="profile-section">
@@ -89,6 +90,10 @@
                     </section>
                 @endforeach
             </div>
+            @endif
         </div>
+
+        {{-- Optional rich content (attendance, payroll, QR, etc.) injected by the page --}}
+        {{ $slot }}
     </div>
 </div>

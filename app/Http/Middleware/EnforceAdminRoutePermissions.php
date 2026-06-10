@@ -152,7 +152,7 @@ class EnforceAdminRoutePermissions
         $user = $request->user();
 
         if (! $user) {
-            return redirect()->route('tenant.admin.login');
+            return redirect()->route('tenant.login');
         }
 
         if ((int) $user->user_type === 1) {

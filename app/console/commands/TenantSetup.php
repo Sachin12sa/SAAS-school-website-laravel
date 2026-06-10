@@ -97,7 +97,7 @@ class TenantSetup extends Command
             ['Field', 'Value'],
             [
                 ['URL',      $tenant->primaryUrl()],
-                ['Admin',    $tenant->primaryUrl('/admin/login')],
+                ['Admin',    $tenant->primaryUrl('/login')],
                 ['Email',    $email],
                 ['Password', '(as entered)'],
                 ['Plan',     'trial'],

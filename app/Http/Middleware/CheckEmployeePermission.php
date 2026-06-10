@@ -22,7 +22,7 @@ class CheckEmployeePermission
         $user = Auth::user();
 
         if (! $user) {
-            return redirect()->route('tenant.admin.login');
+            return redirect()->route('tenant.login');
         }
 
         // Admin bypasses all permission checks

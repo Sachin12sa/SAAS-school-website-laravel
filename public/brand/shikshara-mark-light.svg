@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Shikshara mark</title>
+  <desc id="desc">A forest green bridge with a saffron sapling.</desc>
+  <defs>
+    <linearGradient id="leaf" x1="72" y1="16" x2="100" y2="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#2D6A4F" flood-opacity=".16"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#FFF8EE"/>
+  <g filter="url(#softShadow)">
+    <path d="M31 83C36 54 49 36 64 36S92 54 97 83" fill="none" stroke="#2D6A4F" stroke-width="10" stroke-linecap="round"/>
+    <path d="M31 83C49 79 79 79 97 83" fill="none" stroke="#2D6A4F" stroke-width="10" stroke-linecap="round"/>
+    <path d="M64 30v24" fill="none" stroke="#2D6A4F" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="56" cy="29" r="13" fill="#2D6A4F"/>
+    <path d="M67 42c18-5 27-16 31-32-17 4-29 14-33 31z" fill="url(#leaf)"/>
+  </g>
+</svg>

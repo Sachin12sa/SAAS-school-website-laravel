@@ -27,3 +27,8 @@ Thumbs.db
 # Database dumps must never be committed (contain real school/user data)
 *.sql
 backup_*.sql
+
+# Database dumps must never be committed (they contain real credentials/emails)
+*.sql
+# Claude Code local state — never track worktrees or local settings
+.claude/

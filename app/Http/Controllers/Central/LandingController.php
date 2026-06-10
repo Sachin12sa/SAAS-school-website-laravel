@@ -45,7 +45,19 @@ class LandingController extends Controller
         $featureGroups = PlanFeatureCatalog::groups();
         $landingSettings = $this->landingSettings();
 
-        return view('central.landing_modules', compact('section', 'footer', 'featureGroups', 'landingSettings'));
+        // Which active plans include each feature → drives the "Available in" badges
+        $activePlans = $this->activePlans();
+        $planMatrix = [];
+        foreach ($featureGroups as $features) {
+            foreach ($features as $key => $meta) {
+                $planMatrix[$key] = $activePlans
+                    ->filter(fn ($plan) => in_array($key, $plan->features ?? [], true))
+                    ->pluck('name')
+                    ->all();
+            }
+        }
+
+        return view('central.landing_modules', compact('section', 'footer', 'featureGroups', 'landingSettings', 'planMatrix'));
     }
 
     public function plans()
@@ -58,6 +70,13 @@ class LandingController extends Controller
         $displayPlans = empty($selectedPlanIds)
             ? $plans
             : $plans->filter(fn ($plan) => in_array($plan->id, $selectedPlanIds, true))->values();
+
+        // Resilience: if the saved selection is stale (e.g. plans were
+        // restructured and the old IDs no longer exist), fall back to all
+        // active plans so the pricing page always stays dynamic.
+        if ($displayPlans->isEmpty()) {
+            $displayPlans = $plans;
+        }
         $featureGroups = PlanFeatureCatalog::groups();
         $landingSettings = $this->landingSettings();
         $showPrices = array_key_exists('show_prices', $section?->settings ?? [])
@@ -74,6 +93,42 @@ class LandingController extends Controller
         $landingSettings = $this->landingSettings();
 
         return view('central.landing_contact', compact('footer', 'landingSettings'));
+    }
+
+    public function docs()
+    {
+        LandingSection::ensureDefaults();
+        $sections = LandingSection::whereIn('key', ['docs', 'footer'])->get()->keyBy('key');
+        $section = $sections->get('docs');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+
+        return view('central.landing_docs', compact('section', 'footer', 'landingSettings'));
+    }
+
+    public function sitemap()
+    {
+        $urls = collect([
+            route('landing'),
+            route('landing.features'),
+            route('landing.modules'),
+            route('landing.plans'),
+            route('landing.docs'),
+            route('landing.contact'),
+        ]);
+
+        return response()
+            ->view('central.sitemap', compact('urls'))
+            ->header('Content-Type', 'application/xml');
+    }
+
+    public function robots()
+    {
+        return response(
+            "User-agent: *\nAllow: /\nSitemap: " . url('/sitemap.xml') . "\n",
+            200,
+            ['Content-Type' => 'text/plain']
+        );
     }
 
     private function activePlans(): Collection

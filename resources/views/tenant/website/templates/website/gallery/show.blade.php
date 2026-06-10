@@ -18,6 +18,7 @@
 @endpush
 
 @section('content')
+    @php $photos = $gallery->images->where('media_type', 'image')->filter(fn ($image) => !empty($image->image_path))->values(); @endphp
 
     <div class="bg-navy py-14 px-6">
         <div class="max-w-7xl mx-auto">
@@ -26,14 +27,14 @@
             @if ($gallery->description)
                 <p class="text-white/60 mt-3 max-w-2xl">{{ $gallery->description }}</p>
             @endif
-            <p class="text-white/40 text-sm mt-2">{{ $gallery->images->count() }} photos</p>
+            <p class="text-white/40 text-sm mt-2">{{ $photos->count() }} photos</p>
         </div>
     </div>
 
     <div class="max-w-7xl mx-auto px-6 py-14">
-        @if ($gallery->images->count())
+        @if ($photos->count())
             <div class="columns-2 sm:columns-3 lg:columns-4 gap-3 space-y-3">
-                @foreach ($gallery->images as $i => $image)
+                @foreach ($photos as $i => $image)
                     <div class="break-inside-avoid">
                         <button onclick="openLightbox({{ $i }})" class="block w-full group">
                             <img src="{{ url(Storage::url($image->image_path)) }}"
@@ -65,7 +66,7 @@
 
 @push('scripts')
 <script>
-const imgs = @json($gallery->images->pluck('image_path'));
+const imgs = @json($photos->pluck('image_path'));
 let cur = 0;
 function openLightbox(i) {
     cur = i;

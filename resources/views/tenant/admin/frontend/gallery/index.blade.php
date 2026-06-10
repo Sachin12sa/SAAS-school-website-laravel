@@ -93,15 +93,23 @@
         <div id="tab-gl_add" class="tab-content">
             <div class="card" style="margin-top:14px;">
                 <div class="card-body">
-                    <form method="POST" action="{{ route('admin.frontend.galleries.store') }}" enctype="multipart/form-data">
+                    @php $editingGallery = isset($gallery); @endphp
+                    @if($editingGallery)
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                            <strong style="color:#071A2F;">Editing: {{ $gallery->title }}</strong>
+                            <a href="{{ route('admin.frontend.galleries.index') }}" style="font-size:13px;color:#8a94a6;">+ New gallery instead</a>
+                        </div>
+                    @endif
+                    <form method="POST" action="{{ $editingGallery ? route('admin.frontend.galleries.update', $gallery->id) : route('admin.frontend.galleries.store') }}" enctype="multipart/form-data">
                         @csrf
+                        @if($editingGallery) @method('PUT') @endif
                         <div class="form-row-label">
                             <label>Gallery Title <span class="req">*</span></label>
-                            <input type="text" name="title" class="form-control" required>
+                            <input type="text" name="title" class="form-control" value="{{ old('title', $gallery->title ?? '') }}" required>
                         </div>
                         <div class="form-row-label">
                             <label>Description</label>
-                            <textarea name="description" class="form-control" rows="3"></textarea>
+                            <textarea name="description" class="form-control" rows="3">{{ old('description', $gallery->description ?? '') }}</textarea>
                         </div>
                         <div class="form-row-label">
                             <label>Category</label>
@@ -109,10 +117,29 @@
                                 <select name="category_id" class="form-control">
                                     <option value="">— Select Category —</option>
                                     @foreach($categories as $cat)
-                                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                        <option value="{{ $cat->id }}" {{ (string) old('category_id', $gallery->category_id ?? '') === (string) $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
                                     @endforeach
                                 </select>
                             </div>
+                        </div>
+                        <div class="form-row-label">
+                            <label>Program Page</label>
+                            <div class="form-select-wrap" style="max-width:300px;">
+                                <select name="program_id" class="form-control">
+                                    <option value="">General gallery album</option>
+                                    @foreach($programs ?? [] as $prog)
+                                        <option value="{{ $prog->id }}" {{ (isset($gallery) && $gallery->program_id == $prog->id) ? 'selected' : '' }}>{{ $prog->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div style="color:#8a94a6;font-size:12px;margin-top:6px;">Choose a program only when this album should also appear on that program's Gallery / Video tabs.</div>
+                        </div>
+                        <div class="form-row-label">
+                            <label>Show in Main Gallery</label>
+                            <label class="toggle-switch" style="margin-top:4px;">
+                                <input type="checkbox" name="main_gallery" value="1" {{ old('main_gallery', ($gallery->main_gallery ?? true)) ? 'checked' : '' }}>
+                                <span class="toggle-slider"></span>
+                            </label>
                         </div>
                         <div class="form-row-label">
                             <label>Thumb Image</label>
@@ -127,9 +154,14 @@
                         <div class="form-row-label">
                             <label>Show on Website</label>
                             <label class="toggle-switch" style="margin-top:4px;">
-                                <input type="checkbox" name="show_on_website" value="1" checked>
+                                <input type="checkbox" name="show_on_website" value="1" {{ old('show_on_website', ($gallery->show_on_website ?? true)) ? 'checked' : '' }}>
                                 <span class="toggle-slider"></span>
                             </label>
+                        </div>
+                        <div class="form-row-label">
+                            <label>Video URLs <span style="color:#8a94a6;font-weight:400;">(optional, one per line)</span></label>
+                            <textarea name="video_urls" class="form-control" rows="3" placeholder="https://youtu.be/...&#10;https://vimeo.com/..."></textarea>
+                            <div style="color:#8a94a6;font-size:12px;margin-top:6px;">Paste YouTube / Vimeo links to add videos — they show on the program's Video tab.</div>
                         </div>
                         <div class="save-row">
                             <button type="submit" class="btn btn-save"><i class="fas fa-circle-plus btn-icon"></i> Save</button>

@@ -2015,6 +2015,16 @@
                         </a>
                     </li>
 
+                    @canFeature('website')
+                    <li class="nav-item">
+                        <a href="{{ route('admin.custom-domain.index') }}"
+                            class="nav-link {{ request()->routeIs('admin.custom-domain.*') ? 'active' : '' }}">
+                            <i class="nav-icon bi bi-hdd-network"></i>
+                            <p>Custom Domain</p>
+                        </a>
+                    </li>
+                    @endcanFeature
+
                     {{-- ── School Hub Tools ── --}}
                     @php $secSchoolHubTools = $secNotifications || $secCalendar || request()->routeIs('admin.reports.*') || request()->routeIs('admin.actions.*') || request()->routeIs('admin.builders.*'); @endphp
                     <li class="nav-item nav-section {{ $secSchoolHubTools ? 'menu-open' : '' }}">

@@ -10,9 +10,11 @@ class Event extends Model
     use HasTenantScope;
 
     protected $fillable = [
-        'tenant_id', 'title', 'slug', 'description', 'featured_image',
+        'tenant_id', 'title', 'slug', 'description', 'featured_image', 'gallery_id',
         'venue', 'start_date', 'end_date', 'is_featured', 'status',
     ];
+
+    public function gallery() { return $this->belongsTo(CmsGallery::class, 'gallery_id'); }
 
     protected function casts(): array
     {

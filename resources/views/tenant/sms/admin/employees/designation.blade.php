@@ -1,13 +1,20 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
         <h4 class="mb-0 fw-bold d-flex align-items-center gap-2">
-            <i class="bi bi-person-badge-fill text-primary"></i> Designations
+            <i class="bi bi-person-badge-fill text-primary"></i> Staff Roles
         </h4>
-        <div class="text-muted small">Manage employee designations / job titles</div>
+        <div class="text-muted small">Job titles / roles — drive panel permissions and mobile-app access</div>
     </div>
+    <form method="POST" action="{{ route('admin.employees.designation.restore-defaults') }}" class="m-0">
+        @csrf
+        <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold"
+                title="Add any missing standard roles (Principal, Teacher, Librarian…). Existing roles are never changed.">
+            <i class="bi bi-stars me-1"></i> Add standard roles
+        </button>
+    </form>
 </div>
 
 <x-alert />
@@ -80,12 +87,14 @@
                         <thead>
                             <tr>
                                 <th class="ps-4" width="60">Sl</th>
-                                <th>Name</th>
+                                <th>Role</th>
+                                <th width="180">Access</th>
                                 <th class="text-center pe-4" width="140">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($designations as $key => $desig)
+                                @php $permCount = count($desig->permissions ?? []); @endphp
                                 <tr>
                                     <td class="ps-4 text-muted small">{{ $key + 1 }}</td>
                                     <td>
@@ -94,8 +103,34 @@
                                                  style="width:30px;height:30px;background:rgba(59,130,246,.1);color:#3b82f6;">
                                                 <i class="bi bi-person-badge" style="font-size:.8rem;"></i>
                                             </div>
-                                            <span class="fw-semibold small">{{ $desig->name }}</span>
+                                            <div>
+                                                <span class="fw-semibold small">{{ $desig->name }}</span>
+                                                @if($desig->isBuiltIn())
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary ms-1" style="font-size:.62rem;">Built-in</span>
+                                                @else
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1" style="font-size:.62rem;">Custom</span>
+                                                @endif
+                                                <div class="text-muted" style="font-size:.72rem;">{{ $desig->employees_count }} staff</div>
+                                            </div>
                                         </div>
+                                    </td>
+                                    <td>
+                                        <a href="{{ route('admin.employees.permissions.edit', $desig->id) }}"
+                                           class="badge bg-light text-dark border text-decoration-none"
+                                           title="Edit this role's permissions">
+                                            <i class="bi bi-key me-1"></i>{{ $permCount }} permission{{ $permCount === 1 ? '' : 's' }}
+                                        </a>
+                                        @if($desig->hasMobileAccess())
+                                            <span class="badge bg-success bg-opacity-10 text-success ms-1"
+                                                  title="This role can sign in to the mobile app">
+                                                <i class="bi bi-phone me-1"></i>App
+                                            </span>
+                                        @else
+                                            <span class="badge bg-light text-muted border ms-1"
+                                                  title="No mobile-app access — tick &quot;Mobile App Login&quot; in this role's permissions to enable">
+                                                <i class="bi bi-phone-vibrate me-1"></i>No app
+                                            </span>
+                                        @endif
                                     </td>
                                     <td class="text-center pe-4">
                                         <div class="d-flex align-items-center justify-content-center gap-1">
@@ -123,10 +158,10 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="text-center py-5 text-muted">
+                                    <td colspan="4" class="text-center py-5 text-muted">
                                         <i class="bi bi-person-badge d-block mb-2" style="font-size:2rem;opacity:.3;"></i>
-                                        <div class="small fw-semibold">No designations yet</div>
-                                        <div style="font-size:.78rem;">Add your first designation using the form on the left.</div>
+                                        <div class="small fw-semibold">No roles yet</div>
+                                        <div style="font-size:.78rem;">Click <strong>Add standard roles</strong> above, or add one using the form on the left.</div>
                                     </td>
                                 </tr>
                             @endforelse

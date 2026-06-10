@@ -7,7 +7,7 @@
     // Flatten all images across galleries for the lightbox
     $allImages = [];
     foreach ($galleries as $g) {
-        foreach ($g->images as $img) {
+        foreach ($g->images->where('media_type', 'image')->filter(fn ($img) => !empty($img->image_path)) as $img) {
             $allImages[] = [
                 'src'     => url('storage/' . $img->image_path),
                 'caption' => $g->title,
@@ -60,8 +60,9 @@
             @php $lbIdx = 0; @endphp
             @foreach ($galleries as $g)
                 @php
-                    $imgs = $g->images->count()
-                        ? $g->images
+                    $imageItems = $g->images->where('media_type', 'image')->filter(fn ($img) => !empty($img->image_path))->values();
+                    $imgs = $imageItems->count()
+                        ? $imageItems
                         : (!empty($g->thumb_image) ? collect([(object)['image_path' => $g->thumb_image]]) : collect([]));
                 @endphp
                 @foreach ($imgs as $img)

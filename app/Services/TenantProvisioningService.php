@@ -91,7 +91,8 @@ class TenantProvisioningService
      */
     public function loginUrl(Tenant $tenant): string
     {
-        return 'https://' . $tenant->subdomain . '.' . Tenant::centralDomain() . '/admin/login';
+        // /login is the canonical tenant login page (/admin/login 301s to it)
+        return 'https://' . $tenant->subdomain . '.' . Tenant::centralDomain() . '/login';
     }
 
     private function seedSiteSettings(Tenant $tenant, array $data, ?string $websiteTemplate): void

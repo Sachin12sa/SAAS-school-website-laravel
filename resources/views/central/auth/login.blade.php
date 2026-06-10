@@ -5,15 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Super Admin Login — Shikshara</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700&family=DM+Sans:wght@400;500&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
-            font-family: 'DM Sans', sans-serif;
-            background: #1D1D1B;
-            color: #F1EFE8;
+            font-family: 'Outfit', sans-serif;
+            background: #23291F;
+            color: #FFF8EE;
         }
 
         .mono {
@@ -21,27 +19,12 @@
         }
 
         .head {
-            font-family: 'Syne', sans-serif;
-        }
-
-        .brand-mark {
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            background:
-                radial-gradient(circle at 50% 50%, #fff 0 5px, transparent 5px),
-                radial-gradient(circle at 50% 7%, #fff 0 3px, transparent 3px),
-                radial-gradient(circle at 86% 30%, #fff 0 3px, transparent 3px),
-                radial-gradient(circle at 86% 70%, #fff 0 3px, transparent 3px),
-                radial-gradient(circle at 50% 93%, #fff 0 3px, transparent 3px),
-                radial-gradient(circle at 14% 70%, #fff 0 3px, transparent 3px),
-                radial-gradient(circle at 14% 30%, #fff 0 3px, transparent 3px);
-            border: 1.5px solid rgba(255,255,255,.9);
+            font-family: 'Outfit', sans-serif;
         }
 
         input:-webkit-autofill {
-            -webkit-box-shadow: 0 0 0 100px #262723 inset !important;
-            -webkit-text-fill-color: #F1EFE8 !important;
+            -webkit-box-shadow: 0 0 0 100px #2D3329 inset !important;
+            -webkit-text-fill-color: #FFF8EE !important;
         }
     </style>
 </head>
@@ -57,15 +40,15 @@
         {{-- Logo --}}
         <div class="text-center mb-8">
             <div class="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center"
-                style="background:#0C447C;border:1px solid rgba(230,241,251,.20)">
-                <span class="brand-mark" aria-hidden="true"></span>
+                style="background:#FFF8EE;border:1px solid rgba(255,209,102,.24)">
+                <img src="{{ asset('brand/shikshara-mark-light.svg') }}" alt="Shikshara" class="w-14 h-14 rounded-2xl">
             </div>
             <p class="mono text-xs mb-1" style="color:#A7A59D;letter-spacing:.1em">SHIKSHARA PLATFORM</p>
-            <h1 class="head font-bold text-xl" style="color:#F1EFE8">Super Admin</h1>
+            <h1 class="head font-bold text-xl" style="color:#FFF8EE">Super Admin</h1>
         </div>
 
         {{-- Card --}}
-        <div class="rounded-2xl p-7" style="background:#262723;border:1px solid rgba(241,239,232,.10)">
+        <div class="rounded-2xl p-7" style="background:#2D3329;border:1px solid rgba(255,248,238,.10)">
 
             @if ($errors->any())
                 <div class="mb-5 px-4 py-3 rounded-lg text-xs font-medium mono"
@@ -82,9 +65,9 @@
                         style="color:#A7A59D;letter-spacing:.04em">EMAIL ADDRESS</label>
                     <input name="email" type="email" value="{{ old('email') }}" required autofocus
                         class="w-full px-4 py-3 rounded-xl text-sm transition-all outline-none"
-                        style="background:#1D1D1B;border:1px solid rgba(241,239,232,.12);color:#F1EFE8"
-                        onfocus="this.style.borderColor='rgba(24,95,165,.55)'"
-                        onblur="this.style.borderColor='rgba(241,239,232,.12)'" placeholder="admin@yoursaas.com">
+                        style="background:#23291F;border:1px solid rgba(255,248,238,.12);color:#FFF8EE"
+                        onfocus="this.style.borderColor='rgba(245,166,35,.72)'"
+                        onblur="this.style.borderColor='rgba(255,248,238,.12)'" placeholder="admin@yoursaas.com">
                 </div>
 
                 <div>
@@ -92,9 +75,9 @@
                         style="color:#A7A59D;letter-spacing:.04em">PASSWORD</label>
                     <input name="password" type="password" required
                         class="w-full px-4 py-3 rounded-xl text-sm transition-all outline-none"
-                        style="background:#1D1D1B;border:1px solid rgba(241,239,232,.12);color:#F1EFE8"
-                        onfocus="this.style.borderColor='rgba(24,95,165,.55)'"
-                        onblur="this.style.borderColor='rgba(241,239,232,.12)'" placeholder="••••••••">
+                        style="background:#23291F;border:1px solid rgba(255,248,238,.12);color:#FFF8EE"
+                        onfocus="this.style.borderColor='rgba(245,166,35,.72)'"
+                        onblur="this.style.borderColor='rgba(255,248,238,.12)'" placeholder="••••••••">
                 </div>
 
                 <label class="flex items-center gap-2.5 cursor-pointer">
@@ -103,7 +86,7 @@
                 </label>
 
                 <button type="submit" class="w-full py-3 rounded-xl text-sm font-semibold transition-all mt-2"
-                    style="background:#185FA5;color:#F1EFE8"
+                    style="background:#2D6A4F;color:#FFF8EE"
                     onmouseover="this.style.opacity='.9';this.style.transform='translateY(-1px)'"
                     onmouseout="this.style.opacity='1';this.style.transform=''">
                     Sign in to platform →

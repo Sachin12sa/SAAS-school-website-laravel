@@ -138,7 +138,10 @@ class TenantController extends Controller
         tenancy()->initialize($tenant);
 
         $tenantStats = [
-            'users'       => User::count(),
+            'users'       => User::where('is_delete', 0)->count(),
+            'students'    => User::where('user_type', 3)->where('is_delete', 0)->count(),
+            'staff'       => User::whereIn('user_type', [1, 2])->where('is_delete', 0)->count(),
+            'parents'     => User::where('user_type', 4)->where('is_delete', 0)->count(),
             'news'        => \App\Models\NewsPost::count(),
             'events'      => \App\Models\Event::count(),
             'admissions'  => \App\Models\Admission::count(),
@@ -147,11 +150,48 @@ class TenantController extends Controller
             'teachers'    => \App\Models\TeacherWebsite::count(),
         ];
 
+        $adminUser = $this->primaryAdmin($tenant);
         $recentAdmissions = \App\Models\Admission::latest()->take(5)->get();
 
         tenancy()->end();
 
-        return view('central.superadmin.schools.show', compact('tenant', 'tenantStats', 'recentAdmissions'));
+        $addons = TenantAddon::forTenant($tenant->id)->active()->pluck('addon_slug')->toArray();
+
+        return view('central.superadmin.schools.show', compact('tenant', 'tenantStats', 'recentAdmissions', 'adminUser', 'addons'));
+    }
+
+    /** The school's primary admin (matches the tenant email, else the first admin). */
+    private function primaryAdmin(Tenant $tenant): ?User
+    {
+        return User::where('user_type', 1)->where('is_delete', 0)
+            ->when($tenant->email, fn ($q) => $q->orderByRaw('CASE WHEN email = ? THEN 0 ELSE 1 END', [$tenant->email]))
+            ->orderBy('id')
+            ->first();
+    }
+
+    /** Super admin resets a school's admin password and is shown the new one once. */
+    public function resetAdminPassword(Tenant $tenant)
+    {
+        tenancy()->initialize($tenant);
+
+        $admin = $this->primaryAdmin($tenant);
+        if (! $admin) {
+            tenancy()->end();
+            return back()->with('error', 'No admin account found for this school.');
+        }
+
+        $newPassword = \Illuminate\Support\Str::password(10, true, true, false, false);
+        $admin->password = \Illuminate\Support\Facades\Hash::make($newPassword);
+        $admin->status   = 1; // ensure the account is enabled
+        $admin->save();
+        if (method_exists($admin, 'tokens')) {
+            $admin->tokens()->delete();
+        }
+
+        $flash = ['email' => $admin->email, 'username' => $admin->username, 'password' => $newPassword];
+        tenancy()->end();
+
+        return back()->with('admin_password', $flash);
     }
 
     /**
@@ -221,8 +261,13 @@ class TenantController extends Controller
         }
 
         $selectedPlan = Plan::where('slug', $data['plan'])->first();
-        $planHasWebsite = in_array('website', $selectedPlan?->features ?? []);
-        $websiteTemplate = $planHasWebsite ? ($data['website_template'] ?? 'template_1') : null;
+        // Website is now an add-on (not a base plan feature), so check the school's actual
+        // entitlement — its plan, an active add-on/override, or one being granted in this save.
+        $hasWebsite = in_array('website', $selectedPlan?->features ?? [])
+            || in_array('website', $data['addon_slugs'] ?? [])
+            || in_array('website', $data['extra_features'] ?? [])
+            || $tenant->hasFeature('website');
+        $websiteTemplate = $hasWebsite ? ($data['website_template'] ?? 'template_1') : null;
 
         // Capture the previous plan + status so we can notify the school of any change.
         $oldPlanSlug = $tenant->plan;
@@ -243,19 +288,21 @@ class TenantController extends Controller
 
         $tenant->update($updateData);
 
-        // ── Sync free module overrides (TenantFeature) ───────────────────────
-        $requestedFeatures = $data['extra_features'] ?? [];
-
-        TenantFeature::where('tenant_id', $tenant->id)
-            ->whereIn('feature', array_keys(self::TOGGLEABLE_FEATURES))
-            ->whereNotIn('feature', $requestedFeatures)
-            ->delete();
-
-        foreach ($requestedFeatures as $feature) {
-            TenantFeature::updateOrCreate(
-                ['tenant_id' => $tenant->id, 'feature' => $feature],
-                ['granted_by' => Auth::id(), 'expires_at' => null, 'note' => 'Enabled by super admin']
-            );
+        // Module overrides (TenantFeature) are managed in Super Admin → Module Access,
+        // not on this form — so we intentionally do NOT sync/clear them here. (Only sync
+        // if the field is explicitly submitted, e.g. via API.)
+        if ($request->has('extra_features')) {
+            $requestedFeatures = $data['extra_features'] ?? [];
+            TenantFeature::where('tenant_id', $tenant->id)
+                ->whereIn('feature', array_keys(self::TOGGLEABLE_FEATURES))
+                ->whereNotIn('feature', $requestedFeatures)
+                ->delete();
+            foreach ($requestedFeatures as $feature) {
+                TenantFeature::updateOrCreate(
+                    ['tenant_id' => $tenant->id, 'feature' => $feature],
+                    ['granted_by' => Auth::id(), 'expires_at' => null, 'note' => 'Enabled by super admin']
+                );
+            }
         }
 
         // ── Sync paid add-ons (TenantAddon — manual grants only) ─────────────

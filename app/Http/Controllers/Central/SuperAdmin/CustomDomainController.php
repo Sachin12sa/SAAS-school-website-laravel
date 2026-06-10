@@ -35,10 +35,33 @@ class CustomDomainController extends Controller
         return view('central.superadmin.custom-domains.index', compact('domains'));
     }
 
+    /**
+     * Check the ownership TXT record and mark the domain verified.
+     */
+    public function verify(CustomDomain $domain)
+    {
+        if ($domain->checkOwnershipDns()) {
+            $domain->update(['verified_at' => now()]);
+
+            return back()->with('success', "Ownership of \"{$domain->custom_domain}\" verified.");
+        }
+
+        return back()->with('error', "TXT record not found yet for \"{$domain->custom_domain}\". DNS can take a few minutes to propagate — try again shortly.");
+    }
+
     public function approve(CustomDomain $domain)
     {
         if ($domain->status === 'approved') {
             return back()->with('error', "\"{$domain->custom_domain}\" has already been approved.");
+        }
+
+        // Confirm ownership first (auto-verify if the TXT record is now present).
+        if (! $domain->isVerified()) {
+            if ($domain->checkOwnershipDns()) {
+                $domain->update(['verified_at' => now()]);
+            } else {
+                return back()->with('error', "Cannot approve \"{$domain->custom_domain}\" — ownership not verified. Ask the school to add the TXT record, then click Verify.");
+            }
         }
 
         $tenant = $domain->tenant;
@@ -62,7 +85,8 @@ class CustomDomainController extends Controller
                 'approved_by' => auth('admin')->id(),
             ]);
 
-            // Register the domain with stancl/tenancy so requests to it actually route to this tenant.
+            // Register the domain with stancl/tenancy so requests to it actually
+            // route to this tenant (InitializeTenancyByDomain reads the domains table).
             $tenant->domains()->firstOrCreate(['domain' => $domain->custom_domain]);
         });
 
@@ -74,7 +98,7 @@ class CustomDomainController extends Controller
             report($e);
         }
 
-        return back()->with('success', "Custom domain \"{$domain->custom_domain}\" approved and is now live.");
+        return back()->with('success', "Custom domain \"{$domain->custom_domain}\" approved and routed to {$tenant->name}. Make sure DNS (CNAME) and SSL (Cloudflare) are configured.");
     }
 
     public function reject(Request $request, CustomDomain $domain)
@@ -113,12 +137,10 @@ class CustomDomainController extends Controller
 
     public function destroy(CustomDomain $domain)
     {
-        // Deregister the routed domain from stancl/tenancy before deleting the request,
-        // so the school's site doesn't keep responding on a domain we no longer track.
-        if ($domain->status === 'approved' && $domain->tenant) {
-            $domain->tenant->domains()->where('domain', $domain->custom_domain)->delete();
-        }
-
+        // Deregister the routed domain from stancl/tenancy before deleting the
+        // request, so the school's site doesn't keep responding on a domain we
+        // no longer track (any status — covers stale/partial states too).
+        $domain->tenant?->domains()->where('domain', $domain->custom_domain)->delete();
         $domain->delete();
 
         return back()->with('success', 'Domain request deleted.');

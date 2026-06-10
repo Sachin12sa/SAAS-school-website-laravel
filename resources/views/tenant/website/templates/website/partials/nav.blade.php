@@ -6,13 +6,35 @@
     $navStyle = $settings['nav_style'] ?? 'two-tier';
     $rootMenuItems = ($mainMenu && $mainMenu->items) ? $mainMenu->items : collect();
     $primaryUrls = ['/about', '/gallery', '/contact'];
+    // "Home" has its own dedicated link and "School App" is replaced by the Login button —
+    // drop both from the dynamic menu so they don't appear twice.
+    $homeUrls = array_map(fn ($u) => rtrim((string) $u, '/'), ['#', '/', url('/'), route('tenant.home')]);
+    $rootMenuItems = $rootMenuItems->reject(function ($item) use ($homeUrls) {
+        $title = strtolower(trim($item->title));
+        return $title === 'home'
+            || str_contains($title, 'school app')
+            || in_array(rtrim((string) $item->url, '/'), $homeUrls, true);
+    })->values();
     $primaryItems = $rootMenuItems->filter(fn ($item) => $item->children->isNotEmpty() || in_array($item->url, $primaryUrls, true))->values();
     $secondaryItems = $rootMenuItems->reject(fn ($item) => $primaryItems->contains('id', $item->id) || $item->url === '#')->values();
+
+    // Essential public links — always reachable. Shown only if the menu doesn't already include them.
+    $menuUrlSet = collect();
+    foreach ($rootMenuItems as $mi) {
+        $menuUrlSet->push(rtrim((string) $mi->url, '/'));
+        foreach ($mi->children as $mc) { $menuUrlSet->push(rtrim((string) $mc->url, '/')); }
+    }
+    $essentialLinks = collect([
+        ['Gallery', route('gallery.index')],
+        ['News',    route('news.index')],
+        ['Events',  route('events.index')],
+        ['Contact', route('contact')],
+    ])->reject(fn ($l) => $menuUrlSet->contains(rtrim($l[1], '/')))->values();
 @endphp
 
 <nav class="sticky top-0 z-50 border-b-[3px] border-gold {{ $navStyle === 'glass' ? 'backdrop-blur-xl bg-white/85' : '' }}" role="navigation" aria-label="Main navigation">
     <div class="hidden md:block bg-navy text-white/55">
-        <div class="max-w-7xl mx-auto px-6 h-9 flex items-center justify-between text-xs">
+        <div class="w-full px-5 lg:px-10 xl:px-14 h-9 flex items-center justify-between text-xs">
             <div class="flex items-center gap-6">
                 @if(!empty($settings['phone']) || !empty($settings['mobile_no']))
                     <span class="inline-flex items-center gap-2"><i class="bi bi-telephone-fill"></i>{{ $settings['phone'] ?? $settings['mobile_no'] }}</span>
@@ -32,7 +54,7 @@
     </div>
 
     <div style="{{ $navStyle === 'glass' ? '' : 'background:var(--c-nav-bg);' }}color:var(--c-nav-text)">
-    <div class="max-w-7xl mx-auto px-6 flex items-center justify-between h-[72px]">
+    <div class="w-full px-5 lg:px-10 xl:px-14 flex items-center justify-between h-[72px]">
 
         {{-- Logo --}}
         <a href="{{ route('tenant.home') }}" class="flex items-center gap-3 flex-shrink-0">
@@ -105,6 +127,11 @@
                 @endforeach
             @endif
 
+            {{-- Essential public links (Gallery, News, Events, Contact) --}}
+            @foreach ($essentialLinks as [$label, $href])
+                <a href="{{ $href }}" class="{{ $navLinkClass }} {{ rtrim($currentUrl,'/') === rtrim($href,'/') ? $navActive : $navInactive }}">{{ $label }}</a>
+            @endforeach
+
             {{-- Calendar dropdown in navbar --}}
             <div class="relative nav-dropdown">
                 <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
@@ -143,9 +170,6 @@
                     </svg>
                 </button>
                 <div class="nav-dropdown-panel absolute top-full right-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
-                    <a href="{{ route('tenant.login') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
-                        <i class="bi bi-box-arrow-in-right text-gold"></i>Student Login
-                    </a>
                     <a href="{{ route('admit-card') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
                         <i class="bi bi-card-heading text-gold"></i>Admit Card
                     </a>
@@ -158,9 +182,15 @@
                 </div>
             </div>
 
+            <a href="{{ route('tenant.login') }}"
+               class="ml-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy text-white text-sm font-semibold
+                      transition-all duration-150 hover:bg-navy/90 active:scale-[0.97]">
+                <i class="bi bi-box-arrow-in-right"></i>Login
+            </a>
+
             @if (!empty($settings['admission_open']) && $settings['admission_open'] === 'true')
                 <a href="{{ route('admissions') }}"
-                   class="ml-3 px-5 py-2.5 rounded-lg bg-gold hover:bg-gold-light text-navy text-sm font-semibold
+                   class="ml-2 px-5 py-2.5 rounded-lg bg-gold hover:bg-gold-light text-navy text-sm font-semibold
                           transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(200,146,42,.4)]
                           active:scale-[0.97]">
                     Apply Now
@@ -182,7 +212,7 @@
 
     @if($secondaryItems->count())
         <div class="hidden lg:block bg-navy border-t border-white/10">
-            <div class="max-w-7xl mx-auto px-6 h-[58px] flex items-center gap-2">
+            <div class="w-full px-5 lg:px-10 xl:px-14 h-[58px] flex items-center gap-2">
                 @foreach($secondaryItems as $item)
                     @if($item->children->isEmpty())
                         <a href="{{ $item->url }}" target="{{ $item->target }}"
@@ -251,8 +281,13 @@
     {{-- Mobile menu (animated via CSS max-height) --}}
     <div id="mobile-menu" class="lg:hidden" style="background:color-mix(in srgb,var(--c-nav-bg),var(--c-navy) 8%)" aria-label="Mobile navigation">
         <div class="px-5 pb-5 pt-1 space-y-0.5">
-            @if ($mainMenu && $mainMenu->items->count())
-                @foreach ($mainMenu->items as $item)
+            <a href="{{ route('tenant.home') }}"
+               class="flex items-center gap-2 py-3 text-sm font-medium border-b last:border-0 transition-colors"
+               style="border-color:color-mix(in srgb,var(--c-nav-text),transparent 88%);color:var(--c-nav-text)">
+                Home
+            </a>
+            @if ($rootMenuItems->count())
+                @foreach ($rootMenuItems as $item)
                     <a href="{{ $item->url }}" target="{{ $item->target }}"
                        class="flex items-center gap-2 py-3 text-sm font-medium border-b last:border-0 transition-colors"
                        style="border-color:color-mix(in srgb,var(--c-nav-text),transparent 88%);color:var(--c-nav-text)">
@@ -283,6 +318,15 @@
                     </a>
                 @endforeach
             @endif
+
+            @foreach ($essentialLinks as [$label, $href])
+                <a href="{{ $href }}" class="flex items-center gap-2 py-3 text-sm font-medium border-b last:border-0 transition-colors" style="border-color:color-mix(in srgb,var(--c-nav-text),transparent 88%);color:var(--c-nav-text)">{{ $label }}</a>
+            @endforeach
+
+            <a href="{{ route('tenant.login') }}"
+               class="flex items-center justify-center gap-2 mt-3 py-3 bg-navy rounded-xl text-white font-semibold text-sm hover:bg-navy/90 transition-colors">
+                <i class="bi bi-box-arrow-in-right"></i>Login
+            </a>
 
             @if (!empty($settings['admission_open']) && $settings['admission_open'] === 'true')
                 <a href="{{ route('admissions') }}"

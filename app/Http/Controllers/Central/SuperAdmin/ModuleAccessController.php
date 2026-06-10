@@ -20,18 +20,13 @@ class ModuleAccessController extends Controller
      */
     public const AI_TIERS = [
         'none'      => [],
-        'starter'   => [
-            'ai_notices', 'ai_sms', 'ai_homework',
-            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
-        ],
+        'starter'   => ['ai_generators'],
         'pro'       => [
-            'ai_notices', 'ai_sms', 'ai_homework',
-            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
+            'ai_generators',
             'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
         ],
         'unlimited' => [
-            'ai_notices', 'ai_sms', 'ai_homework',
-            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
+            'ai_generators',
             'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
             'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
         ],

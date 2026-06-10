@@ -215,7 +215,8 @@
             </div>
         </div>
 
-        {{-- ── Free Module Overrides ────────────────────────────────────────── --}}
+        {{-- Module overrides are managed in Super Admin → Module Access. --}}
+        @if(false)
         <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
             <div class="flex items-center gap-3 mb-4">
                 <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -287,6 +288,7 @@
                 Features included in the school's plan are shown as <span style="color:#00d4a0">via plan</span> and cannot be removed here — change the plan instead.
             </p>
         </div>
+        @endif
 
         {{-- ── Extra Add-ons (Paid) ─────────────────────────────────────────── --}}
         @php
