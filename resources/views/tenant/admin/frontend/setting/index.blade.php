@@ -52,6 +52,25 @@
     <form method="POST" action="{{ route('admin.frontend.setting.update') }}" enctype="multipart/form-data">
         @csrf
 
+        @if(session('success'))
+            <div style="display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13.5px;font-weight:600;">
+                <i class="fas fa-circle-check"></i> {{ session('success') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13.5px;">
+                <div style="display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:6px;">
+                    <i class="fas fa-triangle-exclamation"></i> Please fix the following before saving:
+                </div>
+                <ul style="margin:0;padding-left:30px;">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="settings-tabbar" data-settings-tabs>
             <button type="button" class="active" data-settings-tab="identity"><i class="fas fa-school"></i> School Identity</button>
             <button type="button" data-settings-tab="branding"><i class="fas fa-image"></i> Logo & Media</button>
@@ -95,31 +114,79 @@
 
                 {{-- CMS Title --}}
                 <div class="form-row-label">
-                    <label>CMS Title <span class="req">*</span></label>
+                    <label>CMS Title</label>
                     <input type="text" name="cms_title" class="form-control"
-                           value="{{ old('cms_title', $settings['cms_title'] ?? '') }}" required>
+                           placeholder="{{ $settings['school_name'] ?? tenant('name') ?? 'Our School' }}"
+                           value="{{ old('cms_title', $settings['cms_title'] ?? '') }}">
                 </div>
 
                 {{-- CMS URL Alias --}}
                 <div class="form-row-label">
-                    <label>CMS Url Alias <span class="req">*</span></label>
+                    <label>CMS Url Alias <span style="color:var(--fe-text-m);font-weight:400;">(optional)</span></label>
                     <input type="text" name="cms_url_alias" class="form-control"
-                           value="{{ old('cms_url_alias', $settings['cms_url_alias'] ?? '') }}" required>
+                           value="{{ old('cms_url_alias', $settings['cms_url_alias'] ?? '') }}">
                 </div>
 
-                {{-- CMS Frontend --}}
+                {{-- Public Site Mode --}}
                 <div class="form-row-label">
-                    <label>CMS Frontend <span class="req">*</span></label>
+                    <label>Public Site Mode <span class="req">*</span></label>
                     <div class="radio-group">
                         <label class="radio-item">
                             <input type="radio" name="cms_frontend" value="enabled"
-                                {{ ($settings['cms_frontend'] ?? 'enabled') === 'enabled' ? 'checked' : '' }}>
-                            <span class="radio-dot"></span><label>Enabled</label>
+                                {{ ($settings['cms_frontend'] ?? 'disabled') === 'enabled' ? 'checked' : '' }}>
+                            <span class="radio-dot"></span><label>Full Website</label>
                         </label>
                         <label class="radio-item">
                             <input type="radio" name="cms_frontend" value="disabled"
-                                {{ ($settings['cms_frontend'] ?? '') === 'disabled' ? 'checked' : '' }}>
-                            <label>Disabled</label>
+                                {{ ($settings['cms_frontend'] ?? 'disabled') !== 'enabled' ? 'checked' : '' }}>
+                            <span class="radio-dot"></span><label>One-Page Landing</label>
+                        </label>
+                    </div>
+                </div>
+                <p class="settings-panel-note" style="display:block;margin:-6px 0 14px;color:#94a3b8;font-size:12.5px;">
+                    <strong>Full Website</strong> shows your multi-page CMS site (requires the Website feature in your plan).
+                    <strong>One-Page Landing</strong> shows a clean, auto-built single page with your school details and a portal login —
+                    ideal if you don't need a full website.
+                </p>
+
+                {{-- One-page landing settings (used when Public Site Mode = One-Page Landing) --}}
+                <div class="form-row-label">
+                    <label>Landing Tagline</label>
+                    <input type="text" name="landing_tagline" class="form-control" placeholder="Excellence in Education"
+                           value="{{ old('landing_tagline', $settings['landing_tagline'] ?? '') }}">
+                </div>
+                <div class="form-row-label">
+                    <label>Landing Intro</label>
+                    <textarea name="landing_intro" class="form-control" rows="2"
+                              placeholder="A short welcome line shown on your one-page landing">{{ old('landing_intro', $settings['landing_intro'] ?? '') }}</textarea>
+                </div>
+                <div class="form-row-label">
+                    <label>Show Contact on Landing</label>
+                    <div class="radio-group">
+                        <label class="radio-item">
+                            <input type="radio" name="landing_show_contact" value="enabled"
+                                {{ ($settings['landing_show_contact'] ?? 'enabled') !== 'disabled' ? 'checked' : '' }}>
+                            <span class="radio-dot"></span><label>Show</label>
+                        </label>
+                        <label class="radio-item">
+                            <input type="radio" name="landing_show_contact" value="disabled"
+                                {{ ($settings['landing_show_contact'] ?? '') === 'disabled' ? 'checked' : '' }}>
+                            <span class="radio-dot"></span><label>Hide</label>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-row-label">
+                    <label>“Coming Soon” Ribbon</label>
+                    <div class="radio-group">
+                        <label class="radio-item">
+                            <input type="radio" name="landing_coming_soon" value="enabled"
+                                {{ ($settings['landing_coming_soon'] ?? '') === 'enabled' ? 'checked' : '' }}>
+                            <span class="radio-dot"></span><label>On</label>
+                        </label>
+                        <label class="radio-item">
+                            <input type="radio" name="landing_coming_soon" value="disabled"
+                                {{ ($settings['landing_coming_soon'] ?? 'disabled') !== 'enabled' ? 'checked' : '' }}>
+                            <span class="radio-dot"></span><label>Off</label>
                         </label>
                     </div>
                 </div>

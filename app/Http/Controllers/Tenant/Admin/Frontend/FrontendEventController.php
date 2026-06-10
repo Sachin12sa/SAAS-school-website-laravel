@@ -3,17 +3,20 @@
 namespace App\Http\Controllers\Tenant\Admin\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsGallery;
 use App\Models\Event;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class FrontendEventController extends Controller
 {
     public function index()
     {
         $events = Event::orderByDesc('start_date')->get();
+        $galleries = CmsGallery::orderBy('title')->get();
 
-        return view('tenant.admin.frontend.event.index', compact('events'));
+        return view('tenant.admin.frontend.event.index', compact('events', 'galleries'));
     }
 
     public function store(Request $request)
@@ -35,8 +38,9 @@ class FrontendEventController extends Controller
     public function edit(Event $event)
     {
         $events = Event::orderByDesc('start_date')->get();
+        $galleries = CmsGallery::orderBy('title')->get();
 
-        return view('tenant.admin.frontend.event.index', compact('events', 'event'));
+        return view('tenant.admin.frontend.event.index', compact('events', 'galleries', 'event'));
     }
 
     public function update(Request $request, Event $event)
@@ -74,6 +78,7 @@ class FrontendEventController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:250'],
             'description' => ['nullable', 'string'],
+            'gallery_id' => ['nullable', Rule::exists('cms_galleries', 'id')->where('tenant_id', tenant('id'))],
             'venue' => ['nullable', 'string', 'max:200'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],

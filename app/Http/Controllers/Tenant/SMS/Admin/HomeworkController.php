@@ -430,6 +430,11 @@ public function update(Request $request, $id)
             $homework->description = trim($request->message);
 
             if (!empty($request->file('document_file'))) {
+                // Security Check: Validate MIME types to prevent RCE
+                $request->validate([
+                    'document_file' => 'file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,jpg,jpeg,png,gif,zip'
+                ]);
+
                 $file = $request->file('document_file');
                 $ext = $file->getClientOriginalExtension();
                 
@@ -500,6 +505,11 @@ public function submit_homework_insert(Request $request, $homework_id)
 
         // 3. File Handling
         if (!empty($request->file('document_file'))) {
+            // Security Check: Validate MIME types to prevent RCE
+            $request->validate([
+                'document_file' => 'file|max:10240|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,jpg,jpeg,png,gif,zip'
+            ]);
+
             // Cleanup: Delete old file if it exists to save server space
             if (!empty($homework->document_file) && file_exists('upload/homework/'.$homework->document_file)) {
                 unlink('upload/homework/'.$homework->document_file);

@@ -58,7 +58,7 @@ class EnsureUserBelongsToTenant
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('tenant.admin.login')
+            return redirect()->route('tenant.login')
                 ->withErrors(['email' => 'You are not authorised to access this school portal.']);
         }
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" role="img" aria-labelledby="title desc">
+  <title id="title">Shikshara</title>
+  <desc id="desc">Shikshara bridge and sapling logo for dark backgrounds.</desc>
+  <defs>
+    <linearGradient id="leaf" x1="52" y1="12" x2="78" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 9)">
+    <rect width="94" height="94" rx="24" fill="#FFF8EE"/>
+    <path d="M23 62C27 40 36 27 47 27s20 13 24 35" fill="none" stroke="#2D6A4F" stroke-width="7.6" stroke-linecap="round"/>
+    <path d="M23 62c14-3 34-3 48 0" fill="none" stroke="#2D6A4F" stroke-width="7.6" stroke-linecap="round"/>
+    <path d="M47 24v18" fill="none" stroke="#2D6A4F" stroke-width="7.6" stroke-linecap="round"/>
+    <circle cx="41" cy="23" r="10" fill="#2D6A4F"/>
+    <path d="M50 33c14-4 22-12 25-25-13 3-23 11-26 24z" fill="url(#leaf)"/>
+  </g>
+  <g font-family="Outfit, Inter, Arial, sans-serif" font-size="62" font-weight="800" letter-spacing="-2.4">
+    <text x="122" y="73" fill="#FFF8EE">Shik</text>
+    <text x="244" y="73" fill="#FFD166">shara</text>
+  </g>
+</svg>

@@ -207,10 +207,14 @@
                         <div class="people-name" style="font-size:.88rem;">{{ $student->username ?: '—' }}</div>
                         <div class="people-login-mask mt-2">
                             <span>***</span>
-                            <span>
-                                @if($pageUser?->canAccess('student_password_view'))<i class="bi bi-eye-fill"></i>@endif
-                                @if($pageUser?->canAccess('student_reset_password'))<i class="bi bi-arrow-clockwise text-primary"></i>@endif
-                            </span>
+                            @if($pageUser?->canAccess('student_reset_password'))
+                                <button type="button" class="btn btn-sm btn-link p-0 ms-1 text-primary"
+                                        data-reset-pw-url="{{ route('admin.students.reset-password', $student->id) }}"
+                                        data-reset-pw-name="{{ $student->name }}"
+                                        title="Reset password — generates a new one, shown once">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            @endif
                         </div>
                     </td>
                 @endif
@@ -238,4 +242,6 @@
         @empty
         @endforelse
     </x-people.directory>
+
+    @include('tenant.sms.admin.partials._password_reset')
 @endsection

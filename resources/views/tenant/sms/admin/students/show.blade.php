@@ -592,6 +592,7 @@
                             <div class="record-nav-title">Profile & Records</div>
                             <button class="record-link active" type="button" data-detail-target="personal"><i class="bi bi-person-vcard-fill"></i> Personal Information</button>
                             <button class="record-link" type="button" data-detail-target="family"><i class="bi bi-people-fill"></i> Parent, Siblings & Fees</button>
+                            <button class="record-link" type="button" data-detail-target="receipts"><i class="bi bi-receipt"></i> Payment Receipts</button>
                             <button class="record-link" type="button" data-detail-target="operations"><i class="bi bi-magic"></i> ID Card & Certificate</button>
                             <button class="record-link" type="button" data-detail-target="documents"><i class="bi bi-file-earmark-fill"></i> Documents</button>
                             <button class="record-link" type="button" data-detail-target="previous"><i class="bi bi-clock-history"></i> Previous Year Information</button>
@@ -770,6 +771,33 @@
                                 </table>
                             @else
                                 <div class="empty-state">No fee records are assigned to this student yet.</div>
+                            @endif
+                        </section>
+
+                        <section class="detail-section-page" data-detail-section="receipts">
+                            <div class="detail-section-title"><i class="bi bi-receipt"></i>Payment Receipts</div>
+                            @if($payments->isNotEmpty())
+                                <table class="section-table">
+                                    <thead><tr><th>Receipt #</th><th>Date</th><th>Fee Type</th><th>Amount</th><th>Method</th><th>Collected By</th><th class="text-end">Receipt</th></tr></thead>
+                                    <tbody>
+                                        @foreach($payments as $payment)
+                                            <tr>
+                                                <td>{{ $dash($payment->receipt_no) }}</td>
+                                                <td>{{ $dash(optional($payment->payment_date)->format('Y-m-d')) }}</td>
+                                                <td>{{ $dash($payment->studentFee?->feeType?->name) }}</td>
+                                                <td>{{ $money($payment->amount) }}</td>
+                                                <td>{{ $dash($headline($payment->payment_method)) }}</td>
+                                                <td>{{ $dash($payment->collector?->name) }}</td>
+                                                <td class="text-end" style="white-space:nowrap">
+                                                    <a href="{{ route('admin.finance.payments.receipt', $payment->id) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="View receipt"><i class="bi bi-eye"></i></a>
+                                                    <a href="{{ route('admin.finance.payments.receipt.print', $payment->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print receipt"><i class="bi bi-printer"></i></a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            @else
+                                <div class="empty-state">No payments have been collected from this student yet. Once a fee is collected, its receipt will appear here.</div>
                             @endif
                         </section>
 

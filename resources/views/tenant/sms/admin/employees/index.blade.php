@@ -187,16 +187,15 @@
                     <td>
                         <div class="people-login-mask">
                             <span>***</span>
-                            @if($pageUser?->canAccess('staff_password_view'))
-                                <span><i class="bi bi-eye-fill"></i></span>
-                            @endif
                         </div>
                         @if($canEditEmployee)
-                            <a href="{{ route('admin.employees.edit', $employee->id) }}#password"
+                            <button type="button"
                                class="btn btn-sm btn-warning mt-1"
-                               title="Go to edit page to reset password">
+                               data-reset-pw-url="{{ route('admin.employees.reset-password', $employee->id) }}"
+                               data-reset-pw-name="{{ $employee->name }}"
+                               title="Reset password — generates a new one, shown once">
                                <i class="bi bi-key-fill me-1"></i>Reset
-                            </a>
+                            </button>
                         @endif
                     </td>
                 @endif
@@ -304,4 +303,6 @@
         </div>
     @endforeach
     @endif
+
+    @include('tenant.sms.admin.partials._password_reset')
 @endsection

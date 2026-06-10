@@ -99,6 +99,18 @@
                             <input type="text" name="venue" class="form-control" value="{{ old('venue', $event->venue ?? '') }}" placeholder="School auditorium">
                         </div>
                         <div class="form-row-label">
+                            <label>Photo Gallery</label>
+                            <div class="form-select-wrap" style="max-width:300px;">
+                                <select name="gallery_id" class="form-control">
+                                    <option value="">— No gallery —</option>
+                                    @foreach($galleries ?? [] as $gal)
+                                        <option value="{{ $gal->id }}" {{ (string) old('gallery_id', $event->gallery_id ?? '') === (string) $gal->id ? 'selected' : '' }}>{{ $gal->title }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div style="color:#8a94a6;font-size:12px;margin-top:6px;">Link an album — its photos show on this event's page.</div>
+                        </div>
+                        <div class="form-row-label">
                             <label>Start Date <span class="req">*</span></label>
                             <input type="datetime-local" name="start_date" class="form-control" style="max-width:260px;" required value="{{ old('start_date', isset($event) && $event->start_date ? $event->start_date->format('Y-m-d\TH:i') : '') }}">
                         </div>

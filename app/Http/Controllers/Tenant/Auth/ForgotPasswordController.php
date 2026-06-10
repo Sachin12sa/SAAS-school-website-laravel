@@ -79,7 +79,7 @@ class ForgotPasswordController extends Controller
 
         if ($status === Password::PASSWORD_RESET) {
             return redirect()
-                ->route('tenant.admin.login', ['subdomain' => tenant('subdomain')])
+                ->route('tenant.login')
                 ->with('success', 'Password reset successfully. Please sign in.');
         }
 

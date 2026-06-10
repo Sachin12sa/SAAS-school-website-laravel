@@ -162,14 +162,22 @@ class PaymentController extends Controller
 
         $payment = \App\Models\Finance\Payment::findOrFail($data['payment_id']);
 
-        if ($data['amount'] > (float) $payment->amount) {
-            return back()->withInput()->with('error', 'Refund amount cannot exceed the payment amount.');
+        if (round($data['amount'], 2) !== round((float) $payment->amount, 2)) {
+            return back()->withInput()->with('error', 'Only full refunds are supported to maintain accounting integrity.');
+        }
+
+        // Reverse the journal entry if it exists
+        if ($payment->journal_entry_id) {
+            app(\App\Services\Finance\AccountingService::class)->reverseEntry(
+                $payment->journal_entry_id, 
+                "Refund for payment {$payment->receipt_no}: " . $data['reason']
+            );
         }
 
         // Reduce invoice paid_amount and update status
         $invoice = $payment->invoice;
         if ($invoice) {
-            $newPaid    = max(0, round((float)$invoice->paid_amount - (float)$data['amount'], 2));
+            $newPaid    = max(0, round((float)$invoice->paid_amount - (float)$payment->amount, 2));
             $newBalance = round((float)$invoice->net_amount - $newPaid, 2);
             $newStatus  = $newPaid <= 0 ? 'published' : ($newPaid < (float)$invoice->net_amount ? 'partial' : 'paid');
             $invoice->update(['paid_amount' => $newPaid, 'balance' => $newBalance, 'status' => $newStatus]);

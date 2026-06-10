@@ -36,7 +36,10 @@ Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/features', [LandingController::class, 'features'])->name('landing.features');
 Route::get('/modules', [LandingController::class, 'modules'])->name('landing.modules');
 Route::get('/plans', [LandingController::class, 'plans'])->name('landing.plans');
+Route::get('/getting-started', [LandingController::class, 'docs'])->name('landing.docs');
 Route::get('/contact', [LandingController::class, 'contact'])->name('landing.contact');
+Route::get('/sitemap.xml', [LandingController::class, 'sitemap'])->name('landing.sitemap');
+Route::get('/robots.txt', [LandingController::class, 'robots'])->name('landing.robots');
 
 // ── Public registration & demo ────────────────────────────────────
 Route::post('/register-school', [RegistrationController::class, 'store'])->name('central.register.store');
@@ -68,6 +71,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     Route::put('/schools/{tenant}', [TenantController::class, 'update'])->name('schools.update');
     Route::post('/schools/{tenant}/suspend', [TenantController::class, 'suspend'])->name('schools.suspend');
     Route::post('/schools/{tenant}/activate', [TenantController::class, 'activate'])->name('schools.activate');
+    Route::post('/schools/{tenant}/reset-admin-password', [TenantController::class, 'resetAdminPassword'])->name('schools.reset-admin-password');
     Route::delete('/schools/{tenant}', [TenantController::class, 'destroy'])->name('schools.destroy');
     Route::get('/schools/check-subdomain', [TenantController::class, 'checkSubdomain'])->name('schools.check-subdomain');
 
@@ -80,6 +84,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
 
     // ── Custom Domains ────────────────────────────────────────────────────────────
     Route::get('/custom-domains', [CustomDomainController::class, 'index'])->name('custom-domains.index');
+    Route::post('/custom-domains/{domain}/verify', [CustomDomainController::class, 'verify'])->name('custom-domains.verify');
     Route::post('/custom-domains/{domain}/approve', [CustomDomainController::class, 'approve'])->name('custom-domains.approve');
     Route::post('/custom-domains/{domain}/reject', [CustomDomainController::class, 'reject'])->name('custom-domains.reject');
     Route::delete('/custom-domains/{domain}', [CustomDomainController::class, 'destroy'])->name('custom-domains.destroy');
@@ -179,6 +184,11 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
     Route::patch('/ai-policies/{policy}/toggle', [AiModelPolicyController::class, 'toggle'])   ->name('ai-policies.toggle');
     Route::post ('/ai-policies/budgets',      [AiModelPolicyController::class, 'updateBudgets'])->name('ai-policies.budgets');
 
+    // ── Global Search ─────────────────────────────────────────────────────────
+    Route::get('search', [GlobalSearchController::class, 'index'])->name('search.index');
+    Route::get('search/schools', [GlobalSearchController::class, 'schools'])->name('search.schools');
+
+
     // ── School Registrations (from landing page) ──────────────────────────────
     Route::get('/registrations', [SchoolRegistrationController::class, 'index'])->name('registrations.index');
     Route::get('/registrations/{reg}', [SchoolRegistrationController::class, 'show'])->name('registrations.show');
@@ -192,7 +202,7 @@ Route::post('/impersonate/exit', [TenantController::class, 'exitImpersonation'])
 // Fallback admin routes for tenant admin CRUD screens.
 // These mirror tenant routes to avoid runtime 404s when tenant route mapping is unavailable.
 // IMPORTANT: names use 'central.' prefix to avoid conflicts with tenant route names on route:cache
-Route::prefix('admin')->name('admin.central.')->middleware(['auth'])->group(function () {
+Route::prefix('admin')->name('admin.central.')->middleware(['central_only', 'superadmin'])->group(function () {
     Route::get('admins/edit/{id}', [TenantAdminController::class, 'edit'])->name('admins.edit.by-id');
     Route::match(['PUT', 'PATCH'], 'admins/edit/{id}', [TenantAdminController::class, 'update'])->name('admins.update.by-id');
     Route::get('admins/export', [TenantAdminController::class, 'export'])->name('admins.export');
@@ -220,8 +230,7 @@ Route::prefix('billing')->name('billing.')->group(function () {
 Route::post('/webhooks/stripe', [\App\Http\Controllers\Central\StripeWebhookController::class, 'handle'])
     ->name('webhooks.stripe');
 
-Route::get('search', [GlobalSearchController::class, 'index'])->name('search.index');
-Route::get('search/schools', [GlobalSearchController::class, 'schools'])->name('search.schools');
+
 
 
 // ── WhatsApp Webhook ──────────────────────────────────────────────

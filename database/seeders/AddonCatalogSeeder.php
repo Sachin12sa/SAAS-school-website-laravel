@@ -35,6 +35,20 @@ class AddonCatalogSeeder extends Seeder
     private static function addons(): array
     {
         return [
+            // ── School Website / CMS ──────────────────────────────────────────
+            [
+                'slug'             => 'website',
+                'name'             => 'School Website / CMS',
+                'description'      => 'Public school website with page builder, news, events, gallery, and a custom-domain option.',
+                'features'         => ['website', 'custom_domain'],
+                'price'            => 1000,
+                'currency'         => 'NPR',
+                'billing_interval' => 'month',
+                'badge'            => null,
+                'sort_order'       => 1,
+                'is_active'        => true,
+            ],
+
             // ── Hostel Management ─────────────────────────────────────────────
             [
                 'slug'             => 'hostel',

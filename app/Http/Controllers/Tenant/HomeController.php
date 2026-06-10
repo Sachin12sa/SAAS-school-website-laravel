@@ -7,6 +7,7 @@ use App\Models\CalendarEvent;
 use App\Models\CmsFeature;
 use App\Models\CmsGallery;
 use App\Models\CmsPageSection;
+use App\Models\CmsProgram;
 use App\Models\CmsSlider;
 use App\Models\Event;
 use App\Models\Faq;
@@ -53,9 +54,13 @@ class HomeController extends Controller
                         ->take(8)
                         ->get();
 
+        // Dynamic academic programs for the home-page programs section.
+        $programs = CmsProgram::published()->where('show_on_home', true)->ordered()->get();
+
         return view(WebsiteTemplate::view('home'), compact(
             'page', 'news', 'events', 'teachers', 'testimonials', 'settings', 'sections',
-            'sliders', 'features', 'faqs', 'galleries', 'homeHero', 'blocks', 'calendarEvents'
+            'sliders', 'features', 'faqs', 'galleries', 'homeHero', 'blocks', 'calendarEvents',
+            'programs'
         ));
     }
 }

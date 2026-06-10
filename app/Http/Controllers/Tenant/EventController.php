@@ -20,7 +20,7 @@ class EventController extends Controller
 
     public function show(string $slug)
     {
-        $event = Event::where('slug', $slug)->firstOrFail();
+        $event = Event::with(['gallery.photos'])->where('slug', $slug)->firstOrFail();
         return view(WebsiteTemplate::view('events.show'), compact('event'));
     }
 }

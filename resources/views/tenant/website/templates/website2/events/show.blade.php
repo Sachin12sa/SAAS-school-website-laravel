@@ -9,4 +9,7 @@
             <div class="plus-copy">{!! nl2br(e($event->description)) !!}</div>
         </article>
     </section>
+    <div class="plus-container" style="max-width:960px">
+        @include('tenant.website.partials.event-gallery')
+    </div>
 @endsection

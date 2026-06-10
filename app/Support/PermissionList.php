@@ -126,6 +126,9 @@ class PermissionList
             'Website' => [
                 'website' => 'CMS Website Workspace',
             ],
+            'Mobile App' => [
+                'mobile_app_login' => 'Mobile App Login',
+            ],
             'Settings' => [
                 'setup_configuration' => 'Configuration',
                 'setup_color' => 'Color / Theme',

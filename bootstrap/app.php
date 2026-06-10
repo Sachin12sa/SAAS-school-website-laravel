@@ -45,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectGuestsTo(function () {
             if (function_exists('tenant') && tenant()) {
-                return route('tenant.admin.login');
+                return route('tenant.login');
             }
 
             return route('login');

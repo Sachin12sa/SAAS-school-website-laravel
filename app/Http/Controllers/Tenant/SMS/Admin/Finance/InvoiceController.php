@@ -297,10 +297,26 @@ class InvoiceController extends Controller
                             $done++;
                         })(),
 
-                        'void' => (function () use ($invoice, &$done) {
-                            if (!$invoice->isDraft()) return; // only void drafts
-                            $invoice->lines()->delete();
-                            $invoice->delete();
+                        'void' => (function () use ($invoice, $invoiceId, &$done, &$errors) {
+                            // Drafts are deleted outright.
+                            if ($invoice->isDraft()) {
+                                $invoice->lines()->delete();
+                                $invoice->delete();
+                                $done++;
+                                return;
+                            }
+                            // Already cancelled — nothing to do.
+                            if ($invoice->isCancelled()) {
+                                return;
+                            }
+                            // Published invoices that have been paid (fully/partly) cannot be
+                            // voided — a credit note must be issued instead.
+                            if ($invoice->isPaid() || $invoice->isPartial()) {
+                                $errors[] = "Invoice #{$invoiceId}: has payments — issue a credit note instead of voiding.";
+                                return;
+                            }
+                            // Published & unpaid → cancel it (keeps the record, reverses any ledger entry).
+                            $this->service->cancel($invoice->id, 'Voided from invoice list');
                             $done++;
                         })(),
 
@@ -381,7 +397,7 @@ class InvoiceController extends Controller
 
         $msg = match ($action) {
             'publish'      => "Published {$done} invoice(s).",
-            'void'         => "Voided {$done} draft invoice(s).",
+            'void'         => "Voided / cancelled {$done} invoice(s).",
             'add_fee'      => "Custom fee added to {$done} invoice(s).",
             'add_discount' => "Discount applied to {$done} invoice(s).",
             'set_due_date' => "Due date set on {$done} invoice(s).",

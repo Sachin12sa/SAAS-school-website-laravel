@@ -108,6 +108,36 @@
                 </div>
                 @break
 
+            @case('social_embed')
+                @php
+                    $links = collect($extra['links'] ?? [])->filter(fn ($link) => !empty($link['url']));
+                    $cards = collect($extra['cards'] ?? []);
+                    $embed = $extra['embed'] ?? [];
+                @endphp
+                <div style="text-align:center">
+                    @if($subtitle)<p class="plus-kicker">{{ $subtitle }}</p>@endif
+                    @if($title)<h2 class="plus-heading">{{ $title }}</h2>@endif
+                    @if($content)<div class="plus-copy" style="max-width:780px;margin:26px auto 0">{!! $content !!}</div>@endif
+                    @if($links->isNotEmpty())
+                        <div class="plus-actions">
+                            @foreach($links as $link)
+                                <a class="plus-btn-secondary" href="{{ $link['url'] }}" target="_blank" rel="noopener">{{ $link['label'] ?? $link['name'] ?? 'Social' }}</a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+                <div class="plus-card-grid">
+                    @foreach($cards as $card)
+                        <a class="plus-card" data-tilt href="{{ $card['url'] ?? ($embed['url'] ?? '#') }}" target="_blank" rel="noopener">
+                            <div class="plus-icon">{{ !empty($card['featured']) ? 'ig' : $loop->iteration }}</div>
+                            <p class="plus-kicker">{{ !empty($card['featured']) ? ($embed['handle'] ?? 'shiksha__sadan') : 'Social Update' }}</p>
+                            <h3>{{ $card['title'] ?? 'Social Media' }}</h3>
+                            <p>{{ !empty($card['featured']) ? ($embed['followers'] ?? 'View profile') : 'Open the social media link.' }}</p>
+                        </a>
+                    @endforeach
+                </div>
+                @break
+
             @case('cta')
             @case('cta_banner')
                 <div class="plus-cta" style="margin:0 auto">

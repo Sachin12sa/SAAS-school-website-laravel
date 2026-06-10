@@ -21,10 +21,13 @@ use Illuminate\Support\Facades\Route;
 // ══════════════════════════════════════════════════════════════════════════════
 // AUTH ROUTES — always reachable so the admin can log in to configure the site
 // ══════════════════════════════════════════════════════════════════════════════
-Route::get('/portal',        [LoginController::class, 'showLogin'])->name('tenant.portal');
+// `/login` is the one canonical login page. The older aliases (/portal, /admin/login,
+// /sms/login) now 301-redirect to it so there is a single URL — their route names are
+// kept so any existing links or framework redirects keep resolving.
 Route::get('/login',         [LoginController::class, 'showLogin'])->name('tenant.login');
-Route::get('/admin/login',   [LoginController::class, 'showLogin'])->name('tenant.admin.login');
-Route::get('/sms/login',     [LoginController::class, 'showLogin'])->name('tenant.sms.auth.login');
+Route::redirect('/portal',      '/login', 301)->name('tenant.portal');
+Route::redirect('/admin/login', '/login', 301)->name('tenant.admin.login');
+Route::redirect('/sms/login',   '/login', 301)->name('tenant.sms.auth.login');
 Route::post('/login',        [LoginController::class, 'login'])->middleware('throttle:login')->name('tenant.login.post');
 Route::post('/admin/login',  [LoginController::class, 'login'])->middleware('throttle:login')->name('tenant.admin.login.post');
 Route::post('/logout',       [LoginController::class, 'logout'])->middleware('auth')->name('tenant.logout');
@@ -53,6 +56,11 @@ Route::middleware('website.published')->group(function () {
     Route::get('/testimonials',  [TestimonialController::class, 'index'])->name('testimonials.index');
     Route::get('/gallery',       [GalleryController::class,     'index'])->name('gallery.index');
     Route::get('/gallery/{id}',  [GalleryController::class,     'show']) ->name('gallery.show');
+
+    // ── Academics / Programs (dynamic, shared navy design) ──────────────────
+    Route::get('/academics',                       [\App\Http\Controllers\Tenant\ProgramController::class, 'landing'])->name('academics.landing');
+    Route::get('/academics/{slug}',                [\App\Http\Controllers\Tenant\ProgramController::class, 'show'])->name('academics.program');
+    Route::get('/academics/{slug}/{tab}',          [\App\Http\Controllers\Tenant\ProgramController::class, 'show'])->name('academics.program.tab');
     Route::get('/contact',       [ContactController::class,     'show']) ->name('contact');
     // Audit C2 FIX: rate limit public forms — prevents spam flood attacks
     Route::post('/contact',      [ContactController::class,     'store'])->middleware('throttle:contact-form')->name('contact.store');

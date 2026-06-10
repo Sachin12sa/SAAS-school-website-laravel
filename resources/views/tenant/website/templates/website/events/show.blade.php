@@ -101,6 +101,8 @@
             </div>
         @endif
 
+        @include('tenant.website.partials.event-gallery')
+
         <div class="mt-10 pt-8 border-t border-gray-100">
             <a href="{{ route('events.index') }}"
                class="inline-flex items-center gap-2 text-sm font-semibold text-navy hover:text-gold

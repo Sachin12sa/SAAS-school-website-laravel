@@ -88,7 +88,7 @@ class LandingPageController extends Controller
     {
         $data = $request->validate([
             'key' => ['required','string','max:80', Rule::unique('landing_sections','key')->ignore($section?->id)],
-            'type' => ['required', Rule::in(['hero','stats','features','steps','modules','pricing','feature_details','plan_details','demo','register','footer'])],
+            'type' => ['required', Rule::in(['hero','stats','features','steps','modules','pricing','feature_details','plan_details','demo','register','footer','ai','docs'])],
             'eyebrow' => ['nullable','string','max:255'],
             'title' => ['nullable','string','max:255'],
             'subtitle' => ['nullable','string'],

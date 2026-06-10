@@ -16,6 +16,9 @@ class EmployeePermissionController extends Controller
      */
     public function index()
     {
+        // Ensure the built-in roles exist before listing them for permission editing.
+        Designation::ensureDefaultsSeeded();
+
         $designations = Designation::withCount(['employees' => fn ($q) => $q->where('is_delete', 0)])
             ->orderBy('name')->get();
         return view('tenant.sms.admin.employees.permissions', compact('designations'));

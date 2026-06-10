@@ -6,29 +6,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sign in — Shikshara</title>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        navy: {
-                            DEFAULT: '#0C447C',
-                            mid: '#08335F',
-                            light: '#185FA5'
+                        forest: {
+                            DEFAULT: '#2D6A4F',
+                            dark: '#1B5E3F',
+                            soft: '#E7F6EF'
                         },
-                        gold: {
-                            DEFAULT: '#534AB7',
-                            light: '#7B73D8',
-                            pale: '#E6F1FB'
+                        saffron: {
+                            DEFAULT: '#F5A623',
+                            soft: '#FFD166',
+                            pale: '#FFF3D1'
                         },
+                        ink: '#23291F',
+                        warm: '#FFF8EE',
                     },
                     fontFamily: {
-                        display: ['"Playfair Display"', 'serif'],
-                        sans: ['"DM Sans"', 'sans-serif'],
+                        display: ['"Outfit"', 'sans-serif'],
+                        sans: ['"Outfit"', 'sans-serif'],
                     }
                 }
             }
@@ -36,20 +36,20 @@
     </script>
     <style>
         body {
-            font-family: 'DM Sans', sans-serif;
+            font-family: 'Outfit', sans-serif;
         }
 
         input:-webkit-autofill {
-            -webkit-box-shadow: 0 0 0 100px #E6F1FB inset !important;
-            -webkit-text-fill-color: #0C447C !important;
+            -webkit-box-shadow: 0 0 0 100px #FFF3D1 inset !important;
+            -webkit-text-fill-color: #23291F !important;
         }
     </style>
 </head>
 
-<body class="min-h-screen flex" style="background:#F1EFE8">
+<body class="min-h-screen flex" style="background:#FFF8EE">
 
     {{-- Left panel: branding --}}
-    <div class="hidden lg:flex lg:w-5/12 bg-navy flex-col justify-between p-12 relative overflow-hidden">
+    <div class="hidden lg:flex lg:w-5/12 bg-forest-dark flex-col justify-between p-12 relative overflow-hidden">
 
         {{-- Background grid --}}
         <div class="absolute inset-0 opacity-[0.04]"
@@ -57,23 +57,21 @@
                 repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,1) 40px)">
         </div>
         <div class="absolute bottom-0 right-0 w-64 h-64 rounded-full opacity-10"
-            style="background:radial-gradient(circle,#534AB7,transparent 70%);transform:translate(30%,30%)">
+            style="background:radial-gradient(circle,#F5A623,transparent 70%);transform:translate(30%,30%)">
         </div>
 
         <div class="relative">
             <div class="flex items-center gap-3 mb-16">
-                <div
-                    class="w-10 h-10 rounded-xl bg-gold flex items-center justify-center font-display font-bold text-navy text-lg">
-                    S</div>
+                <img src="{{ asset('brand/shikshara-mark-light.svg') }}" alt="Shikshara" class="w-12 h-12 rounded-xl">
                 <div>
                     <p class="text-white font-display font-semibold text-lg leading-tight">Shikshara</p>
-                    <p class="text-white/40 text-xs">School management platform</p>
+                    <p class="text-white/45 text-xs">Bridge of Education</p>
                 </div>
             </div>
 
             <h1 class="font-display text-4xl text-white leading-snug mb-4">
                 One login.<br>
-                <em class="italic text-gold-light">Every door.</em>
+                <em class="not-italic text-saffron-soft">Every door.</em>
             </h1>
             <p class="text-white/55 text-base leading-relaxed max-w-xs">
                 Sign in with your account and we'll take you to the right place automatically.
@@ -83,7 +81,7 @@
         <div class="relative space-y-4">
             @foreach ([['School admin', 'Manage your school website content'], ['Super admin', 'Platform control — all schools']] as [$role, $desc])
                 <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3">
-                    <div class="w-2 h-2 rounded-full bg-gold flex-shrink-0"></div>
+                    <div class="w-2 h-2 rounded-full bg-saffron flex-shrink-0"></div>
                     <div>
                         <p class="text-white text-sm font-medium">{{ $role }}</p>
                         <p class="text-white/40 text-xs mt-0.5">{{ $desc }}</p>
@@ -102,13 +100,11 @@
 
             {{-- Mobile logo --}}
             <div class="flex lg:hidden items-center gap-2.5 mb-8">
-                <div
-                    class="w-9 h-9 rounded-lg bg-navy flex items-center justify-center font-display font-bold text-gold text-base">
-                    S</div>
-                <p class="font-display font-semibold text-navy text-lg">Shikshara</p>
+                <img src="{{ asset('brand/shikshara-mark.svg') }}" alt="Shikshara" class="w-10 h-10 rounded-lg">
+                <p class="font-display font-bold text-forest text-lg">Shikshara</p>
             </div>
 
-            <h2 class="font-display text-3xl text-navy font-semibold mb-1.5">Welcome back</h2>
+            <h2 class="font-display text-3xl text-forest font-bold mb-1.5">Welcome back</h2>
             <p class="text-gray-500 text-sm mb-8">Sign in to your account to continue.</p>
 
             {{-- Session info message --}}
@@ -140,8 +136,8 @@
                     </label>
                     <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
                         autocomplete="email" placeholder="you@yourschool.edu.np"
-                        class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-navy
-                        focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10
+                        class="w-full px-4 py-3 rounded-xl border border-[#E7DCCB] text-sm text-ink
+                        focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/10
                         transition-all placeholder:text-gray-300">
                 </div>
 
@@ -151,21 +147,21 @@
                     </div>
                     <input id="password" name="password" type="password" required autocomplete="current-password"
                         placeholder="••••••••"
-                        class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-navy
-                        focus:outline-none focus:border-navy focus:ring-2 focus:ring-navy/10
+                        class="w-full px-4 py-3 rounded-xl border border-[#E7DCCB] text-sm text-ink
+                        focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/10
                         transition-all placeholder:text-gray-300">
                 </div>
 
                 <div class="flex items-center justify-between">
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="remember"
-                            class="w-4 h-4 rounded border-gray-300 text-navy focus:ring-navy">
+                            class="w-4 h-4 rounded border-gray-300 text-forest focus:ring-forest">
                         <span class="text-sm text-gray-600">Remember me</span>
                     </label>
                 </div>
 
                 <button type="submit"
-                    class="w-full py-3.5 bg-navy hover:bg-navy-mid text-white font-semibold text-sm
+                    class="w-full py-3.5 bg-forest hover:bg-forest-dark text-white font-semibold text-sm
                        rounded-xl transition-all hover:-translate-y-0.5 hover:shadow-lg">
                     Sign in →
                 </button>
@@ -175,7 +171,7 @@
             <div class="mt-8 pt-6 border-t border-gray-100">
                 <p class="text-xs text-gray-400 text-center leading-relaxed">
                     School admins can also sign in directly at<br>
-                    <span class="font-mono text-gray-500">{yourschool}.yoursaas.test/admin/login</span>
+                    <span class="font-mono text-gray-500">{yourschool}.yoursaas.test/login</span>
                 </p>
             </div>
 

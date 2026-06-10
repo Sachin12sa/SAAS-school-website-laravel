@@ -49,6 +49,9 @@
             ->merge($menuItems);
     }
 
+    // "School App" is replaced by the Login button.
+    $menuItems = $menuItems->reject(fn ($item) => str_contains(strtolower((string) ($item->title ?? $item->label ?? '')), 'school app'))->values();
+
     $primaryItems = $menuItems->take(7);
     $secondaryItems = $menuItems->slice(7);
 
@@ -78,6 +81,19 @@
             ? request()->path() === '/'
             : request()->is($path) || request()->is($path . '/*');
     };
+
+    // Essential public links — shown only if the menu doesn't already include them.
+    $navUrls = collect();
+    foreach ($menuItems as $mi) {
+        $navUrls->push(rtrim((string) $itemUrl($mi), '/'));
+        foreach ($itemChildren($mi) as $mc) { $navUrls->push(rtrim((string) $itemUrl($mc), '/')); }
+    }
+    $essentialLinks = collect([
+        ['Gallery', route('gallery.index')],
+        ['News',    route('news.index')],
+        ['Events',  route('events.index')],
+        ['Contact', route('contact')],
+    ])->reject(fn ($l) => $navUrls->contains(rtrim($l[1], '/')))->values();
 @endphp
 <header class="plus-nav plus-nav-{{ $navStyle }} plus-nav-{{ $navDensity }}">
     <div class="plus-nav-inner">
@@ -118,8 +134,12 @@
                     </a>
                 @endif
             @endforeach
+            @foreach($essentialLinks as [$label, $href])
+                <a class="{{ $isActive($href) ? 'is-active' : '' }}" href="{{ $href }}">{{ $label }}</a>
+            @endforeach
         </nav>
 
+        <a class="plus-btn-secondary" href="{{ route('tenant.login') }}" style="padding:11px 22px;font-size:14px">Login</a>
         <a class="plus-apply" href="{{ $applyUrl }}">{{ $applyLabel }}</a>
         <button class="plus-mobile-toggle" type="button" data-plus-menu-toggle>Menu</button>
     </div>
@@ -164,6 +184,10 @@
                 <a class="plus-mobile-child" href="{{ $itemUrl($child) }}" target="{{ $itemTarget($child) }}">{{ $itemTitle($child) }}</a>
             @endforeach
         @endforeach
+        @foreach($essentialLinks as [$label, $href])
+            <a href="{{ $href }}">{{ $label }}</a>
+        @endforeach
+        <a href="{{ route('tenant.login') }}">Login</a>
         <a href="{{ $applyUrl }}">{{ $applyLabel }}</a>
     </div>
 </header>

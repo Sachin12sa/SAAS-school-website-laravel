@@ -24,9 +24,14 @@ class FrontendSettingController extends Controller
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'cms_title'          => ['required', 'string', 'max:200'],
-            'cms_url_alias'      => ['required', 'string', 'max:100', 'alpha_dash'],
+            'cms_title'          => ['nullable', 'string', 'max:200'],
+            'cms_url_alias'      => ['nullable', 'string', 'max:100', 'alpha_dash'],
             'cms_frontend'       => ['required', 'in:enabled,disabled'],
+            // One-page landing (shown when the full website is not live)
+            'landing_tagline'      => ['nullable', 'string', 'max:120'],
+            'landing_intro'        => ['nullable', 'string', 'max:400'],
+            'landing_show_contact' => ['nullable', 'in:enabled,disabled'],
+            'landing_coming_soon'  => ['nullable', 'in:enabled,disabled'],
             'online_admission'   => ['required', 'in:enabled,disabled'],
             'admission_academic_year' => ['nullable', 'string', 'max:60'],
             'admission_class_options' => ['nullable', 'string', 'max:1000'],
@@ -138,6 +143,11 @@ class FrontendSettingController extends Controller
             'pinterest_url'      => ['nullable', 'url', 'max:300'],
             'instagram_url'      => ['nullable', 'url', 'max:300'],
         ]);
+
+        // The website title should never be blank — fall back to the school name.
+        if (empty($validated['cms_title'])) {
+            $validated['cms_title'] = SiteSetting::get('school_name') ?: (tenant('name') ?: 'Our School');
+        }
 
         // Handle file uploads
         foreach (['logo' => 'logo', 'fav_icon' => 'fav_icon'] as $field => $key) {

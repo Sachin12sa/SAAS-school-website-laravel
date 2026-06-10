@@ -214,7 +214,7 @@
             </div>
             <p class="font-mono mt-3 text-[10px]" style="color:#6b6b80">
                 A welcome email with login credentials will be sent to the admin email.
-                Login URL: <span style="color:#00d4a0" x-text="(subdomain || '{subdomain}') + '.{{ \App\Models\Tenant::centralDomain() }}/admin/login'"></span>
+                Login URL: <span style="color:#00d4a0" x-text="(subdomain || '{subdomain}') + '.{{ \App\Models\Tenant::centralDomain() }}/login'"></span>
             </p>
         </div>
 

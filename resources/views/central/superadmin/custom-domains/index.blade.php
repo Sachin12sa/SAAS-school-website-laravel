@@ -44,7 +44,23 @@
                                 {{ $d->origin_url }} ↗
                             </a>
                         </td>
-                        <td class="px-4 py-4 font-mono text-[10px] font-bold" style="color:#e8e8f0">{{ $d->custom_domain }}
+                        <td class="px-4 py-4 font-mono text-[10px] font-bold" style="color:#e8e8f0">
+                            {{ $d->custom_domain }}
+                            @if ($d->isVerified())
+                                <span style="color:#00d4a0">&#10003; verified</span>
+                            @else
+                                <details style="margin-top:4px">
+                                    <summary style="cursor:pointer;color:#f5a623;font-weight:600">DNS setup &#9662;</summary>
+                                    <div style="margin-top:6px;color:#9b9bb0;font-weight:400;line-height:1.7">
+                                        <div><strong style="color:#cfcfe0">1. Verify ownership</strong> — add a TXT record:</div>
+                                        <div>Host: <span style="color:#e8e8f0">{{ $d->verificationHost() }}</span></div>
+                                        <div>Value: <span style="color:#e8e8f0">{{ $d->verificationValue() }}</span></div>
+                                        <div style="margin-top:5px"><strong style="color:#cfcfe0">2. Route traffic</strong> — point the domain (CNAME) to:</div>
+                                        <div><span style="color:#e8e8f0">{{ $d->cnameTarget() ?: '—' }}</span></div>
+                                        <div style="margin-top:5px;color:#6b6b80">3. SSL is issued by Cloudflare once the hostname is added there.</div>
+                                    </div>
+                                </details>
+                            @endif
                         </td>
                         <td class="px-4 py-4">
                             <span class="font-mono text-[9px] px-2 py-1 rounded uppercase"
@@ -66,6 +82,17 @@
                         <td class="px-4 py-4">
                             <div class="flex items-center gap-1.5">
                                 @if ($d->status === 'pending')
+                                    @unless ($d->isVerified())
+                                        <form method="POST" action="{{ route('superadmin.custom-domains.verify', $d) }}">
+                                            @csrf
+                                            <button class="p-1.5 rounded-lg" title="Check DNS ownership (TXT record)"
+                                                style="border:1px solid rgba(129,140,248,.3);color:#818cf8">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    @endunless
                                     <form method="POST" action="{{ route('superadmin.custom-domains.approve', $d) }}">
                                         @csrf
                                         <button class="p-1.5 rounded-lg transition-all" title="Approve"

@@ -199,7 +199,7 @@ class SchoolRegistrationController extends Controller
 
         // Send welcome email
         $centralDomain = config('tenancy.central_domains')[0];
-        $loginUrl = 'https://'.$reg->subdomain.'.'.$centralDomain.'/admin/login';
+        $loginUrl = 'https://'.$reg->subdomain.'.'.$centralDomain.'/login';
 
         try {
             Mail::to($reg->admin_email)->send(new SchoolWelcomeMail(

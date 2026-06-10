@@ -109,7 +109,7 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('tenant.sms.auth.login', ['subdomain' => tenant('subdomain')]);
+        return redirect()->route('tenant.login');
     }
 
     private function dashboardPathFor(int $userType): string

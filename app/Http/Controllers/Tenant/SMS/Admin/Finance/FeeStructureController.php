@@ -266,7 +266,8 @@ class FeeStructureController extends Controller
         $errors  = [];
 
         DB::transaction(function () use (
-            $data, $sessionId, $includeHostel, $includeTransport, $includeCoaching,
+            $data, $sessionId, $paymentPeriodId, $discountEntry,
+            $includeHostel, $includeTransport, $includeCoaching,
             $coachingSettings, &$created, &$skipped, &$errors
         ) {
             foreach ($data['student_ids'] as $studentId) {

@@ -15,7 +15,6 @@ class PlanFeatureCatalog
         'Core Modules' => [
             'sms' => ['School Management System', 'Admin, teacher, student and parent SMS portals', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
             'higher_education' => ['Higher Education', 'Bachelors / Masters programs, GPA, semester enrollment and credit-hour management', 'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z'],
-            'website' => ['School Website / CMS', 'Public website, page builder, news, events and gallery', 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9'],
             'attendance' => ['Attendance', 'Daily student and staff attendance with reports', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
             'fee_management' => ['Fee Management', 'Fee types, allocation, payments, receipts and reports', 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
             'examination' => ['Exam Master & Results', 'Exam setup, schedules, marks entry and report cards', 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
@@ -53,8 +52,6 @@ class PlanFeatureCatalog
             'two_factor_auth' => ['Two Factor Auth', 'Reserved extra login security for staff accounts', 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'],
             'alumni' => ['Alumni Network', 'Future alumni directory and contact management', 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
             'multi_class' => ['Multi Class', 'Allow students to be enrolled in multiple classes', 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'],
-            'card_management' => ['Card Management', 'Future student/staff access card tracking', 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'],
-            'attachments_book' => ['Attachments Book', 'Digital document/file management per student', 'M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13'],
         ],
 
         // ── AI Features ─────────────────────────────────────────────────────────
@@ -63,12 +60,7 @@ class PlanFeatureCatalog
         // Including them here prevents PlanController from stripping them when
         // a Super Admin edits a Pro/Max plan via the UI (validation uses flat()).
         'AI Features' => [
-            'ai_notices'            => ['AI Notice Generator',    'Instantly draft professional school notices and announcements',           'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
-            'ai_sms'                => ['AI SMS Generator',       'Write concise, clear SMS messages for parents and students',              'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z'],
-            'ai_homework'           => ['AI Homework Generator',  'Generate structured homework tasks and rubrics by subject',               'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'],
-            'ai_report_remarks'     => ['AI Report Remarks',      'Auto-generate personalised report card comments per student',            'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-            'ai_website_content'    => ['AI Website Copy',        'Generate website pages, news posts and event descriptions',              'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9'],
-            'ai_leave_application'  => ['AI Leave Application',   'Staff write professional leave reason drafts with one click',            'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+            'ai_generators'         => ['AI Generators',          'Auto-write notices, SMS, homework, report remarks, website copy and staff leave reasons', 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
             'ai_attendance_insight' => ['AI Attendance Insight',  'Surface attendance trends, chronic absentees and risk patterns',         'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
             'ai_fee_insight'        => ['AI Fee Insight',         'Predict fee defaults, flag overdue accounts and model revenue',          'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'],
             'ai_exam_insight'       => ['AI Exam Insight',        'Analyse exam performance, detect learning gaps and track improvement',   'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
@@ -77,6 +69,36 @@ class PlanFeatureCatalog
             'ai_knowledge_base'     => ['AI Knowledge Base',      'School-specific Q&A bot trained on your own policies and documents',     'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'],
         ],
     ];
+
+    /**
+     * Feature bundles — one catalog slug that unlocks several legacy feature keys.
+     * A plan storing the bundle key grants every member (resolved in Tenant::hasFeature).
+     */
+    public const BUNDLES = [
+        'ai_generators' => [
+            'ai_notices', 'ai_sms', 'ai_homework',
+            'ai_report_remarks', 'ai_website_content', 'ai_leave_application',
+        ],
+    ];
+
+    /**
+     * Expand a feature key to every key that satisfies a check for it:
+     * the key itself, the bundle that contains it, and (if it is a bundle) its members.
+     */
+    public static function expand(string $feature): array
+    {
+        $keys = [$feature];
+
+        foreach (self::BUNDLES as $bundle => $members) {
+            if ($feature === $bundle) {
+                $keys = array_merge($keys, $members);
+            } elseif (in_array($feature, $members, true)) {
+                $keys[] = $bundle;
+            }
+        }
+
+        return array_values(array_unique($keys));
+    }
 
     public static function groups(): array
     {

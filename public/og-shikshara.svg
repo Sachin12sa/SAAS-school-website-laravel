@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFF8EE"/>
+      <stop offset=".55" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="190" y1="170" x2="250" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="86" y="88" width="1028" height="454" rx="44" fill="#FFF8EE" opacity=".86"/>
+  <g transform="translate(126 156)">
+    <rect width="220" height="220" rx="46" fill="#2D6A4F"/>
+    <path d="M54 144C63 91 85 58 110 58s47 33 56 86" fill="none" stroke="#FFF8EE" stroke-width="19" stroke-linecap="round"/>
+    <path d="M54 144c37-9 75-9 112 0" fill="none" stroke="#FFF8EE" stroke-width="19" stroke-linecap="round"/>
+    <path d="M110 50v48" fill="none" stroke="#FFF8EE" stroke-width="19" stroke-linecap="round"/>
+    <circle cx="95" cy="48" r="25" fill="#FFF8EE"/>
+    <path d="M116 75c36-10 58-31 66-66-34 8-59 29-67 64z" fill="url(#leaf)"/>
+  </g>
+  <text x="400" y="292" font-family="Outfit, Inter, Arial, sans-serif" font-size="90" font-weight="800" letter-spacing="-3">
+    <tspan fill="#2D6A4F">Shik</tspan><tspan fill="#F5A623">shara</tspan>
+  </text>
+  <text x="404" y="357" font-family="Outfit, Inter, Arial, sans-serif" font-size="35" font-weight="800" fill="#2D6A4F">Bridge of Education</text>
+  <text x="404" y="414" font-family="Outfit, Inter, Arial, sans-serif" font-size="28" font-weight="600" fill="#66705F">AI school management, built for Nepal.</text>
+</svg>

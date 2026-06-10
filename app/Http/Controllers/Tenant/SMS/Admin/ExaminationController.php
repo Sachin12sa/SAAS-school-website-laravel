@@ -1427,7 +1427,20 @@ HTML;
         return response()->json(['message' => 'No data received'], 400);
     }
 
+    $teacherId = Auth::id();
+
     foreach ($request->mark as $mark) {
+
+        // Authorization Check: Is the teacher assigned to this class?
+        $isAssigned = \App\Models\AssignClassTeacherModel::where('teacher_id', $teacherId)
+            ->where('class_id', $mark['class_id'])
+            ->where('is_delete', 0)
+            ->where('status', 0)
+            ->exists();
+            
+        if (!$isAssigned) {
+            return response()->json(['message' => 'Unauthorized to submit marks for this class.'], 403);
+        }
 
         // 1. Get exam schedule (instead of subject)
         $getExamSchedule = ExamScheduleModel::getSingle($mark['exam_schedule_id']);
