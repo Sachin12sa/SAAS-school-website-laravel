@@ -19,6 +19,11 @@
             default => 'User',
         };
         $__dashboardUrl = $__prefix . '/dashboard';
+        // School name comes from settings (same source as the sidebar),
+        // falling back to the tenant record — never a hardcoded name.
+        $__schoolName = \App\Models\SiteSetting::get('school_name')
+            ?: (function_exists('tenant') ? tenant('name') : null)
+            ?: 'Shikshara';
     @endphp
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100" style="font-size:.8rem;">
@@ -30,7 +35,7 @@
                 <strong class="text-dark">{{ $__adYear }}</strong>
                 &nbsp;·&nbsp;
                 <a href="{{ url('') }}" class="text-decoration-none fw-semibold text-primary">
-                    Brain Fart Institute
+                    {{ $__schoolName }}
                 </a>
                 &nbsp;·&nbsp; All rights reserved.
             </span>
