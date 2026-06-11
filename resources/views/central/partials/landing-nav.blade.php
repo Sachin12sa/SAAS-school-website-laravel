@@ -20,13 +20,13 @@
 <style>
 /* ════════ Shared landing navbar — single source of truth (pixel-identical on every page) ════════ */
 .util-bar{background:var(--warm,#F1EFE8);border-bottom:1px solid var(--border,#DDDAD1);padding:7px 0;font-size:13px;color:var(--muted,#6F766D)}
-.util-bar .container{display:flex;justify-content:space-between;align-items:center}
+.util-bar .container{display:flex;justify-content:space-between;align-items:center;max-width:none;width:100%;padding:0 28px}
 .util-bar a{color:var(--navy,#1F6F5B);text-decoration:none;font-weight:600;transition:color .15s}
 .util-bar a:hover{color:var(--orange,#B8872D)}
 .util-sep{margin:0 10px;color:var(--border,#D1C4B8)}
 .navbar{background:color-mix(in srgb,var(--warm,#F1EFE8) 96%,#fff);border-bottom:1px solid var(--border,#DDDAD1);position:sticky;top:0;z-index:999;transition:box-shadow .2s,border-color .2s}
 .navbar.stuck{box-shadow:0 2px 20px rgba(0,0,0,.07);border-bottom-color:transparent}
-.nav-wrap{max-width:1200px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.nav-wrap{width:100%;max-width:none;margin:0;padding:0 28px;height:64px;display:flex;align-items:center;justify-content:space-between;gap:18px}
 .nav-logo{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
 .nav-logo-img{display:block;width:auto;height:42px;max-width:190px}
 .nav-links{display:flex;list-style:none;gap:26px;margin:0;padding:0}

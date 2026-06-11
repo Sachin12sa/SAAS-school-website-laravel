@@ -182,13 +182,6 @@
         position: relative; overflow: hidden;
         padding: clamp(64px, 8vw, 108px) 0 clamp(78px, 9vw, 124px);
     }
-    /* red copybook margin rule */
-    .hero::before {
-        content: ''; position: absolute; top: 0; bottom: 0;
-        left: clamp(18px, 5vw, 84px); width: 2px;
-        background: color-mix(in srgb, var(--margin-red) 55%, transparent);
-        z-index: 3;
-    }
     /* Diagonal split: right gradient panel behind the dashboard (like the
        original two-section hero) — left stays cream paper */
     .hero-bg-r {
@@ -199,7 +192,7 @@
     }
     /* faint Devanagari watermark — sits in the left white space */
     .hero-watermark {
-        position: absolute; left: 1%; bottom: 3%; z-index: 1; pointer-events: none;
+        position: absolute; left: 1%; top: 3%; z-index: 1; pointer-events: none;
         font-family: var(--font-display); font-weight: 900;
         font-size: clamp(110px, 14vw, 210px); line-height: 1;
         color: color-mix(in srgb, var(--ink) 5%, transparent);
@@ -632,7 +625,6 @@
         .steps-wrap::before { left: 30px; right: auto; top: 4%; bottom: 10%; height: auto; width: 0; border-top: none; border-left: 2.5px dashed color-mix(in srgb, var(--section-text, var(--ink)) 22%, transparent); }
         .step-n { margin-left: -62px; }
         .step-box { padding-left: 14px; }
-        .hero::before { left: 14px; }
         .hero-wrap { padding-left: 38px; }
     }
     @media (max-width: 620px) {
