@@ -189,12 +189,20 @@
         background: color-mix(in srgb, var(--margin-red) 55%, transparent);
         z-index: 3;
     }
-    /* faint Devanagari watermark */
+    /* Diagonal split: right gradient panel behind the dashboard (like the
+       original two-section hero) — left stays cream paper */
+    .hero-bg-r {
+        position: absolute; top: 0; right: 0; bottom: 0; width: 54%;
+        z-index: 1; pointer-events: none;
+        background: linear-gradient(140deg, var(--section-primary, var(--ink)) 0%, var(--section-accent, var(--marigold)) 64%, var(--section-primary, var(--ink)) 100%);
+        clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+    }
+    /* faint Devanagari watermark — sits in the left white space */
     .hero-watermark {
-        position: absolute; right: 2%; top: 6%; z-index: 1; pointer-events: none;
+        position: absolute; left: 1%; bottom: 3%; z-index: 1; pointer-events: none;
         font-family: var(--font-display); font-weight: 900;
-        font-size: clamp(120px, 17vw, 250px); line-height: 1;
-        color: color-mix(in srgb, var(--ink) 4.5%, transparent);
+        font-size: clamp(110px, 14vw, 210px); line-height: 1;
+        color: color-mix(in srgb, var(--ink) 5%, transparent);
         user-select: none;
     }
     .hero-wrap {
@@ -608,6 +616,9 @@
        ══════════════════════════════════════════════════════════════════ */
     @media (max-width: 1024px) {
         .hero-wrap { grid-template-columns: 1fr; gap: 64px; }
+        /* stacked layout: gradient panel becomes a bottom band behind the app mock */
+        .hero-bg-r { width: 100%; top: auto; height: 46%; clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%); }
+        .hero-watermark { bottom: auto; top: 4%; }
         .hero-right { max-width: 620px; }
         .ai-top { grid-template-columns: 1fr; gap: 36px; }
         .ai-grid { grid-template-columns: 1fr 1fr; }
@@ -649,6 +660,7 @@
 {{-- ══ HERO — the exercise-book page ═══════════════════════════════════ --}}
 @if($hero)
 <section class="hero paper-ruled grain landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>$landingTheme['page_bg']]) }}">
+    <div class="hero-bg-r" aria-hidden="true"></div>
     <div class="hero-watermark" aria-hidden="true">शिक्षा</div>
 
     <div class="hero-wrap">
