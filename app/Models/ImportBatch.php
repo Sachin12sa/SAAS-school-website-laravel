@@ -14,7 +14,8 @@ class ImportBatch extends Model
 
     protected $fillable = [
         'tenant_id', 'user_id', 'filename', 'file_path',
-        'status', 'mode', 'mapped_class_id', 'mapped_section_id',
+        'status', 'mode', 'entity_type', 'created_ids',
+        'mapped_class_id', 'mapped_section_id',
         'csv_class_pairs', 'class_mapping',
         'column_mapping', 'ai_analysis', 'column_map_confirmed',
         'total_rows', 'processed_rows', 'failed_rows',
@@ -25,6 +26,7 @@ class ImportBatch extends Model
     {
         return [
             'errors'               => 'array',
+            'created_ids'          => 'array',
             'csv_class_pairs'      => 'array',
             'class_mapping'        => 'array',
             'column_mapping'       => 'array',

@@ -42,12 +42,24 @@ class AIImportAnalyzer
         'password'         => 'Initial login password',
     ];
 
+    /** Active field set — defaults to students, overridable per entity */
+    private array $fields = self::SYSTEM_FIELDS;
+
+    /** Active alias rules for the rule-based fallback */
+    private ?array $aliases = null;
+
+    /** Context line injected in the AI prompt, e.g. "library books" */
+    private string $entityContext = 'students';
+
     // ── Public API ────────────────────────────────────────────────────────────
 
     /**
      * Analyze a CSV file's headers and sample rows.
      *
      * @param  string  $filePath  Absolute path to the uploaded CSV
+     * @param  array|null  $systemFields  field => description (defaults to student fields)
+     * @param  array|null  $fieldAliases  field => [aliases] for rule-based mapping
+     * @param  string  $entityContext  what kind of records the CSV holds
      * @return array{
      *   column_mapping: array<string,string>,
      *   preview: array<int, array<string,string>>,
@@ -57,8 +69,16 @@ class AIImportAnalyzer
      *   ai_used: bool
      * }
      */
-    public function analyze(string $filePath): array
-    {
+    public function analyze(
+        string $filePath,
+        ?array $systemFields = null,
+        ?array $fieldAliases = null,
+        string $entityContext = 'students',
+    ): array {
+        $this->fields = $systemFields ?? self::SYSTEM_FIELDS;
+        $this->aliases = $fieldAliases;
+        $this->entityContext = $entityContext;
+
         [$headers, $sampleRows] = $this->readSample($filePath);
 
         if (empty($headers)) {
@@ -94,7 +114,7 @@ class AIImportAnalyzer
             return $this->ruleBasedMapping($headers);
         }
 
-        $fieldList = collect(self::SYSTEM_FIELDS)
+        $fieldList = collect($this->fields)
             ->map(fn($desc, $key) => "- {$key}: {$desc}")
             ->implode("\n");
 
@@ -111,6 +131,7 @@ class AIImportAnalyzer
 
         $prompt = <<<PROMPT
 You are a CSV column mapper for a school management system in Nepal.
+This CSV contains {$this->entityContext} records.
 
 AVAILABLE SYSTEM FIELDS:
 {$fieldList}
@@ -152,7 +173,7 @@ PROMPT;
 
                 if (is_array($decoded) && ! empty($decoded)) {
                     // Validate all values are known fields
-                    $valid = array_keys(self::SYSTEM_FIELDS);
+                    $valid = array_keys($this->fields);
                     foreach ($decoded as $idx => $field) {
                         if (! in_array($field, $valid)) {
                             $decoded[$idx] = 'skip';
@@ -170,11 +191,120 @@ PROMPT;
         return $this->ruleBasedMapping($headers);
     }
 
+    // ── Entity type detection (for the central Import Hub) ───────────────────
+
+    /**
+     * Classify what kind of records a CSV holds.
+     *
+     * @param  array<string, array{label: string, keywords: string[]}>  $candidates
+     * @return array{type: string, ai_used: bool}
+     */
+    public function detectEntityType(string $filePath, array $candidates): array
+    {
+        [$headers, $sampleRows] = $this->readSample($filePath);
+
+        if (empty($headers)) {
+            return ['type' => 'students', 'ai_used' => false];
+        }
+
+        $apiKey = config('services.claude.key');
+
+        if ($apiKey) {
+            $candidateList = collect($candidates)
+                ->map(fn($c, $key) => "- {$key}: {$c['label']}")
+                ->implode("\n");
+
+            $sampleText = '';
+            foreach (array_slice($sampleRows, 0, 2) as $idx => $row) {
+                $sampleText .= 'Row '.($idx + 1).': '.implode(' | ', $row)."\n";
+            }
+
+            $prompt = <<<PROMPT
+You classify CSV files for a school management system in Nepal.
+
+ENTITY TYPES:
+{$candidateList}
+
+CSV HEADERS: {$this->formatHeaders($headers)}
+
+SAMPLE DATA:
+{$sampleText}
+
+TASK: Which entity type does this CSV contain?
+Return ONLY valid JSON, no explanation: {"entity": "type_key"}
+PROMPT;
+
+            try {
+                $response = Http::timeout(20)
+                    ->withHeaders([
+                        'x-api-key'         => $apiKey,
+                        'anthropic-version' => config('services.claude.version', '2023-06-01'),
+                        'Content-Type'      => 'application/json',
+                    ])
+                    ->post('https://api.anthropic.com/v1/messages', [
+                        'model'      => 'claude-3-5-haiku-20241022',
+                        'max_tokens' => 64,
+                        'temperature'=> 0.0,
+                        'messages'   => [['role' => 'user', 'content' => $prompt]],
+                    ]);
+
+                if ($response->successful()) {
+                    $decoded = json_decode(trim($response->json('content.0.text', '')), true);
+                    $type    = $decoded['entity'] ?? null;
+
+                    if ($type && isset($candidates[$type])) {
+                        return ['type' => $type, 'ai_used' => true];
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning('AIImportAnalyzer: entity detection failed, using keyword scoring', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // ── Keyword scoring fallback ──────────────────────────────────────
+        $normalized = array_map(
+            fn($h) => strtolower(trim(str_replace([' ', '-'], '_', $h))),
+            $headers
+        );
+
+        $best = 'students';
+        $bestScore = 0;
+
+        foreach ($candidates as $type => $candidate) {
+            $score = 0;
+            foreach ($candidate['keywords'] as $keyword) {
+                foreach ($normalized as $header) {
+                    if (str_contains($header, $keyword)) {
+                        $score++;
+                        break;
+                    }
+                }
+            }
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $best = $type;
+            }
+        }
+
+        return ['type' => $best, 'ai_used' => false];
+    }
+
+    private function formatHeaders(array $headers): string
+    {
+        return implode(', ', array_map(
+            fn($i, $h) => "[{$i}] \"{$h}\"",
+            array_keys($headers),
+            $headers
+        ));
+    }
+
     // ── Rule-based fallback mapping ───────────────────────────────────────────
 
     private function ruleBasedMapping(array $headers): array
     {
-        $rules = [
+        $rules = $this->aliases ?? [
             'name'             => ['name', 'first_name', 'firstname', 'student_name', 'full_name', 'naam', 'पूरा नाम'],
             'middle_name'      => ['middle_name', 'middle', 'midname'],
             'last_name'        => ['last_name', 'lastname', 'surname', 'family_name', 'थर'],
@@ -227,17 +357,19 @@ PROMPT;
     {
         $issues = [];
 
-        // Check for required name column
-        $nameVariants = ['name', 'first_name', 'full_name', 'student_name', 'naam'];
-        $hasName = false;
-        foreach ($headers as $h) {
-            if (in_array(strtolower(trim($h)), $nameVariants)) {
-                $hasName = true;
-                break;
+        // Check for required name column (students only — other entities vary)
+        if ($this->entityContext === 'students') {
+            $nameVariants = ['name', 'first_name', 'full_name', 'student_name', 'naam'];
+            $hasName = false;
+            foreach ($headers as $h) {
+                if (in_array(strtolower(trim($h)), $nameVariants)) {
+                    $hasName = true;
+                    break;
+                }
             }
-        }
-        if (! $hasName) {
-            $issues[] = '⚠️  No "name" column detected — please map the student name column manually.';
+            if (! $hasName) {
+                $issues[] = '⚠️  No "name" column detected — please map the student name column manually.';
+            }
         }
 
         // Check date formats in sample rows

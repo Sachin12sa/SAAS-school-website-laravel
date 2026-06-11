@@ -2613,6 +2613,9 @@
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item"><a href="{{ route('admin.settings') }}" class="nav-link {{ request()->routeIs('admin.settings*') ? 'active' : '' }}"><i class="nav-icon bi bi-sliders"></i><p>School Settings</p></a></li>
+                            @if(auth()->user()?->user_type === 1)
+                                <li class="nav-item"><a href="{{ route('admin.import-hub.index') }}" class="nav-link {{ request()->routeIs('admin.import-hub.*') ? 'active' : '' }}"><i class="nav-icon bi bi-cloud-arrow-up-fill"></i><p>Import Hub <span style="font-size:9px;padding:2px 6px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;margin-left:4px;">AI</span></p></a></li>
+                            @endif
                             <li class="nav-item"><a href="{{ route('admin.user-login-logs.index') }}" class="nav-link {{ request()->routeIs('admin.user-login-logs.*') ? 'active' : '' }}"><i class="nav-icon bi bi-clock-history"></i><p>User Login Log</p></a></li>
                             <li class="nav-item"><a href="{{ route('admin.activity-logs.index') }}" class="nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}"><i class="nav-icon bi bi-shield-check-fill"></i><p>Activity Audit Log</p></a></li>
                             <li class="nav-item nav-section {{ $secSupport ? 'menu-open' : '' }}">

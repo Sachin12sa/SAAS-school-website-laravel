@@ -1076,6 +1076,15 @@ Route::post('admission/import/{id}/ai-review', [AdmissionImportController::class
 Route::post('admission/import/{id}/rollback', [AdmissionImportController::class, 'rollback'])->name('admission.import.rollback');
 Route::post('admission/import/{id}/cancel', [AdmissionImportController::class, 'cancel'])->name('admission.import.cancel');
 
+// ── Central Import Hub (AI-assisted, all modules) ──────────────────────────────
+Route::get ('import-hub',                 [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'index'])   ->name('import-hub.index');
+Route::post('import-hub',                 [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'store'])   ->name('import-hub.store');
+Route::get ('import-hub/template/{type}', [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'template'])->name('import-hub.template');
+Route::get ('import-hub/{id}/review',     [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'review'])  ->name('import-hub.review');
+Route::post('import-hub/{id}/confirm',    [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'confirm']) ->name('import-hub.confirm');
+Route::post('import-hub/{id}/rollback',   [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'rollback'])->name('import-hub.rollback');
+Route::post('import-hub/{id}/cancel',     [\App\Http\Controllers\Tenant\SMS\Admin\ImportHubController::class, 'cancel'])  ->name('import-hub.cancel');
+
 // ══════════════════════════════════════════════════════════════════════════════
 // FEE MANAGEMENT ── All v2 routes live under /admin/finance/ (see above)
 // Legacy redirects keep old bookmarks working without crashing

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\AcademicSessionModel;
+use App\Models\Book;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ClassSubjectModel;
@@ -36,8 +37,10 @@ use Illuminate\Support\Facades\Hash;
  *   • Fee groups        per class tier
  *   • Departments       5 staff departments
  *   • 30 Teachers       across departments
+ *   • Support staff     accountant, librarian, office staff
  *   • 20 Parents
  *   • 120 Students      spread across all classes
+ *   • 30 Library books  Nepali + English, textbooks + fiction
  *
  * Usage:
  *   php artisan db:seed --class=NepaliSchoolSeeder
@@ -81,8 +84,10 @@ class NepaliSchoolSeeder extends Seeder
         $departments = $this->seedDepartments();
         $feeGroups   = $this->seedFeeGroups($session, $classes);
         $teachers    = $this->seedTeachers($departments);
+                       $this->seedSupportStaff($departments);
         $parents     = $this->seedParents();
                        $this->seedStudents($classes, $session, $parents);
+                       $this->seedBooks();
 
         tenancy()->end();
 
@@ -510,7 +515,7 @@ class NepaliSchoolSeeder extends Seeder
                 'username'        => $this->makeUsername('t'),
                 'password'        => Hash::make('password123'),
                 'gender'          => $gender,
-                'designation'     => $designation,  // varchar column on users table
+                'designation_id'  => $this->designationId($designation),
                 'department_id'   => $dept?->id,
                 'joining_date'    => now()->subDays(rand(180, 1825))->toDateString(),
                 'date_of_joining' => now()->subDays(rand(180, 1825))->toDateString(),
@@ -690,7 +695,126 @@ class NepaliSchoolSeeder extends Seeder
         }
     }
 
+    // ── 13. Support Staff (accountant, librarian, office) ─────────────────────
+    private function seedSupportStaff(array $departments): void
+    {
+        $this->command->line('  → Support staff (accountant, librarian, office)');
+
+        $admin = $departments['Administration'] ?? null;
+
+        // [first, last, gender, user_type, designation]
+        $staff = [
+            ['Govinda', 'Pokharel', 'Male',   5, 'Accountant'],
+            ['Sarala',  'Maharjan', 'Female', 6, 'Librarian'],
+            ['Bhim',    'Thapa',    'Male',   2, 'Office Assistant'],
+            ['Maya',    'Shakya',   'Female', 2, 'Receptionist'],
+            ['Dil',     'Tamang',   'Male',   2, 'Bus Driver'],
+        ];
+
+        foreach ($staff as [$first, $last, $gender, $type, $designation]) {
+            $exists = User::where('tenant_id', $this->tenantId)
+                ->where('user_type', $type)
+                ->where('name', $first)->where('last_name', $last)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            User::create([
+                'tenant_id'       => $this->tenantId,
+                'user_type'       => $type,
+                'name'            => $first,
+                'last_name'       => $last,
+                'email'           => null,
+                'username'        => $this->makeUsername('e'),
+                'password'        => Hash::make('password123'),
+                'gender'          => $gender,
+                'designation_id'  => $this->designationId($designation),
+                'department_id'   => $admin?->id,
+                'joining_date'    => now()->subDays(rand(180, 1825))->toDateString(),
+                'mobile_number'   => '98' . rand(10000000, 99999999),
+                'status'          => 1,
+                'is_delete'       => 0,
+            ]);
+        }
+    }
+
+    // ── 14. Library Books ──────────────────────────────────────────────────────
+    private function seedBooks(): void
+    {
+        $this->command->line('  → 30 Library books');
+
+        // [title, author, isbn, publisher, year, price, pages, category, language, rack, qty]
+        $books = [
+            ['Muna Madan',                    'Laxmi Prasad Devkota',  '9789937100001', 'Sajha Prakashan',     1936, 250, 64,  'Poetry',      'Nepali',  'A-1', 5],
+            ['Shirishko Phool',               'Parijat',               '9789937100002', 'Sajha Prakashan',     1965, 300, 124, 'Fiction',     'Nepali',  'A-1', 3],
+            ['Palpasa Cafe',                  'Narayan Wagle',         '9789937100003', 'Nepalaya',            2005, 450, 256, 'Fiction',     'Nepali',  'A-2', 4],
+            ['Karnali Blues',                 'Buddhisagar',           '9789937100004', 'FinePrint',           2010, 480, 380, 'Fiction',     'Nepali',  'A-2', 3],
+            ['Seto Dharti',                   'Amar Neupane',          '9789937100005', 'FinePrint',           2012, 495, 352, 'Fiction',     'Nepali',  'A-2', 2],
+            ['Summer Love',                   'Subin Bhattarai',       '9789937100006', 'FinePrint',           2012, 350, 286, 'Fiction',     'Nepali',  'A-3', 3],
+            ['Jiwan Kada Ki Phool',           'Jhamak Ghimire',        '9789937100007', 'Pairavi Prakashan',   2010, 400, 198, 'Biography',   'Nepali',  'A-3', 2],
+            ['Antarmanko Yatra',              'Jagadish Ghimire',      '9789937100008', 'Pairavi Prakashan',   2008, 425, 312, 'Memoir',      'Nepali',  'A-3', 2],
+            ['Nepali Brihat Shabdakosh',      'Nepal Pragya Pratisthan','9789937100009','Pragya Pratisthan',   2018, 2200,1340, 'Reference',   'Nepali',  'D-1', 2],
+            ['Sano Sansar (Bal Katha)',       'Various',               '9789937100010', 'Room to Read Nepal',  2015, 150, 48,  'Children',    'Nepali',  'A-4', 6],
+            ['Summit Mathematics Grade 8',    'D.R. Simkhada',         '9789937100011', 'Vidyarthi Pustak',    2022, 550, 380, 'Mathematics', 'English', 'B-1', 10],
+            ['Summit Mathematics Grade 9',    'D.R. Simkhada',         '9789937100012', 'Vidyarthi Pustak',    2022, 600, 400, 'Mathematics', 'English', 'B-1', 10],
+            ['Summit Mathematics Grade 10',   'D.R. Simkhada',         '9789937100013', 'Vidyarthi Pustak',    2022, 650, 420, 'Mathematics', 'English', 'B-1', 10],
+            ['Principles of Physics XI',      'S.K. Gautam',           '9789937100014', 'Asmita Publication',  2021, 850, 560, 'Science',     'English', 'B-2', 8],
+            ['Modern Chemistry XII',          'R.P. Adhikari',         '9789937100015', 'Heritage Publishers', 2021, 825, 540, 'Science',     'English', 'B-2', 8],
+            ['Foundations of Biology XI',     'K.C. Sharma',           '9789937100016', 'Asmita Publication',  2021, 875, 580, 'Science',     'English', 'B-2', 6],
+            ['Computer Science Grade 10',     'P.L. Shrestha',         '9789937100017', 'Readmore Publishers', 2023, 475, 320, 'Computer',    'English', 'B-3', 8],
+            ['Social Studies Grade 9',        'B.R. Khanal',           '9789937100018', 'JBD Publication',     2022, 425, 280, 'Social',      'English', 'B-3', 10],
+            ['English Grammar in Use',        'Raymond Murphy',        '9780521189064', 'Cambridge UP',        2019, 1200,380, 'Language',    'English', 'C-1', 6],
+            ['Oxford English Dictionary',     'Oxford Press',          '9780199573844', 'Oxford UP',           2015, 1800,1024, 'Reference',  'English', 'D-1', 3],
+            ['Harry Potter and the Philosopher\'s Stone', 'J.K. Rowling', '9780747532699', 'Bloomsbury',       1997, 950, 223, 'Fiction',     'English', 'C-2', 4],
+            ['The Alchemist',                 'Paulo Coelho',          '9780062315007', 'HarperOne',           1988, 750, 208, 'Fiction',     'English', 'C-2', 3],
+            ['Wings of Fire',                 'A.P.J. Abdul Kalam',    '9788173711466', 'Universities Press',  1999, 650, 180, 'Biography',   'English', 'C-3', 3],
+            ['The Diary of a Young Girl',     'Anne Frank',            '9780553296983', 'Bantam',              1947, 550, 283, 'Biography',   'English', 'C-3', 2],
+            ['Matilda',                       'Roald Dahl',            '9780142410370', 'Puffin Books',        1988, 600, 240, 'Children',    'English', 'C-4', 5],
+            ['Charlotte\'s Web',              'E.B. White',            '9780064400558', 'HarperCollins',       1952, 575, 184, 'Children',    'English', 'C-4', 4],
+            ['Atlas of Nepal',                'Survey Department',     '9789937100019', 'Government of Nepal', 2018, 1500,120, 'Reference',   'English', 'D-1', 2],
+            ['General Knowledge Nepal 2081',  'M.K. Dhakal',           '9789937100020', 'Makalu Publication',  2024, 350, 256, 'Reference',   'Nepali',  'D-2', 5],
+            ['Sirjanshil Lekhan',             'Various',               '9789937100021', 'Shikshak Mancha',     2019, 275, 144, 'Education',   'Nepali',  'D-2', 3],
+            ['Mero Desh (Class Reader)',      'CDC Nepal',             '9789937100022', 'JEMC',                2020, 180, 96,  'Education',   'Nepali',  'A-4', 12],
+        ];
+
+        foreach ($books as [$title, $author, $isbn, $publisher, $year, $price, $pages, $category, $language, $rack, $qty]) {
+            Book::firstOrCreate(
+                ['tenant_id' => $this->tenantId, 'isbn' => $isbn],
+                [
+                    'title'          => $title,
+                    'author'         => $author,
+                    'publisher'      => $publisher,
+                    'publish_year'   => $year,
+                    'price'          => $price,
+                    'pages'          => $pages,
+                    'category'       => $category,
+                    'language'       => $language,
+                    'rack_number'    => $rack,
+                    'book_condition' => 'good',
+                    'can_issue'      => 1,
+                    'quantity'       => $qty,
+                    'available'      => $qty,
+                    'fine_per_day'   => 5,
+                    'status'         => 1,
+                    'is_delete'      => 0,
+                    'created_by'     => $this->adminId,
+                ]
+            );
+        }
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
+    private array $designationIds = [];
+
+    private function designationId(string $name): int
+    {
+        return $this->designationIds[$name] ??= \App\Models\Designation::withoutGlobalScopes()
+            ->firstOrCreate(['tenant_id' => $this->tenantId, 'name' => $name])
+            ->id;
+    }
+
     private array $usernameCounters = [];
 
     private function makeUsername(string $prefix): string

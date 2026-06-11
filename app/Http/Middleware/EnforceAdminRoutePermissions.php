@@ -26,6 +26,8 @@ class EnforceAdminRoutePermissions
         'admin/support-access*',
         'admin/admins*',
         'admin/onboarding*',
+        // Mass-imports users/books/classes across modules — admin only
+        'admin/import-hub*',
     ];
 
     private const PERMISSION_PATHS = [
