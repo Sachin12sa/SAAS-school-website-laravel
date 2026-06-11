@@ -1,0 +1,21 @@
+admission_number,name,last_name,dob,gender,blood_group,religion,phone_number,email,address,class,section,father_name,mother_name,parent_email,parent_phone
+9101,Aaditya,Bhattarai,2015-03-14,Male,A+,Hindu,9801100001,aaditya.bhattarai@example.com,Kathmandu-9 Sinamangal,Class 4,A,Mahesh Bhattarai,Sabita Bhattarai,mahesh.bhattarai@example.com,9851100001
+9102,Prakriti,Niraula,2014-08-22,Female,B+,Hindu,9801100002,prakriti.niraula@example.com,Lalitpur-5 Kupondole,Class 5,A,Hem Niraula,Januka Niraula,hem.niraula@example.com,9851100002
+9103,Safal,Maharjan,2013-11-09,Male,O+,Buddhist,9801100003,safal.maharjan@example.com,Kirtipur-6 Panga,Class 6,A,Rajesh Maharjan,Sunita Maharjan,rajesh.maharjan@example.com,9851100003
+9104,Aakriti,Khadgi,2013-02-28,Female,AB+,Hindu,9801100004,aakriti.khadgi@example.com,Bhaktapur-7 Dattatreya,Class 6,B,Suman Khadgi,Rita Khadgi,suman.khadgi@example.com,9851100004
+9105,Nirvik,Pandey,2012-06-17,Male,A-,Hindu,9801100005,nirvik.pandey@example.com,Kathmandu-29 Putalisadak,Class 7,A,Krishna Pandey,Mina Pandey,krishna.pandey@example.com,9851100005
+9106,Shristi,Tamrakar,2012-12-03,Female,O-,Buddhist,9801100006,shristi.tamrakar@example.com,Lalitpur-11 Jawalakhel,Class 7,B,Niraj Tamrakar,Sarita Tamrakar,niraj.tamrakar@example.com,9851100006
+9107,Aayam,Ghimire,2011-04-25,Male,B-,Hindu,9801100007,aayam.ghimire@example.com,Kathmandu-4 Baluwatar,Class 8,A,Dipak Ghimire,Kamala Ghimire,dipak.ghimire@example.com,9851100007
+9108,Prashamsa,Karki,2011-09-11,Female,A+,Hindu,9801100008,prashamsa.karki@example.com,Budhanilkantha-3,Class 8,B,Tek Karki,Goma Karki,tek.karki@example.com,9851100008
+9109,Sulav,Basnet,2010-01-30,Male,O+,Hindu,9801100009,sulav.basnet@example.com,Kathmandu-32 Koteshwor,Class 9,A,Bharat Basnet,Laxmi Basnet,bharat.basnet@example.com,9851100009
+9110,Aarohi,Shakya,2010-07-19,Female,B+,Buddhist,9801100010,aarohi.shakya@example.com,Lalitpur-16 Bungamati,Class 9,B,Sanjay Shakya,Mira Shakya,sanjay.shakya@example.com,9851100010
+9111,Yuvan,Thakuri,2009-10-05,Male,AB-,Hindu,9801100011,yuvan.thakuri@example.com,Tokha-5 Grande,Class 10,A,Surya Thakuri,Devi Thakuri,surya.thakuri@example.com,9851100011
+9112,Sambridhi,Dangol,2009-05-27,Female,A+,Hindu,9801100012,sambridhi.dangol@example.com,Kirtipur-4 Naya Bazar,Class 10,B,Ramesh Dangol,Sita Dangol,ramesh.dangol@example.com,9851100012
+9113,Ribhav,Upreti,2016-09-08,Male,O+,Hindu,9801100013,ribhav.upreti@example.com,Kathmandu-10 Baneshwor,Class 3,A,Narayan Upreti,Bimala Upreti,narayan.upreti@example.com,9851100013
+9114,Ifrah,Khan,2016-01-21,Female,B+,Muslim,9801100014,ifrah.khan@example.com,Kathmandu-21 Ghantaghar,Class 3,A,Salim Khan,Nasreen Khan,salim.khan@example.com,9851100014
+9115,Bibhusan,Rana,2017-05-02,Male,A+,Hindu,9801100015,bibhusan.rana@example.com,Lalitpur-2 Sanepa,Class 2,A,Prem Rana,Anita Rana,prem.rana@example.com,9851100015
+9116,Aarya,Joshi,2017-11-16,Female,O+,Hindu,9801100016,aarya.joshi@example.com,Bhaktapur-4 Suryabinayak,Class 2,A,Mohan Joshi,Renu Joshi,mohan.joshi@example.com,9851100016
+9117,Reyansh,Limbu,2018-03-29,Male,B+,Kirat,9801100017,reyansh.limbu@example.com,Kathmandu-6 Bouddha,Class 1,A,Dhan Limbu,Phulmaya Limbu,dhan.limbu@example.com,9851100017
+9118,Siddhi,Pradhan,2018-08-12,Female,A-,Hindu,9801100018,siddhi.pradhan@example.com,Lalitpur-8 Patan Dhoka,Class 1,B,Bijay Pradhan,Rashmi Pradhan,bijay.pradhan@example.com,9851100018
+9119,Agrim,Sherpa,2019-12-07,Male,O+,Buddhist,9801100019,agrim.sherpa@example.com,Kathmandu-7 Chabahil,UKG,A,Pasang Sherpa,Dolma Sherpa,pasang.sherpa@example.com,9851100019
+9120,Pari,Chettri,2020-04-18,Female,B+,Hindu,9801100020,pari.chettri@example.com,Budhanilkantha-9,LKG,A,Kiran Chettri,Susma Chettri,kiran.chettri@example.com,9851100020

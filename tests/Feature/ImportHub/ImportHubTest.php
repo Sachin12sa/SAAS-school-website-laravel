@@ -240,6 +240,60 @@ class ImportHubTest extends TestCase
         $this->assertEquals($parent->id, $student->fresh()->parent_id);
     }
 
+    // ── Shipped demo CSV files ──────────────────────────────────────────────
+
+    public function test_demo_csv_files_auto_detect_and_import_cleanly(): void
+    {
+        $dir = base_path('database/demo-csv');
+        $cases = [
+            'staff'   => 'staff.csv',
+            'parents' => 'parents.csv',
+            'books'   => 'books.csv',
+            'classes' => 'classes.csv',
+        ];
+
+        foreach ($cases as $expectedType => $file) {
+            $this->actingAs($this->admin)->post(
+                $this->tenantUrl($this->tenant, '/admin/import-hub'),
+                [
+                    'csv_file'    => UploadedFile::fake()->createWithContent($file, file_get_contents("{$dir}/{$file}")),
+                    'entity_type' => 'auto',
+                ]
+            )->assertRedirect();
+
+            $batch = ImportBatch::withoutGlobalScope('tenant')
+                ->where('tenant_id', $this->tenant->id)->latest('id')->first();
+
+            $this->assertSame($expectedType, $batch->entity_type, "{$file} was misdetected");
+
+            // Review computes the rule-based mapping; confirm it unchanged
+            $this->actingAs($this->admin)
+                ->get($this->tenantUrl($this->tenant, "/admin/import-hub/{$batch->id}/review"))
+                ->assertOk();
+
+            $this->actingAs($this->admin)->post(
+                $this->tenantUrl($this->tenant, "/admin/import-hub/{$batch->id}/confirm"),
+                ['column_mapping' => $batch->fresh()->column_mapping]
+            )->assertRedirect();
+
+            $batch->refresh();
+            $this->assertSame('completed', $batch->status);
+            $this->assertSame(0, $batch->failed_rows, "{$file} had failures: ".json_encode($batch->errors));
+            $this->assertGreaterThan(0, $batch->processed_rows);
+        }
+
+        // students.csv detects as students and hands over to the admission flow
+        $response = $this->actingAs($this->admin)->post(
+            $this->tenantUrl($this->tenant, '/admin/import-hub'),
+            [
+                'csv_file'    => UploadedFile::fake()->createWithContent('students.csv', file_get_contents("{$dir}/students.csv")),
+                'entity_type' => 'auto',
+            ]
+        );
+        $response->assertRedirect();
+        $this->assertStringContainsString('/admin/admission/import/', $response->headers->get('Location'));
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     /** Upload a CSV as the given entity, confirm with an explicit mapping. */

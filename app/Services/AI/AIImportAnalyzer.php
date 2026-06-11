@@ -331,16 +331,23 @@ PROMPT;
             $normalized = strtolower(trim(str_replace([' ', '-'], '_', $header)));
             $matched    = 'skip';
 
+            // Pass 1: exact alias match wins outright — prevents e.g. an
+            // "address" header partial-matching the "email_address" alias.
             foreach ($rules as $field => $aliases) {
                 if (in_array($normalized, $aliases)) {
                     $matched = $field;
                     break;
                 }
-                // Partial match
-                foreach ($aliases as $alias) {
-                    if (str_contains($normalized, $alias) || str_contains($alias, $normalized)) {
-                        $matched = $field;
-                        break 2;
+            }
+
+            // Pass 2: partial match fallback
+            if ($matched === 'skip') {
+                foreach ($rules as $field => $aliases) {
+                    foreach ($aliases as $alias) {
+                        if (str_contains($normalized, $alias) || str_contains($alias, $normalized)) {
+                            $matched = $field;
+                            break 2;
+                        }
                     }
                 }
             }
