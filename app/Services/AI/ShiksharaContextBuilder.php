@@ -273,9 +273,9 @@ class ShiksharaContextBuilder
             $lines[] = "";
         } catch (\Throwable) { /* skip silently */ }
 
-        // ── Admission Enquiries ───────────────────────────────────────────────
+        // ── Admission Enquiries (status default is 'open', not 'pending') ────
         try {
-            $pendingEnquiries = ReceptionAdmissionEnquiry::where('status', 'pending')->count();
+            $pendingEnquiries = ReceptionAdmissionEnquiry::whereNotIn('status', ['converted', 'closed', 'rejected'])->count();
             $enquiriesToday   = ReceptionAdmissionEnquiry::whereDate('created_at', $today)->count();
 
             $lines[] = "=== ADMISSION ENQUIRIES ===";
@@ -293,12 +293,19 @@ class ShiksharaContextBuilder
             $teacher   = $this->user;
             $today     = now()->toDateString();
 
-            // Get classes this teacher is assigned to
-            $classes = ClassModel::where('class_teacher', $teacher->id)
-                ->orWhere('teacher_id', $teacher->id)
-                ->get(['id', 'name']);
+            // Classes this teacher is assigned to — class-teacher assignments
+            // live in assign_class_teachers (classes has no teacher column).
+            $classIds = \App\Models\AssignClassTeacherModel::where('teacher_id', $teacher->id)
+                ->where('is_delete', 0)
+                ->where('status', 0)
+                ->pluck('class_id')
+                ->unique()
+                ->values()
+                ->all();
 
-            $classIds = $classes->pluck('id')->toArray();
+            $classes = empty($classIds)
+                ? collect()
+                : ClassModel::whereIn('id', $classIds)->where('is_delete', 0)->get(['id', 'name']);
 
             $classInfo = 'No classes assigned yet.';
             if ($classes->isNotEmpty()) {
@@ -350,8 +357,10 @@ class ShiksharaContextBuilder
             $today    = now()->toDateString();
             $currency = SiteSetting::get('currency', 'NPR');
 
-            // Class info
-            $className = $student->class?->name ?? 'N/A';
+            // Class info (User has no `class` relation — resolve via class_id)
+            $className = $student->class_id
+                ? (ClassModel::find($student->class_id)?->name ?? 'N/A')
+                : 'N/A';
 
             // Attendance this month
             $monthStart    = now()->startOfMonth()->toDateString();
