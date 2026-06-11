@@ -45,7 +45,7 @@
     ])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,600;1,9..144,700;1,9..144,900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700;1,900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
@@ -66,8 +66,9 @@
         --marigold-lt: var(--orange-lt);
         --rule: color-mix(in srgb, var(--ink) 9%, transparent);
         --margin-red: #D26B5B;
-        --font-display: 'Fraunces', Georgia, serif;
-        --font-body: 'Outfit', system-ui, sans-serif;
+        /* Same font as every other landing page — Inter (per brand decision) */
+        --font-display: 'Inter', system-ui, sans-serif;
+        --font-body: 'Inter', system-ui, sans-serif;
         --shadow-ink: 0 2px 0 var(--ink-dk);
         --lift: 0 24px 60px -28px color-mix(in srgb, var(--ink) 38%, transparent);
     }
@@ -101,7 +102,40 @@
     .grain > * { position: relative; z-index: 2; }
 
     /* per-section CMS color override hook (kept from the CMS contract) */
-    .landing-dynamic { background: var(--section-bg); color: var(--section-text); position: relative; }
+    .landing-dynamic { background: var(--section-bg); color: var(--section-text); position: relative; overflow: hidden; }
+
+    /* ── Floating background particles (restored from the original design) ── */
+    .landing-dynamic::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .5;
+        background:
+            radial-gradient(circle at 11% 24%, color-mix(in srgb, var(--section-accent) 56%, transparent) 0 4px, transparent 4.8px),
+            radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--section-primary) 48%, transparent) 0 7px, transparent 7.8px),
+            radial-gradient(circle at 56% 62%, color-mix(in srgb, var(--section-accent) 44%, transparent) 0 3px, transparent 3.8px),
+            radial-gradient(circle at 27% 42%, color-mix(in srgb, var(--section-primary) 38%, transparent) 0 2.4px, transparent 3.2px),
+            linear-gradient(45deg, transparent 0 48%, color-mix(in srgb, var(--section-accent) 48%, transparent) 48% 52%, transparent 52%) 22% 78% / 34px 34px no-repeat,
+            linear-gradient(45deg, color-mix(in srgb, var(--section-primary) 36%, transparent), color-mix(in srgb, var(--section-accent) 28%, transparent)) 72% 68% / 18px 18px no-repeat,
+            linear-gradient(45deg, color-mix(in srgb, var(--section-accent) 30%, transparent), color-mix(in srgb, var(--section-primary) 22%, transparent)) 8% 72% / 13px 13px no-repeat,
+            conic-gradient(from 30deg, transparent 0 33%, color-mix(in srgb, var(--section-accent) 42%, transparent) 33% 66%, transparent 66%) 91% 50% / 32px 32px no-repeat,
+            conic-gradient(from 180deg, transparent 0 33%, color-mix(in srgb, var(--section-primary) 38%, transparent) 33% 66%, transparent 66%) 34% 16% / 24px 24px no-repeat;
+        animation: shapeDrift 12s ease-in-out infinite;
+    }
+    .landing-dynamic::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .35;
+        background:
+            radial-gradient(circle at 64% 30%, rgba(255,255,255,.62) 0 3px, transparent 3.8px),
+            radial-gradient(circle at 75% 76%, color-mix(in srgb, var(--section-primary) 34%, transparent) 0 2.5px, transparent 3.4px),
+            linear-gradient(45deg, color-mix(in srgb, var(--section-primary) 34%, transparent), color-mix(in srgb, var(--section-primary) 26%, transparent)) 14% 58% / 14px 14px no-repeat,
+            linear-gradient(45deg, color-mix(in srgb, var(--section-accent) 28%, transparent), color-mix(in srgb, var(--section-primary) 22%, transparent)) 42% 24% / 16px 16px no-repeat,
+            conic-gradient(from 45deg, transparent 0 33%, rgba(255,255,255,.44) 33% 66%, transparent 66%) 48% 84% / 22px 22px no-repeat,
+            linear-gradient(45deg, transparent 0 48%, color-mix(in srgb, var(--section-accent) 40%, transparent) 48% 52%, transparent 52%) 88% 84% / 28px 28px no-repeat;
+        animation: shapeDriftAlt 16s ease-in-out infinite;
+    }
+    .landing-dynamic > * { position: relative; z-index: 2; }
+    @keyframes shapeDrift    { 0%, 100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(26px,-22px,0); } }
+    @keyframes shapeDriftAlt { 0%, 100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(-22px,24px,0); } }
+    @media (prefers-reduced-motion: reduce) {
+        .landing-dynamic::before, .landing-dynamic::after { animation: none; }
+    }
     .landing-dynamic .sec-title, .landing-dynamic .sp-title,
     .landing-dynamic .fc-title { color: var(--section-primary); }
     .landing-dynamic .sec-label, .landing-dynamic .sp-label { color: color-mix(in srgb, var(--section-text) 64%, transparent); }
@@ -116,7 +150,7 @@
     .sec-label::before { content: ''; width: 34px; height: 2px; background: var(--marigold); }
     .sec-title {
         font-family: var(--font-display); font-optical-sizing: auto;
-        font-size: clamp(32px, 4.6vw, 52px); font-weight: 600; letter-spacing: -.015em;
+        font-size: clamp(30px, 4.2vw, 46px); font-weight: 800; letter-spacing: -.025em;
         line-height: 1.04; grid-column: 1 / -1;
     }
     .sec-sub { grid-column: 1 / -1; max-width: 60ch; font-size: 17px; color: var(--section-muted, var(--muted)); margin-top: -16px; }
@@ -179,7 +213,7 @@
     .hero-badge i { color: var(--marigold); }
     .hero-h1 {
         font-family: var(--font-display); font-optical-sizing: auto;
-        font-size: clamp(42px, 5.6vw, 72px); font-weight: 600;
+        font-size: clamp(40px, 5.4vw, 68px); font-weight: 900;
         line-height: 1.04; letter-spacing: -.02em; color: var(--ink);
         margin: 26px 0 22px;
     }
@@ -335,7 +369,7 @@
     .ai-eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.7); animation: aiPulse 2.4s ease-out infinite; }
     @keyframes aiPulse { 70% { box-shadow: 0 0 0 9px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
     .ai-h2 {
-        font-family: var(--font-display); font-size: clamp(34px, 4.8vw, 58px); font-weight: 600;
+        font-family: var(--font-display); font-size: clamp(30px, 4.2vw, 48px); font-weight: 900;
         letter-spacing: -.015em; line-height: 1.04; margin: 26px 0 16px; max-width: 17ch;
     }
     .ai-h2 em { font-style: italic; color: var(--marigold); font-weight: 700; }
@@ -478,7 +512,7 @@
     .split-wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; display: grid; grid-template-columns: .92fr 1.08fr; gap: clamp(34px, 5vw, 70px); align-items: center; }
     .sp-label { font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 10px; }
     .sp-label::before { content: ''; width: 34px; height: 2px; background: var(--marigold); }
-    .sp-title { font-family: var(--font-display); font-size: clamp(30px, 4vw, 46px); font-weight: 600; letter-spacing: -.015em; line-height: 1.06; margin: 14px 0 14px; }
+    .sp-title { font-family: var(--font-display); font-size: clamp(28px, 3.6vw, 42px); font-weight: 800; letter-spacing: -.015em; line-height: 1.06; margin: 14px 0 14px; }
     .sp-sub { font-size: 16.5px; line-height: 1.75; color: var(--section-muted, var(--muted)); max-width: 52ch; }
     .benefit-ul { list-style: none; display: grid; gap: 12px; margin: 24px 0; }
     .benefit-ul li { display: flex; gap: 11px; align-items: flex-start; font-size: 15.5px; font-weight: 600; }
