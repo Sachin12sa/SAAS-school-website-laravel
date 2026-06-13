@@ -278,7 +278,7 @@ html.dark .hub-section-title { color: #a5b4fc; }
         </span>
         <span style="color:var(--vs-text-muted)">
             <i class="bi bi-calendar3 me-1"></i>
-            {{ now()->subDays($days)->format('d M Y') }} – {{ bs_date(now(), 'd M Y') }}
+            {{ bs_date(now()->subDays($days), 'd M Y') }} – {{ bs_date(now(), 'd M Y') }}
         </span>
     </div>
 

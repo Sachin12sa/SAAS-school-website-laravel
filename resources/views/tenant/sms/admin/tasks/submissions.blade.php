@@ -43,7 +43,7 @@
                                     <div class="fw-semibold">{{ $submission->title ?: $meta['single'] }}</div>
                                     <div class="small text-muted">Due {{ date('d M Y', strtotime($submission->submission_date)) }}</div>
                                 </td>
-                                <td>{{ ($type === 'assignment' ? $submission->created_at : $submission->evaluated_at)?->format('d M Y') ?? '-' }}</td>
+                                <td>{{ bs_date($type === 'assignment' ? $submission->created_at : $submission->evaluated_at, 'd M Y') }}</td>
                                 <td>
                                     @if ($type === 'assignment')
                                         <x-tasks.file-link :file="$submission->document_file" />

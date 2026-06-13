@@ -25,7 +25,7 @@
                     'Role' => $roleLabels[$employee->user_type] ?? 'Staff',
                     'Designation' => $employee->designation?->name,
                     'Department' => $employee->department?->name,
-                    'Joining Date' => $employee->joining_date ? \Carbon\Carbon::parse($employee->joining_date)->format('d M Y') : null,
+                    'Joining Date' => $employee->joining_date ? bs_date($employee->joining_date, 'd M Y') : null,
                     'Qualification' => $employee->qualification,
                     'Experience' => $employee->total_experience ?: $employee->work_experience,
                 ],

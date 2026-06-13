@@ -130,7 +130,7 @@
                                         <div class="small text-muted">{{ $liveClass->section?->name ?: 'All sections' }}</div>
                                     @endif
                                 </td>
-                                <td>{{ $liveClass->starts_at->timezone($liveClass->timezone)->format('d M Y') }}</td>
+                                <td>{{ bs_date($liveClass->starts_at->timezone($liveClass->timezone), 'd M Y') }}</td>
                                 <td>
                                     {{ $liveClass->starts_at->timezone($liveClass->timezone)->format('h:i A') }}
                                     -

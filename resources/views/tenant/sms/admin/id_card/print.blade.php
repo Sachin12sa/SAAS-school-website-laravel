@@ -424,7 +424,7 @@
                             'mobile_number'    => $user->mobile_number,
                             'email'            => $user->email,
                             'gender'           => $user->gender,
-                            'date_of_birth'    => $user->date_of_birth ? \Carbon\Carbon::parse($user->date_of_birth)->format('Y-m-d') : null,
+                            'date_of_birth'    => $user->date_of_birth ? bs_date($user->date_of_birth) : null,
                             'religion'         => $user->religion,
                             'current_address'  => $user->current_address ?? $user->perm_address,
                             'parent_name'      => $user->parents->first() ? trim(($user->parents->first()->name ?? '') . ' ' . ($user->parents->first()->last_name ?? '')) : null,
@@ -433,7 +433,7 @@
                             'username'         => $user->username,
                             'designation_name' => $user->designation?->name ?? $user->designation_name ?? null,
                             'department_name'  => $user->department?->name ?? $user->department_name ?? null,
-                            'joining_date'     => $user->joining_date ? \Carbon\Carbon::parse($user->joining_date)->format('Y-m-d') : null,
+                            'joining_date'     => $user->joining_date ? bs_date($user->joining_date) : null,
                             'qualification'    => $user->qualification,
                         ];
                     @endphp
