@@ -289,6 +289,8 @@ Route::resource('students', StudentController::class)->except(['show']);
 Route::get('students/{id}/identity/qr', [StudentController::class, 'identityQr'])->whereNumber('id')->name('students.identity.qr');
 Route::get('students/{id}/identity/barcode', [StudentController::class, 'identityBarcode'])->whereNumber('id')->name('students.identity.barcode');
 Route::post('students/{id}/reset-password', [StudentController::class, 'resetPassword'])->whereNumber('id')->middleware('can_access:student_reset_password')->name('students.reset-password');
+Route::post('students/{id}/toggle-status', [StudentController::class, 'toggleStatus'])->whereNumber('id')->middleware('can_access:student_add_update')->name('students.toggle-status');
+Route::post('students/{id}/toggle-result', [StudentController::class, 'toggleResult'])->whereNumber('id')->middleware('can_access:student_add_update')->name('students.toggle-result');
 Route::get('students/{student}',      [StudentController::class, 'show'])->whereNumber('student')->name('students.show');
 
 // ── Login Access Toggle (AJAX) ─────────────────────────────────────────────────

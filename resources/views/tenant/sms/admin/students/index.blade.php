@@ -221,9 +221,25 @@
                 @endif
                 @if(! $teacherMode)
                 <td>
-                    <div class="d-grid gap-2" style="min-width:118px;">
-                        <span class="people-chip green justify-content-center">{{ ($student->status ?? 1) ? 'Enabled' : 'Disabled' }}</span>
-                        <span class="people-chip green justify-content-center">Result Enabled</span>
+                    <div class="d-grid gap-2" style="min-width:140px;">
+                        @php $stOn = (int) ($student->status ?? 1) === 1; $resOn = (int) ($student->result_status ?? 1) === 1; @endphp
+                        @if($canEditStudent)
+                            <button type="button"
+                                class="people-chip toggle-chip justify-content-center {{ $stOn ? 'green' : 'red' }}"
+                                data-toggle-url="{{ route('admin.students.toggle-status', $student->id) }}"
+                                title="Click to {{ $stOn ? 'disable' : 'enable' }} this student's account">
+                                {{ $stOn ? 'Enabled' : 'Disabled' }}
+                            </button>
+                            <button type="button"
+                                class="people-chip toggle-chip justify-content-center {{ $resOn ? 'green' : 'red' }}"
+                                data-toggle-url="{{ route('admin.students.toggle-result', $student->id) }}"
+                                title="Click to {{ $resOn ? 'hide' : 'show' }} this student's results on the public portal">
+                                {{ $resOn ? 'Result Enabled' : 'Result Disabled' }}
+                            </button>
+                        @else
+                            <span class="people-chip justify-content-center {{ $stOn ? 'green' : 'red' }}">{{ $stOn ? 'Enabled' : 'Disabled' }}</span>
+                            <span class="people-chip justify-content-center {{ $resOn ? 'green' : 'red' }}">{{ $resOn ? 'Result Enabled' : 'Result Disabled' }}</span>
+                        @endif
                     </div>
                 </td>
                 @endif
@@ -252,4 +268,39 @@
     </x-people.directory>
 
     @include('tenant.sms.admin.partials._password_reset')
+
+    {{-- Status / Result toggle chips (AJAX, no reload) --}}
+    <script>
+    (function () {
+        const token = '{{ csrf_token() }}';
+        document.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.toggle-chip');
+            if (! btn || btn.classList.contains('is-busy')) return;
+
+            const prev = btn.textContent.trim();
+            btn.classList.add('is-busy');
+            try {
+                const res = await fetch(btn.dataset.toggleUrl, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' },
+                });
+                const data = await res.json();
+                if (! res.ok || ! data.ok) throw new Error(data.message || 'Failed');
+
+                btn.textContent = data.label;
+                btn.classList.toggle('green', data.value === 1);
+                btn.classList.toggle('red',   data.value === 0);
+                const verb = data.label.includes('Result')
+                    ? (data.value ? 'hide' : 'show')
+                    : (data.value ? 'disable' : 'enable');
+                btn.title = 'Click to ' + verb + " this student's " + (data.label.includes('Result') ? 'results' : 'account');
+            } catch (err) {
+                btn.textContent = prev;
+                alert('Could not update: ' + (err.message || 'please try again.'));
+            } finally {
+                btn.classList.remove('is-busy');
+            }
+        });
+    })();
+    </script>
 @endsection

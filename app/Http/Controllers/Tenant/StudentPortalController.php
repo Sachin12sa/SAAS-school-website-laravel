@@ -89,6 +89,11 @@ class StudentPortalController extends Controller
                 ->with(['myClass', 'mySection'])
                 ->first();
 
+            // Respect the per-student result visibility toggle from the admin list.
+            if ($student && (int) ($student->result_status ?? 1) === 0) {
+                $student = null;
+            }
+
             if ($student) {
                 $results = MarksRegisterModel::getExam($student->id);
 

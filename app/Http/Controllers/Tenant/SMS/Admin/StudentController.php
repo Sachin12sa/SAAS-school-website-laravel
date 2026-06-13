@@ -638,6 +638,43 @@ class StudentController extends Controller
     }
 
     // ── Destroy (soft delete) ────────────────────────────────────────
+    /** Toggle the student's account status (Enabled/Disabled). Disabling revokes logins. */
+    public function toggleStatus($id)
+    {
+        $student = $this->findOrFail($id);
+        $student->status = $student->status ? 0 : 1;
+        $student->save();
+
+        if ((int) $student->status === 0) {
+            $student->tokens()->delete();
+            if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $student->id)->delete();
+            }
+        }
+
+        return response()->json([
+            'ok'     => true,
+            'value'  => (int) $student->status,
+            'label'  => $student->status ? 'Enabled' : 'Disabled',
+            'message' => 'Student '.($student->status ? 'enabled.' : 'disabled — login blocked.'),
+        ]);
+    }
+
+    /** Toggle whether this student's results show on the public exam-results portal. */
+    public function toggleResult($id)
+    {
+        $student = $this->findOrFail($id);
+        $student->result_status = ($student->result_status ?? 1) ? 0 : 1;
+        $student->save();
+
+        return response()->json([
+            'ok'     => true,
+            'value'  => (int) $student->result_status,
+            'label'  => $student->result_status ? 'Result Enabled' : 'Result Disabled',
+            'message' => 'Results '.($student->result_status ? 'enabled' : 'hidden').' for this student.',
+        ]);
+    }
+
     public function destroy($id)
     {
         $student = $this->findOrFail($id);

@@ -226,6 +226,10 @@
     .people-chip { display:inline-flex; align-items:center; min-height:28px; padding:0 12px; border-radius:7px; font-size:.78rem; font-weight:800; background:#eef4ff; color:#2774ff; }
     .people-chip.green { background:#eefdf6; color:#12b76a; border:1px solid #c9f2dd; }
     .people-chip.orange { background:#fff0da; color:#fb7d24; }
+    .people-chip.red { background:#fef3f2; color:#e0483d; border:1px solid #fbd5d0; }
+    button.people-chip { cursor:pointer; transition:filter .12s, opacity .12s; font-family:inherit; }
+    button.people-chip:hover { filter:brightness(.97); }
+    button.people-chip.is-busy { opacity:.55; pointer-events:none; }
     .people-login-mask { display:inline-flex; align-items:center; justify-content:space-between; min-width:180px; gap:12px; padding:6px 10px; background:var(--people-surface-2); border-radius:7px; }
     .people-row-actions { display:flex; flex-direction:column; gap:7px; align-items:flex-start; }
     .people-mini-btn { min-width:92px; height:32px; border-radius:7px; padding:0 12px; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-weight:800; font-size:.82rem; }
