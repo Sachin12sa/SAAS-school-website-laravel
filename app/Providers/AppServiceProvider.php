@@ -110,18 +110,11 @@ class AppServiceProvider extends ServiceProvider
             return tenant()?->hasFeature($feature) ?? false;
         });
 
-        // @bsDate($date) — Nepali-calendar-aware date display.
-        // Falls back to Y-m-d if no BS package installed.
+        // @bsDate($date)            — Bikram Sambat date, e.g. 2081-03-27
+        // @bsDate($date, 'd M Y')   — formatted, e.g. 27 Ashadh 2081
+        // Accepts Carbon, a date string, or a timestamp; '—' for empty.
         Blade::directive('bsDate', function (string $expression) {
-            return "<?php
-                \$__bsd = {$expression};
-                if (!\$__bsd) { echo '—'; }
-                elseif (\$__bsd instanceof \Illuminate\Support\Carbon || \$__bsd instanceof \Carbon\Carbon) {
-                    echo \$__bsd->format('Y-m-d');
-                } else {
-                    echo date('Y-m-d', is_numeric(\$__bsd) ? (int)\$__bsd : strtotime((string)\$__bsd));
-                }
-            ?>";
+            return "<?php echo e(\\App\\Helpers\\NepaliCalendar::format({$expression})); ?>";
         });
     }
 
