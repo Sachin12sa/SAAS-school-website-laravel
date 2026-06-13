@@ -23,6 +23,23 @@
     .preview-val.ok   { color:#16a34a; }
     .preview-val.warn { color:#d97706; }
     .preview-val.skip { color:#94a3b8; font-style:italic; }
+
+    /* ── Class & Section mapping cells (theme-aware) ───────────────────── */
+    .map-cell { border-radius:12px; border:1.5px solid #e2e8f0; background:#fff; padding:14px 16px; transition:border-color .15s; }
+    html.dark .map-cell { background:#1e293b; border-color:#334155; }
+    .map-cell:focus-within { border-color:#6366f1; }
+    .map-cell-head { display:flex; align-items:center; gap:7px; font-size:.82rem; font-weight:600; color:#334155; margin-bottom:12px; }
+    html.dark .map-cell-head { color:#e2e8f0; }
+    .map-csv-pill { font-family:'JetBrains Mono',ui-monospace,monospace; font-size:.76rem; font-weight:700;
+        background:rgba(245,158,11,.14); color:#b45309; padding:3px 10px; border-radius:7px; }
+    html.dark .map-csv-pill { background:rgba(245,158,11,.18); color:#fcd34d; }
+    .map-arrow { color:#94a3b8; font-size:.8rem; }
+    .map-label { display:block; font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; font-weight:700;
+        color:#64748b; margin-bottom:5px; }
+    html.dark .map-label { color:#94a3b8; }
+    .map-cell .form-select { background-color:#fff; border:1.5px solid #e2e8f0; color:#1e293b; font-size:.82rem; }
+    html.dark .map-cell .form-select { background-color:#0f172a; border-color:#334155; color:#e2e8f0; }
+    html.dark .map-cell .form-select option { background-color:#0f172a; color:#e2e8f0; }
 </style>
 @endsection
 
@@ -201,14 +218,16 @@
                     @foreach($batch->csv_class_pairs as $pair)
                         @php $key = urlencode($pair['class_raw'] . '|' . $pair['section_raw']); @endphp
                         <div class="col-md-6">
-                            <div class="p-3 rounded-3 border" style="background:var(--vs-card-bg,#f8fafc)">
-                                <div class="small fw-bold mb-2">
-                                    <i class="bi bi-tag-fill text-warning me-1"></i>
-                                    CSV: <code>{{ $pair['class_raw'] }}{{ $pair['section_raw'] ? ' / '.$pair['section_raw'] : '' }}</code>
+                            <div class="map-cell h-100">
+                                <div class="map-cell-head">
+                                    <i class="bi bi-tag-fill text-warning"></i>
+                                    <span>From CSV</span>
+                                    <span class="map-csv-pill">{{ $pair['class_raw'] }}{{ $pair['section_raw'] ? ' / '.$pair['section_raw'] : '' }}</span>
+                                    <i class="bi bi-arrow-right map-arrow ms-auto"></i>
                                 </div>
                                 <div class="row g-2">
                                     <div class="col-6">
-                                        <label class="form-label small text-muted mb-1">Map to Class</label>
+                                        <span class="map-label">Map to class</span>
                                         <select name="mapping[{{ $key }}][class_id]" class="form-select form-select-sm class-map-sel"
                                             data-key="{{ $key }}">
                                             <option value="">— Skip —</option>
@@ -218,7 +237,7 @@
                                         </select>
                                     </div>
                                     <div class="col-6">
-                                        <label class="form-label small text-muted mb-1">Section</label>
+                                        <span class="map-label">Section</span>
                                         <select name="mapping[{{ $key }}][section_id]" class="form-select form-select-sm section-map-sel"
                                             data-key="{{ $key }}">
                                             <option value="">— Any —</option>
