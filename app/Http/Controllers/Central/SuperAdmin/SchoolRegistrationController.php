@@ -56,18 +56,26 @@ class SchoolRegistrationController extends Controller
             return back()->with('error', "The subdomain \"{$reg->subdomain}\" is already in use. Cannot provision this school.");
         }
 
-        // Create the tenant + seed all default tenant data (settings, pages, menus, admin user)
-        $tenant = $provisioning->provision([
-            'name'           => $reg->school_name,
-            'email'          => $reg->admin_email,
-            'subdomain'      => $reg->subdomain,
-            'plan'           => $reg->plan_slug ?? 'starter',
-            'mobile_no'      => $reg->admin_phone,
-            'city'           => $reg->address,
-            'admin_name'     => $reg->admin_name,
-            'admin_email'    => $reg->admin_email,
-            'admin_password' => $reg->admin_password, // already bcrypt hashed at registration time
-        ]);
+        // Create the tenant + seed all default tenant data (settings, pages, menus, admin user).
+        // provision() is atomic — on failure nothing is persisted, so the
+        // registration stays cleanly pending and can be retried.
+        try {
+            $tenant = $provisioning->provision([
+                'name'           => $reg->school_name,
+                'email'          => $reg->admin_email,
+                'subdomain'      => $reg->subdomain,
+                'plan'           => $reg->plan_slug ?? 'starter',
+                'mobile_no'      => $reg->admin_phone,
+                'city'           => $reg->address,
+                'admin_name'     => $reg->admin_name,
+                'admin_email'    => $reg->admin_email,
+                'admin_password' => $reg->admin_password, // already bcrypt hashed at registration time
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', "Could not provision \"{$reg->school_name}\": {$e->getMessage()}");
+        }
 
         // Mark registration as approved
         $reg->update([

@@ -8,6 +8,7 @@ use App\Models\SchoolRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -25,7 +26,7 @@ class RegistrationController extends Controller
             ->pluck('slug')
             ->toArray();
 
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'school_name' => ['required', 'string', 'max:150'],
             'subdomain' => [
                 'required',
@@ -53,6 +54,16 @@ class RegistrationController extends Controller
             'plan_slug.in' => 'Please select a valid plan.',
             'agree_terms.accepted' => 'You must agree to the Terms of Service and Privacy Policy to register.',
         ]);
+
+        // On error, send the user straight back to the registration form
+        // (#register) instead of the top of the page (the hero).
+        if ($validator->fails()) {
+            return redirect(route('landing').'#register')
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $data = $validator->validated();
 
         $reg = SchoolRegistration::create([
             'school_name' => $data['school_name'],
@@ -91,12 +102,20 @@ class RegistrationController extends Controller
 
     public function demo(Request $request)
     {
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email'],
             'phone' => ['required', 'string', 'max:20'],
             'school_name' => ['required', 'string', 'max:150'],
         ]);
+
+        if ($validator->fails()) {
+            return redirect(route('landing').'#demo')
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $data = $validator->validated();
 
         SchoolRegistration::create([
             'school_name' => $data['school_name'],

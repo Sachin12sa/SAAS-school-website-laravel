@@ -11,6 +11,7 @@ use App\Models\Plan;
 use App\Models\SiteSetting;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -56,33 +57,39 @@ class TenantProvisioningService
         $planHasWebsite  = in_array('website', $plan?->features ?? []);
         $websiteTemplate = $planHasWebsite ? ($data['website_template'] ?? 'template_1') : null;
 
-        $tenant = Tenant::create([
-            'id'               => (string) Str::uuid(),
-            'name'             => $data['name'],
-            'email'            => $data['email'],
-            'subdomain'        => $data['subdomain'],
-            'plan'             => $data['plan'],
-            'status'           => 'active',
-            'mobile_no'        => $data['mobile_no'] ?? null,
-            'city'             => $data['city'] ?? null,
-            'system_logo'      => $data['system_logo'] ?? null,
-            'website_template' => $websiteTemplate,
-        ]);
+        // Single-DB tenancy → every write below is on the default connection,
+        // so one transaction makes provisioning all-or-nothing. Without this,
+        // a failure after Tenant::create() (e.g. a duplicate admin email) left
+        // an orphaned tenant + domain behind and blocked re-approval.
+        return DB::transaction(function () use ($data, $websiteTemplate) {
+            $tenant = Tenant::create([
+                'id'               => (string) Str::uuid(),
+                'name'             => $data['name'],
+                'email'            => $data['email'],
+                'subdomain'        => $data['subdomain'],
+                'plan'             => $data['plan'],
+                'status'           => 'active',
+                'mobile_no'        => $data['mobile_no'] ?? null,
+                'city'             => $data['city'] ?? null,
+                'system_logo'      => $data['system_logo'] ?? null,
+                'website_template' => $websiteTemplate,
+            ]);
 
-        $tenant->syncPrimaryDomain();
+            $tenant->syncPrimaryDomain();
 
-        tenancy()->initialize($tenant);
+            tenancy()->initialize($tenant);
 
-        try {
-            $this->seedSiteSettings($tenant, $data, $websiteTemplate);
-            $this->seedAdminUser($tenant, $data);
-            $this->seedDefaultPages($tenant);
-            $this->seedNavigation($tenant);
-        } finally {
-            tenancy()->end();
-        }
+            try {
+                $this->seedSiteSettings($tenant, $data, $websiteTemplate);
+                $this->seedAdminUser($tenant, $data);
+                $this->seedDefaultPages($tenant);
+                $this->seedNavigation($tenant);
+            } finally {
+                tenancy()->end();
+            }
 
-        return $tenant;
+            return $tenant;
+        });
     }
 
     /**
