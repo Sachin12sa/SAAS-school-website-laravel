@@ -408,7 +408,7 @@
         $studentAddress = collect([$student->temp_municipality, $student->temp_district])->filter()->implode(', ');
         $permanentAddress = collect([$student->perm_address, $student->perm_municipality])->filter()->implode(', ');
         $temporaryAddress = collect([$student->temp_address, $student->temp_municipality])->filter()->implode(', ');
-        $lastUpdated = optional($student->updated_at)->format('Y-m-d h:i A');
+        $lastUpdated = bs_datetime($student->updated_at);
         $money = fn ($amount) => number_format((float) $amount, 2);
         $attendanceTotal = collect($attendanceSummary)->sum();
         $pendingHomework = $homeworkItems->whereNotIn('id', $submittedTaskIds)->count();
@@ -420,7 +420,7 @@
         $basicFields = [
             'Full Name' => $fullName,
             'Gender' => $student->gender,
-            'Date of birth' => optional($student->date_of_birth)->format('Y-m-d'),
+            'Date of birth' => bs_date($student->date_of_birth),
             'Phone' => $student->mobile_number,
             'Email' => $student->email,
             'Blood Group' => $student->blood_group,
@@ -459,9 +459,9 @@
                 'icon' => 'bi-people-fill',
                 'fields' => [
                     'Academic Session' => $student->academicSession?->name,
-                    'Admitted Date' => optional($student->admission_date)->format('Y-m-d'),
-                    'Created Date' => optional($student->created_at)->format('Y-m-d'),
-                    'Joined Date' => optional($student->date_of_joining)->format('Y-m-d'),
+                    'Admitted Date' => bs_date($student->admission_date),
+                    'Created Date' => bs_date($student->created_at),
+                    'Joined Date' => bs_date($student->date_of_joining),
                     'Last Updated' => $lastUpdated,
                 ],
             ],
@@ -630,7 +630,7 @@
                         <section class="history-card">
                             <div class="history-head">
                                 <div>Academic Year <strong class="text-primary">{{ $dash($student->academicSession?->name) }}</strong></div>
-                                <div><span class="text-uppercase fw-bold">Last Updated</span> <strong>{{ $dash(optional($student->updated_at)->format('d-m-Y')) }}</strong> <span class="badge text-bg-primary ms-2">Current</span></div>
+                                <div><span class="text-uppercase fw-bold">Last Updated (B.S.)</span> <strong>{{ bs_date($student->updated_at, 'd/m/Y') }}</strong> <span class="badge text-bg-primary ms-2">Current</span></div>
                             </div>
                             <div class="detail-section-title"><i class="bi bi-arrow-counterclockwise"></i>Class & Section History</div>
                             <table class="mini-table">
@@ -760,7 +760,7 @@
                                         @foreach($feeRecords as $fee)
                                             <tr>
                                                 <td>{{ $dash($fee->feeType?->name) }}</td>
-                                                <td>{{ $dash(optional($fee->due_date)->format('Y-m-d')) }}</td>
+                                                <td>{{ bs_date($fee->due_date) }}</td>
                                                 <td>{{ $money($fee->final_amount) }}</td>
                                                 <td>{{ $money($fee->paid_amount) }}</td>
                                                 <td>{{ $money(max(0, (float) $fee->final_amount - (float) $fee->paid_amount)) }}</td>
@@ -783,7 +783,7 @@
                                         @foreach($payments as $payment)
                                             <tr>
                                                 <td>{{ $dash($payment->receipt_no) }}</td>
-                                                <td>{{ $dash(optional($payment->payment_date)->format('Y-m-d')) }}</td>
+                                                <td>{{ bs_date($payment->payment_date) }}</td>
                                                 <td>{{ $dash($payment->studentFee?->feeType?->name) }}</td>
                                                 <td>{{ $money($payment->amount) }}</td>
                                                 <td>{{ $dash($headline($payment->payment_method)) }}</td>
@@ -920,7 +920,7 @@
                                         <div class="detail-row"><span class="detail-label">Student ID</span><span class="detail-value">{{ $dash($student->id) }}</span></div>
                                         <div class="detail-row"><span class="detail-label">Admission</span><span class="detail-value">{{ $dash($student->admission_number) }}</span></div>
                                         <div class="detail-row"><span class="detail-label">Username</span><span class="detail-value">{{ $dash($student->username) }}</span></div>
-                                        <div class="detail-row"><span class="detail-label">Created</span><span class="detail-value">{{ $dash(optional($student->created_at)->format('Y-m-d h:i A')) }}</span></div>
+                                        <div class="detail-row"><span class="detail-label">Created</span><span class="detail-value">{{ bs_datetime($student->created_at) }}</span></div>
                                         <div class="detail-row"><span class="detail-label">Updated</span><span class="detail-value">{{ $dash($lastUpdated) }}</span></div>
                                     </div>
                                 </div>
@@ -952,7 +952,7 @@
                                         @foreach($recentAttendance as $attendance)
                                             @php $meta = \App\Models\StudentAttendanceModel::typeMeta($attendance->attendance_type); @endphp
                                             <tr>
-                                                <td>{{ $dash(optional($attendance->attendance_date)->format('Y-m-d')) }}</td>
+                                                <td>{{ bs_date($attendance->attendance_date) }}</td>
                                                 <td><span class="badge text-bg-{{ $meta['color'] }}">{{ $meta['label'] }}</span></td>
                                                 <td>{{ $dash($className) }}</td>
                                             </tr>
@@ -979,8 +979,8 @@
                                         @foreach($libraryIssues as $issue)
                                             <tr>
                                                 <td>{{ $dash($issue->book?->title) }}</td>
-                                                <td>{{ $dash(optional($issue->issue_date)->format('Y-m-d')) }}</td>
-                                                <td>{{ $dash(optional($issue->due_date)->format('Y-m-d')) }}</td>
+                                                <td>{{ bs_date($issue->issue_date) }}</td>
+                                                <td>{{ bs_date($issue->due_date) }}</td>
                                                 <td>{{ $dash($headline($issue->status)) }}</td>
                                             </tr>
                                         @endforeach
@@ -1001,7 +1001,7 @@
                                             <tr>
                                                 <td>{{ $dash($notification->data['message'] ?? $notification->data['title'] ?? class_basename($notification->type)) }}</td>
                                                 <td>{{ $notification->read_at ? 'Read' : 'Unread' }}</td>
-                                                <td>{{ $dash(optional($notification->created_at)->format('Y-m-d h:i A')) }}</td>
+                                                <td>{{ bs_datetime($notification->created_at) }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
