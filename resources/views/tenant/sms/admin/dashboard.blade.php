@@ -135,7 +135,7 @@
                 <div class="dash-muted">
                     @if($plan)
                         {{ $plan->periodLabel() }} · {{ count($plan->features ?? []) }} enabled modules
-                        @if(tenant('subscription_expiry')) · expires {{ \Carbon\Carbon::parse(tenant('subscription_expiry'))->format('d M Y') }} @endif
+                        @if(tenant('subscription_expiry')) · expires @bsDate(tenant('subscription_expiry'), 'd M Y') @endif
                     @else
                         This school has no active plan assigned.
                     @endif
@@ -189,19 +189,19 @@
         <article class="card">
             <div class="card-head"><h3>Recent Students</h3></div>
             @forelse($recentStudents as $student)
-                <div class="list-row"><div><strong>{{ $student->name }} {{ $student->last_name }}</strong><span class="dash-muted">{{ $student->admission_number ?: 'No admission number' }}</span></div><span class="dash-muted">{{ $student->created_at?->format('d M') }}</span></div>
+                <div class="list-row"><div><strong>{{ $student->name }} {{ $student->last_name }}</strong><span class="dash-muted">{{ $student->admission_number ?: 'No admission number' }}</span></div><span class="dash-muted">@bsDate($student->created_at, 'short')</span></div>
             @empty <div class="card-body dash-muted">No students added yet.</div> @endforelse
         </article>
         <article class="card">
             <div class="card-head"><h3>Recent Homework</h3></div>
             @forelse($recentHomework as $homework)
-                <div class="list-row"><div><strong>{{ $homework->title }}</strong><span class="dash-muted">{{ $homework->classRoom->name ?? 'Class' }} · {{ $homework->subject->name ?? 'Subject' }}</span></div><span class="dash-muted">{{ $homework->submission_date?->format('d M') }}</span></div>
+                <div class="list-row"><div><strong>{{ $homework->title }}</strong><span class="dash-muted">{{ $homework->classRoom->name ?? 'Class' }} · {{ $homework->subject->name ?? 'Subject' }}</span></div><span class="dash-muted">@bsDate($homework->submission_date, 'short')</span></div>
             @empty <div class="card-body dash-muted">No homework assigned yet.</div> @endforelse
         </article>
         <article class="card">
             <div class="card-head"><h3>Upcoming Events</h3></div>
             @forelse($dashboardEvents as $event)
-                <div class="list-row"><div><strong>{{ $event['title'] ?? 'Event' }}</strong><span class="dash-muted">{{ $event['source_label'] ?? 'Calendar' }}</span></div><span class="dash-muted">{{ \Carbon\Carbon::parse($event['start'])->format('d M') }}</span></div>
+                <div class="list-row"><div><strong>{{ $event['title'] ?? 'Event' }}</strong><span class="dash-muted">{{ $event['source_label'] ?? 'Calendar' }}</span></div><span class="dash-muted">@bsDate($event['start'], 'short')</span></div>
             @empty <div class="card-body dash-muted">No upcoming events.</div> @endforelse
         </article>
     </div>
