@@ -4,6 +4,16 @@
 
 @section('content')
 
+<style>
+    .addon-toggle { position:relative; display:inline-block; width:38px; height:21px; flex-shrink:0; }
+    .addon-toggle input { position:absolute; opacity:0; width:0; height:0; }
+    .addon-toggle-slider { position:absolute; inset:0; cursor:pointer; background:#2a2a38; border-radius:999px; transition:background .2s; }
+    .addon-toggle-slider::before { content:''; position:absolute; height:15px; width:15px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .2s; }
+    .addon-toggle input:checked + .addon-toggle-slider { background:#00d4a0; }
+    .addon-toggle input:checked + .addon-toggle-slider::before { transform:translateX(17px); }
+    .addon-toggle input:focus-visible + .addon-toggle-slider { box-shadow:0 0 0 2px rgba(0,212,160,.4); }
+</style>
+
 @if(session('success'))
     <div class="mb-5 flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-mono"
         style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
@@ -151,15 +161,10 @@
                         <p class="text-xs font-medium" style="color:#e8e8f0">Active</p>
                         <p class="font-mono text-[10px]" style="color:#6b6b80">Schools can purchase this add-on</p>
                     </div>
-                    <label class="flex items-center gap-2 cursor-pointer" x-data="{ on: {{ $addon->is_active ? 'true' : 'false' }} }">
-                        <div class="w-9 h-5 rounded-full relative transition-colors"
-                            :style="on ? 'background:#00d4a0' : 'background:#2a2a38'"
-                            @click="on = !on">
-                            <input type="hidden" name="is_active" :value="on ? '1' : '0'">
-                            <div class="w-3.5 h-3.5 rounded-full absolute top-0.5 bg-white transition-transform"
-                                :style="on ? 'transform:translateX(18px)' : 'transform:translateX(2px)'"></div>
-                        </div>
-                        <span class="font-mono text-[10px]" :style="on ? 'color:#00d4a0' : 'color:#6b6b80'" x-text="on ? 'Yes' : 'No'"></span>
+                    {{-- Native checkbox toggle — no JS dependency, so is_active always submits correctly --}}
+                    <label class="addon-toggle">
+                        <input type="checkbox" name="is_active" value="1" {{ $addon->is_active ? 'checked' : '' }}>
+                        <span class="addon-toggle-slider"></span>
                     </label>
                 </div>
             </div>
