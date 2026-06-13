@@ -236,6 +236,28 @@
     .js-motion .hero-h1.vs-in em svg.ring path { animation: drawRing 1.2s .55s cubic-bezier(.6,0,.3,1) forwards; }
     html:not(.js-motion) .hero-h1 em svg.ring path { stroke-dashoffset: 0; }
     @keyframes drawRing { to { stroke-dashoffset: 0; } }
+
+    /* ── Scroll-drawn zigzag ink thread (left margin) ─────────────────────
+       A marigold path stitched down the page: its drawn length tracks scroll
+       progress, so it draws downward as you scroll down and retracts as you
+       scroll back up. The nib (ink dot) rides the leading tip. */
+    .scroll-thread {
+        position: fixed; top: 0; left: 8px;
+        width: 56px; height: 100vh;
+        z-index: 4; pointer-events: none; overflow: visible;
+    }
+    .scroll-thread path {
+        fill: none; stroke: var(--marigold);
+        stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+    }
+    .scroll-thread .nib {
+        fill: var(--ink);
+        filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 28%, transparent));
+        transition: opacity .25s ease;
+    }
+    /* hide where the centred container no longer leaves a clear margin */
+    @media (max-width: 1280px) { .scroll-thread { display: none; } }
     .hero-p { font-size: clamp(16px, 1.5vw, 19px); line-height: 1.75; color: var(--muted); max-width: 54ch; }
     .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; margin: 32px 0 26px; }
     .trust-row { display: flex; flex-wrap: wrap; gap: 10px 26px; }
@@ -646,6 +668,12 @@
     <noscript><style>[data-rv]{opacity:1 !important;transform:none !important}</style></noscript>
 </head>
 <body>
+
+{{-- Scroll-drawn zigzag ink thread — draws down on scroll, retracts on scroll up --}}
+<svg id="scrollThread" class="scroll-thread" preserveAspectRatio="none" aria-hidden="true">
+    <path id="scrollThreadPath" d="M28 72" />
+    <circle id="scrollThreadNib" class="nib" cx="28" cy="72" r="4.2" style="opacity:0" />
+</svg>
 
 @include('central.partials.landing-nav', ['navActive' => 'home'])
 
@@ -1334,6 +1362,77 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
             btn.addEventListener('pointerleave', () => { btn.style.translate = ''; });
         });
     }
+})();
+
+// ════════════════════════════════════════════════════════════
+// SCROLL-DRAWN ZIGZAG INK THREAD
+// A vertical zigzag whose drawn length follows scroll progress:
+// scroll down → it draws downward; scroll up → it retracts.
+// ════════════════════════════════════════════════════════════
+(function () {
+    const svg = document.getElementById('scrollThread');
+    const path = document.getElementById('scrollThreadPath');
+    const nib = document.getElementById('scrollThreadNib');
+    if (!svg || !path) return;
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let len = 0;
+
+    // Build a zigzag sized to the viewport (1 user unit = 1px → even stroke).
+    function build() {
+        const h = window.innerHeight;
+        const w = 56, midX = w / 2, amp = 15, seg = 56, startY = 72;
+
+        let d = `M ${midX} ${startY}`, left = true;
+        for (let y = startY + seg / 2; y <= h; y += seg / 2) {
+            d += ` L ${left ? midX - amp : midX + amp} ${Math.round(y)}`;
+            left = !left;
+        }
+
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        path.setAttribute('d', d);
+        len = path.getTotalLength();
+        path.style.strokeDasharray = len;
+        update();
+    }
+
+    function progress() {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    }
+
+    function update() {
+        if (reduce) {                       // static, fully drawn
+            path.style.strokeDashoffset = 0;
+            if (nib) nib.style.opacity = 0;
+            return;
+        }
+        const p = progress();
+        const drawn = len * p;
+        path.style.strokeDashoffset = len - drawn;
+
+        if (nib) {
+            if (drawn > 1 && p < 0.999) {
+                const pt = path.getPointAtLength(drawn);
+                nib.setAttribute('cx', pt.x);
+                nib.setAttribute('cy', pt.y);
+                nib.style.opacity = 1;
+            } else {
+                nib.style.opacity = 0;
+            }
+        }
+    }
+
+    let ticking = false;
+    function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { update(); ticking = false; });
+    }
+
+    build();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', build, { passive: true });
 })();
 </script>
 
