@@ -237,27 +237,29 @@
     html:not(.js-motion) .hero-h1 em svg.ring path { stroke-dashoffset: 0; }
     @keyframes drawRing { to { stroke-dashoffset: 0; } }
 
-    /* ── Scroll-drawn zigzag ink thread (left margin) ─────────────────────
-       A marigold path stitched down the page: its drawn length tracks scroll
-       progress, so it draws downward as you scroll down and retracts as you
-       scroll back up. The nib (ink dot) rides the leading tip. */
+    /* ── Scroll-drawn glowing zigzag thread (threads down the whole page) ──
+       A centred marigold path spanning the full document: its drawn length
+       tracks scroll progress, so it writes downward as you scroll down and
+       retracts as you scroll up. Glowing nodes light up at each bend. */
     .scroll-thread {
-        position: fixed; top: 0; left: 8px;
-        width: 56px; height: 100vh;
-        z-index: 4; pointer-events: none; overflow: visible;
+        position: absolute; top: 0; left: 0; width: 100%;
+        z-index: 40; pointer-events: none; overflow: visible;
     }
-    .scroll-thread path {
-        fill: none; stroke: var(--marigold);
-        stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
-        vector-effect: non-scaling-stroke;
+    .scroll-thread .thread-halo {
+        fill: none; stroke: var(--marigold); stroke-width: 9;
+        opacity: .20; stroke-linecap: round; stroke-linejoin: round;
     }
-    .scroll-thread .nib {
-        fill: var(--ink);
-        filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--ink) 28%, transparent));
-        transition: opacity .25s ease;
+    .scroll-thread .thread-core {
+        fill: none; stroke: var(--marigold); stroke-width: 2.6;
+        stroke-linecap: round; stroke-linejoin: round;
     }
-    /* hide where the centred container no longer leaves a clear margin */
-    @media (max-width: 1280px) { .scroll-thread { display: none; } }
+    .scroll-thread .thread-node {
+        fill: #fff; stroke: var(--marigold); stroke-width: 2;
+        filter: drop-shadow(0 0 4px var(--marigold)) drop-shadow(0 0 7px var(--marigold));
+        transition: opacity .3s ease;
+    }
+    /* keep it off cramped layouts where it would cross the single column */
+    @media (max-width: 880px) { .scroll-thread { display: none; } }
     .hero-p { font-size: clamp(16px, 1.5vw, 19px); line-height: 1.75; color: var(--muted); max-width: 54ch; }
     .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; margin: 32px 0 26px; }
     .trust-row { display: flex; flex-wrap: wrap; gap: 10px 26px; }
@@ -669,10 +671,11 @@
 </head>
 <body>
 
-{{-- Scroll-drawn zigzag ink thread — draws down on scroll, retracts on scroll up --}}
+{{-- Scroll-drawn glowing zigzag — threads down the page, draws on scroll, retracts up --}}
 <svg id="scrollThread" class="scroll-thread" preserveAspectRatio="none" aria-hidden="true">
-    <path id="scrollThreadPath" d="M28 72" />
-    <circle id="scrollThreadNib" class="nib" cx="28" cy="72" r="4.2" style="opacity:0" />
+    <path id="scrollThreadHalo" class="thread-halo" d="M0 0" />
+    <path id="scrollThreadPath" class="thread-core" d="M0 0" />
+    <g id="scrollThreadNodes"></g>
 </svg>
 
 @include('central.partials.landing-nav', ['navActive' => 'home'])
@@ -1365,34 +1368,72 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 })();
 
 // ════════════════════════════════════════════════════════════
-// SCROLL-DRAWN ZIGZAG INK THREAD
-// A vertical zigzag whose drawn length follows scroll progress:
-// scroll down → it draws downward; scroll up → it retracts.
+// SCROLL-DRAWN GLOWING ZIGZAG THREAD
+// A zigzag that threads down the centre of the whole page; its drawn
+// length follows scroll progress (writes on scroll down, retracts up).
+// Nodes light up at each bend as the line reaches them.
 // ════════════════════════════════════════════════════════════
 (function () {
-    const svg = document.getElementById('scrollThread');
-    const path = document.getElementById('scrollThreadPath');
-    const nib = document.getElementById('scrollThreadNib');
-    if (!svg || !path) return;
+    const svg   = document.getElementById('scrollThread');
+    const halo  = document.getElementById('scrollThreadHalo');
+    const core  = document.getElementById('scrollThreadPath');
+    const nodesG = document.getElementById('scrollThreadNodes');
+    if (!svg || !core) return;
 
+    const NS = 'http://www.w3.org/2000/svg';
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let len = 0;
+    let len = 0, nodeEls = [], nodeLens = [];
 
-    // Build a zigzag sized to the viewport (1 user unit = 1px → even stroke).
+    // Build a centred zigzag spanning the full document (1 unit = 1px).
     function build() {
-        const h = window.innerHeight;
-        const w = 56, midX = w / 2, amp = 15, seg = 56, startY = 72;
+        const w = document.documentElement.clientWidth;
+        const docH = document.documentElement.scrollHeight;
+        const vh = window.innerHeight;
+        const leftX = w * 0.30, rightX = w * 0.70;
+        const startY = 150, endY = docH - 140;
+        const seg = Math.max(240, Math.min(440, vh * 0.5));
 
-        let d = `M ${midX} ${startY}`, left = true;
-        for (let y = startY + seg / 2; y <= h; y += seg / 2) {
-            d += ` L ${left ? midX - amp : midX + amp} ${Math.round(y)}`;
+        // vertices of the zigzag
+        const verts = [];
+        let y = startY, left = true;
+        verts.push([left ? leftX : rightX, y]);
+        while (y < endY) {
+            y = Math.min(endY, y + seg);
             left = !left;
+            verts.push([left ? leftX : rightX, y]);
         }
 
-        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-        path.setAttribute('d', d);
-        len = path.getTotalLength();
-        path.style.strokeDasharray = len;
+        let d = `M ${verts[0][0].toFixed(1)} ${verts[0][1].toFixed(0)}`;
+        for (let i = 1; i < verts.length; i++) d += ` L ${verts[i][0].toFixed(1)} ${verts[i][1].toFixed(0)}`;
+
+        svg.setAttribute('width', w);
+        svg.setAttribute('height', docH);
+        svg.setAttribute('viewBox', `0 0 ${w} ${docH}`);
+        halo.setAttribute('d', d);
+        core.setAttribute('d', d);
+
+        len = core.getTotalLength();
+        halo.style.strokeDasharray = core.style.strokeDasharray = len;
+
+        // node at each bend + its distance along the path
+        nodesG.replaceChildren();
+        nodeEls = []; nodeLens = [0];
+        let acc = 0;
+        for (let i = 1; i < verts.length; i++) {
+            acc += Math.hypot(verts[i][0] - verts[i - 1][0], verts[i][1] - verts[i - 1][1]);
+            nodeLens.push(acc);
+        }
+        verts.forEach(([vx, vy], i) => {
+            const c = document.createElementNS(NS, 'circle');
+            c.setAttribute('cx', vx.toFixed(1));
+            c.setAttribute('cy', vy.toFixed(0));
+            c.setAttribute('r', i === 0 ? 0 : 4.5);
+            c.setAttribute('class', 'thread-node');
+            c.style.opacity = '0';
+            nodesG.appendChild(c);
+            nodeEls.push(c);
+        });
+
         update();
     }
 
@@ -1402,24 +1443,15 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
     }
 
     function update() {
-        if (reduce) {                       // static, fully drawn
-            path.style.strokeDashoffset = 0;
-            if (nib) nib.style.opacity = 0;
+        if (reduce) {                        // static, fully drawn
+            halo.style.strokeDashoffset = core.style.strokeDashoffset = 0;
+            nodeEls.forEach(c => c.style.opacity = '1');
             return;
         }
-        const p = progress();
-        const drawn = len * p;
-        path.style.strokeDashoffset = len - drawn;
-
-        if (nib) {
-            if (drawn > 1 && p < 0.999) {
-                const pt = path.getPointAtLength(drawn);
-                nib.setAttribute('cx', pt.x);
-                nib.setAttribute('cy', pt.y);
-                nib.style.opacity = 1;
-            } else {
-                nib.style.opacity = 0;
-            }
+        const drawn = len * progress();
+        halo.style.strokeDashoffset = core.style.strokeDashoffset = len - drawn;
+        for (let i = 0; i < nodeEls.length; i++) {
+            nodeEls[i].style.opacity = nodeLens[i] <= drawn + 2 ? '1' : '0';
         }
     }
 
@@ -1432,7 +1464,8 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 
     build();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', build, { passive: true });
+    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); }, { passive: true });
+    window.addEventListener('load', build);   // re-measure once images/fonts settle the height
 })();
 </script>
 
