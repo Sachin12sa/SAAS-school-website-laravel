@@ -166,7 +166,7 @@
                                                             </td>
                                                             <td>
                                                                 <span class="badge bg-secondary bg-opacity-10 text-secondary">
-                                                                    {{ bs_date($examDate, 'd M Y') }}
+                                                                    {{ $examDate->format('l') }}
                                                                 </span>
                                                             </td>
                                                             <td>

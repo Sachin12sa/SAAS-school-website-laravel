@@ -257,7 +257,7 @@ html.dark .gs-pill { background:rgba(255,255,255,.1); color:#cbd5e1; }
 
                                     <td>
                                         <div class="small">{{ bs_date($value->created_at, 'd M Y') }}</div>
-                                        <div class="date-meta">{{ bs_datetime($value->created_at) }}</div>
+                                        <div class="date-meta">{{ $value->created_at->format('h:i A') }}</div>
                                     </td>
 
                                     <td class="text-center pe-4">
