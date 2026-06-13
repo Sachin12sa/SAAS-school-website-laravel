@@ -86,7 +86,7 @@
         <div class="card-header border-bottom d-flex align-items-center gap-3 py-2 flex-wrap">
             <h6 class="mb-0 fw-semibold"><i class="bi bi-person-check-fill me-1" style="color:#8b5cf6;"></i>Mark Subject Attendance</h6>
             <span class="text-muted small">
-                <i class="bi bi-calendar3 me-1"></i>{{ \Carbon\Carbon::parse(request('attendance_date'))->format('d M Y') }}
+                <i class="bi bi-calendar3 me-1"></i>{{ bs_date(request('attendance_date'), 'd M Y') }}
             </span>
             <div class="ms-auto d-flex gap-2 flex-wrap">
                 <span class="text-muted small fw-semibold">Mark All:</span>

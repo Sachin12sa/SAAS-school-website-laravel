@@ -1447,7 +1447,7 @@
                     '{left_signature}': '',
                     '{middle_signature}': '',
                     '{right_signature}': '',
-                    '{print_date}': '{{ now()->format('Y-m-d') }}'
+                    '{print_date}': '{{ bs_date(now()) }}'
                 };
 
                 Object.keys(replacements).forEach(key => {

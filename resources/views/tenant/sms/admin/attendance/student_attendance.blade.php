@@ -131,7 +131,7 @@
                                 @endif
                                 <span class="badge bg-success bg-opacity-10 text-success px-3">
                                     <i class="bi bi-calendar3 me-1"></i>
-                                    {{ \Carbon\Carbon::parse(request('attendance_date'))->format('d M Y') }}
+                                    {{ bs_date(request('attendance_date'), 'd M Y') }}
                                 </span>
                             </div>
                         </div>

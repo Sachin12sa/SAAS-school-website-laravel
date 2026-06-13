@@ -156,7 +156,7 @@
                                             @endif
                                         </td>
                                         <td class="small">
-                                            {{ \Carbon\Carbon::parse($value->attendance_date)->format('d M Y') }}
+                                            {{ bs_date($value->attendance_date, 'd M Y') }}
                                             <div class="text-muted" style="font-size:.7rem;">
                                                 {{ \Carbon\Carbon::parse($value->attendance_date)->format('l') }}
                                             </div>

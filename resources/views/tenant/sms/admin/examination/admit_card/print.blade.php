@@ -141,7 +141,7 @@
                         @foreach($schedule as $s)
                         <tr>
                             <td>{{ $s->subject?->name ?? 'Subject' }}</td>
-                            <td>{{ $s->exam_date ? \Carbon\Carbon::parse($s->exam_date)->format('d M Y') : '—' }}</td>
+                            <td>{{ $s->exam_date ? bs_date($s->exam_date, 'd M Y') : '—' }}</td>
                             <td>{{ $s->start_time ? \Carbon\Carbon::parse($s->start_time)->format('h:i A') : '—' }}</td>
                             @if($template->show_room)<td>{{ $s->room_number ?? '—' }}</td>@endif
                         </tr>

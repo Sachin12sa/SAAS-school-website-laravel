@@ -36,7 +36,7 @@
                     @php $pageTotal += $p->amount; @endphp
                     <tr>
                         <td><code>{{ $p->receipt_no }}</code></td>
-                        <td>{{ \Carbon\Carbon::parse($p->payment_date)->format('Y-m-d') }}</td>
+                        <td>{{ bs_date($p->payment_date) }}</td>
                         <td class="fw-semibold">{{ $p->student_name }}
                             @if($p->admission_number)<small class="text-muted d-block">{{ $p->admission_number }}</small>@endif</td>
                         <td><code>{{ $p->invoice_no }}</code></td>

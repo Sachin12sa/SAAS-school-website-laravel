@@ -4,7 +4,7 @@
     <div class="app-content-header"><div class="container-fluid"><div class="row align-items-center py-1">
         <div class="col">
             <h4 class="mb-0 fw-semibold"><i class="bi bi-bank2 me-2 text-primary"></i>Balance Sheet</h4>
-            <small class="text-muted">Assets = Liabilities + Equity · as of {{ now()->format('d M Y') }}</small>
+            <small class="text-muted">Assets = Liabilities + Equity · as of {{ bs_date(now(), 'd M Y') }}</small>
         </div>
         <div class="col-auto d-flex gap-2">
             <a href="{{ route('admin.office-accounting.command-center') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Command Center</a>

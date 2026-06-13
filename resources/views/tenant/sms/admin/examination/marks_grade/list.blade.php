@@ -114,7 +114,7 @@
 
                                             <td>
                                                 <div class="small text-dark">
-                                                    {{ \Carbon\Carbon::parse($value->created_at)->format('d M Y') }}</div>
+                                                    {{ bs_date($value->created_at, 'd M Y') }}</div>
                                                 <div class="text-muted" style="font-size:.72rem;">
                                                     {{ \Carbon\Carbon::parse($value->created_at)->format('h:i A') }}</div>
                                             </td>

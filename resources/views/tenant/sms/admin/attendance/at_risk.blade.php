@@ -85,7 +85,7 @@ html.dark {
                 <span class="badge bg-danger ms-1">{{ $atRisk->count() }}</span>
             </h6>
             <span class="text-muted small ms-auto">
-                {{ \Carbon\Carbon::parse($from)->format('d M Y') }} – {{ \Carbon\Carbon::parse($to)->format('d M Y') }}
+                {{ bs_date($from, 'd M Y') }} – {{ bs_date($to, 'd M Y') }}
             </span>
         </div>
 
