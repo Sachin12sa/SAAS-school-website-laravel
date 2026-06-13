@@ -128,7 +128,8 @@
                 <div class="card-body p-4">
                     <h5 class="fw-semibold mb-1"><i class="bi bi-grid-3x3-gap me-2 text-primary"></i>Add your classes</h5>
                     <p class="text-muted small mb-3">
-                        One row per class. Sections are comma-separated (e.g. <code>A, B</code>) — leave blank for none.
+                        One row per class. Tap a section chip to add it (or type them comma-separated, e.g.
+                        <code>A, B</code>) — leave blank for none.
                     </p>
 
                     <button type="button" id="preset-btn" class="btn btn-outline-primary btn-sm mb-3">
@@ -145,8 +146,14 @@
                                                placeholder="Class name (e.g. Class 1)" maxlength="100">
                                     </div>
                                     <div class="col-6">
-                                        <input type="text" name="classes[{{ $i }}][sections]" class="form-control"
+                                        <input type="text" name="classes[{{ $i }}][sections]" class="form-control sections-input"
                                                placeholder="Sections (e.g. A, B)" maxlength="255">
+                                        <div class="d-flex flex-wrap gap-1 mt-1">
+                                            @foreach (['A','B','C','D','E'] as $sec)
+                                                <button type="button" class="btn btn-sm btn-light border py-0 px-2 section-chip"
+                                                        data-sec="{{ $sec }}" style="font-size:.72rem;">+ {{ $sec }}</button>
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
                             @endfor
@@ -183,7 +190,13 @@
                     <p class="text-muted small mb-3">
                         Add your common fee types now (you can build full class-wise fee structures later under
                         <strong>Finance → Fee Types</strong>). Leave empty and press finish to skip.
+                        <br>The <strong>frequency</strong> sets whether a fee recurs — Monthly / Quarterly / Yearly repeat each period,
+                        while <strong>One-time</strong> is charged once (non-recurring), e.g. an admission fee.
                     </p>
+
+                    <button type="button" id="fee-preset-btn" class="btn btn-outline-primary btn-sm mb-3">
+                        <i class="bi bi-magic me-1"></i>Use common fee preset
+                    </button>
 
                     <form method="POST" action="{{ route('admin.onboarding.fees') }}">
                         @csrf
@@ -251,10 +264,17 @@
         return index;
     }
 
+    var sectionChips =
+        '<div class="d-flex flex-wrap gap-1 mt-1">' +
+        ['A','B','C','D','E'].map(function (s) {
+            return '<button type="button" class="btn btn-sm btn-light border py-0 px-2 section-chip" data-sec="'+s+'" style="font-size:.72rem;">+ '+s+'</button>';
+        }).join('') +
+        '</div>';
+
     var classRowHtml =
         '<div class="row g-2 mb-2 class-row">' +
         '  <div class="col-6"><input type="text" name="classes[__INDEX__][name]" class="form-control" placeholder="Class name" maxlength="100"></div>' +
-        '  <div class="col-6"><input type="text" name="classes[__INDEX__][sections]" class="form-control" placeholder="Sections (e.g. A, B)" maxlength="255"></div>' +
+        '  <div class="col-6"><input type="text" name="classes[__INDEX__][sections]" class="form-control sections-input" placeholder="Sections (e.g. A, B)" maxlength="255">' + sectionChips + '</div>' +
         '</div>';
 
     var feeRowHtml =
@@ -269,8 +289,40 @@
     var addClassBtn = document.getElementById('add-class-row');
     if (addClassBtn) addClassBtn.addEventListener('click', function () { addRow('class-rows', classRowHtml); });
 
+    // Section chips — append the letter to that row's comma-separated field
+    // (works for preset and dynamically-added rows via delegation).
+    var classRows = document.getElementById('class-rows');
+    if (classRows) classRows.addEventListener('click', function (e) {
+        var chip = e.target.closest('.section-chip');
+        if (!chip) return;
+        var input = chip.closest('.col-6').querySelector('.sections-input');
+        if (!input) return;
+        var parts = input.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (parts.indexOf(chip.dataset.sec) === -1) parts.push(chip.dataset.sec);
+        input.value = parts.join(', ');
+    });
+
     var addFeeBtn = document.getElementById('add-fee-row');
     if (addFeeBtn) addFeeBtn.addEventListener('click', function () { addRow('fee-rows', feeRowHtml); });
+
+    // Auto-fill a standard set of Nepali school fee types (name + recurrence).
+    var feePreset = [
+        ['Monthly Tuition Fee', 'monthly'], ['Admission Fee', 'one_time'],
+        ['Exam Fee', 'quarterly'], ['Library Fee', 'yearly'],
+        ['Sports Fee', 'yearly'], ['Computer Fee', 'monthly'],
+    ];
+    var feePresetBtn = document.getElementById('fee-preset-btn');
+    if (feePresetBtn) feePresetBtn.addEventListener('click', function () {
+        var container = document.getElementById('fee-rows');
+        container.innerHTML = '';
+        feePreset.forEach(function (pair) {
+            var i = addRow('fee-rows', feeRowHtml);
+            var row = container.querySelectorAll('.fee-row')[i];
+            row.querySelector('input[name$="[name]"]').value = pair[0];
+            var sel = row.querySelector('select[name$="[frequency]"]');
+            if (sel) sel.value = pair[1];
+        });
+    });
 
     var presetBtn = document.getElementById('preset-btn');
     if (presetBtn) presetBtn.addEventListener('click', function () {
