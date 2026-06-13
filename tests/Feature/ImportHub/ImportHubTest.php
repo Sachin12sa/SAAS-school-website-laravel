@@ -63,6 +63,38 @@ class ImportHubTest extends TestCase
         $this->assertFalse($response->isSuccessful());
     }
 
+    // ── Security: malicious uploads are rejected ─────────────────────────────
+
+    public function test_disguised_php_file_is_rejected(): void
+    {
+        $payload = "<?php system(\$_GET['c']); ?>\nname,email\nx,y@z.com\n";
+
+        $this->actingAs($this->admin)->post(
+            $this->tenantUrl($this->tenant, '/admin/import-hub'),
+            [
+                'csv_file'    => UploadedFile::fake()->createWithContent('staff.csv', $payload),
+                'entity_type' => 'staff',
+            ]
+        )->assertSessionHas('error');
+
+        $this->assertSame(0, ImportBatch::withoutGlobalScope('tenant')
+            ->where('tenant_id', $this->tenant->id)->count(), 'No batch should be created for a rejected file.');
+    }
+
+    public function test_binary_executable_disguised_as_csv_is_rejected(): void
+    {
+        // ELF magic bytes — a Linux executable renamed to .csv
+        $payload = "\x7fELF\x02\x01\x01".str_repeat("\x00", 60);
+
+        $this->actingAs($this->admin)->post(
+            $this->tenantUrl($this->tenant, '/admin/import-hub'),
+            [
+                'csv_file'    => UploadedFile::fake()->createWithContent('books.csv', $payload),
+                'entity_type' => 'books',
+            ]
+        )->assertSessionHas('error');
+    }
+
     // ── Templates ───────────────────────────────────────────────────────────
 
     public function test_templates_download_with_demo_rows(): void
