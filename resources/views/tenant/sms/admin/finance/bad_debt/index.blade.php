@@ -19,7 +19,7 @@
                     <tr>
                         <td class="fw-semibold">{{ $r->student?->name }}<small class="text-muted d-block">{{ $r->student?->admission_number }}</small></td>
                         <td><a href="{{ route('admin.finance.invoices.show', $r->invoice) }}" class="text-decoration-none"><code>{{ $r->invoice?->invoice_no }}</code></a></td>
-                        <td>{{ $r->write_off_date->format('d M Y') }}</td>
+                        <td>{{ bs_date($r->write_off_date, 'd M Y') }}</td>
                         <td class="text-end text-danger fw-semibold">Rs. {{ number_format($r->written_off_amount, 2) }}</td>
                         <td class="text-end text-success">Rs. {{ number_format($r->recovered_amount, 2) }}</td>
                         <td class="text-end">Rs. {{ number_format($r->recoverable_amount, 2) }}</td>

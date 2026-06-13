@@ -16,7 +16,7 @@
                         <td><span class="badge bg-secondary">{{ ucfirst($cn->type) }}</span></td>
                         <td class="text-end text-danger fw-semibold">Rs. {{ number_format($cn->amount, 2) }}</td>
                         <td><span class="badge bg-{{ $cn->status==='applied' ? 'success' : ($cn->status==='approved' ? 'info' : 'warning text-dark') }}">{{ ucfirst($cn->status) }}</span></td>
-                        <td class="text-muted small">{{ $cn->created_at->format('d M Y') }}</td>
+                        <td class="text-muted small">{{ bs_date($cn->created_at, 'd M Y') }}</td>
                         <td>
                             @if($cn->isDraft())
                             <form action="{{ route('admin.finance.credit-notes.approve', $cn) }}" method="POST" class="d-inline" onsubmit="return confirm('Approve and apply this credit note?')">

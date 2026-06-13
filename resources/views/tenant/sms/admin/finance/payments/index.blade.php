@@ -190,7 +190,7 @@
                                 </td>
                                 <td>
                                     <span class="{{ $inv->is_overdue ? 'text-danger fw-semibold' : 'text-muted' }} small">
-                                        {{ $inv->due_date?->format('d M Y') ?? '—' }}
+                                        {{ bs_date($inv->due_date, 'd M Y') ?? '—' }}
                                         @if($inv->is_overdue) <span class="badge bg-danger ms-1" style="font-size:.62rem">Overdue</span> @endif
                                     </span>
                                 </td>
@@ -268,7 +268,7 @@
                                     <small class="text-muted d-block">{{ $p->student?->admission_number }}</small>
                                 </td>
                                 <td><a href="{{ route('admin.finance.invoices.show', $p->fee_invoice_id) }}" class="text-decoration-none"><code>{{ $p->invoice?->invoice_no }}</code></a></td>
-                                <td class="text-muted small">{{ $p->payment_date->format('d M Y') }}</td>
+                                <td class="text-muted small">{{ bs_date($p->payment_date, 'd M Y') }}</td>
                                 <td><span class="badge bg-light text-dark border small">{{ $p->method_label }}</span></td>
                                 <td class="text-end fw-semibold text-success">Rs.&nbsp;{{ number_format($p->amount, 2) }}</td>
                                 <td class="text-muted small">{{ $p->collector?->name ?? '—' }}</td>

@@ -39,7 +39,7 @@
                 <tbody>
                     @foreach($data['payments'] as $p)
                     <tr>
-                        <td class="text-muted small">{{ $p->created_at->format('H:i') }}</td>
+                        <td class="text-muted small">{{ bs_datetime($p->created_at) }}</td>
                         <td><code>{{ $p->receipt_no }}</code></td>
                         <td class="fw-semibold">{{ $p->student?->name }}</td>
                         <td><code>{{ $p->invoice?->invoice_no }}</code></td>

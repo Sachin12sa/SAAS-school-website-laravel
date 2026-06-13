@@ -14,8 +14,8 @@
                 <tr>
                     <td>{{ $dash($task->title ?: \Illuminate\Support\Str::limit(strip_tags($task->description), 48)) }}</td>
                     <td>{{ $dash($task->subject?->name) }}</td>
-                    <td>{{ $dash(optional($task->homework_date)->format('Y-m-d')) }}</td>
-                    <td>{{ $dash(optional($task->submission_date)->format('Y-m-d')) }}</td>
+                    <td>{{ $dash(bs_date($task->homework_date)) }}</td>
+                    <td>{{ $dash(bs_date($task->submission_date)) }}</td>
                     <td>
                         @if(in_array($task->id, $submittedTaskIds, true))
                             <span class="badge text-bg-success">Submitted</span>

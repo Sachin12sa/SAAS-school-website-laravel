@@ -335,7 +335,7 @@
                                         @foreach($paymentPeriods as $period)
                                             <option value="{{ $period->id }}">
                                                 {{ $period->name }}
-                                                @if($period->due_date) (Due: {{ $period->due_date->format('d M Y') }}) @endif
+                                                @if($period->due_date) (Due: {{ bs_date($period->due_date, 'd M Y') }}) @endif
                                             </option>
                                         @endforeach
                                     </select>

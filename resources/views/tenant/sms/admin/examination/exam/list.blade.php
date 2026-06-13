@@ -198,8 +198,8 @@ html.dark .gs-pill { background:rgba(255,255,255,.1); color:#cbd5e1; }
                                                 <div class="fw-semibold small">{{ $value->name }}</div>
                                                 @if($value->start_date)
                                                     <div class="date-meta">
-                                                        {{ $value->start_date->format('d M') }}
-                                                        @if($value->end_date) – {{ $value->end_date->format('d M Y') }} @endif
+                                                        {{ bs_date($value->start_date, 'd M Y') }}
+                                                        @if($value->end_date) – {{ bs_date($value->end_date, 'd M Y') }} @endif
                                                     </div>
                                                 @endif
                                             </div>
@@ -233,9 +233,9 @@ html.dark .gs-pill { background:rgba(255,255,255,.1); color:#cbd5e1; }
 
                                     <td class="date-meta">
                                         @if($value->result_date)
-                                            <i class="bi bi-flag-fill text-success me-1"></i>Result: {{ $value->result_date->format('d M Y') }}
+                                            <i class="bi bi-flag-fill text-success me-1"></i>Result: {{ bs_date($value->result_date, 'd M Y') }}
                                         @elseif($value->start_date)
-                                            <i class="bi bi-calendar3 me-1"></i>{{ $value->start_date->format('d M Y') }}
+                                            <i class="bi bi-calendar3 me-1"></i>{{ bs_date($value->start_date, 'd M Y') }}
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
@@ -256,8 +256,8 @@ html.dark .gs-pill { background:rgba(255,255,255,.1); color:#cbd5e1; }
                                     <td class="small text-muted">{{ $value->term_name ?? '—' }}</td>
 
                                     <td>
-                                        <div class="small">{{ $value->created_at->format('d M Y') }}</div>
-                                        <div class="date-meta">{{ $value->created_at->format('h:i A') }}</div>
+                                        <div class="small">{{ bs_date($value->created_at, 'd M Y') }}</div>
+                                        <div class="date-meta">{{ bs_datetime($value->created_at) }}</div>
                                     </td>
 
                                     <td class="text-center pe-4">

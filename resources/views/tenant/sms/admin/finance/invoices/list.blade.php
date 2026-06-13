@@ -292,7 +292,7 @@
                                 </td>
                                 <td>
                                     <span class="{{ $inv->is_overdue ? 'text-danger fw-semibold' : 'text-muted' }} small">
-                                        {{ $inv->due_date?->format('d M Y') ?? '—' }}
+                                        {{ bs_date($inv->due_date, 'd M Y') ?? '—' }}
                                     </span>
                                 </td>
                                 <td>

@@ -70,7 +70,7 @@
                                 </td>
                                 <td class="small text-muted">
                                     @if($d->valid_from || $d->valid_until)
-                                        {{ $d->valid_from?->format('Y-m-d') ?? '∞' }} — {{ $d->valid_until?->format('Y-m-d') ?? '∞' }}
+                                        {{ bs_date($d->valid_from) ?? '∞' }} — {{ bs_date($d->valid_until) ?? '∞' }}
                                     @else
                                         Permanent
                                     @endif

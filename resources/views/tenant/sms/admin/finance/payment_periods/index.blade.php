@@ -82,21 +82,21 @@
                                 </td>
                                 <td>
                                     @if($p->start_date)
-                                        <span class="text-success small">{{ $p->start_date->format('d M Y') }}</span>
+                                        <span class="text-success small">{{ bs_date($p->start_date, 'd M Y') }}</span>
                                     @else
                                         <span class="text-muted small">—</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($p->end_date)
-                                        <span class="text-secondary small">{{ $p->end_date->format('d M Y') }}</span>
+                                        <span class="text-secondary small">{{ bs_date($p->end_date, 'd M Y') }}</span>
                                     @else
                                         <span class="text-muted small">—</span>
                                     @endif
                                 </td>
                                 <td>
                                     @if($p->due_date)
-                                        <span class="fw-semibold text-danger small">{{ $p->due_date->format('d M Y') }}</span>
+                                        <span class="fw-semibold text-danger small">{{ bs_date($p->due_date, 'd M Y') }}</span>
                                     @else
                                         <span class="text-warning small"><i class="bi bi-exclamation-circle me-1"></i>Not set</span>
                                     @endif

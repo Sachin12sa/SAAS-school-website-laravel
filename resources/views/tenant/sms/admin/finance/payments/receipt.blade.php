@@ -38,7 +38,7 @@
                                 </div>
                                 <div class="col-6 text-end">
                                     <small class="text-muted d-block">Date</small>
-                                    <strong>{{ $payment->payment_date->format('d M Y') }}</strong>
+                                    <strong>{{ bs_date($payment->payment_date, 'd M Y') }}</strong>
                                 </div>
                             </div>
 

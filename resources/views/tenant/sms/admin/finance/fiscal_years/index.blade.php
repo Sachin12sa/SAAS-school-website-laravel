@@ -41,8 +41,8 @@
                             <tr>
                                 <td class="fw-semibold">{{ $fy->name }}</td>
                                 <td>{{ $fy->bs_label ?? '—' }}</td>
-                                <td>{{ $fy->start_date->format('Y-m-d') }}</td>
-                                <td>{{ $fy->end_date->format('Y-m-d') }}</td>
+                                <td>{{ bs_date($fy->start_date) }}</td>
+                                <td>{{ bs_date($fy->end_date) }}</td>
                                 <td>
                                     @if($fy->is_current)
                                         <span class="badge bg-success">Current</span>

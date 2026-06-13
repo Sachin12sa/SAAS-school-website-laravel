@@ -1003,7 +1003,7 @@
                                                             <span class="text-muted small">Not set</span>
                                                         @endif
                                                     </td>
-                                                    <td>{{ optional($row->created_at)->format('d.M.Y') }}</td>
+                                                    <td>{{ bs_date($row->created_at, 'd M Y') }}</td>
                                                     <td>
                                                         <script type="application/json" id="template-preview-{{ $row->id }}">
                                                             {!! json_encode([

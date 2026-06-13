@@ -166,12 +166,12 @@
                                                             </td>
                                                             <td>
                                                                 <span class="badge bg-secondary bg-opacity-10 text-secondary">
-                                                                    {{ $examDate->format('l') }}
+                                                                    {{ bs_date($examDate, 'd M Y') }}
                                                                 </span>
                                                             </td>
                                                             <td>
                                                                 <div class="small text-dark fw-semibold">
-                                                                    {{ $examDate->format('d M Y') }}
+                                                                    {{ bs_date($examDate, 'd M Y') }}
                                                                 </div>
                                                                 @if ($isToday)
                                                                     <span class="badge bg-warning text-dark"

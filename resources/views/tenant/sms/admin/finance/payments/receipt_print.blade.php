@@ -28,7 +28,7 @@
     <div class="divider"></div>
 
     <div class="meta-row"><span>Receipt No:</span><strong>{{ $payment->receipt_no }}</strong></div>
-    <div class="meta-row"><span>Date:</span><span>{{ $payment->payment_date->format('d M Y') }}</span></div>
+    <div class="meta-row"><span>Date:</span><span>{{ bs_date($payment->payment_date, 'd M Y') }}</span></div>
     <div class="meta-row"><span>Invoice:</span><span>{{ $invoice->invoice_no }}</span></div>
 
     <div class="divider"></div>

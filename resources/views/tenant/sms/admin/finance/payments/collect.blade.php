@@ -121,7 +121,7 @@
                                 <dt class="col-6 text-muted small">Total Payable</dt><dd class="col-6">Rs. {{ number_format($invoice->net_amount, 2) }}</dd>
                                 <dt class="col-6 text-muted small">Already Paid</dt><dd class="col-6 text-success">Rs. {{ number_format($invoice->paid_amount, 2) }}</dd>
                                 <dt class="col-6 text-muted small">Balance Due</dt><dd class="col-6 text-danger fw-bold fs-6">Rs. {{ number_format($invoice->balance, 2) }}</dd>
-                                @if($invoice->due_date)<dt class="col-6 text-muted small">Due Date</dt><dd class="col-6 {{ $invoice->is_overdue ? 'text-danger fw-bold' : '' }}">{{ $invoice->due_date->format('d M Y') }}</dd>@endif
+                                @if($invoice->due_date)<dt class="col-6 text-muted small">Due Date</dt><dd class="col-6 {{ $invoice->is_overdue ? 'text-danger fw-bold' : '' }}">{{ bs_date($invoice->due_date, 'd M Y') }}</dd>@endif
                             </dl>
                         </div>
                     </div>

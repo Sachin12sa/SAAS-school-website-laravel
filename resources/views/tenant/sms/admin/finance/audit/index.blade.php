@@ -88,7 +88,7 @@
                             <tbody>
                                 @forelse($logs as $entry)
                                 <tr>
-                                    <td class="text-muted small text-nowrap">{{ $entry->ad_timestamp->format('Y-m-d H:i') }}</td>
+                                    <td class="text-muted small text-nowrap">{{ bs_datetime($entry->ad_timestamp) }}</td>
                                     <td class="text-muted small text-nowrap">{{ $entry->bs_display ?? '—' }}</td>
                                     <td>
                                         @php

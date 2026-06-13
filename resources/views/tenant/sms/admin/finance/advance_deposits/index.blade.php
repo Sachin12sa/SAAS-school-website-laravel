@@ -25,7 +25,7 @@
                             @forelse($deposits as $d)
                             <tr>
                                 <td class="fw-semibold">{{ $d->student?->name }}<small class="text-muted d-block">{{ $d->student?->admission_number }}</small></td>
-                                <td>{{ $d->payment_date->format('d M Y') }}</td>
+                                <td>{{ bs_date($d->payment_date, 'd M Y') }}</td>
                                 <td>Rs. {{ number_format($d->deposit_amount, 2) }}</td>
                                 <td class="text-success">Rs. {{ number_format($d->applied_amount, 2) }}</td>
                                 <td class="{{ $d->remaining_amount > 0 ? 'text-info fw-semibold' : 'text-muted' }}">Rs. {{ number_format($d->remaining_amount, 2) }}</td>

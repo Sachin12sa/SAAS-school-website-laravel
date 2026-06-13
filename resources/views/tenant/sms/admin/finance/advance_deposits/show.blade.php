@@ -11,7 +11,7 @@
                     <div class="card-body">
                         <dl class="row mb-0">
                             <dt class="col-5 text-muted small">Student</dt><dd class="col-7 fw-semibold">{{ $advanceDeposit->student?->name }}</dd>
-                            <dt class="col-5 text-muted small">Date</dt><dd class="col-7">{{ $advanceDeposit->payment_date->format('d M Y') }}</dd>
+                            <dt class="col-5 text-muted small">Date</dt><dd class="col-7">{{ bs_date($advanceDeposit->payment_date, 'd M Y') }}</dd>
                             <dt class="col-5 text-muted small">Total Deposited</dt><dd class="col-7">Rs. {{ number_format($advanceDeposit->deposit_amount, 2) }}</dd>
                             <dt class="col-5 text-muted small">Applied</dt><dd class="col-7 text-success">Rs. {{ number_format($advanceDeposit->applied_amount, 2) }}</dd>
                             <dt class="col-5 text-muted small">Available</dt><dd class="col-7 fw-bold text-info fs-6">Rs. {{ number_format($advanceDeposit->remaining_amount, 2) }}</dd>
@@ -54,7 +54,7 @@
                                 @forelse($advanceDeposit->applications as $app)
                                 <tr>
                                     <td><a href="{{ route('admin.finance.invoices.show', $app->invoice) }}">{{ $app->invoice?->invoice_no }}</a></td>
-                                    <td>{{ $app->applied_at->format('d M Y') }}</td>
+                                    <td>{{ bs_date($app->applied_at, 'd M Y') }}</td>
                                     <td class="text-end text-success fw-semibold">Rs. {{ number_format($app->applied_amount, 2) }}</td>
                                 </tr>
                                 @empty

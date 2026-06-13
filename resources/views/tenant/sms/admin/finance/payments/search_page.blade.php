@@ -24,7 +24,7 @@
                         <td><code>{{ $p->receipt_no }}</code></td>
                         <td class="fw-semibold">{{ $p->student?->name }}<small class="text-muted d-block">{{ $p->student?->admission_number }}</small></td>
                         <td><code>{{ $p->invoice?->invoice_no }}</code></td>
-                        <td>{{ $p->payment_date->format('d M Y') }}</td>
+                        <td>{{ bs_date($p->payment_date, 'd M Y') }}</td>
                         <td><span class="badge bg-light text-dark border">{{ $p->method_label }}</span></td>
                         <td class="text-end fw-semibold text-success">Rs. {{ number_format($p->amount,2) }}</td>
                         <td><a href="{{ route('admin.finance.payments.receipt', $p) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-receipt"></i></a></td>

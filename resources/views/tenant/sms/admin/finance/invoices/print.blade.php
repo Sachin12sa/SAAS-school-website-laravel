@@ -60,8 +60,8 @@
             <div class="invoice-title">INVOICE</div>
             <div class="invoice-meta">
                 <strong>{{ $invoice->invoice_no }}</strong><br>
-                Issued: {{ $invoice->published_at?->format('d M Y') ?? $invoice->created_at->format('d M Y') }}
-                @if($invoice->due_date)<br>Due: {{ $invoice->due_date->format('d M Y') }}@endif
+                Issued: {{ bs_date($invoice->published_at, 'd M Y') ?? bs_date($invoice->created_at, 'd M Y') }}
+                @if($invoice->due_date)<br>Due: {{ bs_date($invoice->due_date, 'd M Y') }}@endif
             </div>
         </div>
     </div>

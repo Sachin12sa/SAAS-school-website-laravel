@@ -19,7 +19,7 @@
                                 <option value="">— Select a recent payment —</option>
                                 @foreach($recentPayments as $p)
                                 <option value="{{ $p->id }}">
-                                    {{ $p->receipt_no }} — {{ $p->student?->name }} — Rs.{{ number_format($p->amount,2) }} ({{ $p->payment_date->format('d M Y') }})
+                                    {{ $p->receipt_no }} — {{ $p->student?->name }} — Rs.{{ number_format($p->amount,2) }} ({{ bs_date($p->payment_date, 'd M Y') }})
                                 </option>
                                 @endforeach
                             </select>

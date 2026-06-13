@@ -67,7 +67,7 @@
                             <span class="badge bg-{{ ['pending'=>'warning text-dark','approved'=>'success','rejected'=>'danger'][$approval->status] }}">
                                 {{ ucfirst($approval->status) }}
                             </span>
-                            <span class="text-muted small ms-auto">{{ $approval->created_at?->format('d M Y, h:i A') }}</span>
+                            <span class="text-muted small ms-auto">{{ bs_datetime($approval->created_at) }}</span>
                         </div>
                         <h6 class="fw-bold mb-1">{{ $approval->title }}</h6>
                         <div class="small text-muted">
@@ -76,7 +76,7 @@
                         </div>
                         @if($approval->request_type === 'inventory_purchase_request' && $approval->source instanceof \App\Models\InventoryPurchaseRequest)
                             <div class="small mt-2">
-                                Needed by <strong>{{ $approval->source->needed_by?->format('d M Y') }}</strong>
+                                Needed by <strong>{{ bs_date($approval->source->needed_by, 'd M Y') }}</strong>
                                 · Estimate <strong>Rs. {{ number_format($approval->source->estimated_amount, 2) }}</strong>
                                 · {{ ucfirst($approval->source->urgency) }}
                             </div>
@@ -100,7 +100,7 @@
                         @endif
                         @if($approval->status === 'approved')
                             <div class="small text-success mt-2">
-                                Approved by {{ $approval->reviewer?->name ?? 'Finance' }} on {{ $approval->reviewed_at?->format('d M Y') }}
+                                Approved by {{ $approval->reviewer?->name ?? 'Finance' }} on {{ bs_date($approval->reviewed_at, 'd M Y') }}
                             </div>
                         @elseif($approval->status === 'rejected')
                             <div class="small text-danger mt-2">

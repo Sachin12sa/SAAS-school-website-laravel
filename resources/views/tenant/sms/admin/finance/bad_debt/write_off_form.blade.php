@@ -16,7 +16,7 @@
                                 <option value="">— Select Invoice —</option>
                                 @foreach($overdueInvoices as $inv)
                                 <option value="{{ $inv->id }}">
-                                    {{ $inv->invoice_no }} — {{ $inv->student?->name }} — Balance: Rs. {{ number_format($inv->balance, 2) }} — Due: {{ $inv->due_date?->format('d M Y') }}
+                                    {{ $inv->invoice_no }} — {{ $inv->student?->name }} — Balance: Rs. {{ number_format($inv->balance, 2) }} — Due: {{ bs_date($inv->due_date, 'd M Y') }}
                                 </option>
                                 @endforeach
                             </select>

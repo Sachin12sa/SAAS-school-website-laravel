@@ -103,7 +103,7 @@
                                             @if($a->student?->admission_number)
                                                 <small class="text-muted ms-1">({{ $a->student->admission_number }})</small>
                                             @endif
-                                            <small class="text-muted d-block">Assigned {{ $a->assigned_at?->format('d M Y') ?? \Carbon\Carbon::parse($a->created_at)->format('d M Y') }}</small>
+                                            <small class="text-muted d-block">Assigned {{ bs_date($a->assigned_at, 'd M Y') ?? \Carbon\Carbon::parse($a->created_at)->format('d M Y') }}</small>
                                         </div>
                                         <form action="{{ route('admin.finance.discounts.assignments.revoke', $a) }}" method="POST"
                                             onsubmit="return confirm('Revoke this discount from {{ $a->student?->name }}?')">

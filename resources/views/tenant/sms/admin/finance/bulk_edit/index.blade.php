@@ -176,7 +176,7 @@
                                     <td>
                                         @if($fee->due_date)
                                             <span class="{{ $fee->isOverdue ? 'text-danger' : '' }}">
-                                                {{ $fee->due_date->format('Y-m-d') }}
+                                                {{ bs_date($fee->due_date) }}
                                             </span>
                                         @else —
                                         @endif

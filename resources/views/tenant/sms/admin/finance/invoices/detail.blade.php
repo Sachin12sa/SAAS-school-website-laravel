@@ -74,7 +74,7 @@
                                     @foreach($invoice->payments as $p)
                                     <tr>
                                         <td><code>{{ $p->receipt_no }}</code></td>
-                                        <td>{{ $p->payment_date->format('Y-m-d') }}</td>
+                                        <td>{{ bs_date($p->payment_date) }}</td>
                                         <td>{{ $p->method_label }}</td>
                                         <td class="text-end text-success fw-semibold">Rs. {{ number_format($p->amount, 2) }}</td>
                                         <td>{{ $p->collector?->name ?? '—' }}</td>
@@ -102,8 +102,8 @@
                         <div class="card-header bg-info bg-opacity-10 border-0"><h6 class="mb-0 fw-semibold text-info">Invoice Info</h6></div>
                         <div class="card-body">
                             <dl class="row mb-0 small">
-                                <dt class="col-5 text-muted">Issued</dt><dd class="col-7">{{ $invoice->published_at?->format('Y-m-d') ?? $invoice->created_at->format('Y-m-d') }}</dd>
-                                <dt class="col-5 text-muted">Due Date</dt><dd class="col-7 {{ $invoice->is_overdue ? 'text-danger fw-bold' : '' }}">{{ $invoice->due_date?->format('Y-m-d') ?? '—' }}</dd>
+                                <dt class="col-5 text-muted">Issued</dt><dd class="col-7">{{ bs_date($invoice->published_at) ?? bs_date($invoice->created_at) }}</dd>
+                                <dt class="col-5 text-muted">Due Date</dt><dd class="col-7 {{ $invoice->is_overdue ? 'text-danger fw-bold' : '' }}">{{ bs_date($invoice->due_date) ?? '—' }}</dd>
                                 <dt class="col-5 text-muted">Status</dt><dd class="col-7">{!! $invoice->status_badge !!}</dd>
                                 @if($invoice->cancellation_reason)
                                 <dt class="col-5 text-muted">Reason</dt><dd class="col-7 text-danger">{{ $invoice->cancellation_reason }}</dd>
