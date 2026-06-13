@@ -47,7 +47,7 @@
                             <span class="text-muted small d-block">Status</span>
                             <span class="badge bg-{{ $statusBadge }} fs-6">{{ ucwords(str_replace('_',' ',$coursePlan->status)) }}</span>
                             @if($coursePlan->reviewed_at)
-                                <span class="text-muted small ms-2">Reviewed {{ $coursePlan->reviewed_at->format('M d, Y') }}</span>
+                                <span class="text-muted small ms-2">Reviewed {{ bs_date($coursePlan->reviewed_at, 'd M Y') }}</span>
                             @endif
                         </div>
                         <div class="d-flex gap-2">
@@ -97,7 +97,7 @@
                                     <span><i class="bi bi-clock me-1"></i>{{ $unit->estimated_teaching_periods }} periods ({{ $unit->actual_periods_executed }} done)</span>
                                     @if($unit->exam_weightage_marks)<span><i class="bi bi-award me-1"></i>{{ $unit->exam_weightage_marks }} marks</span>@endif
                                     @if($unit->targetTerm)<span><i class="bi bi-flag me-1"></i>{{ $unit->targetTerm->name }}</span>@endif
-                                    @if($unit->target_completion_date)<span><i class="bi bi-calendar-check me-1"></i>{{ $unit->target_completion_date->format('M d, Y') }}</span>@endif
+                                    @if($unit->target_completion_date)<span><i class="bi bi-calendar-check me-1"></i>{{ bs_date($unit->target_completion_date, 'd M Y') }}</span>@endif
                                 </div>
 
                                 {{-- Track-specific metadata --}}

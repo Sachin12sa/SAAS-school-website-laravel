@@ -692,7 +692,7 @@
 
     @php
         $printDate = $request->print_date ?? now()->toDateString();
-        $printDateFmt = \Carbon\Carbon::parse($printDate)->format('d F Y');
+        $printDateFmt = bs_date($printDate, 'd M Y');
         $printYear = \Carbon\Carbon::parse($printDate)->format('Y');
         // FIX: school name from SiteSetting (tenant-aware), not global config
         $schoolName    = \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'Your Institution');
@@ -736,7 +736,7 @@
             $content = str_replace('{school_name}',    $schoolName, $content);
             $content = str_replace('{school_address}', $schoolAddress, $content);
             $content = str_replace('{qualification}',  $emp->qualification ?? '', $content);
-            $content = str_replace('{joining_date}',   $emp->joining_date ? \Carbon\Carbon::parse($emp->joining_date)->format('d F Y') : '', $content);
+            $content = str_replace('{joining_date}',   $emp->joining_date ? bs_date($emp->joining_date, 'd M Y') : '', $content);
             $content = str_replace('{experience}',     $emp->work_experience ?? '', $content);
 
             // XSS guard: strip dangerous tags from Summernote output

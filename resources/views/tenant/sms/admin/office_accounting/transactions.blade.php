@@ -38,7 +38,7 @@
                             <td>Rs. {{ number_format($transaction->debit, 2) }}</td>
                             <td>Rs. {{ number_format($transaction->credit, 2) }}</td>
                             <td class="fw-bold">Rs. {{ number_format($transaction->balance_after, 2) }}</td>
-                            <td>{{ $transaction->transaction_date?->format('d M Y') }}</td>
+                            <td>{{ bs_date($transaction->transaction_date, 'd M Y') }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="10" class="office-empty">No transactions found.</td></tr>

@@ -36,7 +36,7 @@
                 <tbody>
                     @forelse($rows as $r)
                     <tr>
-                        <td class="text-muted">{{ $r->date ? \Carbon\Carbon::parse($r->date)->format('d M Y') : '—' }}</td>
+                        <td class="text-muted">{{ $r->date ? bs_date($r->date, 'd M Y') : '—' }}</td>
                         <td><span class="badge bg-{{ match($r->source){'Fee'=>'success','Office'=>'primary',default=>'secondary'} }}">{{ $r->source }}</span></td>
                         <td><code class="small">{{ $r->ref }}</code></td>
                         <td><small>{{ $r->head }}</small></td>

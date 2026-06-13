@@ -138,7 +138,7 @@
                     <tbody>
                         @foreach($records as $record)
                         <tr>
-                            <td class="text-nowrap">{{ \Carbon\Carbon::parse($record->attendance_date)->format('d M Y') }}</td>
+                            <td class="text-nowrap">{{ bs_date($record->attendance_date, 'd M Y') }}</td>
                             <td>
                                 @php $student = \App\Models\User::find($record->student_id); @endphp
                                 {{ $student ? trim($student->name . ' ' . $student->last_name) : 'ID: ' . $record->student_id }}

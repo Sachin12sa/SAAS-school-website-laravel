@@ -42,7 +42,7 @@
         <strong style="margin-top:4px">Period</strong>{{ $payslip->payroll_period ?? $payslip->salary_year.'-'.str_pad($payslip->salary_month,2,'0',STR_PAD_LEFT) }}
     </div>
     <div>
-        <strong>Date of Joining</strong>{{ $payslip->employee->date_of_joining ? \Carbon\Carbon::parse($payslip->employee->date_of_joining)->format('d M Y') : '—' }}
+        <strong>Date of Joining</strong>{{ $payslip->employee->date_of_joining ? bs_date($payslip->employee->date_of_joining, 'd M Y') : '—' }}
         <strong style="margin-top:4px">Status</strong>{{ ucfirst($payslip->status) }}
     </div>
 </div>

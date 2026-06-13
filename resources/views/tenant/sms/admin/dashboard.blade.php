@@ -91,7 +91,7 @@
     <div class="dash-head">
         <div>
             <h1>Admin Dashboard</h1>
-            <div class="dash-muted">{{ now()->format('l, d F Y') }}@if($currentSession) · Academic session {{ $currentSession->name }}@endif</div>
+            <div class="dash-muted">{{ bs_date(now(), 'd M Y') }}@if($currentSession) · Academic session {{ $currentSession->name }}@endif</div>
         </div>
     </div>
 

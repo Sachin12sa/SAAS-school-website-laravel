@@ -297,7 +297,7 @@
                                     </span>
                                     <div class="login-log-device">{{ $log->device_type }}</div>
                                 </td>
-                                <td>{{ $log->login_at?->format('Y-m-d h:i:s A') }}</td>
+                                <td>{{ bs_datetime($log->login_at) }}</td>
                                 <td>{{ $log->platform ?: 'Unknown' }}</td>
                             </tr>
                         @empty

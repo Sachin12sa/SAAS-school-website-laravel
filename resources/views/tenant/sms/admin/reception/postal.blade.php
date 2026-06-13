@@ -35,10 +35,10 @@
                                             <td><span class="reception-pill">{{ ucfirst($row->type) }}</span></td>
                                             <td>{{ $row->sender_title }}</td>
                                             <td>{{ $row->receiver_title ?? '-' }}</td>
-                                            <td>{{ $row->record_date?->format('d M Y') }}</td>
+                                            <td>{{ bs_date($row->record_date, 'd M Y') }}</td>
                                             <td>
                                                 @if ($row->document_path)
-                                                    <a href="{{ url(Storage::url($row->document_path))) }}" target="_blank">Open</a>
+                                                    <a href="{{ url(Storage::url($row->document_path)) }}" target="_blank">Open</a>
                                                 @else
                                                     <span class="text-muted">None</span>
                                                 @endif

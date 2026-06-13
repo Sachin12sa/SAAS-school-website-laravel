@@ -100,7 +100,7 @@
                                             </td>
 
                                             <td>
-                                                <div class="small text-dark">{{ $value->created_at->format('d M Y') }}
+                                                <div class="small text-dark">{{ bs_date($value->created_at, 'd M Y') }}
                                                 </div>
                                                 <div class="text-muted" style="font-size:.72rem;">
                                                     {{ $value->created_at->format('h:i A') }}</div>

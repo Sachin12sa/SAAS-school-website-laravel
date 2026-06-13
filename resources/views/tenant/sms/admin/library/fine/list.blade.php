@@ -101,7 +101,7 @@
                                     </span>
                                 </td>
                                 <td class="small fw-semibold">{{ $row->book_title }}</td>
-                                <td class="small">{{ \Carbon\Carbon::parse($row->due_date)->format('Y-m-d') }}</td>
+                                <td class="small">{{ bs_date($row->due_date) }}</td>
                                 <td class="text-center">
                                     @if($row->days_late > 0)
                                         <span class="badge bg-danger bg-opacity-10 text-danger">{{ $row->days_late }}d</span>

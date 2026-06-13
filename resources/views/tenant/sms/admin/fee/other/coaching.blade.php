@@ -22,7 +22,7 @@
                                 @forelse($pendingFees as $f)
                                 <tr><td class="fw-semibold">{{ $f->student?->name }}<small class="text-muted d-block">{{ $f->student?->admission_number }}</small></td>
                                     <td>{{ $f->student?->myClass?->name }}</td>
-                                    <td>{{ $f->due_date ? \Carbon\Carbon::parse($f->due_date)->format('d M Y') : '—' }}</td>
+                                    <td>{{ $f->due_date ? bs_date($f->due_date, 'd M Y') : '—' }}</td>
                                     <td class="text-end">Rs. {{ number_format($f->final_amount, 2) }}</td>
                                     <td><span class="badge bg-{{ $f->status === 'paid'?'success':($f->status==='partial'?'warning':'danger') }}">{{ ucfirst($f->status) }}</span></td>
                                 </tr>

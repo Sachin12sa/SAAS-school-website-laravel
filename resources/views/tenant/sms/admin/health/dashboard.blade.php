@@ -119,7 +119,7 @@
                         <tr>
                             <td class="ps-3 fw-semibold">{{ $vac->person?->name ?? '—' }}</td>
                             <td class="small">{{ $vac->vaccine_name }}</td>
-                            <td class="small text-danger">{{ $vac->next_due_date?->format('d M Y') }}</td>
+                            <td class="small text-danger">{{ bs_date($vac->next_due_date, 'd M Y') }}</td>
                         </tr>
                         @empty
                         <tr><td colspan="3" class="text-center text-success py-3"><i class="bi bi-check-circle me-1"></i>All vaccines up to date.</td></tr>

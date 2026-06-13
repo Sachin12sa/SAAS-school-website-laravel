@@ -39,7 +39,7 @@
             <x-inventory.panel title="2. Purchase Requests" icon="bi-list-check" padding="p-0">
                 <div class="table-responsive"><table class="table inventory-table"><thead><tr><th class="ps-3">Request</th><th>Needed By</th><th>Estimate</th><th>Approved</th><th>Status</th></tr></thead><tbody>
                 @forelse($requests as $purchaseRequest)
-                    <tr><td class="ps-3"><strong>#{{ $purchaseRequest->id }}</strong><div class="small text-muted">{{ $purchaseRequest->reason }}</div></td><td>{{ $purchaseRequest->needed_by?->format('d M Y') }}</td><td>Rs. {{ number_format($purchaseRequest->estimated_amount, 2) }}</td><td>{{ $purchaseRequest->approved_amount !== null ? 'Rs. '.number_format($purchaseRequest->approved_amount, 2) : '—' }}</td><td><span class="badge bg-{{ ['approved'=>'success','rejected'=>'danger','purchased'=>'primary','pending'=>'warning text-dark'][$purchaseRequest->status] ?? 'secondary' }}">{{ ucfirst($purchaseRequest->status) }}</span></td></tr>
+                    <tr><td class="ps-3"><strong>#{{ $purchaseRequest->id }}</strong><div class="small text-muted">{{ $purchaseRequest->reason }}</div></td><td>{{ bs_date($purchaseRequest->needed_by, 'd M Y') }}</td><td>Rs. {{ number_format($purchaseRequest->estimated_amount, 2) }}</td><td>{{ $purchaseRequest->approved_amount !== null ? 'Rs. '.number_format($purchaseRequest->approved_amount, 2) : '—' }}</td><td><span class="badge bg-{{ ['approved'=>'success','rejected'=>'danger','purchased'=>'primary','pending'=>'warning text-dark'][$purchaseRequest->status] ?? 'secondary' }}">{{ ucfirst($purchaseRequest->status) }}</span></td></tr>
                 @empty
                     <tr><td colspan="5" class="inventory-empty">No purchase requests yet.</td></tr>
                 @endforelse
@@ -81,7 +81,7 @@
     <x-inventory.panel title="4. Completed Purchases" icon="bi-receipt" padding="p-0">
         <div class="table-responsive"><table class="table inventory-table"><thead><tr><th class="ps-3">Bill</th><th>Request</th><th>Supplier</th><th>Date</th><th>Amount</th><th>Payment</th></tr></thead><tbody>
         @forelse($purchases as $purchase)
-            <tr><td class="ps-3 fw-bold">{{ $purchase->bill_no }}</td><td>{{ $purchase->inventory_purchase_request_id ? '#'.$purchase->inventory_purchase_request_id : 'Legacy' }}</td><td>{{ $purchase->supplier?->name }}</td><td>{{ $purchase->purchase_date?->format('d M Y') }}</td><td>Rs. {{ number_format($purchase->net_payable, 2) }}</td><td><span class="badge bg-success">{{ ucfirst($purchase->payment_status) }}</span></td></tr>
+            <tr><td class="ps-3 fw-bold">{{ $purchase->bill_no }}</td><td>{{ $purchase->inventory_purchase_request_id ? '#'.$purchase->inventory_purchase_request_id : 'Legacy' }}</td><td>{{ $purchase->supplier?->name }}</td><td>{{ bs_date($purchase->purchase_date, 'd M Y') }}</td><td>Rs. {{ number_format($purchase->net_payable, 2) }}</td><td><span class="badge bg-success">{{ ucfirst($purchase->payment_status) }}</span></td></tr>
         @empty
             <tr><td colspan="6" class="inventory-empty">No completed purchases yet.</td></tr>
         @endforelse

@@ -91,11 +91,11 @@
                                         <div class="small text-muted">{{ \Illuminate\Support\Str::limit(strip_tags($notice->message), 72) }}</div>
                                     </td>
                                     <td>
-                                        <div>{{ \Carbon\Carbon::parse($notice->notice_date)->format('d M Y') }}</div>
+                                        <div>{{ bs_date($notice->notice_date, 'd M Y') }}</div>
                                         <div class="small text-muted">@bsDate($notice->notice_date)</div>
                                     </td>
                                     <td>
-                                        <div>{{ \Carbon\Carbon::parse($notice->publish_date)->format('d M Y') }}</div>
+                                        <div>{{ bs_date($notice->publish_date, 'd M Y') }}</div>
                                         <div class="small text-muted">@bsDate($notice->publish_date)</div>
                                     </td>
                                     <td>
@@ -114,7 +114,7 @@
                                     </td>
                                     <td>{{ $notice->created_by_name }}</td>
                                     <td>
-                                        <div>{{ \Carbon\Carbon::parse($notice->created_at)->format('d M Y') }}</div>
+                                        <div>{{ bs_date($notice->created_at, 'd M Y') }}</div>
                                         <div class="small text-muted">{{ \Carbon\Carbon::parse($notice->created_at)->format('h:i A') }}</div>
                                     </td>
                                     <td class="text-end pe-4">

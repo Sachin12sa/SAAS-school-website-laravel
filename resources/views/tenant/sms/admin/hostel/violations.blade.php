@@ -88,7 +88,7 @@
                             </td>
                             <td class="text-muted small">{{ $violation->action_taken ?? '—' }}</td>
                             <td class="text-muted small">
-                                {{ $violation->reported_at ? \Carbon\Carbon::parse($violation->reported_at)->format('d M Y') : $violation->created_at->format('d M Y') }}
+                                {{ $violation->reported_at ? bs_date($violation->reported_at, 'd M Y') : bs_date($violation->created_at, 'd M Y') }}
                             </td>
                             <td class="text-end">
                                 @if((float)$violation->fine_amount > 0 && ($violation->fine_status ?? 'unpaid') === 'unpaid')

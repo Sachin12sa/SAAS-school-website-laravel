@@ -34,7 +34,7 @@
                                             <td class="fw-semibold">{{ $row->name }}</td>
                                             <td>{{ $row->mobile_no ?? '-' }}</td>
                                             <td>{{ $row->purpose?->name ?? '-' }}</td>
-                                            <td>{{ $row->visit_date?->format('d M Y') }}</td>
+                                            <td>{{ bs_date($row->visit_date, 'd M Y') }}</td>
                                             <td>{{ $row->entry_time ?? '-' }} - {{ $row->exit_time ?? '-' }}</td>
                                             <td>{{ $row->number_of_visitors }}</td>
                                             <td>@include('tenant.sms.admin.reception._actions', ['editModalId' => 'editVisitor'.$row->id, 'deleteUrl' => route('admin.reception.visitors.destroy', $row)])</td>

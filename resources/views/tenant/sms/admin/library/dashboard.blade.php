@@ -91,7 +91,7 @@
                             </td>
                             <td class="text-truncate" style="max-width:130px">{{ $r->book_title }}</td>
                             <td class="{{ $r->status == 'overdue' ? 'text-danger fw-semibold' : 'text-muted' }}">
-                                {{ \Carbon\Carbon::parse($r->due_date)->format('d M') }}
+                                {{ bs_date($r->due_date, 'd M Y') }}
                             </td>
                             <td>
                                 @if($r->status == 'issued')

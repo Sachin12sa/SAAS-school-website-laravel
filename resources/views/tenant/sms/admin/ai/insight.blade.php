@@ -194,7 +194,7 @@
                     <div class="meta-title">
                         <i class="bi bi-stars me-1"></i> AI Analysis — {{ $config['title'] }}
                     </div>
-                    <div class="meta-sub">Generated {{ $insight->created_at->format('d M Y, H:i') }}</div>
+                    <div class="meta-sub">Generated {{ bs_datetime($insight->created_at) }}</div>
                 </div>
                 @if($isStale)
                     <span class="stale-badge"><i class="bi bi-clock"></i> Stale — click Refresh</span>
@@ -217,7 +217,7 @@
         <div class="insight-card" id="insight-result">
             <div class="insight-meta-bar">
                 <div class="meta-title"><i class="bi bi-stars me-1"></i> AI Analysis</div>
-                <div class="meta-sub">Generated {{ $insight->created_at->format('d M Y, H:i') }}</div>
+                <div class="meta-sub">Generated {{ bs_datetime($insight->created_at) }}</div>
             </div>
             <div class="insight-section">
                 <div class="insight-section-body">{{ $insight->generated_content }}</div>

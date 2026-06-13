@@ -34,7 +34,7 @@
                                             <td class="fw-semibold">{{ $row->complainant_name }}</td>
                                             <td>{{ $row->type?->name ?? '-' }}</td>
                                             <td>{{ $row->mobile_no ?? '-' }}</td>
-                                            <td>{{ $row->complaint_date?->format('d M Y') }}</td>
+                                            <td>{{ bs_date($row->complaint_date, 'd M Y') }}</td>
                                             <td>{{ $row->assignedUser?->name ?? 'Unassigned' }}</td>
                                             <td><span class="reception-pill">{{ ucfirst(str_replace('_', ' ', $row->status)) }}</span></td>
                                             <td>@include('tenant.sms.admin.reception._actions', ['editModalId' => 'editComplaint'.$row->id, 'deleteUrl' => route('admin.reception.complaints.destroy', $row)])</td>

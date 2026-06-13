@@ -83,7 +83,7 @@
                                                 @endunless
                                             </div>
                                         </td>
-                                        <td class="text-muted">{{ optional($row->created_at)->format('d M Y') ?? '-' }}</td>
+                                        <td class="text-muted">{{ bs_date($row->created_at, 'd M Y') ?? '-' }}</td>
                                         <td class="text-center pe-4">
                                             <a href="{{ url('admin/certificate/edit/' . $row->id) }}" class="btn btn-outline-primary btn-sm" title="Edit">
                                                 <i class="bi bi-pencil"></i>
@@ -152,7 +152,7 @@
                                                 @endunless
                                             </div>
                                         </td>
-                                        <td class="text-muted">{{ optional($row->created_at)->format('d M Y') ?? '-' }}</td>
+                                        <td class="text-muted">{{ bs_date($row->created_at, 'd M Y') ?? '-' }}</td>
                                         <td class="text-center pe-4">
                                             @php
                                                 $generateUrl = $row->applicable_user === 'student'

@@ -301,7 +301,7 @@
                                 <div class="min-width-0">
                                     <div class="calendar-event-title">{{ $event->title }}</div>
                                     <div class="calendar-event-meta">
-                                        {{ $event->start_date?->format('d M Y, h:i A') }}
+                                        {{ bs_datetime($event->start_date) }}
                                         @if ($event->start_bs_date)
                                             · {{ $event->start_bs_date }} B.S.
                                         @endif

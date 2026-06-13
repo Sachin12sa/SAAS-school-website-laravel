@@ -75,7 +75,7 @@
                                     <div class="d-inline-flex align-items-center gap-3 small">
                                         <span class="text-muted">
                                             <i class="bi bi-calendar-event me-1"></i>
-                                            {{ \Carbon\Carbon::parse(request('attendance_date'))->format('l, d F Y') }}
+                                            {{ bs_date(request('attendance_date'), 'd M Y') }}
                                         </span>
                                         <span id="save-summary" class="text-muted"></span>
                                     </div>

@@ -195,7 +195,7 @@
                                 @elseif($draft->status === 'sent')
                                 <div class="text-success small">
                                     <i class="bi bi-check-circle-fill me-1"></i>
-                                    Sent {{ $draft->sent_at?->format('d M Y H:i') }}
+                                    Sent {{ bs_datetime($draft->sent_at) }}
                                 </div>
                                 @endif
                             </div>

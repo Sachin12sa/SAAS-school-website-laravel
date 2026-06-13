@@ -281,7 +281,7 @@
     <div class="fr-panel fr-filter">
         <div class="fr-panel-head">
             <h6 class="fr-panel-title"><i class="bi bi-funnel-fill text-success"></i>Report Filter</h6>
-            <span class="badge bg-success bg-opacity-10 text-success">{{ $from->format('d M Y') }} - {{ $to->format('d M Y') }}</span>
+            <span class="badge bg-success bg-opacity-10 text-success">{{ bs_date($from, 'd M Y') }} - {{ bs_date($to, 'd M Y') }}</span>
         </div>
         <div class="fr-panel-body">
             <form method="GET" action="{{ route('admin.finance-report.index') }}" class="row g-3 align-items-end">
@@ -427,7 +427,7 @@
         <div class="fr-panel-head"><h6 class="fr-panel-title"><i class="bi bi-cash-stack text-success"></i>Recent Fee Collections</h6></div>
         <div class="table-responsive"><table class="table fr-table"><thead><tr><th class="ps-3">Student</th><th>Fee Type</th><th>Method</th><th>Date</th><th class="text-end pe-3">Amount</th></tr></thead><tbody>
             @forelse($recentFeePayments as $payment)
-                <tr><td class="ps-3 fw-bold">{{ $payment->studentFee?->student?->name }} {{ $payment->studentFee?->student?->last_name }}</td><td>{{ $payment->studentFee?->feeType?->name ?? '-' }}</td><td>{{ ucfirst($payment->payment_method ?? '-') }}</td><td>{{ $payment->payment_date?->format('d M Y') }}</td><td class="text-end pe-3 fr-money fw-bold">{{ $fmt($payment->amount) }}</td></tr>
+                <tr><td class="ps-3 fw-bold">{{ $payment->studentFee?->student?->name }} {{ $payment->studentFee?->student?->last_name }}</td><td>{{ $payment->studentFee?->feeType?->name ?? '-' }}</td><td>{{ ucfirst($payment->payment_method ?? '-') }}</td><td>{{ bs_date($payment->payment_date, 'd M Y') }}</td><td class="text-end pe-3 fr-money fw-bold">{{ $fmt($payment->amount) }}</td></tr>
             @empty <tr><td colspan="5" class="text-center fr-muted py-4">No fee collections found.</td></tr> @endforelse
         </tbody></table></div>
     </div>
@@ -445,7 +445,7 @@
         <div class="fr-panel-head"><h6 class="fr-panel-title"><i class="bi bi-wallet2 text-success"></i>Recent Office Transactions</h6></div>
         <div class="table-responsive"><table class="table fr-table"><thead><tr><th class="ps-3">Account</th><th>Type</th><th>Voucher Head</th><th>Pay Via</th><th>Date</th><th class="text-end pe-3">Amount</th></tr></thead><tbody>
             @forelse($recentOfficeTransactions as $transaction)
-                <tr><td class="ps-3 fw-bold">{{ $transaction->account?->account_name ?? '-' }}</td><td><span class="badge bg-{{ $transaction->type === 'deposit' ? 'success' : 'danger' }}">{{ ucfirst($transaction->type) }}</span></td><td>{{ $transaction->voucherHead?->name ?? '-' }}</td><td>{{ $transaction->pay_via ?? '-' }}</td><td>{{ $transaction->transaction_date?->format('d M Y') }}</td><td class="text-end pe-3 fr-money fw-bold">{{ $fmt($transaction->amount) }}</td></tr>
+                <tr><td class="ps-3 fw-bold">{{ $transaction->account?->account_name ?? '-' }}</td><td><span class="badge bg-{{ $transaction->type === 'deposit' ? 'success' : 'danger' }}">{{ ucfirst($transaction->type) }}</span></td><td>{{ $transaction->voucherHead?->name ?? '-' }}</td><td>{{ $transaction->pay_via ?? '-' }}</td><td>{{ bs_date($transaction->transaction_date, 'd M Y') }}</td><td class="text-end pe-3 fr-money fw-bold">{{ $fmt($transaction->amount) }}</td></tr>
             @empty <tr><td colspan="6" class="text-center fr-muted py-4">No office transactions found.</td></tr> @endforelse
         </tbody></table></div>
     </div>

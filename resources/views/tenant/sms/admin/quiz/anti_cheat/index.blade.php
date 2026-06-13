@@ -63,7 +63,7 @@
                                 <div class="col-md-3">Score: {{ $attempt->score }} / {{ $attempt->max_score }}</div>
                                 <div class="col-md-3">Accuracy: {{ $attempt->accuracy }}%</div>
                                 <div class="col-md-3">IP: {{ $attempt->ip_address ?: 'N/A' }}</div>
-                                <div class="col-md-3">{{ $attempt->created_at?->format('d M Y H:i') }}</div>
+                                <div class="col-md-3">{{ bs_datetime($attempt->created_at) }}</div>
                             </div>
                             <div class="small text-muted mt-2 text-break">{{ $attempt->user_agent ?: 'No user agent captured' }}</div>
 

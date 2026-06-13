@@ -60,7 +60,7 @@
                                 @if($bus->insurance_expiry)
                                     @php $exp = \Carbon\Carbon::parse($bus->insurance_expiry); @endphp
                                     <span class="badge {{ $exp->isPast() ? 'bg-danger' : 'bg-success' }} bg-opacity-85">
-                                        {{ $exp->format('d M Y') }}
+                                        {{ bs_date($exp, 'd M Y') }}
                                     </span>
                                 @else
                                     <span class="text-muted">—</span>

@@ -278,7 +278,7 @@ html.dark .hub-section-title { color: #a5b4fc; }
         </span>
         <span style="color:var(--vs-text-muted)">
             <i class="bi bi-calendar3 me-1"></i>
-            {{ now()->subDays($days)->format('d M Y') }} – {{ now()->format('d M Y') }}
+            {{ now()->subDays($days)->format('d M Y') }} – {{ bs_date(now(), 'd M Y') }}
         </span>
     </div>
 
@@ -365,7 +365,7 @@ html.dark .hub-section-title { color: #a5b4fc; }
                 {{-- Meta bar --}}
                 <div class="hub-card-meta">
                     <i class="bi bi-robot" style="color:#818cf8"></i>
-                    <span style="color:var(--vs-text-muted)">Generated {{ $draft->created_at->format('d M Y, H:i') }}</span>
+                    <span style="color:var(--vs-text-muted)">Generated {{ bs_datetime($draft->created_at) }}</span>
                     @if($isStale)
                         <span class="hub-badge hub-badge-stale" style="font-size:.68rem;">
                             <i class="bi bi-exclamation-triangle"></i> Older than 6 hrs — consider refreshing

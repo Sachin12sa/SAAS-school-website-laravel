@@ -110,7 +110,7 @@
                             <td>{{ $allotment->hostel->name ?? '—' }}</td>
                             <td>{{ $allotment->room->room_no ?? '—' }}</td>
                             <td class="text-muted small">
-                                {{ $allotment->allotted_at ? \Carbon\Carbon::parse($allotment->allotted_at)->format('d M Y') : '—' }}
+                                {{ $allotment->allotted_at ? bs_date($allotment->allotted_at, 'd M Y') : '—' }}
                             </td>
                             <td>
                                 @if($allotment->room?->monthly_fee)

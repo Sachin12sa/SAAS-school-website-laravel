@@ -31,7 +31,7 @@
                             </tr>
                             <tr>
                                 <td class="text-muted small fw-semibold">Due Date</td>
-                                <td>{{ \Carbon\Carbon::parse($getRecord->due_date)->format('Y-m-d') }}</td>
+                                <td>{{ bs_date($getRecord->due_date) }}</td>
                             </tr>
                             @if($daysLate > 0)
                             <tr>

@@ -127,11 +127,11 @@
                                 Dose {{ $record->dose_number }}
                                 @if($record->dose_label) <br><span class="text-muted">{{ $record->dose_label }}</span> @endif
                             </td>
-                            <td class="small">{{ $record->administered_date?->format('d M Y') ?? '—' }}</td>
+                            <td class="small">{{ bs_date($record->administered_date, 'd M Y') ?? '—' }}</td>
                             <td class="small">
                                 @if($record->next_due_date)
                                     <span class="{{ $record->next_due_date->isPast() ? 'text-danger fw-bold' : ($record->next_due_date->lte(now()->addDays(30)) ? 'text-warning' : '') }}">
-                                        {{ $record->next_due_date->format('d M Y') }}
+                                        {{ bs_date($record->next_due_date, 'd M Y') }}
                                     </span>
                                 @else —
                                 @endif

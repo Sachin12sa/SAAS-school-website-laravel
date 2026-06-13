@@ -69,7 +69,7 @@
                                 <div class="text-muted small text-uppercase fw-semibold mb-2">Pay Details</div>
                                 <div class="row small">
                                     <div class="col-5 text-muted">Period</div><div class="col-7 fw-semibold">{{ $payslip->month_name }}</div>
-                                    <div class="col-5 text-muted">Salary Dates</div><div class="col-7">{{ optional($payslip->salary_from)->format('d M Y') }} - {{ optional($payslip->salary_to)->format('d M Y') }}</div>
+                                    <div class="col-5 text-muted">Salary Dates</div><div class="col-7">{{ bs_date($payslip->salary_from, 'd M Y') }} - {{ bs_date($payslip->salary_to, 'd M Y') }}</div>
                                     <div class="col-5 text-muted">Designation</div><div class="col-7">{{ $payslip->employee?->designationModel()?->name ?? '-' }}</div>
                                     <div class="col-5 text-muted">Department</div><div class="col-7">{{ $payslip->employee?->department?->name ?? '-' }}</div>
                                 </div>
@@ -112,7 +112,7 @@
                             <div class="col-md-6">
                                 <div class="border rounded-3 p-3 h-100">
                                     <div class="text-muted small text-uppercase fw-semibold mb-2">Payment</div>
-                                    <div class="small">Date: <strong>{{ optional($payslip->payment_date)->format('d M Y') ?? '-' }}</strong></div>
+                                    <div class="small">Date: <strong>{{ bs_date($payslip->payment_date, 'd M Y') ?? '-' }}</strong></div>
                                     <div class="small">Method: <strong>{{ $payslip->payment_method ? ucfirst($payslip->payment_method) : '-' }}</strong></div>
                                     <div class="small">Reference: <strong>{{ $payslip->transaction_id ?? '-' }}</strong></div>
                                 </div>

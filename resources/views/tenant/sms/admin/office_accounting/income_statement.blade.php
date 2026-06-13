@@ -2,7 +2,7 @@
 @section('content')
 <main class="app-main">
     <div class="app-content-header"><div class="container-fluid"><div class="row align-items-center py-1">
-        <div class="col"><h4 class="mb-0 fw-semibold"><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>Income Statement (P&amp;L)</h4><small class="text-muted">Cash basis · {{ \Carbon\Carbon::parse($pl['from'])->format('d M Y') }} → {{ \Carbon\Carbon::parse($pl['to'])->format('d M Y') }}</small></div>
+        <div class="col"><h4 class="mb-0 fw-semibold"><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>Income Statement (P&amp;L)</h4><small class="text-muted">Cash basis · {{ bs_date($pl['from'], 'd M Y') }} → {{ bs_date($pl['to'], 'd M Y') }}</small></div>
         <div class="col-auto d-flex gap-2">
             <form method="GET" class="d-flex gap-2 align-items-end">
                 <input type="date" name="from" value="{{ $pl['from'] }}" class="form-control form-control-sm">

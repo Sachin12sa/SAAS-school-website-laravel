@@ -42,7 +42,7 @@
                                     <span class="text-muted small">None</span>
                                 @endif
                             </td>
-                            <td>{{ $attempt->created_at?->format('d M Y H:i') }}</td>
+                            <td>{{ bs_datetime($attempt->created_at) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="8" class="text-center text-muted py-4">No quiz attempts yet.</td></tr>

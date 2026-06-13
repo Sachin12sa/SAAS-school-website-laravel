@@ -12,7 +12,7 @@
                 'fields' => [
                     'Full Name' => trim($employee->name . ' ' . $employee->last_name),
                     'Gender' => $employee->gender,
-                    'Date of Birth' => optional($employee->date_of_birth)->format('d M Y'),
+                    'Date of Birth' => bs_date($employee->date_of_birth, 'd M Y'),
                     'Blood Group' => $employee->blood_group,
                     'Religion' => $employee->religion,
                     'Status' => ($employee->status ?? 1) ? 'Enabled' : 'Disabled',
@@ -214,7 +214,7 @@
                                     @foreach($recentAttendance as $a)
                                         @php $m = \App\Models\TeacherAttendanceModel::typeMeta($a->attendance_type); @endphp
                                         <tr>
-                                            <td>{{ optional($a->attendance_date)->format('d M Y') }}</td>
+                                            <td>{{ bs_date($a->attendance_date, 'd M Y') }}</td>
                                             <td><span class="badge bg-{{ $m['color'] }}">{{ $m['label'] }}</span></td>
                                             <td>{{ $a->remarks ?: '—' }}</td>
                                         </tr>
@@ -235,11 +235,11 @@
                     <div class="sx-body">
                         <div class="sx-kv" style="margin-bottom:14px">
                             <div><div class="k">Current Salary Template</div><div class="v">{{ $salaryAssignment?->template?->name ?? '—' }}</div></div>
-                            <div><div class="k">Effective From</div><div class="v">{{ $salaryAssignment?->effective_from ? \Carbon\Carbon::parse($salaryAssignment->effective_from)->format('d M Y') : '—' }}</div></div>
+                            <div><div class="k">Effective From</div><div class="v">{{ $salaryAssignment?->effective_from ? bs_date($salaryAssignment->effective_from, 'd M Y') : '—' }}</div></div>
                             <div><div class="k">Contract</div><div class="v">{{ $activeContract?->paymentBasisLabel() ?? '—' }}</div></div>
                             <div><div class="k">Base Salary</div><div class="v">{{ $activeContract && $activeContract->base_salary !== null ? number_format((float) $activeContract->base_salary) : '—' }}</div></div>
                             <div><div class="k">Employment Type</div><div class="v">{{ $activeContract?->employment_type ? ucfirst(str_replace('_',' ',$activeContract->employment_type)) : '—' }}</div></div>
-                            <div><div class="k">Contract Period</div><div class="v">{{ $activeContract?->contract_start_date ? \Carbon\Carbon::parse($activeContract->contract_start_date)->format('d M Y') : '—' }} → {{ $activeContract?->contract_end_date ? \Carbon\Carbon::parse($activeContract->contract_end_date)->format('d M Y') : 'Ongoing' }}</div></div>
+                            <div><div class="k">Contract Period</div><div class="v">{{ $activeContract?->contract_start_date ? bs_date($activeContract->contract_start_date, 'd M Y') : '—' }} → {{ $activeContract?->contract_end_date ? bs_date($activeContract->contract_end_date, 'd M Y') : 'Ongoing' }}</div></div>
                         </div>
                         @if($payslips->isNotEmpty())
                             <table class="sx-table">
@@ -251,7 +251,7 @@
                                             <td>{{ $p->month_name }}</td>
                                             <td><strong>{{ number_format((float) $p->net_salary) }}</strong></td>
                                             <td><span class="badge bg-{{ $statusColor($p->status) }}">{{ ucfirst($p->status ?: 'draft') }}</span></td>
-                                            <td>{{ $p->payment_date ? \Carbon\Carbon::parse($p->payment_date)->format('d M Y') : '—' }}</td>
+                                            <td>{{ $p->payment_date ? bs_date($p->payment_date, 'd M Y') : '—' }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -275,8 +275,8 @@
                                     @foreach($leaveApplications as $lv)
                                         <tr>
                                             <td>{{ $lv->category?->name ?? '—' }}</td>
-                                            <td>{{ $lv->start_date ? \Carbon\Carbon::parse($lv->start_date)->format('d M Y') : '—' }}</td>
-                                            <td>{{ $lv->end_date ? \Carbon\Carbon::parse($lv->end_date)->format('d M Y') : '—' }}</td>
+                                            <td>{{ $lv->start_date ? bs_date($lv->start_date, 'd M Y') : '—' }}</td>
+                                            <td>{{ $lv->end_date ? bs_date($lv->end_date, 'd M Y') : '—' }}</td>
                                             <td>{{ $lv->days ?: '—' }}</td>
                                             <td><span class="badge bg-{{ $statusColor($lv->status) }}">{{ ucfirst($lv->status ?: 'pending') }}</span></td>
                                             <td>{{ \Illuminate\Support\Str::limit($lv->reason, 40) ?: '—' }}</td>
@@ -305,8 +305,8 @@
                                             <td>{{ \Illuminate\Support\Str::limit($hw->title, 40) ?: '—' }}</td>
                                             <td>{{ $hw->classRoom?->name ?? '—' }}</td>
                                             <td>{{ $hw->subject?->name ?? '—' }}</td>
-                                            <td>{{ $hw->homework_date ? \Carbon\Carbon::parse($hw->homework_date)->format('d M Y') : '—' }}</td>
-                                            <td>{{ $hw->submission_date ? \Carbon\Carbon::parse($hw->submission_date)->format('d M Y') : '—' }}</td>
+                                            <td>{{ $hw->homework_date ? bs_date($hw->homework_date, 'd M Y') : '—' }}</td>
+                                            <td>{{ $hw->submission_date ? bs_date($hw->submission_date, 'd M Y') : '—' }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -331,7 +331,7 @@
                                         <tr>
                                             <td>{{ \Illuminate\Support\Str::limit($d->title, 36) ?: '—' }}</td>
                                             <td>{{ $d->duty_type ? ucfirst(str_replace('_',' ',$d->duty_type)) : '—' }}</td>
-                                            <td>{{ $d->duty_date ? \Carbon\Carbon::parse($d->duty_date)->format('d M Y') : '—' }}</td>
+                                            <td>{{ $d->duty_date ? bs_date($d->duty_date, 'd M Y') : '—' }}</td>
                                             <td>{{ $d->start_time ? \Illuminate\Support\Str::of((string) $d->start_time)->limit(5, '') : '—' }}{{ $d->end_time ? ' – '.\Illuminate\Support\Str::of((string) $d->end_time)->limit(5, '') : '' }}</td>
                                             <td>{{ $d->payable_amount !== null ? number_format((float) $d->payable_amount) : '—' }}</td>
                                             <td><span class="badge bg-{{ $statusColor($d->status) }}">{{ ucfirst($d->status ?: '—') }}</span></td>
@@ -358,7 +358,7 @@
                                 <div><div class="k">Weight</div><div class="v">{{ $healthRecord->weight ?: '—' }}</div></div>
                                 <div><div class="k">BMI</div><div class="v">{{ $healthRecord->bmi ?: '—' }}</div></div>
                                 <div><div class="k">Vision (L / R)</div><div class="v">{{ ($healthRecord->vision_left ?: '—') }} / {{ ($healthRecord->vision_right ?: '—') }}</div></div>
-                                <div><div class="k">Examined</div><div class="v">{{ $healthRecord->examined_date ? \Carbon\Carbon::parse($healthRecord->examined_date)->format('d M Y') : '—' }}</div></div>
+                                <div><div class="k">Examined</div><div class="v">{{ $healthRecord->examined_date ? bs_date($healthRecord->examined_date, 'd M Y') : '—' }}</div></div>
                             </div>
                             <div class="sx-subhead"><i class="bi bi-exclamation-triangle"></i> Medical Notes</div>
                             <div class="sx-kv" style="margin-bottom:14px">
@@ -393,7 +393,7 @@
                                             <tr>
                                                 <td><strong>{{ number_format((float) $ln->loan_amount) }}</strong></td>
                                                 <td>{{ $ln->emi_amount !== null ? number_format((float) $ln->emi_amount) : '—' }}</td>
-                                                <td>{{ $ln->disbursed_date ? \Carbon\Carbon::parse($ln->disbursed_date)->format('d M Y') : '—' }}</td>
+                                                <td>{{ $ln->disbursed_date ? bs_date($ln->disbursed_date, 'd M Y') : '—' }}</td>
                                                 <td>{{ $ln->remaining_balance !== null ? number_format((float) $ln->remaining_balance) : '—' }}</td>
                                                 <td><span class="badge bg-{{ $statusColor($ln->status) }}">{{ ucfirst($ln->status ?: '—') }}</span></td>
                                                 <td>{{ \Illuminate\Support\Str::limit($ln->purpose, 30) ?: '—' }}</td>
@@ -417,7 +417,7 @@
                                             <tr>
                                                 <td>{{ ($adv->deduct_year && $adv->deduct_month) ? \Carbon\Carbon::createFromDate((int) $adv->deduct_year, (int) $adv->deduct_month, 1)->format('M Y') : '—' }}</td>
                                                 <td><strong>{{ number_format((float) $adv->amount) }}</strong></td>
-                                                <td>{{ $adv->applied_on ? \Carbon\Carbon::parse($adv->applied_on)->format('d M Y') : '—' }}</td>
+                                                <td>{{ $adv->applied_on ? bs_date($adv->applied_on, 'd M Y') : '—' }}</td>
                                                 <td><span class="badge bg-{{ $statusColor($adv->status) }}">{{ ucfirst($adv->status ?: '—') }}</span></td>
                                                 <td>{{ \Illuminate\Support\Str::limit($adv->reason, 30) ?: '—' }}</td>
                                             </tr>
@@ -444,7 +444,7 @@
                                     @foreach($awards as $aw)
                                         <tr>
                                             <td><strong>{{ $aw->award_name ?: '—' }}</strong></td>
-                                            <td>{{ $aw->given_date ? \Carbon\Carbon::parse($aw->given_date)->format('d M Y') : '—' }}</td>
+                                            <td>{{ $aw->given_date ? bs_date($aw->given_date, 'd M Y') : '—' }}</td>
                                             <td>{{ $aw->cash_price ? number_format((float) $aw->cash_price) : '—' }}</td>
                                             <td>{{ $aw->gift_item ?: '—' }}</td>
                                             <td>{{ \Illuminate\Support\Str::limit($aw->award_reason, 40) ?: '—' }}</td>

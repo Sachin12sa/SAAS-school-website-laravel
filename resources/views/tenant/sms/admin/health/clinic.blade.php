@@ -146,7 +146,7 @@
                         <tr>
                             <td class="ps-3 fw-semibold">
                                 {{ $visit->person?->name ?? '—' }}
-                                <div class="small text-muted">{{ $visit->visit_date?->format('d M') }} {{ $visit->visit_time ?? '' }}</div>
+                                <div class="small text-muted">{{ bs_date($visit->visit_date, 'd M Y') }} {{ $visit->visit_time ?? '' }}</div>
                             </td>
                             <td><span class="badge bg-{{ $visit->person_type === 'student' ? 'info' : 'warning' }} text-dark small">{{ ucfirst($visit->person_type) }}</span></td>
                             <td class="small text-muted">{{ \Str::limit($visit->complaint, 30) ?? '—' }}</td>

@@ -43,7 +43,7 @@
     <x-inventory.panel title="Sales List" icon="bi-list-ul" padding="p-0">
         <div class="table-responsive"><table class="table inventory-table"><thead><tr><th class="ps-3">Bill</th><th>Designation</th><th>Sale To</th><th>Payment</th><th>Date</th><th>Net</th><th>Paid</th><th>Due</th></tr></thead><tbody>
         @forelse($sales as $sale)
-            <tr><td class="ps-3 fw-bold">{{ $sale->bill_no }}</td><td>{{ $sale->designation?->name ?? '-' }}</td><td>{{ $sale->saleTo?->name ?? '-' }}</td><td><span class="badge bg-{{ $sale->payment_status === 'paid' ? 'success' : ($sale->payment_status === 'partial' ? 'warning' : 'info') }}">{{ ucfirst($sale->payment_status) }}</span></td><td>{{ $sale->sale_date?->format('d M Y') }}</td><td>Rs. {{ number_format($sale->net_payable, 2) }}</td><td>Rs. {{ number_format($sale->paid_amount, 2) }}</td><td>Rs. {{ number_format($sale->due_amount, 2) }}</td></tr>
+            <tr><td class="ps-3 fw-bold">{{ $sale->bill_no }}</td><td>{{ $sale->designation?->name ?? '-' }}</td><td>{{ $sale->saleTo?->name ?? '-' }}</td><td><span class="badge bg-{{ $sale->payment_status === 'paid' ? 'success' : ($sale->payment_status === 'partial' ? 'warning' : 'info') }}">{{ ucfirst($sale->payment_status) }}</span></td><td>{{ bs_date($sale->sale_date, 'd M Y') }}</td><td>Rs. {{ number_format($sale->net_payable, 2) }}</td><td>Rs. {{ number_format($sale->paid_amount, 2) }}</td><td>Rs. {{ number_format($sale->due_amount, 2) }}</td></tr>
         @empty
             <tr><td colspan="8" class="inventory-empty">No sales found.</td></tr>
         @endforelse

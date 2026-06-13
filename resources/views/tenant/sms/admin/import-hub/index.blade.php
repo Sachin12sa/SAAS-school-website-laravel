@@ -153,7 +153,7 @@
                             <td>{{ $batch->total_rows }}</td>
                             <td class="text-success fw-semibold">{{ $batch->processed_rows }}</td>
                             <td class="{{ $batch->failed_rows ? 'text-danger fw-semibold' : 'text-muted' }}">{{ $batch->failed_rows }}</td>
-                            <td class="text-muted small">{{ $batch->created_at->format('M d, H:i') }}</td>
+                            <td class="text-muted small">{{ bs_datetime($batch->created_at) }}</td>
                             <td class="text-end pe-3">
                                 <div class="d-inline-flex gap-1">
                                     @if($batch->status === 'mapping')

@@ -14,7 +14,7 @@
                     Grade {{ $competition->class_id }} · {{ app(\App\Services\Quiz\QuizSubjectCatalogService::class)->label((int) $competition->subject_id) }} · {{ ucfirst($competition->status) }}
                 </div>
                 <div class="text-muted small mt-1">
-                    {{ $competition->starts_at?->format('d M Y H:i') ?? 'Anytime' }} to {{ $competition->ends_at?->format('d M Y H:i') ?? 'No end' }}
+                    {{ bs_datetime($competition->starts_at) ?? 'Anytime' }} to {{ bs_datetime($competition->ends_at) ?? 'No end' }}
                 </div>
             </div>
             <div class="d-flex gap-2">

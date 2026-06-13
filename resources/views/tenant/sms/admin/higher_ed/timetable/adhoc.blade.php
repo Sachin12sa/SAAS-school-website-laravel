@@ -190,7 +190,7 @@
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                             <span class="fw-bold small">
                                 <i class="bi bi-calendar3 me-1 text-primary"></i>
-                                {{ \Carbon\Carbon::parse($lecture->date)->format('d M Y') }}
+                                {{ bs_date($lecture->date, 'd M Y') }}
                                 <span class="text-muted fw-normal">({{ \Carbon\Carbon::parse($lecture->date)->format('l') }})</span>
                             </span>
                             <span class="text-muted small">

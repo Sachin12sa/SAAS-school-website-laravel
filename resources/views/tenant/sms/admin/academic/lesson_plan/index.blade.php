@@ -80,7 +80,7 @@
                         <tbody>
                             @forelse($plans as $lp)
                                 <tr>
-                                    <td class="fw-semibold">{{ $lp->planned_date?->format('M d, Y') }}</td>
+                                    <td class="fw-semibold">{{ bs_date($lp->planned_date, 'd M Y') }}</td>
                                     <td><a href="{{ route('admin.academic.lesson-plans.show', $lp) }}" class="fw-semibold text-decoration-none">{{ $lp->unit?->title ?? '—' }}</a></td>
                                     <td class="small">{{ $lp->coursePlan?->subject?->name }}<br><span class="text-muted">{{ $lp->coursePlan?->classModel?->name }}</span></td>
                                     <td class="text-center">{{ $lp->period_number ? 'P'.$lp->period_number : '—' }}</td>

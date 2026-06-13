@@ -31,12 +31,12 @@
                             </tr>
                             <tr>
                                 <td class="text-muted small fw-semibold">Issue Date</td>
-                                <td>{{ \Carbon\Carbon::parse($getRecord->issue_date)->format('Y-m-d') }}</td>
+                                <td>{{ bs_date($getRecord->issue_date) }}</td>
                             </tr>
                             <tr>
                                 <td class="text-muted small fw-semibold">Due Date</td>
                                 <td class="{{ $getRecord->status=='overdue'?'text-danger fw-semibold':'' }}">
-                                    {{ \Carbon\Carbon::parse($getRecord->due_date)->format('Y-m-d') }}
+                                    {{ bs_date($getRecord->due_date) }}
                                     @if($getRecord->status=='overdue')
                                         <span class="badge bg-danger bg-opacity-10 text-danger ms-1">Overdue</span>
                                     @endif

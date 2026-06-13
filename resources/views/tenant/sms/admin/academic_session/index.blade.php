@@ -50,11 +50,11 @@
                             <td class="text-muted small">{{ $session->label ?: '—' }}</td>
 
                             <td class="small">
-                                {{ $session->start_date ? $session->start_date->format('d M Y') : '—' }}
+                                {{ $session->start_date ? bs_date($session->start_date, 'd M Y') : '—' }}
                             </td>
 
                             <td class="small">
-                                {{ $session->end_date ? $session->end_date->format('d M Y') : '—' }}
+                                {{ $session->end_date ? bs_date($session->end_date, 'd M Y') : '—' }}
                             </td>
 
                             <td>

@@ -57,7 +57,7 @@
                 @forelse($adjustments as $adj)
                 <tr>
                     <td class="ps-3 small fw-semibold">{{ $adj->staff?->name ?? '—' }}</td>
-                    <td class="small">{{ $adj->period_start?->format('Y-m-d') }} to {{ $adj->period_end?->format('Y-m-d') }}</td>
+                    <td class="small">{{ bs_date($adj->period_start) }} to {{ bs_date($adj->period_end) }}</td>
                     <td><span class="badge bg-{{ $adj->type === 'earning' ? 'success' : 'danger' }}">{{ ucfirst($adj->type) }}</span></td>
                     <td class="small">{{ $adj->title }}<div class="text-muted">{{ ucfirst($adj->status) }}</div></td>
                     <td class="fw-semibold">Rs. {{ number_format($adj->amount, 2) }}</td>

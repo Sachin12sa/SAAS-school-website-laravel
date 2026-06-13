@@ -88,7 +88,7 @@
         <div class="panel-head">
             <h6 class="panel-title"><i class="bi bi-people-fill text-primary me-1"></i>Workload Summary</h6>
             <div class="d-flex align-items-center gap-2">
-                <span class="text-muted small">{{ \Carbon\Carbon::parse($from)->format('d M Y') }} - {{ \Carbon\Carbon::parse($to)->format('d M Y') }}</span>
+                <span class="text-muted small">{{ bs_date($from, 'd M Y') }} - {{ bs_date($to, 'd M Y') }}</span>
                 @if($heEnabled ?? false)
                 <span class="badge" style="background:rgba(139,92,246,.12);color:#8b5cf6;font-size:.68rem">
                     <i class="bi bi-mortarboard-fill me-1"></i>HE lectures included

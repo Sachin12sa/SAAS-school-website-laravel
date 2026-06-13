@@ -614,7 +614,7 @@
         $photoSize = $template->photo_size ?? 100;
         $photoStyle = $template->photo_style ?? 'square';
         $printDate = $request->print_date ?? now()->toDateString();
-        $printDateFmt = \Carbon\Carbon::parse($printDate)->format('d F Y');
+        $printDateFmt = bs_date($printDate, 'd M Y');
 
         // FIX: school name from SiteSetting (tenant-aware), not global config
         $schoolName    = \App\Models\SiteSetting::get('institute_name', tenant('name') ?? 'Your School');
@@ -652,7 +652,7 @@
                 $content,
             );
             // Additional variables (previously missing)
-            $content = str_replace('{dob}',         $student->date_of_birth ? \Carbon\Carbon::parse($student->date_of_birth)->format('d F Y') : '', $content);
+            $content = str_replace('{dob}',         $student->date_of_birth ? bs_date($student->date_of_birth, 'd M Y') : '', $content);
             $content = str_replace('{blood_group}',  $student->blood_group ?? '', $content);
             $content = str_replace('{religion}',     $student->religion ?? '', $content);
             $content = str_replace('{category}',     $student->category_name ?? '', $content);

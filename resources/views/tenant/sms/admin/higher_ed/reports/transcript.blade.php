@@ -121,7 +121,7 @@
                         <div class="fw-bold fs-5">Final CGPA: {{ number_format($finalCgpa, 2) }}</div>
                         <div class="text-muted small">{{ \App\Services\HigherEd\GpaCalculationService::gradeFromGpa($finalCgpa) }} Grade</div>
                     @endif
-                    <div class="text-muted small mt-2">Generated on {{ now()->format('d M Y') }}</div>
+                    <div class="text-muted small mt-2">Generated on {{ bs_date(now(), 'd M Y') }}</div>
                 </div>
             </div>
         </div>

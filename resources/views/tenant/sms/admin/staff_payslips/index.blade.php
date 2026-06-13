@@ -136,7 +136,7 @@
                                 <tr>
                                     <td class="ps-4">
                                         <div class="fw-semibold small">{{ $payslip->payslip_no }}</div>
-                                        <div class="text-muted" style="font-size:.72rem;">{{ optional($payslip->created_at)->format('d M Y') }}</div>
+                                        <div class="text-muted" style="font-size:.72rem;">{{ bs_date($payslip->created_at, 'd M Y') }}</div>
                                     </td>
                                     <td>
                                         <div class="fw-semibold small">{{ $payslip->employee?->name }} {{ $payslip->employee?->last_name }}</div>

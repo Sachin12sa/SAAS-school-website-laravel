@@ -317,7 +317,7 @@
                                                             </td>
                                                             <td>
                                                                 <div class="small text-dark fw-semibold">
-                                                                    {{ $examDate->format('d M Y') }}
+                                                                    {{ bs_date($examDate, 'd M Y') }}
                                                                 </div>
                                                                 @if ($isToday)
                                                                     <span class="badge bg-warning text-dark"

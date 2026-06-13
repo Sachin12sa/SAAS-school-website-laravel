@@ -6,7 +6,7 @@
         <a href="{{ route('admin.staff.loans.index') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
         <div>
             <h4 class="fw-semibold mb-0"><i class="bi bi-cash-coin text-danger me-2"></i>Loan — {{ $loan->employee->name ?? '—' }}</h4>
-            <p class="text-muted small mb-0">Disbursed {{ $loan->disbursed_date->format('d M Y') }}</p>
+            <p class="text-muted small mb-0">Disbursed {{ bs_date($loan->disbursed_date, 'd M Y') }}</p>
         </div>
     </div>
 </div></div>

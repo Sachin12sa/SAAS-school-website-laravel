@@ -128,7 +128,7 @@
                         </p>
                         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
                             <span style="font-size:11px;color:#94a3b8;">
-                                <i class="bi bi-calendar3 me-1"></i>{{ $req->created_at->format('M j, Y H:i') }}
+                                <i class="bi bi-calendar3 me-1"></i>{{ bs_datetime($req->created_at) }}
                             </span>
                             @if($req->isPending())
                             <span style="font-size:11px;color:#d97706;">
@@ -138,7 +138,7 @@
                             @if($req->handled_by_admin_name)
                             <span style="font-size:11px;color:#64748b;">
                                 <i class="bi bi-person-check me-1"></i>Handled by {{ $req->handled_by_admin_name }}
-                                @if($req->handled_at) · {{ $req->handled_at->format('M j H:i') }} @endif
+                                @if($req->handled_at) · {{ bs_datetime($req->handled_at) }} @endif
                             </span>
                             @endif
                         </div>

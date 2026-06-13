@@ -246,7 +246,7 @@
                     @foreach($batches as $batch)
                     <tr>
                         <td class="text-muted text-nowrap">
-                            {{ $batch->created_at->format('d M Y') }}<br>
+                            {{ bs_date($batch->created_at, 'd M Y') }}<br>
                             <span style="font-size:.75rem;">{{ $batch->created_at->format('H:i') }}</span>
                         </td>
                         <td class="fw-semibold" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"

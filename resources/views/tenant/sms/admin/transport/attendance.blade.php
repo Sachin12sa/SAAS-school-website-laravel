@@ -59,7 +59,7 @@
         <div class="card border-0 shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span class="fw-semibold">
-                    <i class="bi bi-calendar2 me-1 text-primary"></i>{{ \Carbon\Carbon::parse($date)->format('d M Y') }}
+                    <i class="bi bi-calendar2 me-1 text-primary"></i>{{ bs_date($date, 'd M Y') }}
                     — {{ $records->count() }} students
                 </span>
                 <button type="button" class="btn btn-outline-success btn-sm" id="markAllPresent">

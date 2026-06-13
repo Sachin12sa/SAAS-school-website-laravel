@@ -36,7 +36,7 @@
     <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Date</th><th>Hostel / Room</th><th>Type</th><th>Description</th><th>Estimate</th><th>Approved</th><th>Status</th><th></th></tr></thead><tbody>
     @forelse($records as $record)
         <tr>
-            <td>{{ $record->requested_date?->format('d M Y') }}</td>
+            <td>{{ bs_date($record->requested_date, 'd M Y') }}</td>
             <td><strong>{{ $record->hostel?->name }}</strong><div class="small text-muted">{{ $record->room?->room_no ? 'Room '.$record->room->room_no : 'Common area' }}</div></td>
             <td>{{ ucfirst($record->type) }}<div class="small text-muted">{{ ucfirst($record->priority) }}</div></td>
             <td>{{ $record->description }}</td>

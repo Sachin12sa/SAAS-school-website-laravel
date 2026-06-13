@@ -180,7 +180,7 @@
                 $content    = $turn['content'] ?? '';
                 $senderType = $turn['sender'] ?? ($role === 'user' ? 'parent' : 'bot');
                 $ts         = isset($turn['ts']) ? \Carbon\Carbon::parse($turn['ts']) : null;
-                $dateLabel  = $ts ? $ts->format('d M Y') : null;
+                $dateLabel  = $ts ? bs_date($ts, 'd M Y') : null;
                 $isUser     = $role === 'user';
                 $isAdmin    = !$isUser && $senderType === 'admin';
 
@@ -355,12 +355,12 @@
                 @if($session->last_message_at)
                 <span>
                     <i class="bi bi-clock me-1"></i>
-                    Last: {{ $session->last_message_at->format('d M Y, h:i A') }}
+                    Last: {{ bs_datetime($session->last_message_at) }}
                 </span>
                 @endif
             </div>
             <div style="font-size:.72rem;color:#94a3b8;">
-                Session #{{ $session->id }} · Started {{ $session->created_at->format('d M Y') }}
+                Session #{{ $session->id }} · Started {{ bs_date($session->created_at, 'd M Y') }}
             </div>
         </div>
 

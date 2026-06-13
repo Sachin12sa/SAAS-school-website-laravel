@@ -34,7 +34,7 @@
                     <table class="table table-sm table-borderless">
                         <tr><td class="text-muted small">Name</td><td class="fw-medium small">{{ $enrollment->student?->name }}</td></tr>
                         <tr><td class="text-muted small">Enrollment No.</td><td class="fw-medium small">{{ $enrollment->enrollment_number ?? '—' }}</td></tr>
-                        <tr><td class="text-muted small">Enrolled On</td><td class="fw-medium small">{{ $enrollment->enrollment_date?->format('d M Y') ?? '—' }}</td></tr>
+                        <tr><td class="text-muted small">Enrolled On</td><td class="fw-medium small">{{ bs_date($enrollment->enrollment_date, 'd M Y') ?? '—' }}</td></tr>
                         <tr><td class="text-muted small">Program</td><td class="fw-medium small">{{ $enrollment->program?->name }}</td></tr>
                         <tr><td class="text-muted small">Affiliation</td><td class="fw-medium small">{{ $enrollment->program?->affiliation }}</td></tr>
                         <tr><td class="text-muted small">Batch</td><td class="fw-medium small">{{ $enrollment->batch?->name }}</td></tr>

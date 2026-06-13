@@ -136,7 +136,7 @@ html.dark {
                     <i class="bi bi-calendar3-fill text-primary"></i>
                     <h6 class="mb-0 fw-semibold">Daily Attendance Heatmap</h6>
                     <span class="text-muted small ms-auto">
-                        {{ \Carbon\Carbon::parse($from)->format('d M') }} – {{ bs_date($to, 'd M Y') }}
+                        {{ bs_date($from, 'd M Y') }} – {{ bs_date($to, 'd M Y') }}
                     </span>
                 </div>
                 <div class="card-body">
@@ -173,7 +173,7 @@ html.dark {
                             @endphp
                             <div class="heatmap-day {{ $hmClass }}"
                                  data-bs-toggle="tooltip"
-                                 title="{{ \Carbon\Carbon::parse($dayStr)->format('d M') }}: {{ $label }}">
+                                 title="{{ bs_date($dayStr, 'd M Y') }}: {{ $label }}">
                                 {{ $d + 1 }}
                             </div>
                         @endfor

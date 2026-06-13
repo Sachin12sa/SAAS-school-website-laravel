@@ -342,7 +342,7 @@ html.dark input[type="month"].btn {
                         <div class="att-cal-day {{ $cssClass }}"
                              data-bs-toggle="tooltip"
                              data-bs-placement="top"
-                             title="{{ Carbon::parse($dayStr)->format('d M') }}: {{ $tipText }}">
+                             title="{{ bs_date($dayStr, 'd M Y') }}: {{ $tipText }}">
                             <span>{{ $d + 1 }}</span>
                             @if($icon)
                                 <i class="bi {{ $icon }} att-dot" style="font-size:.5rem;"></i>

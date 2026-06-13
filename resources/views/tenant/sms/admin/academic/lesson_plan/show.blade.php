@@ -28,7 +28,7 @@
                     <div>
                         <h4 class="mb-0 fw-semibold text-dark">{{ $lessonPlan->unit?->title ?? 'Lesson Plan' }}</h4>
                         <span class="text-muted small">
-                            {{ $lessonPlan->planned_date?->format('l, M d, Y') }}
+                            {{ bs_date($lessonPlan->planned_date, 'd M Y') }}
                             @if($lessonPlan->period_number) · Period {{ $lessonPlan->period_number }}@endif
                             · {{ $lessonPlan->duration_minutes }} min
                             · {{ $lessonPlan->unit?->coursePlan?->subject?->name }}
@@ -152,7 +152,7 @@
                         <div class="d-flex justify-content-between py-1 small"><span class="text-muted">Teacher</span><span class="fw-semibold">{{ $lessonPlan->teacher?->name }}</span></div>
                         <div class="d-flex justify-content-between py-1 small"><span class="text-muted">Course Plan</span><span class="fw-semibold">{{ \Illuminate\Support\Str::limit($lessonPlan->unit?->coursePlan?->title, 24) }}</span></div>
                         <div class="d-flex justify-content-between py-1 small"><span class="text-muted">Class</span><span class="fw-semibold">{{ $lessonPlan->unit?->coursePlan?->classModel?->name }}</span></div>
-                        <div class="d-flex justify-content-between py-1 small"><span class="text-muted">Date</span><span class="fw-semibold">{{ $lessonPlan->planned_date?->format('M d, Y') }}</span></div>
+                        <div class="d-flex justify-content-between py-1 small"><span class="text-muted">Date</span><span class="fw-semibold">{{ bs_date($lessonPlan->planned_date, 'd M Y') }}</span></div>
                     </div>
                 </div>
             </div>

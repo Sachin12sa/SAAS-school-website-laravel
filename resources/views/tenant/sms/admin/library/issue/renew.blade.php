@@ -40,12 +40,12 @@
                             </div>
                             <div class="col-sm-4">
                                 <div class="text-muted small mb-1">Issue Date</div>
-                                <div class="fw-semibold">{{ \Carbon\Carbon::parse($issue->issue_date)->format('d M Y') }}</div>
+                                <div class="fw-semibold">{{ bs_date($issue->issue_date, 'd M Y') }}</div>
                             </div>
                             <div class="col-sm-4">
                                 <div class="text-muted small mb-1">Current Due</div>
                                 <div class="fw-semibold {{ $issue->status=='overdue' ? 'text-danger' : '' }}">
-                                    {{ \Carbon\Carbon::parse($issue->due_date)->format('d M Y') }}
+                                    {{ bs_date($issue->due_date, 'd M Y') }}
                                 </div>
                             </div>
                             <div class="col-sm-4">

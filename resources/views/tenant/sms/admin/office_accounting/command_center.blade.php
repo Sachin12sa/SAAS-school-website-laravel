@@ -44,7 +44,7 @@
             <div class="col-md-3"><div class="kpi">
                 <div class="kpi-label">Total Income</div>
                 <div class="kpi-val text-success">Rs. {{ number_format($pl['total_income'], 0) }}</div>
-                <div class="kpi-sub">{{ \Carbon\Carbon::parse($pl['from'])->format('d M Y') }} → {{ \Carbon\Carbon::parse($pl['to'])->format('d M Y') }}</div>
+                <div class="kpi-sub">{{ bs_date($pl['from'], 'd M Y') }} → {{ bs_date($pl['to'], 'd M Y') }}</div>
             </div></div>
             <div class="col-md-3"><div class="kpi">
                 <div class="kpi-label">Total Expense</div>

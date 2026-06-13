@@ -49,7 +49,7 @@
         <td class="text-muted small">{{ $row->created_by_name ?? '—' }}</td>
 
         <td class="text-muted small">
-            {{ \Carbon\Carbon::parse($row->created_at)->format('Y-m-d') }}
+            {{ bs_date($row->created_at) }}
         </td>
 
         <td class="text-center pe-4">

@@ -36,8 +36,8 @@
                             <td>{{ $competition->class_id }}</td>
                             <td>{{ app(\App\Services\Quiz\QuizSubjectCatalogService::class)->label((int) $competition->subject_id) }}</td>
                             <td class="small">
-                                {{ $competition->starts_at?->format('d M Y H:i') ?? 'Anytime' }}<br>
-                                {{ $competition->ends_at?->format('d M Y H:i') ?? 'No end' }}
+                                {{ bs_datetime($competition->starts_at) ?? 'Anytime' }}<br>
+                                {{ bs_datetime($competition->ends_at) ?? 'No end' }}
                             </td>
                             <td>{{ $competition->questions()->count() }}</td>
                             <td class="text-end">

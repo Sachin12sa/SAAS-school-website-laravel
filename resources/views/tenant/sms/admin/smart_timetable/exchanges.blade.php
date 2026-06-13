@@ -108,7 +108,7 @@
                         <tbody>
                         @forelse($changes as $change)
                             <tr>
-                                <td class="ps-3">{{ $change->starts_on?->format('d M Y') }}{{ $change->ends_on ? ' - '.$change->ends_on->format('d M Y') : '' }}</td>
+                                <td class="ps-3">{{ bs_date($change->starts_on, 'd M Y') }}{{ $change->ends_on ? ' - '.bs_date($change->ends_on, 'd M Y') : '' }}</td>
                                 <td>{{ $change->classSlot?->subject?->name ?? 'Exchange' }}<div class="text-muted small">{{ $change->classSlot?->classRoom?->name }}</div></td>
                                 <td class="text-capitalize">{{ $change->new_value['mode'] ?? '-' }}</td>
                                 <td><span class="badge bg-{{ $change->status === 'applied' ? 'success' : 'warning' }}">{{ ucfirst($change->status) }}</span></td>

@@ -87,7 +87,7 @@
                         <li class="d-flex justify-content-between align-items-center py-1 border-bottom">
                             <span><i class="bi bi-bus-front me-1 text-muted"></i><strong>{{ $bus->bus_number }}</strong>
                             @if($bus->driver_name) &nbsp;<span class="text-muted small">— {{ $bus->driver_name }}</span>@endif</span>
-                            <span class="badge bg-warning text-dark">{{ \Carbon\Carbon::parse($bus->insurance_expiry)->format('d M Y') }}</span>
+                            <span class="badge bg-warning text-dark">{{ bs_date($bus->insurance_expiry, 'd M Y') }}</span>
                         </li>
                         @endforeach
                     </ul>
@@ -112,7 +112,7 @@
                                 <strong>{{ $m->bus->bus_number ?? '—' }}</strong>
                                 <span class="text-muted small ms-1">{{ ucfirst($m->type) }}</span>
                             </span>
-                            <span class="badge bg-danger">Due: {{ $m->next_due_date->format('d M Y') }}</span>
+                            <span class="badge bg-danger">Due: {{ bs_date($m->next_due_date, 'd M Y') }}</span>
                         </li>
                         @endforeach
                     </ul>
@@ -188,7 +188,7 @@
                                 </div>
                             </td>
                             <td class="{{ $insClass }}">
-                                {{ $insExpiry ? $insExpiry->format('d M Y') : '—' }}
+                                {{ $insExpiry ? bs_date($insExpiry, 'd M Y') : '—' }}
                                 @if($insExpiry && $insExpiry->isPast())
                                     <span class="badge bg-danger ms-1">Expired</span>
                                 @elseif($insExpiry && $insExpiry->diffInDays(now()) <= 30)

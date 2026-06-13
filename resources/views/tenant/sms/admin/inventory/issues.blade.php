@@ -29,7 +29,7 @@
     <x-inventory.panel title="Issue List" icon="bi-list-ul" padding="p-0">
         <div class="table-responsive"><table class="table inventory-table"><thead><tr><th class="ps-3">Designation</th><th>Issue To</th><th>Issue Date</th><th>Due Date</th><th>Return Date</th><th>Issued By</th></tr></thead><tbody>
         @forelse($issues as $issue)
-            <tr><td class="ps-3">{{ $issue->designation?->name ?? '-' }}</td><td class="fw-bold">{{ $issue->issueTo?->name ?? '-' }}</td><td>{{ $issue->issue_date?->format('d M Y') }}</td><td>{{ $issue->due_date?->format('d M Y') ?? '-' }}</td><td>{{ $issue->return_date?->format('d M Y') ?? '-' }}</td><td>{{ $issue->issuer?->name ?? '-' }}</td></tr>
+            <tr><td class="ps-3">{{ $issue->designation?->name ?? '-' }}</td><td class="fw-bold">{{ $issue->issueTo?->name ?? '-' }}</td><td>{{ bs_date($issue->issue_date, 'd M Y') }}</td><td>{{ bs_date($issue->due_date, 'd M Y') ?? '-' }}</td><td>{{ bs_date($issue->return_date, 'd M Y') ?? '-' }}</td><td>{{ $issue->issuer?->name ?? '-' }}</td></tr>
         @empty
             <tr><td colspan="6" class="inventory-empty">No issued inventory found.</td></tr>
         @endforelse

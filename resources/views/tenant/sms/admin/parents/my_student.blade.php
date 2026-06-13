@@ -142,7 +142,7 @@
                                             <td><a href="mailto:{{ $student->email }}" class="text-muted small text-decoration-none">{{ $student->email ?? 'N/A' }}</a></td>
                                             <td class="small text-muted">{{ $student->parent_name ?? '—' }}</td>
                                             <td>
-                                                <div class="small text-dark">{{ \Carbon\Carbon::parse($student->created_at)->format('d M Y') }}</div>
+                                                <div class="small text-dark">{{ bs_date($student->created_at, 'd M Y') }}</div>
                                                 <div class="text-muted" style="font-size:.72rem;">{{ \Carbon\Carbon::parse($student->created_at)->format('h:i A') }}</div>
                                             </td>
                                             <td class="text-center pe-4">
@@ -211,7 +211,7 @@
                                         </td>
                                         <td><a href="mailto:{{ $student->email }}" class="text-muted small text-decoration-none">{{ $student->email ?? 'N/A' }}</a></td>
                                         <td>
-                                            <div class="small text-dark">{{ \Carbon\Carbon::parse($student->created_at)->format('d M Y') }}</div>
+                                            <div class="small text-dark">{{ bs_date($student->created_at, 'd M Y') }}</div>
                                             <div class="text-muted" style="font-size:.72rem;">{{ \Carbon\Carbon::parse($student->created_at)->format('h:i A') }}</div>
                                         </td>
                                         <td class="text-center pe-4">

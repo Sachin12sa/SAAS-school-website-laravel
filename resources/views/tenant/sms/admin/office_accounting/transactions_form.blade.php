@@ -27,7 +27,7 @@
     <div class="office-grid">
         <div class="office-stat"><span class="stat-icon"><i class="bi bi-receipt"></i></span><div><span>{{ $isDeposit ? 'Deposits' : 'Expenses' }}</span><strong>{{ number_format($totals['count']) }}</strong></div></div>
         <div class="office-stat"><span class="stat-icon"><i class="bi bi-cash"></i></span><div><span>Total Amount</span><strong>Rs. {{ number_format($totals['total'], 2) }}</strong></div></div>
-        <div class="office-stat"><span class="stat-icon"><i class="bi bi-calendar2-check"></i></span><div><span>Today</span><strong>{{ now()->format('d M Y') }}</strong></div></div>
+        <div class="office-stat"><span class="stat-icon"><i class="bi bi-calendar2-check"></i></span><div><span>Today</span><strong>{{ bs_date(now(), 'd M Y') }}</strong></div></div>
     </div>
 
     <div class="office-panel mb-4">
@@ -62,7 +62,7 @@
                             <td>{{ $transaction->description ?: '-' }}</td>
                             <td>{{ $transaction->pay_via ?: '-' }}</td>
                             <td class="fw-bold">Rs. {{ number_format($transaction->amount, 2) }}</td>
-                            <td>{{ $transaction->transaction_date?->format('d M Y') }}</td>
+                            <td>{{ bs_date($transaction->transaction_date, 'd M Y') }}</td>
                             <td>@if($transaction->attachment_url)<a href="{{ $transaction->attachment_url }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>@else<span class="text-muted">-</span>@endif</td>
                         </tr>
                     @empty

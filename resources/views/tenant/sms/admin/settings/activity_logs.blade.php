@@ -100,7 +100,7 @@
                                 @php $meta = $actionLabels[$log->action] ?? ['label'=>$log->action,'color'=>'secondary']; @endphp
                                 <tr>
                                     <td class="ps-4 text-muted small text-nowrap">
-                                        {{ \Carbon\Carbon::parse($log->created_at)->format('d M Y H:i') }}
+                                        {{ bs_datetime($log->created_at) }}
                                     </td>
                                     <td>
                                         <div class="fw-semibold">{{ $log->user_name ?? '—' }}</div>

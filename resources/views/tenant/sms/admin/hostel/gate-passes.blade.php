@@ -86,13 +86,13 @@
                                 </span>
                             </td>
                             <td class="text-muted small">
-                                {{ $pass->out_at ? \Carbon\Carbon::parse($pass->out_at)->format('d M Y h:i A') : '—' }}
+                                {{ $pass->out_at ? bs_datetime($pass->out_at) : '—' }}
                             </td>
                             <td class="text-muted small">
-                                {{ $pass->expected_return_at ? \Carbon\Carbon::parse($pass->expected_return_at)->format('d M Y h:i A') : '—' }}
+                                {{ $pass->expected_return_at ? bs_datetime($pass->expected_return_at) : '—' }}
                             </td>
                             <td class="text-muted small">
-                                {{ $pass->returned_at ? \Carbon\Carbon::parse($pass->returned_at)->format('d M Y h:i A') : '—' }}
+                                {{ $pass->returned_at ? bs_datetime($pass->returned_at) : '—' }}
                             </td>
                             <td>
                                 @php

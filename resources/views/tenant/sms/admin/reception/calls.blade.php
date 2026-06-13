@@ -35,8 +35,8 @@
                                             <td>{{ $row->mobile_no }}</td>
                                             <td><span class="reception-pill">{{ ucfirst($row->call_type) }}</span></td>
                                             <td>{{ $row->purpose?->name ?? '-' }}</td>
-                                            <td>{{ $row->call_date?->format('d M Y') }}</td>
-                                            <td>{{ $row->follow_up_date?->format('d M Y') ?? '-' }}</td>
+                                            <td>{{ bs_date($row->call_date, 'd M Y') }}</td>
+                                            <td>{{ bs_date($row->follow_up_date, 'd M Y') ?? '-' }}</td>
                                             <td>@include('tenant.sms.admin.reception._actions', ['editModalId' => 'editCall'.$row->id, 'deleteUrl' => route('admin.reception.calls.destroy', $row)])</td>
                                         </tr>
                                     @empty

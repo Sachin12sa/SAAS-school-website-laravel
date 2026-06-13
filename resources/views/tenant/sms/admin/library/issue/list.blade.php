@@ -61,10 +61,10 @@
             <div class="fw-semibold small">{{ $row->book_title }}</div>
             <div class="text-muted" style="font-size:.72rem">{{ $row->book_author }}</div>
         </td>
-        <td class="small">{{ \Carbon\Carbon::parse($row->issue_date)->format('Y-m-d') }}</td>
+        <td class="small">{{ bs_date($row->issue_date) }}</td>
         <td class="small">
             <span class="{{ $row->status=='overdue' ? 'text-danger fw-semibold' : '' }}">
-                {{ \Carbon\Carbon::parse($row->due_date)->format('Y-m-d') }}
+                {{ bs_date($row->due_date) }}
             </span>
         </td>
         <td>

@@ -152,13 +152,13 @@
                             <div class="fw-semibold">{{ $row->book_title }}</div>
                             <div class="text-muted" style="font-size:.72rem">{{ $row->book_author }}</div>
                         </td>
-                        <td>{{ \Carbon\Carbon::parse($row->issue_date)->format('d M Y') }}</td>
+                        <td>{{ bs_date($row->issue_date, 'd M Y') }}</td>
                         <td class="{{ $row->status=='overdue' ? 'text-danger fw-semibold' : '' }}">
-                            {{ \Carbon\Carbon::parse($row->due_date)->format('d M Y') }}
+                            {{ bs_date($row->due_date, 'd M Y') }}
                         </td>
                         <td>
                             @if($row->return_date)
-                                {{ \Carbon\Carbon::parse($row->return_date)->format('d M Y') }}
+                                {{ bs_date($row->return_date, 'd M Y') }}
                                 @if($row->return_type === 'late')
                                     <span class="badge bg-danger bg-opacity-10 text-danger ms-1" style="font-size:.65rem">Late</span>
                                 @elseif($row->return_type === 'on_time')

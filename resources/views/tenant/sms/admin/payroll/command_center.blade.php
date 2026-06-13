@@ -67,7 +67,7 @@
                     @foreach($expiringList as $ct)
                         @php $end = \Carbon\Carbon::parse($ct->contract_end_date); $past = $end->isPast(); @endphp
                         <span class="badge bg-{{ $past ? 'danger' : 'warning' }} {{ $past ? 'text-white' : 'text-dark' }}">
-                            {{ $ct->staff?->name ?? 'Staff' }} — {{ $past ? 'expired' : 'ends' }} {{ $end->format('d M Y') }}
+                            {{ $ct->staff?->name ?? 'Staff' }} — {{ $past ? 'expired' : 'ends' }} {{ bs_date($end, 'd M Y') }}
                         </span>
                     @endforeach
                 </div>

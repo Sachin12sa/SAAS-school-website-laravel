@@ -135,7 +135,7 @@
                         <tr>
                             <td class="ps-3 small fw-semibold">{{ $tx->member_name }} {{ $tx->member_last_name }}</td>
                             <td class="small">{{ $tx->book_title }}</td>
-                            <td class="small">{{ $tx->return_date ? \Carbon\Carbon::parse($tx->return_date)->format('Y-m-d') : '—' }}</td>
+                            <td class="small">{{ $tx->return_date ? bs_date($tx->return_date) : '—' }}</td>
                             <td class="small fw-bold {{ $tx->fine_amount>0?'text-danger':'' }}">Rs.{{ number_format($tx->fine_amount,2) }}</td>
                             <td class="small">
                                 @if(!empty($tx->book_condition))

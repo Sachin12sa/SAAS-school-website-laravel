@@ -592,7 +592,7 @@
                     <div x-show="open" x-transition class="mt-2 p-3 rounded-3"
                         style="background:#fff7ed;border:1px solid #fed7aa;font-size:.8rem;line-height:1.8;">
                         <div style="color:#374151;font-family:monospace;">
-                            🌅 <strong>Morning Briefing — {{ now()->format('d M Y') }}</strong><br>
+                            🌅 <strong>Morning Briefing — {{ bs_date(now(), 'd M Y') }}</strong><br>
                             👥 Students: 342 present, 18 absent (95.0%)<br>
                             ⚠️ 2 teacher(s) absent today<br>
                             💰 Outstanding fees: NPR 45,000.00 (8 students)<br>

@@ -71,7 +71,7 @@
                         <tbody>
                             @forelse($recentTransactions as $row)
                                 <tr>
-                                    <td class="ps-3">{{ optional($row->transaction_date)->format('d M Y') }}</td>
+                                    <td class="ps-3">{{ bs_date($row->transaction_date, 'd M Y') }}</td>
                                     <td><span class="office-badge" style="background:{{ $row->type === 'deposit' ? 'rgba(34,197,94,.14)' : 'rgba(239,68,68,.14)' }};color:{{ $row->type === 'deposit' ? '#15803d' : '#b91c1c' }}">{{ ucfirst($row->type) }}</span> {{ $row->voucherHead?->name }}</td>
                                     <td>{{ $row->account?->account_name ?? '-' }}</td>
                                     <td class="text-end pe-3 fw-bold">Rs. {{ number_format($row->amount, 2) }}</td>

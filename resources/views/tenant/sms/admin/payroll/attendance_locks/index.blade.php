@@ -36,7 +36,7 @@
                 <tr>
                     <td class="ps-3 fw-semibold">{{ $lock->locked_month }}</td>
                     <td>{{ $lock->lockedByUser->name ?? '—' }}</td>
-                    <td class="text-muted small">{{ $lock->locked_at->format('d M Y, h:i A') }}</td>
+                    <td class="text-muted small">{{ bs_datetime($lock->locked_at) }}</td>
                     <td>
                         @if($lock->status === 'locked')
                             <span class="badge bg-danger"><i class="bi bi-lock-fill me-1"></i>Locked</span>

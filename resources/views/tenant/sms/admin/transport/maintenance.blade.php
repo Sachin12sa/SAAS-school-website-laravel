@@ -99,7 +99,7 @@
                         <span class="fw-semibold">{{ $item->bus->bus_number ?? '—' }}</span>
                         <span class="badge bg-secondary ms-1 text-capitalize">{{ $item->type }}</span>
                     </div>
-                    <span class="text-muted small">{{ $item->next_due_date->format('d M Y') }}</span>
+                    <span class="text-muted small">{{ bs_date($item->next_due_date, 'd M Y') }}</span>
                 </div>
             </div>
             @endforeach
@@ -171,7 +171,7 @@
                             $isOverdue  = $record->next_due_date && $record->next_due_date->isPast() && $record->isApproved();
                         @endphp
                         <tr>
-                            <td class="text-nowrap small">{{ $record->date->format('d M Y') }}</td>
+                            <td class="text-nowrap small">{{ bs_date($record->date, 'd M Y') }}</td>
                             <td><span class="badge bg-primary">{{ $record->bus->bus_number ?? '—' }}</span></td>
                             <td>
                                 @if(in_array($record->type, ['inspection','tyre']))
@@ -204,7 +204,7 @@
                             </td>
                             <td class="{{ $isOverdue ? 'text-danger fw-semibold' : '' }} small">
                                 @if($record->next_due_date)
-                                    {{ $record->next_due_date->format('d M Y') }}
+                                    {{ bs_date($record->next_due_date, 'd M Y') }}
                                     @if($isOverdue)<i class="bi bi-exclamation-circle-fill ms-1"></i>@endif
                                 @else
                                     —
