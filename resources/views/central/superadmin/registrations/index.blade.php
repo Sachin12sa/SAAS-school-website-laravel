@@ -231,6 +231,7 @@
                             <div style="display:flex;gap:6px;align-items:center">
                                 @if($reg->isPending() && auth('admin')->user()?->isSuperAdmin())
                                     <button
+                                        data-approve-id="{{ $reg->id }}"
                                         onclick="openApproveModal({{ $reg->id }}, '{{ addslashes($reg->school_name) }}', '{{ $reg->subdomain }}', '{{ addslashes($reg->admin_email) }}', '{{ $reg->plan_slug ?? 'N/A' }}')"
                                         class="btn-sm btn-approve">
                                         Approve
@@ -269,12 +270,22 @@
         <div style="background:rgba(0,212,160,.05);border:1px solid rgba(0,212,160,.15);border-radius:8px;padding:14px;margin-bottom:16px">
             <div class="detail-row"><span class="detail-key">School:</span>    <span class="detail-val" id="ap-school"></span></div>
             <div class="detail-row"><span class="detail-key">Subdomain:</span> <span class="detail-val" id="ap-subdomain" style="font-family:'JetBrains Mono',monospace;color:var(--teal)"></span></div>
-            <div class="detail-row"><span class="detail-key">Admin email:</span><span class="detail-val" id="ap-email"></span></div>
             <div class="detail-row"><span class="detail-key">Plan:</span>       <span class="detail-val" id="ap-plan" style="color:var(--amber)"></span></div>
         </div>
 
         <form id="approveForm" method="POST">
             @csrf
+            <div class="modal-field" style="margin-bottom:14px">
+                <label>Admin email <span style="color:#f87171">*</span></label>
+                <input type="email" name="admin_email" id="ap-email-input" required
+                    style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:inherit;font-size:.82rem">
+                <div style="font-size:.68rem;color:var(--muted,#94a3b8);margin-top:5px">
+                    Must be unique across schools — it's the admin's landing-page login.
+                </div>
+                @error('admin_email')
+                    <div style="color:#f87171;font-size:.72rem;margin-top:5px">{{ $message }}</div>
+                @enderror
+            </div>
             <div class="modal-actions">
                 <button type="button" class="modal-cancel" onclick="closeModal('approveModal')">Cancel</button>
                 <button type="submit" class="modal-submit-approve">Provision School</button>
@@ -312,7 +323,7 @@
 function openApproveModal(id, school, subdomain, email, plan) {
     document.getElementById('ap-school').textContent    = school;
     document.getElementById('ap-subdomain').textContent = subdomain;
-    document.getElementById('ap-email').textContent     = email;
+    document.getElementById('ap-email-input').value     = email;
     document.getElementById('ap-plan').textContent      = plan;
     document.getElementById('approveForm').action = '/superadmin/registrations/' + id + '/approve';
     document.getElementById('approveModal').classList.add('open');
@@ -333,5 +344,16 @@ document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
         if (e.target === overlay) overlay.classList.remove('open');
     });
 });
+
+// Re-open the approve modal (with the entered email + error) if approval
+// bounced back on a duplicate / invalid admin email.
+@if($errors->has('admin_email') && session('approve_reg_id'))
+(function () {
+    var btn = document.querySelector('[data-approve-id="{{ session('approve_reg_id') }}"]');
+    if (btn) btn.click();
+    var input = document.getElementById('ap-email-input');
+    if (input) input.value = @json(old('admin_email'));
+})();
+@endif
 </script>
 @endpush

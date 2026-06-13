@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\SchoolWelcomeMail;
+use App\Models\Admin;
 use App\Models\SchoolRegistration;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\TenantProvisioningService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 
 class SchoolRegistrationController extends Controller
 {
@@ -47,13 +50,46 @@ class SchoolRegistrationController extends Controller
         return view('central.superadmin.registrations.show', compact('reg'));
     }
 
-    public function approve(SchoolRegistration $reg, TenantProvisioningService $provisioning)
+    public function approve(Request $request, SchoolRegistration $reg, TenantProvisioningService $provisioning)
     {
         abort_unless($reg->isPending(), 422, 'This registration is no longer pending.');
+
+        // The super admin can correct the admin email at approval time — a
+        // school admin's email must be unique system-wide so the landing-page
+        // login can route each admin to the right school.
+        $adminEmail = trim((string) $request->input('admin_email', $reg->admin_email));
+
+        $validator = Validator::make(['admin_email' => $adminEmail], [
+            'admin_email' => ['required', 'email', 'max:255'],
+        ]);
+        $validator->after(function ($v) use ($adminEmail) {
+            $taken = User::withoutGlobalScope('tenant')
+                    ->where('user_type', 1)
+                    ->whereRaw('LOWER(email) = ?', [mb_strtolower($adminEmail)])
+                    ->exists()
+                || Tenant::whereRaw('LOWER(email) = ?', [mb_strtolower($adminEmail)])->exists()
+                || Admin::whereRaw('LOWER(email) = ?', [mb_strtolower($adminEmail)])->exists();
+
+            if ($taken) {
+                $v->errors()->add('admin_email', "\"{$adminEmail}\" already belongs to another school admin. Enter a different email to provision this school.");
+            }
+        });
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->with('approve_reg_id', $reg->id)
+                ->withInput();
+        }
 
         // Ensure subdomain is still unique
         if (Tenant::where('subdomain', $reg->subdomain)->exists()) {
             return back()->with('error', "The subdomain \"{$reg->subdomain}\" is already in use. Cannot provision this school.");
+        }
+
+        // Persist a corrected email back onto the registration record.
+        if ($reg->admin_email !== $adminEmail) {
+            $reg->update(['admin_email' => $adminEmail]);
         }
 
         // Create the tenant + seed all default tenant data (settings, pages, menus, admin user).
@@ -62,13 +98,13 @@ class SchoolRegistrationController extends Controller
         try {
             $tenant = $provisioning->provision([
                 'name'           => $reg->school_name,
-                'email'          => $reg->admin_email,
+                'email'          => $adminEmail,
                 'subdomain'      => $reg->subdomain,
                 'plan'           => $reg->plan_slug ?? 'starter',
                 'mobile_no'      => $reg->admin_phone,
                 'city'           => $reg->address,
                 'admin_name'     => $reg->admin_name,
-                'admin_email'    => $reg->admin_email,
+                'admin_email'    => $adminEmail,
                 'admin_password' => $reg->admin_password, // already bcrypt hashed at registration time
             ]);
         } catch (\Throwable $e) {

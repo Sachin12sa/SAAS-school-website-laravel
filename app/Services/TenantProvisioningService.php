@@ -62,6 +62,18 @@ class TenantProvisioningService
         // a failure after Tenant::create() (e.g. a duplicate admin email) left
         // an orphaned tenant + domain behind and blocked re-approval.
         return DB::transaction(function () use ($data, $websiteTemplate) {
+            // A school admin's email must be unique system-wide so landing-page
+            // login can route them to the right school. Guard here so neither
+            // approval nor direct super-admin creation can mint a duplicate.
+            $adminEmailTaken = User::withoutGlobalScope('tenant')
+                ->where('user_type', 1)
+                ->whereRaw('LOWER(email) = ?', [mb_strtolower($data['admin_email'])])
+                ->exists();
+
+            if ($adminEmailTaken) {
+                throw new \RuntimeException("A school admin with the email {$data['admin_email']} already exists.");
+            }
+
             $tenant = Tenant::create([
                 'id'               => (string) Str::uuid(),
                 'name'             => $data['name'],

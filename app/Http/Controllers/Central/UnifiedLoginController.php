@@ -47,12 +47,17 @@ class UnifiedLoginController extends Controller
             return redirect()->route('superadmin.dashboard');
         }
 
-        // Check school admin (searches ALL tenants since tenancy not initialized here)
+        // Check school user (searches ALL tenants since tenancy not initialized
+        // here). An email may legitimately exist on more than one school
+        // (e.g. a parent), so disambiguate by the password that actually
+        // matches — this routes the person to the correct school instead of
+        // whichever row happened to have the lowest id.
         $user = User::withoutGlobalScope('tenant')
             ->where('email', $credentials['email'])
-            ->first();
+            ->get()
+            ->first(fn ($candidate) => Hash::check($credentials['password'], $candidate->password));
 
-        if ($user && Hash::check($credentials['password'], $user->password)) {
+        if ($user) {
             $tenant = Tenant::find($user->tenant_id);
 
             if (! $tenant) {

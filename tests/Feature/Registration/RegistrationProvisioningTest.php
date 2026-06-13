@@ -8,18 +8,27 @@ use App\Models\User;
 use App\Services\TenantProvisioningService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
 
 /**
- * Regression coverage for two school-registration bugs:
- *  1. a global unique index on users.email blocked two schools from sharing
- *     an admin/parent email and left half-provisioned (orphan) tenants;
- *  2. a failed registration submit bounced the user to the hero instead of
- *     back to the #register form.
+ * Regression coverage for the school-registration / provisioning rules:
+ *  1. school-admin emails are unique system-wide (landing-page login routing),
+ *     but non-admin users (parents/students) may share an email across schools;
+ *  2. provisioning is atomic — a failure leaves no orphan tenant;
+ *  3. the unified landing login routes to the correct school by password;
+ *  4. a failed registration submit returns to the #register form.
  */
 class RegistrationProvisioningTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesTenants;
+
+    protected function tearDown(): void
+    {
+        $this->tearDownTenancy();
+        parent::tearDown();
+    }
 
     private function centralUrl(string $path): string
     {
@@ -51,30 +60,80 @@ class RegistrationProvisioningTest extends TestCase
         ], $overrides);
     }
 
-    // ── Fix 1: two schools may share an admin email ──────────────────────
+    // ── Admin emails are unique system-wide ──────────────────────────────
 
-    public function test_two_schools_can_share_an_admin_email(): void
+    public function test_two_schools_cannot_share_an_admin_email(): void
     {
         $service = app(TenantProvisioningService::class);
 
-        // Distinct schools (own subdomain + own contact email) but the SAME
-        // person as admin — this is what the dropped global users.email index
-        // was wrongly blocking.
-        $a = $service->provision($this->provisionData([
+        $service->provision($this->provisionData([
             'subdomain' => 'prov-one', 'email' => 'school-one@example.com',
         ]));
+
+        $before = Tenant::count();
+
+        try {
+            $service->provision($this->provisionData([
+                'subdomain' => 'prov-two', 'email' => 'school-two@example.com',
+            ]));
+            $this->fail('A second school with the same admin email should be refused.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('already exists', $e->getMessage());
+        }
+
+        $this->assertSame($before, Tenant::count(), 'The refused school must not be created.');
+    }
+
+    // ── Non-admins (parents/students) may share an email ─────────────────
+
+    public function test_two_schools_can_share_a_non_admin_email(): void
+    {
+        $service = app(TenantProvisioningService::class);
+
+        $a = $service->provision($this->provisionData([
+            'subdomain' => 'pa', 'email' => 'school-a@example.com', 'admin_email' => 'admin-a@example.com',
+        ]));
         $b = $service->provision($this->provisionData([
-            'subdomain' => 'prov-two', 'email' => 'school-two@example.com',
+            'subdomain' => 'pb', 'email' => 'school-b@example.com', 'admin_email' => 'admin-b@example.com',
         ]));
 
-        $this->assertNotSame($a->id, $b->id);
+        foreach ([$a, $b] as $tenant) {
+            User::create([
+                'tenant_id' => $tenant->id, 'user_type' => 4,
+                'name' => 'Parent', 'email' => 'parent@example.com',
+                'username' => 'par-'.$tenant->id, 'password' => Hash::make('secret'),
+                'status' => 1, 'is_delete' => 0,
+            ]);
+        }
 
-        $sharedAdmins = User::withoutGlobalScope('tenant')
-            ->where('email', 'shared.admin@example.com')
-            ->where('user_type', 1)
-            ->count();
+        $this->assertSame(2, User::withoutGlobalScope('tenant')
+            ->where('user_type', 4)->where('email', 'parent@example.com')->count());
+    }
 
-        $this->assertSame(2, $sharedAdmins, 'Both schools should get their own admin with the same email.');
+    // ── Unified landing login routes to the right school by password ─────
+
+    public function test_unified_login_routes_to_the_school_whose_password_matches(): void
+    {
+        $a = $this->createTenant('route-a');
+        $b = $this->createTenant('route-b');
+
+        foreach ([[$a, 'passwordA1'], [$b, 'passwordB2']] as [$tenant, $pw]) {
+            User::create([
+                'tenant_id' => $tenant->id, 'user_type' => 1,
+                'name' => 'Admin', 'email' => 'dup@example.com',
+                'username' => 'adm-'.$tenant->id, 'password' => Hash::make($pw),
+                'status' => 1, 'is_delete' => 0,
+            ]);
+        }
+
+        $response = $this->post($this->centralUrl('/login'), [
+            'email' => 'dup@example.com', 'password' => 'passwordB2',
+        ]);
+
+        $response->assertRedirect();
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringContainsString('route-b', $location);
+        $this->assertStringNotContainsString('route-a', $location);
     }
 
     // ── Fix 2: provisioning is atomic (no orphan tenant on failure) ──────
