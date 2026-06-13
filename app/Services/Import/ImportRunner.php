@@ -3,6 +3,7 @@
 namespace App\Services\Import;
 
 use App\Models\ImportBatch;
+use App\Support\CsvUploadGuard;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -49,13 +50,14 @@ class ImportRunner
                 continue; // blank line
             }
 
-            // Apply column mapping: index => field
+            // Apply column mapping: index => field (neutralising any
+            // spreadsheet-formula injection in the cell values).
             $data = [];
             foreach ($mapping as $idx => $field) {
                 if ($field === 'skip' || $field === '' || $field === null) {
                     continue;
                 }
-                $data[$field] = trim($row[(int) $idx] ?? '');
+                $data[$field] = CsvUploadGuard::sanitizeCell(trim($row[(int) $idx] ?? ''));
             }
 
             $missing = array_filter($required, fn ($f) => trim($data[$f] ?? '') === '');

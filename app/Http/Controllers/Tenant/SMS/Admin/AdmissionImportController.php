@@ -29,12 +29,18 @@ class AdmissionImportController extends Controller
     {
         $request->validate([
             'mode' => 'required|in:classwise,bulk',
-            'csv_file' => 'required|file|max:5120|mimetypes:text/csv,text/plain,application/csv,application/octet-stream',
+            'csv_file' => 'required|file|max:5120|mimes:csv,txt|mimetypes:text/csv,text/plain,application/csv,application/octet-stream',
             'class_id' => 'required_if:mode,classwise|nullable|integer|exists:classes,id',
             'section_id' => 'nullable|integer|exists:class_sections,id',
         ]);
 
         $file = $request->file('csv_file');
+
+        // Defence-in-depth: block disguised executables / scripts / binaries.
+        if ($reason = \App\Support\CsvUploadGuard::check($file)) {
+            return back()->with('error', $reason);
+        }
+
         $tenantId = tenant('id');
 
         // Count data rows

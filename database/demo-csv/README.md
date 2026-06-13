@@ -6,9 +6,9 @@ student import at `/admin/admission/import`). Upload any file with
 
 | File | Imports into | Rows | Notes |
 |---|---|---|---|
-| `students.csv` | Students (admission flow) | 20 | Admission numbers 9101–9120, classes match the NepaliSchoolSeeder classes (LKG → Class 10, sections A/B) |
+| `students.csv` | Students (admission flow) | 100 | **No admission number column** — the system auto-generates `ADM-{year}-NNN`. Classes Nursery → Class 10, sections A/B |
 | `staff.csv` | Staff & Teachers | 12 | Departments/designations are created on the fly if missing |
-| `parents.csv` | Parents / Guardians | 12 | `child_admission_number` links each parent to a student from `students.csv` — **import students.csv first** |
+| `parents.csv` | Parents / Guardians | 12 | `child_admission_number` links a parent to a student — only matches if those students were imported with explicit admission numbers; otherwise the parent is created unlinked |
 | `books.csv` | Library Books | 20 | ISBNs don't collide with seeder books, so both can coexist |
 | `classes.csv` | Classes & Sections | 15 | Existing classes are kept; only *new* sections are added (e.g. Class 9/10 section C) |
 

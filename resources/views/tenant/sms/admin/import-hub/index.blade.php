@@ -166,12 +166,16 @@
                                             @csrf
                                             <button class="btn btn-sm btn-outline-secondary">Cancel</button>
                                         </form>
-                                    @elseif($batch->status === 'completed' && ($batch->entity_type ?? 'students') !== 'students')
-                                        <form method="POST" action="{{ route('admin.import-hub.rollback', $batch->id) }}"
-                                              onsubmit="return confirm('Remove all {{ $batch->processed_rows }} record(s) created by this import?')">
+                                    @elseif($batch->status === 'completed' && $batch->processed_rows > 0)
+                                        @php $isStudent = ($batch->entity_type ?? 'students') === 'students'; @endphp
+                                        <form method="POST"
+                                              action="{{ $isStudent ? route('admin.admission.import.rollback', $batch->id) : route('admin.import-hub.rollback', $batch->id) }}"
+                                              onsubmit="return confirm('Remove all {{ $batch->processed_rows }} record(s) created by this import? This cannot be undone.')">
                                             @csrf
                                             <button class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Rollback</button>
                                         </form>
+                                    @elseif($batch->status === 'cancelled')
+                                        <span class="badge bg-secondary-subtle text-secondary">Rolled back</span>
                                     @endif
                                     @if(!empty($batch->errors))
                                         <button type="button" class="btn btn-sm btn-outline-warning"

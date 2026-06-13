@@ -7,6 +7,7 @@ use App\Models\ImportBatch;
 use App\Services\AI\AIImportAnalyzer;
 use App\Services\Import\ImporterRegistry;
 use App\Services\Import\ImportRunner;
+use App\Support\CsvUploadGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -40,16 +41,25 @@ class ImportHubController extends Controller
     public function store(Request $request, AIImportAnalyzer $analyzer)
     {
         $request->validate([
-            'csv_file'    => 'required|file|max:5120|mimetypes:text/csv,text/plain,application/csv,application/octet-stream',
+            'csv_file'    => 'required|file|max:5120|mimes:csv,txt|mimetypes:text/csv,text/plain,application/csv,application/octet-stream',
             'entity_type' => 'required|in:auto,'.implode(',', $this->registry->types()),
         ]);
 
         $file = $request->file('csv_file');
+
+        // Defence-in-depth: block disguised executables / scripts / binaries.
+        if ($reason = CsvUploadGuard::check($file)) {
+            return back()->with('error', $reason);
+        }
+
         $tenantId = tenant('id');
 
         $totalRows = $this->countDataRows($file->getRealPath());
         if ($totalRows === 0) {
             return back()->with('warning', 'The CSV file appears empty or has no data rows.');
+        }
+        if ($totalRows > CsvUploadGuard::MAX_ROWS) {
+            return back()->with('error', 'That file has too many rows ('.number_format($totalRows).'). Please split it into files of '.number_format(CsvUploadGuard::MAX_ROWS).' rows or fewer.');
         }
 
         $storedPath = $file->store('imports/'.$tenantId, 'local');
@@ -162,10 +172,22 @@ class ImportHubController extends Controller
 
     public function rollback(int $id)
     {
-        $batch = ImportBatch::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->where('status', 'completed')
-            ->firstOrFail();
+        // Robust: never 404 on a stale/already-rolled-back batch — show a
+        // friendly message instead.
+        $batch = ImportBatch::where('id', $id)->where('user_id', Auth::id())->first();
+
+        if (! $batch) {
+            return back()->with('error', 'Import not found.');
+        }
+
+        if ($batch->status !== 'completed') {
+            return back()->with('info', 'This import has already been rolled back.');
+        }
+
+        if (! $this->registry->has($batch->entity_type)) {
+            // Students are rolled back via the admission import flow.
+            return back()->with('error', 'This import type cannot be rolled back from here.');
+        }
 
         $deleted = $this->registry->get($batch->entity_type)->rollback($batch);
 
