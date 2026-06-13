@@ -216,11 +216,35 @@ class AdmissionImportController extends Controller
             ->get(['id', 'class_id', 'name'])
             ->groupBy('class_id');
 
+        // Auto-match each CSV class/section to an existing class by NAME, so the
+        // admin doesn't have to hand-map rows whose names already line up.
+        $classByName = collect($classes)->keyBy(fn ($c) => mb_strtolower(trim($c->name)));
+        $autoMap = [];
+        foreach ($batch->csv_class_pairs ?? [] as $pair) {
+            $key   = $pair['class_raw'].'|'.$pair['section_raw'];
+            $class = $classByName->get(mb_strtolower(trim($pair['class_raw'])));
+
+            $sectionId = null;
+            if ($class && trim($pair['section_raw']) !== '') {
+                $sectionId = optional(
+                    ($sections[$class->id] ?? collect())
+                        ->first(fn ($s) => mb_strtolower(trim($s->name)) === mb_strtolower(trim($pair['section_raw'])))
+                )->id;
+            }
+
+            $autoMap[$key] = [
+                'class_id'   => $class->id ?? null,
+                'section_id' => $sectionId,
+                'matched'    => $class !== null,
+            ];
+        }
+
         return view('tenant.sms.admin.admission.import_ai_review', [
             'batch'        => $batch,
             'systemFields' => AIImportAnalyzer::SYSTEM_FIELDS,
             'classes'      => $classes,
             'sections'     => $sections,
+            'autoMap'      => $autoMap,
         ]);
     }
 

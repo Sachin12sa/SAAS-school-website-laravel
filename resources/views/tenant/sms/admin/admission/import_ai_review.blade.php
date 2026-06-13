@@ -40,6 +40,12 @@
     .map-cell .form-select { background-color:#fff; border:1.5px solid #e2e8f0; color:#1e293b; font-size:.82rem; }
     html.dark .map-cell .form-select { background-color:#0f172a; border-color:#334155; color:#e2e8f0; }
     html.dark .map-cell .form-select option { background-color:#0f172a; color:#e2e8f0; }
+    .map-cell.is-matched { border-color:#bbf7d0; }
+    html.dark .map-cell.is-matched { border-color:rgba(34,197,94,.35); }
+    .map-ok   { font-size:.64rem; font-weight:700; color:#16a34a; background:rgba(34,197,94,.12);
+        padding:2px 9px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; }
+    .map-warn { font-size:.64rem; font-weight:700; color:#d97706; background:rgba(245,158,11,.14);
+        padding:2px 9px; border-radius:999px; display:inline-flex; align-items:center; gap:4px; }
 </style>
 @endsection
 
@@ -208,22 +214,31 @@
         {{-- ══ Class/Section Mapping (bulk mode only) ══════════════════════════ --}}
         @if($batch->mode === 'bulk' && ! empty($batch->csv_class_pairs))
         <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header py-3 border-bottom d-flex align-items-center gap-2">
+            @php $matchedCount = collect($autoMap ?? [])->where('matched', true)->count(); $pairCount = count($batch->csv_class_pairs ?? []); @endphp
+            <div class="card-header py-3 border-bottom d-flex align-items-center gap-2 flex-wrap">
                 <i class="bi bi-building text-warning"></i>
-                <span class="fw-semibold">Class & Section Mapping</span>
-                <span class="text-muted small ms-1">— match CSV class names to your school's classes</span>
+                <span class="fw-semibold">Class &amp; Section Mapping</span>
+                <span class="text-muted small ms-1">— auto-matched by name; adjust only if a row is wrong</span>
+                @if($pairCount)
+                    <span class="map-ok ms-auto"><i class="bi bi-check-circle-fill"></i>{{ $matchedCount }} of {{ $pairCount }} matched automatically</span>
+                @endif
             </div>
             <div class="card-body">
                 <div class="row g-3">
                     @foreach($batch->csv_class_pairs as $pair)
                         @php $key = urlencode($pair['class_raw'] . '|' . $pair['section_raw']); @endphp
+                        @php $am = $autoMap[$key] ?? ['class_id' => null, 'section_id' => null, 'matched' => false]; @endphp
                         <div class="col-md-6">
-                            <div class="map-cell h-100">
+                            <div class="map-cell h-100 {{ $am['matched'] ? 'is-matched' : '' }}">
                                 <div class="map-cell-head">
                                     <i class="bi bi-tag-fill text-warning"></i>
-                                    <span>From CSV</span>
+                                    <span>CSV</span>
                                     <span class="map-csv-pill">{{ $pair['class_raw'] }}{{ $pair['section_raw'] ? ' / '.$pair['section_raw'] : '' }}</span>
-                                    <i class="bi bi-arrow-right map-arrow ms-auto"></i>
+                                    @if($am['matched'])
+                                        <span class="map-ok ms-auto"><i class="bi bi-check-lg"></i>matched</span>
+                                    @else
+                                        <span class="map-warn ms-auto"><i class="bi bi-exclamation-triangle"></i>no match</span>
+                                    @endif
                                 </div>
                                 <div class="row g-2">
                                     <div class="col-6">
@@ -232,7 +247,7 @@
                                             data-key="{{ $key }}">
                                             <option value="">— Skip —</option>
                                             @foreach($classes as $class)
-                                                <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                                <option value="{{ $class->id }}" {{ (int) $am['class_id'] === (int) $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
                                             @endforeach
                                         </select>
                                     </div>
@@ -241,6 +256,11 @@
                                         <select name="mapping[{{ $key }}][section_id]" class="form-select form-select-sm section-map-sel"
                                             data-key="{{ $key }}">
                                             <option value="">— Any —</option>
+                                            @if($am['class_id'] && isset($sections[$am['class_id']]))
+                                                @foreach($sections[$am['class_id']] as $sec)
+                                                    <option value="{{ $sec->id }}" {{ (int) $am['section_id'] === (int) $sec->id ? 'selected' : '' }}>{{ $sec->name }}</option>
+                                                @endforeach
+                                            @endif
                                         </select>
                                     </div>
                                 </div>
