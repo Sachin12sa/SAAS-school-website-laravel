@@ -209,6 +209,11 @@
                             @if($canViewEmployeeDetail)
                                 <a href="{{ route('admin.employees.show', $employee->id) }}" class="btn btn-sm btn-warning people-mini-btn text-white"><i class="bi bi-eye-fill"></i>Detail</a>
                             @endif
+                            @if($canEditEmployee && (int) $employee->id !== (int) auth()->id())
+                                <x-confirm-modal :action="route('admin.employees.destroy', $employee->id)" :message="'Delete ' . $employee->name . ' ' . ($employee->last_name ?? '') . '? Records are retained (soft delete) and their login is revoked.'" method="DELETE">
+                                    <button type="button" class="btn btn-sm btn-outline-danger people-mini-btn"><i class="bi bi-trash3-fill"></i>Delete</button>
+                                </x-confirm-modal>
+                            @endif
                             <span class="people-chip green">{{ ($employee->status ?? 1) ? 'Shown in app' : 'Hidden' }}</span>
                         </div>
                     </td>

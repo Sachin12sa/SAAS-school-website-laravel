@@ -41,7 +41,8 @@
         // Teachers cannot see login details (username/password)
         $canViewStudentLogin = (! $teacherMode)
             && ($pageUser?->canAccessAny(['student_password_view', 'student_reset_password', 'student_add_update']) ?? false);
-        $showStudentActions = $canEditStudent || $canViewStudentDetail;
+        $canDeleteStudent = (! $teacherMode) && ($pageUser?->canAccessAny(['student_delete']) ?? false);
+        $showStudentActions = $canEditStudent || $canViewStudentDetail || $canDeleteStudent;
     @endphp
     <x-people.directory
         title="{{ $teacherMode ? 'My Students' : 'Students' }}"
@@ -234,6 +235,13 @@
                             @endif
                             @if($canViewThisStudentDetail)
                                 <a href="{{ route('admin.students.show', $student->id) }}" class="btn btn-sm btn-outline-primary people-mini-btn"><i class="bi bi-eye-fill"></i>View</a>
+                            @endif
+                            @if($canDeleteStudent)
+                                <form method="POST" action="{{ route('admin.students.destroy', $student->id) }}" class="d-inline"
+                                      onsubmit="return confirm('Delete {{ addslashes($student->name) }}? Records are retained (soft delete) but the student is removed from lists.');">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger people-mini-btn"><i class="bi bi-trash-fill"></i>Delete</button>
+                                </form>
                             @endif
                         </div>
                     </td>
