@@ -949,8 +949,12 @@
         margin: 0 4px !important;
         padding: 7px 12px 7px 34px !important;
         font-size: .79rem !important;
-        color: rgba(255, 255, 255, .65) !important;
+        color: rgba(255, 255, 255, .86) !important;
         border-radius: 7px !important;
+    }
+
+    .nav-treeview .nav-link .nav-icon {
+        color: rgba(255, 255, 255, .7) !important;
     }
 
     .nav-treeview .nav-link::before {

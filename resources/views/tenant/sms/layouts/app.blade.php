@@ -251,6 +251,38 @@
             color: #f1f5f9 !important;
         }
 
+        /* ── Bootstrap surfaces that hardcode a white/light background ──────
+              In dark mode these stayed white while their text went light, so
+              content showed as blank white blocks (list groups, "latest"
+              panels, stepper pills, light wells). Make the surfaces follow the
+              theme so the glass/dark background shows through and text reads. */
+        html.dark .list-group,
+        html.dark .list-group-item {
+            background-color: transparent !important;
+            border-color: rgba(255, 255, 255, 0.09) !important;
+            color: var(--vs-text-secondary) !important;
+        }
+        html.dark .list-group-item-action:hover,
+        html.dark .list-group-item-action:focus {
+            background-color: rgba(255, 255, 255, 0.06) !important;
+            color: #fff !important;
+        }
+        html.dark .bg-white   { background-color: rgba(255, 255, 255, 0.06) !important; }
+        html.dark .bg-light   { background-color: rgba(255, 255, 255, 0.05) !important; }
+        html.dark .border-light { border-color: rgba(255, 255, 255, 0.12) !important; }
+        /* dropdowns / popovers also default to opaque white */
+        html.dark .dropdown-menu {
+            background-color: #16203a !important;
+            border-color: rgba(255, 255, 255, 0.10) !important;
+            color: var(--vs-text-primary) !important;
+        }
+        html.dark .dropdown-item { color: var(--vs-text-secondary) !important; }
+        html.dark .dropdown-item:hover,
+        html.dark .dropdown-item:focus {
+            background-color: rgba(255, 255, 255, 0.07) !important;
+            color: #fff !important;
+        }
+
         /* ── Tables (default: white text on dark glass) ───────────────── */
         .table {
             color: var(--vs-text-primary) !important;

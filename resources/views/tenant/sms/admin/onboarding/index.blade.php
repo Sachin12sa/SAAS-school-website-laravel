@@ -38,19 +38,33 @@
                 </div>
             @endif
 
-            {{-- ── Stepper ────────────────────────────────────────────── --}}
-            <div class="d-flex justify-content-center align-items-center gap-2 mb-4">
+            {{-- ── Stepper (theme-aware — readable in light & dark) ─────── --}}
+            <style>
+                .ob-stepper .ob-step { display:inline-flex; align-items:center; gap:.5rem; text-decoration:none;
+                    padding:.5rem .9rem; border-radius:999px; transition:border-color .15s, background .15s;
+                    border:1px solid var(--vs-glass-border, #e2e8f0); background:var(--vs-glass-bg, #ffffff); }
+                .ob-stepper .ob-step-label { font-size:.8rem; font-weight:600; color:var(--vs-text-secondary, #475569); }
+                .ob-stepper .ob-step-badge { width:22px; height:22px; border-radius:50%; flex:none;
+                    display:inline-flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700;
+                    background:#94a3b8; color:#fff; }
+                .ob-stepper .ob-step.is-active { border-color:var(--vs-teal, #0d9488);
+                    background:color-mix(in srgb, var(--vs-teal, #0d9488) 14%, transparent); }
+                .ob-stepper .ob-step.is-active .ob-step-label { color:var(--vs-teal, #0d9488); }
+                .ob-stepper .ob-step.is-active .ob-step-badge { background:var(--vs-teal, #0d9488); }
+                .ob-stepper .ob-step.is-done .ob-step-badge { background:#16a34a; }
+                .ob-stepper .ob-step-sep { color:var(--vs-text-muted, #94a3b8); }
+            </style>
+            <div class="d-flex justify-content-center align-items-center gap-2 mb-4 ob-stepper flex-wrap">
                 @foreach ($stepLabels as $n => $label)
                     <a href="{{ route('admin.onboarding.show', ['step' => $n]) }}"
-                       class="text-decoration-none d-flex align-items-center gap-2 px-3 py-2 rounded-pill border
-                              {{ $step === $n ? 'border-primary bg-primary bg-opacity-10' : 'border-light bg-white' }}">
-                        <span class="badge rounded-pill {{ $stepStates[$n] ? 'bg-success' : ($step === $n ? 'bg-primary' : 'bg-secondary') }}">
+                       class="ob-step {{ $step === $n ? 'is-active' : '' }} {{ $stepStates[$n] ? 'is-done' : '' }}">
+                        <span class="ob-step-badge">
                             @if ($stepStates[$n]) <i class="bi bi-check-lg"></i> @else {{ $n }} @endif
                         </span>
-                        <span class="small fw-semibold {{ $step === $n ? 'text-primary' : 'text-muted' }}">{{ $label }}</span>
+                        <span class="ob-step-label">{{ $label }}</span>
                     </a>
                     @if (! $loop->last)
-                        <i class="bi bi-chevron-right text-muted small"></i>
+                        <i class="bi bi-chevron-right ob-step-sep small"></i>
                     @endif
                 @endforeach
             </div>
