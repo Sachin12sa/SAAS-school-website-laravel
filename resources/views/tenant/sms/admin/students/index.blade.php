@@ -196,7 +196,13 @@
                 <td>
                     <div class="people-muted">Roll <span class="px-2">:</span><strong>{{ $student->roll_number ?: '—' }}</strong></div>
                     @if(empty($student->class_name) && !empty($student->he_program_name))
-                        <div class="people-muted">Program <span class="px-1">:</span><strong>{{ $student->he_program_name }}</strong>
+                        @php $heEditUrl = $student->he_enrollment_id ? route('admin.higher-ed.enrollments.edit', $student->he_enrollment_id) : null; @endphp
+                        <div class="people-muted">Program <span class="px-1">:</span>
+                            @if($heEditUrl)
+                                <a href="{{ $heEditUrl }}" class="text-decoration-none fw-bold" title="Edit Higher-Ed enrollment (batch, section, symbol no.)">{{ $student->he_program_name }} <i class="bi bi-pencil-square" style="font-size:.7rem;"></i></a>
+                            @else
+                                <strong>{{ $student->he_program_name }}</strong>
+                            @endif
                             <span class="people-chip" style="font-size:.6rem;min-height:18px;padding:0 6px;margin-left:4px;">Higher Ed</span>
                         </div>
                         <div class="people-muted">Batch <span>:</span><strong>{{ $student->he_batch_name ?: '—' }}</strong></div>
