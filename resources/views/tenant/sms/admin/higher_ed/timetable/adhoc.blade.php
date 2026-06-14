@@ -46,12 +46,34 @@
                             </select>
                         </div>
 
+                        {{-- Program / Batch — filter the Subject & Section lists below --}}
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Program</label>
+                                <select id="adhocProgram" class="form-select">
+                                    <option value="">— Select Program —</option>
+                                    @foreach($programs as $p)
+                                        <option value="{{ $p->id }}">{{ $p->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold small">Batch</label>
+                                <select id="adhocBatch" class="form-select" disabled>
+                                    <option value="">— All Batches —</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-text text-muted"><i class="bi bi-info-circle me-1"></i>Pick a program (and batch) to narrow the subjects and sections below.</div>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Subject <span class="text-danger">*</span></label>
-                            <select name="subject_id" class="form-select" required>
+                            <select name="subject_id" id="adhocSubject" class="form-select" required>
                                 <option value="">— Select Subject —</option>
                                 @foreach($subjects as $sub)
-                                    <option value="{{ $sub->id }}" {{ old('subject_id') == $sub->id ? 'selected' : '' }}>
+                                    <option value="{{ $sub->id }}" data-program="{{ $sub->program_id }}" {{ old('subject_id') == $sub->id ? 'selected' : '' }}>
                                         {{ $sub->name }}
                                     </option>
                                 @endforeach
@@ -111,6 +133,7 @@
                                     id="adhocSections" onchange="onSectionChange()">
                                 @foreach($sections as $s)
                                     <option value="{{ $s->id }}"
+                                        data-program="{{ $s->program_id }}" data-batch="{{ $s->batch_id }}"
                                         {{ in_array($s->id, old('section_ids', [])) ? 'selected' : '' }}>
                                         {{ $s->name }}
                                     </option>
@@ -321,5 +344,55 @@ function onSectionChange() {
         label.value = '';
     }
 }
+
+// ── Program / Batch → filter Subject & Section lists ────────────────────────
+(function () {
+    const BATCHES   = @json($batches);
+    const programEl = document.getElementById('adhocProgram');
+    const batchEl   = document.getElementById('adhocBatch');
+    const subjectEl = document.getElementById('adhocSubject');
+    const sectionEl = document.getElementById('adhocSections');
+    if (!programEl) return;
+
+    function setVisible(opt, show) {
+        if (!opt.value) return;            // keep the placeholder
+        opt.hidden = !show;
+        opt.disabled = !show;
+        if (!show && opt.selected) opt.selected = false;
+    }
+
+    function applyBatch() {
+        const pid = programEl.value, bid = batchEl.value;
+        [...sectionEl.options].forEach(opt => {
+            let ok = true;
+            if (pid && String(opt.dataset.program) !== String(pid)) ok = false;
+            if (bid && String(opt.dataset.batch) !== String(bid))   ok = false;
+            setVisible(opt, ok);
+        });
+        onSectionChange();
+    }
+
+    function applyProgram() {
+        const pid = programEl.value;
+
+        // Rebuild the batch list for this program.
+        batchEl.innerHTML = '<option value="">— All Batches —</option>';
+        BATCHES.filter(b => String(b.program_id) === String(pid)).forEach(b => {
+            const o = document.createElement('option');
+            o.value = b.id; o.textContent = b.name;
+            batchEl.appendChild(o);
+        });
+        batchEl.disabled = !pid;
+
+        // Filter subjects to the program.
+        [...subjectEl.options].forEach(opt => setVisible(opt, !pid || String(opt.dataset.program) === String(pid)));
+        if (subjectEl.selectedOptions[0] && subjectEl.selectedOptions[0].hidden) subjectEl.value = '';
+
+        applyBatch();
+    }
+
+    programEl.addEventListener('change', applyProgram);
+    batchEl.addEventListener('change', applyBatch);
+})();
 </script>
 @endpush

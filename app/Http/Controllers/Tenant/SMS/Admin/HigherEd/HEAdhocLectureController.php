@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Admin\HigherEd;
 
 use App\Http\Controllers\Controller;
+use App\Models\HigherEd\Batch;
 use App\Models\HigherEd\HEAdhocLecture;
 use App\Models\HigherEd\HESection;
 use App\Models\HigherEd\Program;
@@ -21,6 +22,7 @@ class HEAdhocLectureController extends Controller
     {
         $teachers  = User::where('user_type', 2)->where('is_delete', 0)->where('status', 1)->orderBy('name')->get(['id', 'name', 'last_name']);
         $programs  = Program::where('is_delete', 0)->orderBy('name')->get();
+        $batches   = Batch::orderBy('name')->get(['id', 'name', 'program_id']);
         $sections  = HESection::where('is_delete', 0)->orderBy('name')->get(['id', 'name', 'program_id', 'program_level_id', 'batch_id']);
         $subjects  = Subject::where('is_delete', 0)->orderBy('name')->get(['id', 'name', 'program_id', 'program_level_id']);
 
@@ -34,7 +36,7 @@ class HEAdhocLectureController extends Controller
             ->paginate(25);
 
         return view('tenant.sms.admin.higher_ed.timetable.adhoc', compact(
-            'teachers', 'programs', 'sections', 'subjects', 'lectures'
+            'teachers', 'programs', 'batches', 'sections', 'subjects', 'lectures'
         ));
     }
 
