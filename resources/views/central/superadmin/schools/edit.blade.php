@@ -245,27 +245,15 @@
                         $granted   = in_array($slug, $grantedFeatures ?? []);
                         $isEnabled = $inPlan || $granted;
                     @endphp
-                    <div class="flex items-start gap-3 p-3 rounded-xl transition-all"
-                        style="cursor:{{ $inPlan ? 'default' : 'pointer' }}"
-                        x-data="{ on: {{ $isEnabled ? 'true' : 'false' }} }"
-                        :style="on ? 'background:#16161f;border:1px solid rgba(0,212,160,.3)' : 'background:#16161f;border:1px solid rgba(255,255,255,.05)'"
-                        @if(! $inPlan) @click="on = !on" @endif>
+                    <label class="tt-card flex items-start gap-3 p-3 rounded-xl transition-all"
+                        style="cursor:{{ $inPlan ? 'default' : 'pointer' }};background:#16161f;border:1px solid rgba(255,255,255,.05)">
 
-                        <input type="checkbox" name="extra_features[]" value="{{ $slug }}"
-                               x-effect="$el.checked = on"
-                               style="position:absolute;opacity:0;pointer-events:none;width:0;height:0"
-                               {{ $inPlan ? 'disabled' : '' }}>
+                        <input type="checkbox" class="tt-cb" name="extra_features[]" value="{{ $slug }}"
+                               {{ $isEnabled ? 'checked' : '' }} {{ $inPlan ? 'disabled' : '' }}>
 
-                        <div class="flex-shrink-0 mt-0.5" style="pointer-events:none">
-                            <div class="w-9 h-5 rounded-full relative"
-                                :style="on ? 'background:#00d4a0' : 'background:#2a2a38'">
-                                <div class="w-3.5 h-3.5 rounded-full absolute top-0.5"
-                                    style="background:#fff;transition:transform .18s ease"
-                                    :style="on ? 'transform:translateX(18px)' : 'transform:translateX(2px)'"></div>
-                            </div>
-                        </div>
+                        <span class="tt-pill tt-pill-teal flex-shrink-0 mt-0.5"></span>
 
-                        <div class="flex-1 min-w-0" style="pointer-events:none">
+                        <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5">
                                 <i class="bi {{ $icon }} text-xs" style="color:{{ $color }}"></i>
                                 <span class="text-xs font-medium" style="color:#e8e8f0">{{ $label }}</span>
@@ -279,7 +267,7 @@
                             </div>
                             <p class="text-[10px] mt-0.5 truncate" style="color:#6b6b80">{{ $desc }}</p>
                         </div>
-                    </div>
+                    </label>
                 @endforeach
             </div>
 
@@ -298,8 +286,23 @@
             $activeAddonsJson = json_encode(array_values(old('addon_slugs', $activeAddons ?? [])));
         @endphp
 
+        {{-- Native CSS toggles — no Alpine dependency, so granting works even if
+             the Alpine CDN fails to load. --}}
+        <style>
+            .tt-cb { position:absolute; opacity:0; width:0; height:0; pointer-events:none; }
+            .tt-pill { width:36px; height:20px; border-radius:9999px; background:#2a2a38; position:relative; transition:background .18s; }
+            .tt-pill::before { content:''; position:absolute; width:14px; height:14px; border-radius:50%; background:#fff; top:3px; left:3px; transition:transform .18s; }
+            .tt-cb:checked + .tt-pill::before { transform:translateX(16px); }
+            .tt-cb:checked + .tt-pill-teal   { background:#00d4a0; }
+            .tt-cb:checked + .tt-pill-indigo { background:#6366f1; }
+            .tt-cb:disabled + .tt-pill { opacity:.55; }
+            .tt-card:has(.tt-cb:checked) { border-color:rgba(99,102,241,.4) !important; }
+            .addon-granted { display:none; }
+            .tt-cb:checked ~ div .addon-granted { display:inline-block; }
+        </style>
+
         <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)"
-            x-data="addonPicker({{ $planPrice }}, {{ $addonPricesJson }}, {{ $activeAddonsJson }})">
+            id="addonPicker" data-plan-price="{{ (float) $planPrice }}">
 
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-3">
@@ -317,7 +320,7 @@
                 <div class="text-right">
                     <div class="font-mono text-[10px] mb-0.5" style="color:#6b6b80">Est. monthly total</div>
                     <div class="font-mono font-bold text-sm" style="color:#00d4a0">
-                        NPR <span x-text="total().toLocaleString()">{{ number_format($planPrice) }}</span>
+                        NPR <span id="addon-total">{{ number_format($planPrice) }}</span>
                     </div>
                 </div>
             </div>
@@ -338,7 +341,7 @@
             <div class="grid grid-cols-1 gap-2.5 mb-4">
                 @foreach($addonCatalog as $addon)
                 @php
-                    $isActive  = in_array($addon->slug, $activeAddons ?? []);
+                    $isActive  = in_array($addon->slug, old('addon_slugs', $activeAddons ?? []));
                     $badgeColors = [
                         'New'        => ['rgba(16,185,129,.12)', '#10b981'],
                         'Popular'    => ['rgba(245,158,11,.12)',  '#f59e0b'],
@@ -346,53 +349,36 @@
                     ];
                     [$badgeBg, $badgeColor] = $badgeColors[$addon->badge] ?? ['rgba(99,102,241,.12)', '#818cf8'];
                 @endphp
-                <div class="flex items-center gap-3 p-3 rounded-xl transition-all cursor-pointer select-none"
-                    x-data
-                    :style="isSelected('{{ $addon->slug }}')
-                        ? 'background:#16161f;border:1px solid rgba(99,102,241,.4)'
-                        : 'background:#16161f;border:1px solid rgba(255,255,255,.05)'"
-                    @click="toggle('{{ $addon->slug }}')">
+                <label class="tt-card flex items-center gap-3 p-3 rounded-xl transition-all cursor-pointer select-none"
+                    style="background:#16161f;border:1px solid rgba(255,255,255,.05)">
 
-                    {{-- Hidden checkbox for form submission --}}
-                    <input type="checkbox" name="addon_slugs[]" value="{{ $addon->slug }}"
-                        x-effect="$el.checked = isSelected('{{ $addon->slug }}')"
-                        style="position:absolute;opacity:0;pointer-events:none;width:0;height:0">
+                    <input type="checkbox" class="tt-cb addon-cb" name="addon_slugs[]" value="{{ $addon->slug }}"
+                        data-price="{{ (float) $addon->price }}" {{ $isActive ? 'checked' : '' }}>
 
-                    {{-- Toggle pill --}}
-                    <div class="flex-shrink-0" style="pointer-events:none">
-                        <div class="w-9 h-5 rounded-full relative transition-colors"
-                            :style="isSelected('{{ $addon->slug }}') ? 'background:#6366f1' : 'background:#2a2a38'">
-                            <div class="w-3.5 h-3.5 rounded-full absolute top-0.5 bg-white transition-transform"
-                                :style="isSelected('{{ $addon->slug }}') ? 'transform:translateX(18px)' : 'transform:translateX(2px)'">
-                            </div>
-                        </div>
-                    </div>
+                    <span class="tt-pill tt-pill-indigo flex-shrink-0"></span>
 
                     {{-- Info --}}
-                    <div class="flex-1 min-w-0" style="pointer-events:none">
+                    <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-xs font-medium" style="color:#e8e8f0">{{ $addon->name }}</span>
                             @if($addon->badge)
                                 <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-full font-bold"
                                     style="background:{{ $badgeBg }};color:{{ $badgeColor }}">{{ $addon->badge }}</span>
                             @endif
-                            <template x-if="isSelected('{{ $addon->slug }}')">
-                                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded"
-                                    style="background:rgba(99,102,241,.15);color:#818cf8">granted</span>
-                            </template>
+                            <span class="addon-granted text-[9px] font-mono px-1.5 py-0.5 rounded"
+                                style="background:rgba(99,102,241,.15);color:#818cf8">granted</span>
                         </div>
                         <p class="text-[10px] mt-0.5 truncate" style="color:#6b6b80">{{ $addon->description }}</p>
                     </div>
 
                     {{-- Price --}}
-                    <div class="flex-shrink-0 text-right" style="pointer-events:none">
-                        <div class="font-mono text-xs font-semibold"
-                            :style="isSelected('{{ $addon->slug }}') ? 'color:#818cf8' : 'color:#6b6b80'">
+                    <div class="flex-shrink-0 text-right">
+                        <div class="font-mono text-xs font-semibold" style="color:#6b6b80">
                             + NPR {{ number_format($addon->price) }}
                         </div>
                         <div class="font-mono text-[9px]" style="color:#475569">/month</div>
                     </div>
-                </div>
+                </label>
                 @endforeach
             </div>
 
@@ -401,14 +387,14 @@
                 style="background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.15)">
                 <div>
                     <p class="font-mono text-[10px]" style="color:#6b6b80">
-                        Plan + <span x-text="selected.length">0</span> add-on<span x-if="selected.length !== 1">s</span>
+                        Plan + <span id="addon-count">0</span> add-on(s)
                     </p>
                     <p class="font-mono text-[10px] mt-0.5" style="color:#475569">
                         Manually granted add-ons are given at NPR 0 (no charge tracked)
                     </p>
                 </div>
                 <div class="font-mono font-bold" style="color:#818cf8">
-                    NPR <span x-text="total().toLocaleString()"></span>/mo
+                    NPR <span id="addon-total-bottom">{{ number_format($planPrice) }}</span>/mo
                 </div>
             </div>
         </div>
@@ -451,6 +437,27 @@
 </form>
 
 <script>
+// Add-on live total — plain JS, runs regardless of Alpine.
+(function () {
+    const root = document.getElementById('addonPicker');
+    if (!root) return;
+    const planPrice = parseFloat(root.dataset.planPrice) || 0;
+    const cbs = [...root.querySelectorAll('.addon-cb')];
+    const countEl  = document.getElementById('addon-count');
+    const totalTop = document.getElementById('addon-total');
+    const totalBot = document.getElementById('addon-total-bottom');
+    function recompute() {
+        let sum = planPrice, n = 0;
+        cbs.forEach(cb => { if (cb.checked) { sum += parseFloat(cb.dataset.price) || 0; n++; } });
+        const fmt = Math.round(sum).toLocaleString();
+        if (countEl)  countEl.textContent  = n;
+        if (totalTop) totalTop.textContent = fmt;
+        if (totalBot) totalBot.textContent = fmt;
+    }
+    cbs.forEach(cb => cb.addEventListener('change', recompute));
+    recompute();
+})();
+
 function previewLogo(input) {
     const preview = document.getElementById('logo-preview');
     const placeholder = document.getElementById('logo-placeholder');
