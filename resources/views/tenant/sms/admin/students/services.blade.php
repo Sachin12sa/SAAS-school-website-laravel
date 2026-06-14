@@ -16,10 +16,26 @@
         </button>
     </div>
 
+    @if(($selectionCount ?? 0) > 0)
+        {{-- Scoped to the students picked on the directory's "Service Allocation" bulk action --}}
+        <div class="alert alert-primary d-flex align-items-center justify-content-between flex-wrap gap-2 py-2">
+            <span>
+                <i class="bi bi-check2-square me-1"></i>
+                Showing the <strong>{{ $selectionCount }}</strong> student{{ $selectionCount === 1 ? '' : 's' }} you selected.
+            </span>
+            <a href="{{ route('admin.students.services') }}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-list-ul me-1"></i>Show all students
+            </a>
+        </div>
+    @endif
+
     {{-- Filter --}}
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body py-2">
             <form method="GET" action="{{ route('admin.students.services') }}" class="row g-2 align-items-end">
+                @if(request('ids'))
+                    <input type="hidden" name="ids" value="{{ request('ids') }}">
+                @endif
                 <div class="col-md-4">
                     <label class="form-label small fw-semibold mb-1">Filter by Class</label>
                     <select name="class_id" class="form-select form-select-sm">

@@ -261,16 +261,21 @@ class ParentController extends Controller
     }
 
     // ── Exportable ───────────────────────────────────────────────────
-    protected function getExportData()
+    protected function getExportData(array $ids = [])
     {
-        return User::getUser(4)->map(fn ($p) => [
-            $p->name.' '.$p->last_name,
-            $p->email,
-            $p->mobile_number ?? '—',
-            $p->gender ?? '—',
-            $p->occupation ?? '—',
-            $p->status == 1 ? 'Active' : 'Inactive',
-        ]);
+        return User::where('user_type', 4)
+            ->where('is_delete', 0)
+            ->when(! empty($ids), fn ($q) => $q->whereIn('id', $ids))
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($p) => [
+                trim($p->name.' '.$p->last_name),
+                $p->email ?? '—',
+                $p->mobile_number ?? '—',
+                $p->gender ?? '—',
+                $p->occupation ?? '—',
+                $p->status == 1 ? 'Active' : 'Inactive',
+            ]);
     }
 
     protected function exportColumns(): array

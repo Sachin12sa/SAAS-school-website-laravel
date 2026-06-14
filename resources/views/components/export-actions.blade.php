@@ -7,7 +7,7 @@
 {{--
     Selection-aware export toolbar.
     Reads checked `.people-row-check` boxes from the nearest `.people-shell`.
-    • 0 selected  → buttons are disabled with tooltip "Select students first"
+    • 0 selected  → buttons are disabled with tooltip "Select rows first"
     • 1+ selected → POST form submitted with ids[] + format
     • Print        → window.print() (always available; CSS hides non-content)
 --}}
@@ -21,20 +21,20 @@
     </span>
 
     <button type="button" class="btn btn-sm btn-outline-success px-3 export-btn"
-        data-format="csv" disabled title="Select students first">
+        data-format="csv" disabled title="Select rows first">
         <i class="bi bi-filetype-csv me-1"></i>CSV
     </button>
     <button type="button" class="btn btn-sm btn-outline-primary px-3 export-btn"
-        data-format="excel" disabled title="Select students first">
+        data-format="excel" disabled title="Select rows first">
         <i class="bi bi-file-earmark-spreadsheet me-1"></i>Excel
     </button>
     <button type="button" class="btn btn-sm btn-outline-danger px-3 export-btn"
-        data-format="pdf" disabled title="Select students first">
+        data-format="pdf" disabled title="Select rows first">
         <i class="bi bi-file-earmark-pdf me-1"></i>PDF
     </button>
     @if($print)
     <button type="button" class="btn btn-sm btn-outline-secondary px-3 export-print-btn"
-        disabled title="Select students first">
+        disabled title="Select rows first">
         <i class="bi bi-printer me-1"></i>Print
     </button>
     @endif
@@ -73,12 +73,12 @@
                 btn.disabled = !hasAny;
                 btn.title = hasAny
                     ? `Export ${ids.length} selected record(s) as ${btn.dataset.format.toUpperCase()}`
-                    : 'Select at least one student first';
+                    : 'Select at least one row first';
             });
 
             if (printBtn) {
                 printBtn.disabled = !hasAny;
-                printBtn.title = hasAny ? `Print ${ids.length} selected record(s)` : 'Select at least one student first';
+                printBtn.title = hasAny ? `Print ${ids.length} selected record(s)` : 'Select at least one row first';
             }
 
             if (hasAny) {

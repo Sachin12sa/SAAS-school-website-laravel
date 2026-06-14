@@ -165,8 +165,16 @@ class StudentController extends Controller
             ? ClassModel::whereIn('id', $siblings->pluck('class_id')->filter()->unique())->pluck('name', 'id')
             : collect();
 
+        $remarks = Schema::hasTable('people_remarks')
+            ? \App\Models\PeopleRemark::with('author:id,name,last_name')
+                ->where('user_id', $student->id)
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
         return view('tenant.sms.admin.students.show', [
             'student' => $student,
+            'remarks' => $remarks,
             'className' => ClassModel::where('id', $student->class_id)->value('name'),
             'sectionName' => ClassSectionModel::where('id', $student->section_id)->value('name'),
             'categoryName' => StudentCategory::where('id', $student->category_id)->value('name'),
@@ -770,17 +778,27 @@ class StudentController extends Controller
 
         $classMap = ClassModel::pluck('name', 'id');
 
+        // When launched from the student list "Service Allocation" bulk action,
+        // the selected student ids arrive as ?ids=1,2,3 — scope the page to just those.
+        $selectedIds = collect(explode(',', (string) $request->query('ids')))
+            ->map(fn ($id) => (int) trim($id))
+            ->filter()
+            ->unique()
+            ->values();
+
         $students = User::where('user_type', 3)
             ->where('is_delete', 0)
             ->when($classIds !== null, fn ($q) => $q->whereIn('class_id', $classIds))
+            ->when($selectedIds->isNotEmpty(), fn ($q) => $q->whereIn('id', $selectedIds))
             ->when($request->class_id, fn ($q) => $q->where('class_id', $request->class_id))
             ->orderBy('name')
             ->get(['id', 'name', 'last_name', 'class_id', 'section_id', 'admission_number', 'transport_mode', 'accommodation_type', 'coaching_center', 'canteen_enrolled']);
 
         return view('tenant.sms.admin.students.services', [
-            'students' => $students,
-            'getClass' => $getClass,
-            'classMap' => $classMap,
+            'students'       => $students,
+            'getClass'       => $getClass,
+            'classMap'       => $classMap,
+            'selectionCount' => $selectedIds->count(),
         ]);
     }
 

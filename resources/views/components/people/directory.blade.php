@@ -124,6 +124,17 @@
     .people-action-row { display:none; align-items:center; flex-wrap:wrap; gap:10px; padding:16px 12px 4px; }
     .people-action-row.active { display:flex; }
     .people-action-label { color:var(--people-subtle); font-size:1rem; font-weight:600; margin-right:8px; }
+    /* ── Cross-page selection bar ── */
+    .people-selectionbar { display:none; align-items:center; flex-wrap:wrap; gap:12px; margin-top:14px; padding:10px 14px; border-radius:9px;
+        background:rgba(39,116,255,.08); border:1px solid rgba(39,116,255,.28); color:var(--people-text); font-weight:650; }
+    .people-selectionbar.show { display:flex; }
+    .people-selectionbar .bi { color:#2774ff; }
+    .people-selectionbar .people-sel-count { font-weight:800; color:#2774ff; }
+    .people-selectionbar .people-sel-hint { color:var(--people-subtle); font-weight:600; font-size:.84rem; }
+    .people-sel-clear { margin-left:auto; border:1px solid var(--people-border); background:var(--people-surface); color:var(--people-muted);
+        height:32px; padding:0 14px; border-radius:7px; font-weight:700; cursor:pointer; }
+    .people-sel-clear:hover { border-color:#e0483d; color:#e0483d; }
+    html.dark .people-selectionbar { background:rgba(39,116,255,.14); border-color:rgba(96,165,250,.4); }
     .people-pill, .people-action-row select, .people-action-row input[type="date"] { height:36px; border:1px solid var(--people-border) !important; background:var(--people-surface) !important; color:var(--people-muted) !important; border-radius:8px; padding:0 12px; font-weight:650; }
     .people-action-row select option { background:var(--people-surface); color:var(--people-text); }
     .people-pill { display:inline-flex; align-items:center; gap:7px; text-decoration:none; }
@@ -246,7 +257,8 @@
 </style>
 @endsection
 
-<div class="app-content people-shell {{ $isTeacherMode ? 'teacher-mode' : '' }}" id="{{ $uid }}">
+<div class="app-content people-shell {{ $isTeacherMode ? 'teacher-mode' : '' }}" id="{{ $uid }}"
+     data-print-title="{{ $title }}" data-print-date="{{ bs_date(now()) }}">
     <div class="container-fluid">
         <x-alert />
 
@@ -301,6 +313,15 @@
 
                 {{-- ── Action-row panels (hidden completely in teacher mode) ────────── --}}
                 @if(! $isTeacherMode)
+
+                {{-- Cross-page selection summary — actions below apply to ALL of these,
+                     even rows picked on other pagination pages. --}}
+                <div class="people-selectionbar" data-selection-bar>
+                    <i class="bi bi-check2-square"></i>
+                    <span><span class="people-sel-count" data-selection-count>0</span> {{ strtolower($peopleLabel) }}(s) selected</span>
+                    <span class="people-sel-hint">— every action below applies to all selected, across all pages</span>
+                    <button type="button" class="people-sel-clear" data-selection-clear><i class="bi bi-x-lg me-1"></i>Clear selection</button>
+                </div>
 
                 <div class="people-action-row active" data-people-panel="communication">
                     <span class="people-action-label">Communication Actions:</span>
@@ -361,7 +382,7 @@
                     <span class="people-action-label">Records Actions:</span>
                     @if($canRemarks)<button type="button" class="people-pill" data-needs-selection>Add Records</button>@endif
                     @if($canDocumentUpload)<button type="button" class="people-pill" data-needs-selection>Upload Files</button>@endif
-                    @if($canRemarks)<button type="button" class="people-pill" data-needs-selection>Remarks</button>@endif
+                    @if($canRemarks)<button type="button" class="people-pill" data-bulk-modal-target="#{{ $uid }}_remarks_modal"><i class="bi bi-chat-left-text"></i>Remarks</button>@endif
                     @if($mode === 'employee' && $canLeaveNote)<button type="button" class="people-pill" data-needs-selection>Leave Note</button>@endif
                     @if($mode === 'student' && $peopleCanAny('student_download_image'))<button type="button" class="people-pill" data-needs-selection>Download Image</button>@endif
                     @unless($canRemarks || $canDocumentUpload || ($mode === 'employee' && $canLeaveNote) || ($mode === 'student' && $peopleCanAny('student_download_image')))
@@ -372,9 +393,11 @@
                 <div class="people-action-row" data-people-panel="manage">
                     <span class="people-action-label">Manage Actions:</span>
                     @if($mode === 'student')
+                        {{-- Promotion is a session-rollover wizard with its own per-class
+                             student selection — it does NOT consume the directory selection. --}}
                         @if($canManageStudents)<a class="people-pill" href="{{ url('admin/academic/setup') }}">New Session Upgrade</a>@endif
                         @if($canManageStudents)<a class="people-pill" href="{{ url('admin/academic/setup') }}">Mid Session Upgrade</a>@endif
-                        @if($peopleCanAny('student_add_update'))<a class="people-pill" href="{{ url('admin/students/services') }}">Service Allocation</a>@endif
+                        @if($peopleCanAny('student_add_update'))<a class="people-pill" href="{{ url('admin/students/services') }}" data-selection-link>Service Allocation</a>@endif
                         @unless($canManageStudents || $peopleCanAny('student_add_update'))
                             <span class="people-muted">No manage permission.</span>
                         @endunless
@@ -479,21 +502,78 @@
     </div>
 </div>
 
+@if(! $isTeacherMode && $canRemarks)
+<div class="modal fade" id="{{ $uid }}_remarks_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" action="{{ route('admin.people.remarks.store') }}" data-bulk-form data-bulk-name="user_ids[]">
+            @csrf
+            <div class="modal-header">
+                <h5 class="modal-title">Add Remark</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select name="category" class="form-select">
+                        <option value="general">General</option>
+                        <option value="behaviour">Behaviour</option>
+                        <option value="academic">Academic</option>
+                        <option value="attendance">Attendance</option>
+                        <option value="discipline">Discipline</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Remark</label>
+                    <textarea name="remark" class="form-control" rows="5" maxlength="2000" required placeholder="This note will be added to every selected {{ $mode }}."></textarea>
+                </div>
+                <div class="form-text">The same remark is recorded against each selected {{ $mode }}, with the date and your name.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-chat-left-text me-1"></i>Save Remark</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const root = document.getElementById(@json($uid));
     if (!root) return;
 
-    const checkedIds = () => [...root.querySelectorAll('.people-row-check:checked')].map(input => input.value);
-    const syncMaster = () => {
-        const checks = [...root.querySelectorAll('.people-row-check')];
-        const master = root.querySelector('.people-master-check');
-        if (!master || checks.length === 0) return;
-        const selected = checks.filter(input => input.checked).length;
-        master.checked = selected === checks.length;
-        master.indeterminate = selected > 0 && selected < checks.length;
+    const MODE = @json($mode);
+    // Selection survives pagination: persisted per-mode for this browser tab.
+    const STORE_KEY = 'peopleSel:' + MODE;
+    const loadSel = () => {
+        try { return new Set((JSON.parse(sessionStorage.getItem(STORE_KEY) || '[]') || []).map(String)); }
+        catch (e) { return new Set(); }
     };
+    const saveSel = () => sessionStorage.setItem(STORE_KEY, JSON.stringify([...selected]));
+    let selected = loadSel();
+
+    const rowChecks = () => [...root.querySelectorAll('.people-row-check')];
+    const selectedIds = () => [...selected];
+    const bar = root.querySelector('[data-selection-bar]');
+    const countEl = root.querySelector('[data-selection-count]');
+
+    const refreshUi = () => {
+        // Reflect the persisted set onto whatever rows are on THIS page.
+        rowChecks().forEach(cb => { cb.checked = selected.has(String(cb.value)); });
+        const checks = rowChecks();
+        const master = root.querySelector('.people-master-check');
+        if (master && checks.length) {
+            const onPage = checks.filter(cb => cb.checked).length;
+            master.checked = onPage === checks.length;
+            master.indeterminate = onPage > 0 && onPage < checks.length;
+        }
+        if (countEl) countEl.textContent = selected.size;
+        if (bar) bar.classList.toggle('show', selected.size > 0);
+    };
+
+    // Restore selection made on other pages.
+    refreshUi();
 
     root.querySelectorAll('[data-people-tab]').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -504,24 +584,49 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    root.querySelector('.people-master-check')?.addEventListener('change', event => {
-        root.querySelectorAll('.people-row-check').forEach(input => input.checked = event.target.checked);
-        syncMaster();
+    // Row checkbox → add/remove from the persisted set.
+    root.addEventListener('change', event => {
+        const cb = event.target;
+        if (!cb.classList || !cb.classList.contains('people-row-check')) return;
+        if (cb.checked) selected.add(String(cb.value)); else selected.delete(String(cb.value));
+        saveSel();
+        refreshUi();
     });
-    root.querySelectorAll('.people-row-check').forEach(input => input.addEventListener('change', syncMaster));
 
+    // Master checkbox → toggles every row on the CURRENT page (selection on other pages is kept).
+    root.querySelector('.people-master-check')?.addEventListener('change', event => {
+        rowChecks().forEach(cb => {
+            if (event.target.checked) selected.add(String(cb.value)); else selected.delete(String(cb.value));
+        });
+        saveSel();
+        refreshUi();
+    });
+
+    // Clear the whole cross-page selection.
+    root.querySelector('[data-selection-clear]')?.addEventListener('click', () => {
+        selected.clear();
+        saveSel();
+        refreshUi();
+    });
+
+    const requireSelection = () => {
+        if (selected.size) return true;
+        alert('Please select at least one ' + MODE + ' first.');
+        return false;
+    };
+
+    // Bulk forms (SMS, Email, ID Card, Certificate) — submit the FULL cross-page selection.
     document.querySelectorAll(
-        `#${root.id} [data-bulk-form], #{{ $uid }}_email_modal [data-bulk-form], #{{ $uid }}_sms_modal [data-bulk-form]`
+        `#${root.id} [data-bulk-form], #{{ $uid }}_email_modal [data-bulk-form], #{{ $uid }}_sms_modal [data-bulk-form], #{{ $uid }}_remarks_modal [data-bulk-form]`
     ).forEach(form => {
         form.addEventListener('submit', event => {
             form.querySelectorAll('input[data-generated-id]').forEach(input => input.remove());
-            const ids = checkedIds();
-            if (!ids.length) {
+            if (!selected.size) {
                 event.preventDefault();
-                alert('Please select at least one {{ $mode }} first.');
+                alert('Please select at least one ' + MODE + ' first.');
                 return;
             }
-            ids.forEach(id => {
+            selectedIds().forEach(id => {
                 const input = document.createElement('input');
                 input.type = 'hidden';
                 input.name = form.dataset.bulkName;
@@ -533,18 +638,24 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     root.querySelectorAll('[data-needs-selection]').forEach(button => {
-        button.addEventListener('click', () => {
-            if (!checkedIds().length) alert('Please select at least one {{ $mode }} first.');
-        });
+        button.addEventListener('click', () => { requireSelection(); });
     });
 
     root.querySelectorAll('[data-bulk-modal-target]').forEach(button => {
         button.addEventListener('click', () => {
-            if (!checkedIds().length) {
-                alert('Please select at least one {{ $mode }} first.');
-                return;
-            }
+            if (!requireSelection()) return;
             bootstrap.Modal.getOrCreateInstance(document.querySelector(button.dataset.bulkModalTarget)).show();
+        });
+    });
+
+    // Redirect-style Manage actions — carry the selected ids to the destination page.
+    root.querySelectorAll('[data-selection-link]').forEach(link => {
+        const base = link.getAttribute('href');
+        link.addEventListener('click', event => {
+            if (!requireSelection()) { event.preventDefault(); return; }
+            const url = new URL(base, window.location.origin);
+            url.searchParams.set('ids', selectedIds().join(','));
+            link.setAttribute('href', url.toString());
         });
     });
 });

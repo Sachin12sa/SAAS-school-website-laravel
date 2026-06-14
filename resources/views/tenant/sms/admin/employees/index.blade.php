@@ -164,7 +164,15 @@
                 </td>
                 <td>
                     <div class="people-name">{{ $employee->name }} {{ $employee->last_name }}</div>
-                    <div class="people-muted">{{ $employee->gender ?: '—' }}</div>
+                    <div class="people-muted d-flex align-items-center gap-2 flex-wrap">
+                        <span>{{ $employee->gender ?: '—' }}</span>
+                        @if($employee->qualification)
+                            <span class="people-chip" style="font-size:.68rem;min-height:22px;padding:0 8px;"><i class="bi bi-mortarboard me-1"></i>{{ $employee->qualification }}</span>
+                        @endif
+                    </div>
+                    @if($employee->joining_date)
+                        <div class="people-muted" style="font-size:.74rem;"><i class="bi bi-calendar-check me-1"></i>Joined {{ bs_date($employee->joining_date) }}</div>
+                    @endif
                 </td>
                 <td>{{ $employee->department?->name ?? '—' }}</td>
                 <td>{{ $employee->designationModel()?->name ?? '—' }}</td>

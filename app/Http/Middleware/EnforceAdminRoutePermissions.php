@@ -57,6 +57,9 @@ class EnforceAdminRoutePermissions
         'admin/employees/login-deactivate*' => ['staff_password_view', 'create_user'],
         'admin/employees*' => ['staff_assigned', 'all_staffs', 'staff_view_only', 'create_user'],
 
+        // People-directory bulk remarks (students + staff)
+        'admin/people/remarks*' => ['merit', 'student_record_report', 'staff_view_only'],
+
         'admin/admission*' => ['admission_request', 'student_pre_registration', 'student_add_update'],
         'admin/classes*' => ['class_manage'],
         'admin/sections*' => ['section'],

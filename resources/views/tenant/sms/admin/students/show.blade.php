@@ -1022,6 +1022,31 @@
                                         <div class="detail-row"><span class="detail-label">Address</span><span class="detail-value">{{ $dash($studentAddress ?: $permanentAddress) }}</span></div>
                                     </div>
                                 </div>
+
+                                <div class="detail-panel">
+                                    <div class="detail-section-title"><i class="bi bi-chat-left-text-fill"></i>Remarks Log ({{ ($remarks ?? collect())->count() }})</div>
+                                    @forelse(($remarks ?? collect()) as $remark)
+                                        <div class="detail-box mb-2">
+                                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                                <div>
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary text-capitalize">{{ $remark->category ?: 'general' }}</span>
+                                                    <div class="mt-1" style="white-space:pre-wrap;">{{ $remark->remark }}</div>
+                                                    <div class="text-muted small mt-1">
+                                                        <i class="bi bi-person me-1"></i>{{ $remark->author?->name ? trim($remark->author->name.' '.($remark->author->last_name ?? '')) : 'System' }}
+                                                        · <i class="bi bi-calendar3 me-1"></i>{{ bs_datetime($remark->created_at) }}
+                                                    </div>
+                                                </div>
+                                                @if($canEditStudent)
+                                                    <x-confirm-modal :action="route('admin.people.remarks.destroy', $remark->id)" message="Delete this remark? This cannot be undone." method="DELETE">
+                                                        <button type="button" class="btn btn-sm btn-outline-danger" title="Delete remark"><i class="bi bi-trash3"></i></button>
+                                                    </x-confirm-modal>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <div class="empty-state">No remarks recorded yet. Select this student in the list and use <strong>Records → Remarks</strong> to add one.</div>
+                                    @endforelse
+                                </div>
                             </div>
                         </section>
                     </main>

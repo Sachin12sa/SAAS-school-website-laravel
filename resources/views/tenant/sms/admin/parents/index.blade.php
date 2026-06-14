@@ -57,13 +57,21 @@
                         @endif
                         <div>
                             <div class="people-name">{{ $parent->name }} {{ $parent->last_name }}</div>
-                            <div class="people-muted">{{ $parent->gender ?: '—' }}</div>
+                            <div class="people-muted d-flex align-items-center gap-2 flex-wrap">
+                                <span>{{ $parent->gender ?: '—' }}</span>
+                                @if($parent->username)
+                                    <span class="people-chip" style="font-size:.68rem;min-height:22px;padding:0 8px;"><i class="bi bi-person-badge me-1"></i>{{ $parent->username }}</span>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 </td>
                 <td>
-                    <div>{{ $parent->email ?: '—' }}</div>
-                    <div class="people-muted">{{ $parent->mobile_number ?: '—' }}</div>
+                    <div><i class="bi bi-envelope text-muted me-1"></i>{{ $parent->email ?: '—' }}</div>
+                    <div class="people-muted"><i class="bi bi-telephone me-1"></i>{{ $parent->mobile_number ?: '—' }}</div>
+                    @if($parent->perm_address)
+                        <div class="people-muted"><i class="bi bi-geo-alt me-1"></i>{{ \Illuminate\Support\Str::limit($parent->perm_address, 40) }}</div>
+                    @endif
                 </td>
                 <td>{{ $parent->occupation ?: '—' }}</td>
                 <td>

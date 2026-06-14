@@ -1841,12 +1841,20 @@
         /* ── Row visibility for selective print ── */
         .people-table tbody tr.print-hide { display: none !important; }
 
-        /* ── Print header ── */
+        /* ── Links print as plain black text — kill Chrome's "(url)" append & chip styling ── */
+        .people-shell a { color: #000 !important; text-decoration: none !important; background: none !important; border: 0 !important; padding: 0 !important; }
+        .people-shell a::after { content: "" !important; }
+
+        /* ── Print header — title follows the page (Students / Parents / Employees) ── */
         .people-shell::before {
-            content: "{{ tenant('name') ?? 'School' }} — Student Report — " attr(data-print-date);
+            content: "{{ tenant('name') ?? 'School' }} — " attr(data-print-title) " — " attr(data-print-date);
             display: block; font-size: 12pt; font-weight: bold;
             border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px;
         }
+
+        /* ── Hide any floating assistant / chatbot widget in print ── */
+        #chatbot-widget, .chatbot-launcher, .ai-assistant-widget,
+        iframe[id*="chat"], iframe[title*="chat" i] { display: none !important; }
 
         /* ── Page setup ── */
         @page { size: A4 landscape; margin: 1.2cm; }

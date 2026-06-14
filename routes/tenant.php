@@ -287,6 +287,10 @@ Route::get('students/search-sibling', [StudentController::class, 'searchSibling'
 Route::get('students/login-deactivate', [\App\Http\Controllers\Tenant\SMS\Admin\LoginDeactivateController::class, 'students'])->name('students.login-deactivate');
 Route::get('students/services', [StudentController::class, 'servicesPage'])->name('students.services');
 Route::post('students/services', [StudentController::class, 'saveServices'])->name('students.services.save');
+
+// People-directory bulk remarks (students + staff)
+Route::post('people/remarks', [\App\Http\Controllers\Tenant\SMS\Admin\PeopleRemarkController::class, 'store'])->name('people.remarks.store');
+Route::delete('people/remarks/{remark}', [\App\Http\Controllers\Tenant\SMS\Admin\PeopleRemarkController::class, 'destroy'])->name('people.remarks.destroy');
 Route::resource('students', StudentController::class)->except(['show']);
 Route::get('students/{id}/identity/qr', [StudentController::class, 'identityQr'])->whereNumber('id')->name('students.identity.qr');
 Route::get('students/{id}/identity/barcode', [StudentController::class, 'identityBarcode'])->whereNumber('id')->name('students.identity.barcode');
@@ -549,7 +553,7 @@ Route::prefix('report-card')->name('report-card.')->middleware('check_feature:ex
 
 // ── Employee CRUD ──────────────────────────────────────────────────────────────
 Route::get   ('employees',           [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'index'])  ->name('employees.index');
-Route::get   ('employees/export',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'export']) ->name('employees.export')->middleware('audit:export,employees');
+Route::match(['get', 'post'], 'employees/export',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'export']) ->name('employees.export')->middleware('audit:export,employees');
 Route::get   ('employees/create',    [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'create']) ->name('employees.create');
 Route::patch ('employees/{id}/personal-permissions', [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'updatePersonalPermissions'])->name('employees.personal-permissions.update');
 Route::get   ('employees/{id}',      [\App\Http\Controllers\Tenant\SMS\Admin\EmployeeController::class, 'show'])   ->whereNumber('id')->name('employees.show');
@@ -1210,7 +1214,7 @@ Route::post('parents/ajax', [ParentController::class, 'storeAjax'])->name('paren
 // ══ SMS Core (part 2) — gated: feature:sms ═══════════════════════════════════
 Route::middleware('check_feature:sms')->group(function () {
 
-Route::get('parents/export',                           [ParentController::class, 'export'])       ->name('parents.export')->middleware('audit:export,parents');
+Route::match(['get', 'post'], 'parents/export',        [ParentController::class, 'export'])       ->name('parents.export')->middleware('audit:export,parents');
 Route::get('parents/{id}/my-students',                 [ParentController::class, 'myStudents'])   ->name('parents.my-students');
 Route::post('parents/{parent_id}/assign/{student_id}', [ParentController::class, 'assignStudent'])->name('parents.assign-student');
 Route::delete('parents/{parent_id}/remove-student/{student_id}', [ParentController::class, 'removeStudent'])->name('parents.remove-student');
