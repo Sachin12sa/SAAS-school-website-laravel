@@ -4,12 +4,31 @@ namespace App\Services\Quiz;
 
 use App\Models\Quiz\QuizChapter;
 use App\Models\Quiz\QuizQuestion;
+use App\Models\Quiz\SchoolQuizSubject;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class QuizSubjectCatalogService
 {
+    /**
+     * Curriculum category per subject id (Nepal CDC):
+     *   core     = compulsory, available to every school
+     *   optional = CDC elective — a school opts in per grade
+     *   local    = school-specific (mother tongue / local curriculum)
+     */
+    public const CATEGORIES = [
+        1 => 'core', 3 => 'core', 54 => 'core', 55 => 'core',
+        57 => 'core', 153 => 'core', 157 => 'core',
+        58 => 'optional', 59 => 'optional', 60 => 'optional', 61 => 'optional',
+        94 => 'local',
+    ];
+
+    public function categoryOf(int $subjectId): string
+    {
+        return self::CATEGORIES[$subjectId] ?? 'optional';
+    }
+
     private array $fallbackNames = [
         1 => 'Mathematics',
         3 => 'Social Studies',
@@ -33,6 +52,9 @@ class QuizSubjectCatalogService
             return collect();
         }
 
+        // Optional/local subjects this school has switched on for the grade.
+        $enabled = $this->enabledSubjectIds($grade);
+
         return QuizQuestion::withoutGlobalScope('tenant')
             ->whereNull('tenant_id')
             ->whereIn('status', ['draft', 'review', 'published'])
@@ -41,12 +63,52 @@ class QuizSubjectCatalogService
             ->distinct()
             ->orderBy('subject_id')
             ->get()
-            ->map(fn ($row) => (object) [
-                'id' => (int) $row->subject_id,
-                'subject_id' => (int) $row->subject_id,
-                'name' => $this->label((int) $row->subject_id),
-                'code' => $this->code((int) $row->subject_id),
+            ->map(fn ($row) => (int) $row->subject_id)
+            // core is always available; optional/local only if the school enabled it
+            ->filter(fn ($id) => $this->categoryOf($id) === 'core' || $enabled->contains($id))
+            ->values()
+            ->map(fn ($id) => (object) [
+                'id'         => $id,
+                'subject_id' => $id,
+                'name'       => $this->label($id),
+                'code'       => $this->code($id),
+                'category'   => $this->categoryOf($id),
             ]);
+    }
+
+    /** Subject ids (with master-bank questions) for a grade, grouped by category — for the admin setup UI. */
+    public function availableByCategory(?int $grade = null): array
+    {
+        if (! Schema::hasTable('quiz_questions')) {
+            return ['core' => [], 'optional' => [], 'local' => []];
+        }
+
+        $rows = QuizQuestion::withoutGlobalScope('tenant')
+            ->whereNull('tenant_id')
+            ->whereIn('status', ['draft', 'review', 'published'])
+            ->when($grade, fn ($q) => $q->where('class_id', $grade))
+            ->select('subject_id')->distinct()->get();
+
+        $out = ['core' => [], 'optional' => [], 'local' => []];
+        foreach ($rows as $row) {
+            $id = (int) $row->subject_id;
+            $out[$this->categoryOf($id)][] = (object) ['id' => $id, 'name' => $this->label($id)];
+        }
+        foreach ($out as &$list) {
+            usort($list, fn ($a, $b) => strcmp($a->name, $b->name));
+        }
+
+        return $out;
+    }
+
+    /** Optional/local subject ids the current school has enabled for a grade. */
+    public function enabledSubjectIds(?int $grade = null): Collection
+    {
+        if (! $grade || ! Schema::hasTable('school_quiz_subjects')) {
+            return collect();
+        }
+
+        return SchoolQuizSubject::where('grade', $grade)->pluck('subject_id')->map(fn ($i) => (int) $i);
     }
 
     public function label(?int $subjectId): string

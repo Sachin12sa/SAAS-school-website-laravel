@@ -2591,6 +2591,7 @@
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([
+                                ['admin.quiz.subjects.index',      'bi-list-check',         'Subjects'],
                                 ['admin.quiz.competitions.index',  'bi-trophy-fill',        'Competitions'],
                                 ['admin.quiz.leaderboards.index',  'bi-bar-chart-fill',     'Leaderboards'],
                                 ['admin.quiz.attempts.index',      'bi-flag-fill',          'Attempts'],

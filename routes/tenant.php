@@ -196,6 +196,8 @@ Route::get('/reports/hostel-occupancy', [OperationalReportController::class, 'ho
 Route::get('/reports/transport-finance', [OperationalReportController::class, 'transportFinance'])->middleware('check_feature:transport')->name('reports.transport-finance');
 
 Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
+    Route::get('subjects', [\App\Http\Controllers\Tenant\SMS\Admin\QuizSubjectController::class, 'index'])->name('subjects.index');
+    Route::post('subjects', [\App\Http\Controllers\Tenant\SMS\Admin\QuizSubjectController::class, 'update'])->name('subjects.update');
     Route::get('competitions', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'index'])->name('competitions.index');
     Route::get('competitions/create', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'create'])->name('competitions.create');
     Route::post('competitions', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'store'])->name('competitions.store');
