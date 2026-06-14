@@ -4,9 +4,9 @@
 <div class="d-flex align-items-center justify-content-between mb-4">
     <div>
         <h4 class="mb-0 fw-bold d-flex align-items-center gap-2">
-            <i class="bi bi-people-fill text-primary"></i> Students By Class
+            <i class="bi bi-pencil-square text-primary"></i> Students By Class — Mass Edit
         </h4>
-        <div class="text-muted small">View student list filtered by class and section</div>
+        <div class="text-muted small">Filter by class, select students, and edit shared fields for all of them at once</div>
     </div>
 </div>
 
@@ -66,16 +66,27 @@
 
 {{-- ── Student Table ────────────────────────────────────────────── --}}
 <div class="card">
-    <div class="card-header d-flex align-items-center justify-content-between"
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2"
          style="border-left: 4px solid #10b981;">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-table text-success"></i>
             <span class="fw-semibold">Student List</span>
+            @if(request('class_id'))
+                <span class="badge bg-success bg-opacity-10 text-success">
+                    {{ $students->count() }} student(s)
+                </span>
+            @endif
         </div>
-        @if(request('class_id'))
-            <span class="badge bg-success bg-opacity-10 text-success">
-                {{ $students->count() }} student(s)
-            </span>
+        @if(request('class_id') && $students->count())
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary bg-opacity-10 text-primary" id="mass-sel-badge" style="display:none;">
+                    <span id="mass-sel-count">0</span> selected
+                </span>
+                <button type="button" class="btn btn-sm btn-primary fw-semibold" id="mass-edit-btn"
+                        data-bs-toggle="modal" data-bs-target="#massEditModal" disabled>
+                    <i class="bi bi-pencil-square me-1"></i>Mass Edit
+                </button>
+            </div>
         @endif
     </div>
     <div class="card-body p-0">
@@ -86,10 +97,13 @@
             </div>
         @else
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0" id="mass-table">
                     <thead>
                         <tr>
-                            <th class="ps-4" width="60">#</th>
+                            <th class="ps-4" width="44">
+                                <input type="checkbox" class="form-check-input" id="mass-master-check">
+                            </th>
+                            <th width="50">#</th>
                             <th>Photo</th>
                             <th>Name</th>
                             <th>Class</th>
@@ -102,7 +116,10 @@
                     <tbody>
                         @forelse($students as $key => $student)
                             <tr>
-                                <td class="ps-4 text-muted small">{{ $key + 1 }}</td>
+                                <td class="ps-4">
+                                    <input type="checkbox" class="form-check-input mass-row-check" value="{{ $student->id }}">
+                                </td>
+                                <td class="text-muted small">{{ $key + 1 }}</td>
 
                                 {{-- Photo --}}
                                 <td>
@@ -167,7 +184,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center py-5 text-muted">
+                                <td colspan="9" class="text-center py-5 text-muted">
                                     <i class="bi bi-people d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
                                     <div class="small fw-semibold">No students found for the selected filter</div>
                                 </td>
@@ -180,29 +197,210 @@
     </div>
 </div>
 
+{{-- ── Mass Edit Modal ──────────────────────────────────────────── --}}
+<div class="modal fade" id="massEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('admin.admission.multi-class.mass-update') }}" id="mass-edit-form">
+            @csrf
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-primary"></i>Mass Edit Students</h5>
+                    <div class="text-muted small">Applies to <strong><span id="mass-modal-count">0</span></strong> selected student(s). Tick a field to change it — untouched fields stay as they are.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {{-- ids[] injected here by JS --}}
+                <div id="mass-ids-holder"></div>
+
+                {{-- Move to Class & Section --}}
+                <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input mass-apply" type="checkbox" name="apply_class" value="1" id="apply_class" data-targets="m_class_id,m_section_id">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold mb-1" for="apply_class">Move to Class / Section</label>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <select name="class_id" id="m_class_id" class="form-select form-select-sm" disabled>
+                                    <option value="">— Select Class —</option>
+                                    @foreach($classes as $class)
+                                        <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <select name="section_id" id="m_section_id" class="form-select form-select-sm" disabled>
+                                    <option value="">— No / clear section —</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-text">Leaving section blank clears it (a section from the old class won't carry over).</div>
+                    </div>
+                </div>
+
+                {{-- Academic Session --}}
+                <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input mass-apply" type="checkbox" name="apply_session" value="1" id="apply_session" data-targets="m_session_id">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold mb-1" for="apply_session">Academic Session</label>
+                        <select name="session_id" id="m_session_id" class="form-select form-select-sm" disabled>
+                            <option value="">— Select Session —</option>
+                            @foreach($sessions as $session)
+                                <option value="{{ $session->id }}">{{ $session->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                {{-- Category --}}
+                <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input mass-apply" type="checkbox" name="apply_category" value="1" id="apply_category" data-targets="m_category_id">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold mb-1" for="apply_category">Student Category</label>
+                        <select name="category_id" id="m_category_id" class="form-select form-select-sm" disabled>
+                            <option value="">— Select Category —</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                {{-- Status --}}
+                <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input mass-apply" type="checkbox" name="apply_status" value="1" id="apply_status" data-targets="m_status">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold mb-1" for="apply_status">Account Status</label>
+                        <select name="status" id="m_status" class="form-select form-select-sm" disabled>
+                            <option value="1">Enabled</option>
+                            <option value="0">Disabled</option>
+                        </select>
+                    </div>
+                </div>
+
+                {{-- Result --}}
+                <div class="d-flex align-items-start gap-3 py-2">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input mass-apply" type="checkbox" name="apply_result" value="1" id="apply_result" data-targets="m_result_status">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold mb-1" for="apply_result">Result Visibility</label>
+                        <select name="result_status" id="m_result_status" class="form-select form-select-sm" disabled>
+                            <option value="1">Enabled</option>
+                            <option value="0">Disabled</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Apply to Selected</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @push('scripts')
 <script>
-// AJAX section load on class change
-document.getElementById('class-select').addEventListener('change', function () {
-    const classId = this.value;
+const SECTIONS_URL = '{{ route('admin.students.sections') }}';
+
+// ── Filter: load sections for the chosen class ──────────────────────────────
+document.getElementById('class-select')?.addEventListener('change', function () {
     const sectionSelect = document.getElementById('section-select');
-
-    // Clear existing options
     sectionSelect.innerHTML = '<option value="">— All Sections —</option>';
-
-    if (!classId) return;
-
-    fetch('{{ route('admin.students.sections') }}?class_id=' + classId)
+    if (!this.value) return;
+    fetch(SECTIONS_URL + '?class_id=' + this.value)
         .then(r => r.json())
-        .then(data => {
-            data.forEach(function (sec) {
-                const opt = document.createElement('option');
-                opt.value = sec.id;
-                opt.textContent = sec.name;
-                sectionSelect.appendChild(opt);
+        .then(data => data.forEach(sec => {
+            const opt = document.createElement('option');
+            opt.value = sec.id; opt.textContent = sec.name;
+            sectionSelect.appendChild(opt);
+        }));
+});
+
+// ── Mass edit selection + modal wiring ──────────────────────────────────────
+(function () {
+    const master   = document.getElementById('mass-master-check');
+    const rowBoxes = () => [...document.querySelectorAll('.mass-row-check')];
+    const btn      = document.getElementById('mass-edit-btn');
+    const badge    = document.getElementById('mass-sel-badge');
+    const countEl  = document.getElementById('mass-sel-count');
+    const modalCnt = document.getElementById('mass-modal-count');
+    if (!btn) return;
+
+    const selectedIds = () => rowBoxes().filter(b => b.checked).map(b => b.value);
+
+    function sync() {
+        const ids = selectedIds();
+        const n = ids.length;
+        btn.disabled = n === 0;
+        if (countEl) countEl.textContent = n;
+        if (modalCnt) modalCnt.textContent = n;
+        if (badge) badge.style.display = n ? 'inline-block' : 'none';
+        if (master) {
+            const all = rowBoxes().length;
+            master.checked = n > 0 && n === all;
+            master.indeterminate = n > 0 && n < all;
+        }
+    }
+
+    master?.addEventListener('change', e => {
+        rowBoxes().forEach(b => b.checked = e.target.checked);
+        sync();
+    });
+    document.getElementById('mass-table')?.addEventListener('change', e => {
+        if (e.target.classList.contains('mass-row-check')) sync();
+    });
+
+    // Apply-toggle: a field's inputs are only enabled (and thus submitted) when ticked.
+    document.querySelectorAll('.mass-apply').forEach(chk => {
+        chk.addEventListener('change', () => {
+            (chk.dataset.targets || '').split(',').forEach(id => {
+                const el = document.getElementById(id.trim());
+                if (el) { el.disabled = !chk.checked; if (!chk.checked) el.value = ''; }
             });
         });
-});
+    });
+
+    // Modal class → load its sections
+    document.getElementById('m_class_id')?.addEventListener('change', function () {
+        const sec = document.getElementById('m_section_id');
+        sec.innerHTML = '<option value="">— No / clear section —</option>';
+        if (!this.value) return;
+        fetch(SECTIONS_URL + '?class_id=' + this.value)
+            .then(r => r.json())
+            .then(data => data.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id; opt.textContent = s.name;
+                sec.appendChild(opt);
+            }));
+    });
+
+    // On submit: inject the selected ids and require at least one field
+    document.getElementById('mass-edit-form')?.addEventListener('submit', function (e) {
+        const ids = selectedIds();
+        if (!ids.length) { e.preventDefault(); alert('Select at least one student first.'); return; }
+        if (![...document.querySelectorAll('.mass-apply')].some(c => c.checked)) {
+            e.preventDefault(); alert('Tick at least one field to change.'); return;
+        }
+        const holder = document.getElementById('mass-ids-holder');
+        holder.innerHTML = '';
+        ids.forEach(id => {
+            const input = document.createElement('input');
+            input.type = 'hidden'; input.name = 'ids[]'; input.value = id;
+            holder.appendChild(input);
+        });
+    });
+
+    sync();
+})();
 </script>
 @endpush
 @endsection

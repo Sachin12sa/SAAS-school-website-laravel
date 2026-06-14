@@ -1070,6 +1070,8 @@ Route::delete('admission/category/{id}',  [AdmissionCategoryController::class, '
 // ── Multi Class (student list by class+section) ────────────────────────────────
 Route::middleware('check_feature:multi_class')->group(function () {
     Route::get('admission/multi-class', [AdmissionMultiClassController::class, 'index'])->name('admission.multi-class');
+    Route::post('admission/multi-class/mass-update', [AdmissionMultiClassController::class, 'massUpdate'])
+        ->middleware('can_access:student_add_update')->name('admission.multi-class.mass-update');
 });
 
 // ── Multiple Import ────────────────────────────────────────────────────────────
