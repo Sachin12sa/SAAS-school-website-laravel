@@ -13,6 +13,7 @@ class StaffImporter extends BaseImporter
 {
     private ?array $usedEmails = null;
     private ?array $usedUsernames = null;
+    private ?string $usernameBase = null;
     private int $usernameCounter = 0;
 
     public function type(): string
@@ -175,12 +176,17 @@ class StaffImporter extends BaseImporter
         $this->usedUsernames = User::withoutGlobalScope('tenant')
             ->where('tenant_id', $tenantId)
             ->pluck('username')->mapWithKeys(fn ($u) => [strtolower((string) $u) => true])->toArray();
+
+        // Usernames are prefixed with the school subdomain + role letter, e.g.
+        // "sainte001" — matching the student import (subdomain + "s" + number).
+        $subdomain = \App\Models\Tenant::find($tenantId)?->subdomain ?? $tenantId;
+        $this->usernameBase = preg_replace('/[^a-z0-9]/', '', strtolower((string) $subdomain)).'e';
     }
 
     private function nextUsername(): string
     {
         do {
-            $username = 'e'.Str::padLeft(++$this->usernameCounter + 1000, 4, '0');
+            $username = $this->usernameBase.str_pad((string) ++$this->usernameCounter, 3, '0', STR_PAD_LEFT);
         } while (isset($this->usedUsernames[$username]));
 
         return $username;
