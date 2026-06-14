@@ -29,7 +29,7 @@
                 <span class="ai-chip">✦ AI Assisted</span>
             </h4>
             <div class="text-muted small">
-                Upload any CSV — AI detects whether it holds students, staff, parents, books or classes,
+                Upload any CSV — AI detects whether it holds students, staff, parents, subjects, books or classes,
                 maps the columns, and imports it into the right module.
             </div>
         </div>

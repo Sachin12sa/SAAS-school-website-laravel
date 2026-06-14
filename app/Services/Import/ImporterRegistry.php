@@ -12,10 +12,11 @@ class ImporterRegistry
 {
     /** @var array<string, class-string<BaseImporter>> */
     private const IMPORTERS = [
-        'staff'   => StaffImporter::class,
-        'parents' => ParentImporter::class,
-        'books'   => BookImporter::class,
-        'classes' => ClassImporter::class,
+        'staff'    => StaffImporter::class,
+        'parents'  => ParentImporter::class,
+        'books'    => BookImporter::class,
+        'classes'  => ClassImporter::class,
+        'subjects' => SubjectImporter::class,
     ];
 
     /** Student headers used only for entity auto-detection */

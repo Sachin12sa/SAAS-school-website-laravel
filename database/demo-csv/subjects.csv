@@ -1,0 +1,12 @@
+name,code,type,full_marks,pass_marks,practical_full_marks,practical_pass_marks,credit_hour,author
+English,ENG,Theory,100,40,0,0,4,
+Nepali,NEP,Theory,100,40,0,0,4,
+Mathematics,MATH,Theory,100,40,0,0,5,
+Science,SCI,Theory,75,30,25,10,4,
+Social Studies,SOC,Theory,100,40,0,0,4,
+Health & Physical Education,HPE,Theory,75,30,25,10,3,
+Computer Science,COMP,Practical,50,20,50,20,3,
+Optional Mathematics,OMATH,Theory,100,40,0,0,4,
+Accountancy,ACC,Theory,100,40,0,0,4,
+Economics,ECO,Theory,100,40,0,0,4,
+Moral Education,MORAL,Theory,50,20,0,0,2,
