@@ -146,7 +146,7 @@ class SmartTimetableController extends Controller
     /**
      * One-click "normal Nepali school day" period generator. Reads the saved
      * operating hours (most-common active day, else 09:00–16:00) and lays out
-     * 45-minute periods with a 30-minute Tiffin break near the middle.
+     * 45-minute periods with two short (10') breaks and a 30' Tiffin break.
      * Idempotent: re-running updates the same-named 'normal' periods.
      */
     public function generateTimeSlots(Request $request)
@@ -164,7 +164,6 @@ class SmartTimetableController extends Controller
         }
 
         $periodLen = 45;
-        $breakLen = 30;
         $toMin = fn ($t) => ((int) substr($t, 0, 2)) * 60 + (int) substr($t, 3, 2);
         $toStr = fn ($m) => sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
 
@@ -174,23 +173,30 @@ class SmartTimetableController extends Controller
             $endMin = $startMin + 420; // default 7-hour day
         }
 
-        $mid = $startMin + intdiv($endMin - $startMin, 2);
+        // Breaks after specific period numbers: two short (10') + one Tiffin (30').
+        $breaksAfter = [
+            2 => ['Short Break 1', 10],
+            4 => ['Tiffin Break', 30],
+            6 => ['Short Break 2', 10],
+        ];
+
         $cursor = $startMin;
-        $periodNo = 1;
-        $breakDone = false;
+        $periodNo = 0;
         $rows = [];
 
         while ($cursor + $periodLen <= $endMin) {
-            if (! $breakDone && $cursor >= $mid && ($cursor + $breakLen + $periodLen) <= $endMin) {
-                $rows[] = ['name' => 'Tiffin Break', 'start' => $cursor, 'end' => $cursor + $breakLen, 'break' => true];
-                $cursor += $breakLen;
-                $breakDone = true;
-
-                continue;
-            }
+            $periodNo++;
             $rows[] = ['name' => "Period {$periodNo}", 'start' => $cursor, 'end' => $cursor + $periodLen, 'break' => false];
             $cursor += $periodLen;
-            $periodNo++;
+
+            if (isset($breaksAfter[$periodNo])) {
+                [$bName, $bLen] = $breaksAfter[$periodNo];
+                // Only drop in the break if at least one more period still fits after it.
+                if ($cursor + $bLen + $periodLen <= $endMin) {
+                    $rows[] = ['name' => $bName, 'start' => $cursor, 'end' => $cursor + $bLen, 'break' => true];
+                    $cursor += $bLen;
+                }
+            }
         }
 
         if (empty($rows)) {
@@ -213,8 +219,9 @@ class SmartTimetableController extends Controller
         });
 
         $periods = collect($rows)->where('break', false)->count();
+        $breaks = collect($rows)->where('break', true)->count();
 
-        return back()->with('success', "Generated {$periods} periods + a Tiffin break for a normal day ({$start}–{$end}). Adjust any row below if needed.");
+        return back()->with('success', "Generated {$periods} periods + {$breaks} breaks (two short + a Tiffin) for a normal day ({$start}–{$end}). Adjust any row below if needed.");
     }
 
     public function updateTimeSlot(Request $request, TimeSlot $timeSlot)
@@ -229,16 +236,66 @@ class SmartTimetableController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
-        $timeSlot->update($data + [
-            'is_break' => $request->boolean('is_break'),
-            'is_active' => $request->boolean('is_active'),
-        ]);
+        $shifted = 0;
+        DB::transaction(function () use ($timeSlot, $data, $request, &$shifted) {
+            $timeSlot->update($data + [
+                'is_break' => $request->boolean('is_break'),
+                'is_active' => $request->boolean('is_active'),
+            ]);
+
+            // Cascade: move every following period of the same day type so the day
+            // stays contiguous (each starts when the previous ends, duration kept).
+            $shifted = $this->cascadeFollowingSlots($timeSlot->fresh());
+        });
+
+        $message = $shifted > 0
+            ? "Time slot updated; {$shifted} following period(s) shifted to stay contiguous."
+            : 'Time slot updated.';
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => 'Time slot updated.']);
+            return response()->json(['message' => $message]);
         }
 
-        return back()->with('success', 'Time slot updated.');
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Re-chain the periods that come after $edited (same day type) so each one
+     * begins where the previous ends, keeping each slot's own duration.
+     * Returns how many slots were moved.
+     */
+    private function cascadeFollowingSlots(TimeSlot $edited): int
+    {
+        $toMin = fn ($t) => ((int) substr((string) $t, 0, 2)) * 60 + (int) substr((string) $t, 3, 2);
+        $toStr = fn ($m) => sprintf('%02d:%02d', intdiv($m, 60) % 24, $m % 60);
+
+        $all = TimeSlot::where('day_type', $edited->day_type)
+            ->orderBy('sort_order')->orderBy('start_time')->orderBy('id')->get();
+
+        $idx = $all->search(fn ($s) => (int) $s->id === (int) $edited->id);
+        if ($idx === false) {
+            return 0;
+        }
+
+        $cursor = $toMin($edited->end_time);
+        $moved = 0;
+
+        foreach ($all->slice($idx + 1) as $slot) {
+            $duration = max(5, $toMin($slot->end_time) - $toMin($slot->start_time));
+            $newStart = $toStr($cursor);
+            $newEnd = $toStr($cursor + $duration);
+
+            if (substr((string) $slot->start_time, 0, 5) !== $newStart || substr((string) $slot->end_time, 0, 5) !== $newEnd) {
+                $slot->start_time = $newStart;
+                $slot->end_time = $newEnd;
+                $slot->saveQuietly();
+                $moved++;
+            }
+
+            $cursor += $duration;
+        }
+
+        return $moved;
     }
 
     public function destroyTimeSlot(TimeSlot $timeSlot)

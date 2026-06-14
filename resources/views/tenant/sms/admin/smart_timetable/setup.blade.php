@@ -139,13 +139,13 @@
             <x-ui.panel title="Time Slots" icon="bi-clock-history" icon-class="text-warning">
                 <div class="panel-body border-bottom">
                     <form method="POST" action="{{ route('admin.smart-timetable.time-slots.generate') }}"
-                          onsubmit="return confirm('Generate a standard Nepali school timetable (45-min periods + a Tiffin break) from your saved operating hours? Existing periods with the same names are updated.');"
+                          onsubmit="return confirm('Generate a standard Nepali school timetable (45-min periods + two 10-min breaks + a 30-min Tiffin break) from your saved operating hours? Existing periods with the same names are updated.');"
                           class="mb-3">
                         @csrf
                         <button class="btn btn-warning w-100 stable-action">
                             <i class="bi bi-magic me-1"></i>Generate basic timetable from operating hours
                         </button>
-                        <div class="form-text">Builds Period 1…N with a Tiffin break, based on your active Operating Days. Save Operating Days first to use custom hours.</div>
+                        <div class="form-text">Builds Period 1…N with two 10-min breaks and a 30-min Tiffin break, from your active Operating Days. Editing a period's time auto-shifts the periods after it. Save Operating Days first to use custom hours.</div>
                     </form>
                     <form method="POST" action="{{ route('admin.smart-timetable.time-slots.store') }}" class="row g-2 align-items-end js-ajax-form">
                         @csrf
