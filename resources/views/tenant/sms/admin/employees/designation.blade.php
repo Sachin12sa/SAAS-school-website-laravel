@@ -106,9 +106,11 @@
                                             <div>
                                                 <span class="fw-semibold small">{{ $desig->name }}</span>
                                                 @if($desig->isBuiltIn())
-                                                    <span class="badge bg-primary bg-opacity-10 text-primary ms-1" style="font-size:.62rem;">Built-in</span>
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary ms-1" style="font-size:.62rem;"
+                                                          title="Recognized standard role — comes with preset permissions you can fine-tune.">Standard</span>
                                                 @else
-                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1" style="font-size:.62rem;">Custom</span>
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary ms-1" style="font-size:.62rem;"
+                                                          title="A role your school defined — no preset permissions.">Custom</span>
                                                 @endif
                                                 <div class="text-muted" style="font-size:.72rem;">{{ $desig->employees_count }} staff</div>
                                             </div>

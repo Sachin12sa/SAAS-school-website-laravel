@@ -226,8 +226,9 @@
             <div class="card-body">
                 <div class="row g-3">
                     @foreach($batch->csv_class_pairs as $pair)
-                        @php $key = urlencode($pair['class_raw'] . '|' . $pair['section_raw']); @endphp
-                        @php $am = $autoMap[$key] ?? ['class_id' => null, 'section_id' => null, 'matched' => false]; @endphp
+                        @php $rawKey = $pair['class_raw'] . '|' . $pair['section_raw']; @endphp
+                        @php $key = urlencode($rawKey); @endphp
+                        @php $am = $autoMap[$rawKey] ?? ['class_id' => null, 'section_id' => null, 'matched' => false]; @endphp
                         <div class="col-md-6">
                             <div class="map-cell h-100 {{ $am['matched'] ? 'is-matched' : '' }}">
                                 <div class="map-cell-head">
