@@ -74,25 +74,34 @@
 
                 <div class="row g-2">
                     @foreach ($getTeacherClass as $teacher)
+                    @php $assignedTo = $assignedMap[$teacher->id] ?? null; @endphp
                     <div class="col-md-4 col-sm-6">
                         <label class="d-flex align-items-center gap-2 p-3 rounded-3 border teacher-card
                             {{ in_array($teacher->id, (array) old('teacher_id', [])) ? 'border-success bg-success bg-opacity-10' : '' }}"
-                            style="cursor:pointer;transition:all .15s">
+                            style="cursor:{{ $assignedTo ? 'not-allowed' : 'pointer' }};transition:all .15s;{{ $assignedTo ? 'opacity:.55;' : '' }}"
+                            title="{{ $assignedTo ? 'Already class teacher of '.$assignedTo : '' }}">
                             <input type="checkbox"
                                 name="teacher_id[]"
                                 value="{{ $teacher->id }}"
                                 class="teacher-cb form-check-input mt-0 flex-shrink-0"
                                 style="width:18px;height:18px;accent-color:#198754"
+                                {{ $assignedTo ? 'disabled' : '' }}
                                 {{ in_array($teacher->id, (array) old('teacher_id', [])) ? 'checked' : '' }}>
                             <div class="overflow-hidden">
                                 <div class="fw-semibold small text-truncate">
                                     {{ $teacher->name }} {{ $teacher->last_name }}
                                 </div>
-                                @php $tDesig = $teacher->designationModel(); @endphp
-                                @if($tDesig)
-                                <div class="text-muted" style="font-size:.72rem">
-                                    {{ $tDesig->name }}
+                                @if($assignedTo)
+                                <div class="text-warning text-truncate" style="font-size:.72rem">
+                                    <i class="bi bi-lock-fill"></i> Class teacher of {{ $assignedTo }}
                                 </div>
+                                @else
+                                    @php $tDesig = $teacher->designationModel(); @endphp
+                                    @if($tDesig)
+                                    <div class="text-muted" style="font-size:.72rem">
+                                        {{ $tDesig->name }}
+                                    </div>
+                                    @endif
                                 @endif
                             </div>
                         </label>

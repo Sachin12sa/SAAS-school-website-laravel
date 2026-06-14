@@ -145,6 +145,24 @@ class AssignSubjectController extends Controller
         return response()->json(ClassSectionModel::getSectionsByClass((int) $request->class_id));
     }
 
+    /**
+     * Tell the create form which scope a class already uses, so the UI can
+     * lock the Section field before the user hits the backend guard.
+     * scope: 'general' (all-sections set exists) | 'section' (per-section) | 'none'.
+     */
+    public function classScope(Request $request)
+    {
+        $classId = (int) $request->class_id;
+        $base = ClassSubjectModel::where('class_id', $classId)->where('is_delete', 0);
+
+        $hasGeneral = (clone $base)->whereNull('section_id')->exists();
+        $hasSection = (clone $base)->whereNotNull('section_id')->exists();
+
+        return response()->json([
+            'scope' => $hasGeneral ? 'general' : ($hasSection ? 'section' : 'none'),
+        ]);
+    }
+
     /** AJAX: return levels for a program (for the HE manage form dropdowns) */
     public function heLevels(Request $request)
     {

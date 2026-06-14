@@ -28,6 +28,7 @@
                     :selected="old('section_id', $assignment?->section_id)"
                     placeholder="General / all sections"
                 />
+                <div id="section-scope-hint" class="form-text text-info mt-1" style="display:none;"></div>
             </div>
             <div class="col-md-4">
                 <x-form-select
@@ -89,14 +90,17 @@
 @section('script')
     <script>
         var SECTIONS_URL = '{{ route('admin.assign-subjects.sections') }}';
+        var SCOPE_URL    = '{{ route('admin.assign-subjects.class-scope') }}';
+        var IS_EDIT      = @json($assignment !== null);
         // Section to re-select after load (preserves the choice when a validation
         // error bounces us back, and on the edit page).
         var preselectSection = @json((string) old('section_id', $assignment?->section_id ?? ''));
 
-        function loadSections(classId, selectId) {
+        function loadSections(classId, selectId, done) {
             var $section = $('#section_id');
             if (!classId) {
                 $section.html('<option value="">General / all sections</option>');
+                if (done) done();
                 return;
             }
             $section.html('<option value="">Loading sections...</option>');
@@ -107,20 +111,49 @@
                     html += '<option value="' + row.id + '"' + sel + '>Section ' + row.name + '</option>';
                 });
                 $section.html(html);
+                if (done) done();
+            });
+        }
+
+        // Lock the Section field to match the class's existing scope so the user
+        // never reaches the backend conflict guard. Only on the create form.
+        function applyClassScope(classId) {
+            if (IS_EDIT) return;
+            var $section = $('#section_id');
+            var $hint = $('#section-scope-hint');
+            $section.prop('disabled', false);
+            $section.find('option[value=""]').prop('disabled', false);
+            $hint.hide().text('');
+            if (!classId) return;
+
+            $.get(SCOPE_URL, { class_id: classId }, function(res) {
+                if (res.scope === 'general') {
+                    // Class uses one set for all sections → force "all sections".
+                    $section.val('').prop('disabled', true);
+                    $hint.text('This class assigns subjects to all sections — saving updates that shared set.').show();
+                } else if (res.scope === 'section') {
+                    // Class is per-section → block the "all sections" option.
+                    $section.find('option[value=""]').prop('disabled', true);
+                    $hint.text('This class assigns subjects per section — choose a specific section.').show();
+                }
             });
         }
 
         $('#class_id').on('change', function() {
-            loadSections($(this).val(), null);
+            var classId = $(this).val();
+            loadSections(classId, null, function() { applyClassScope(classId); });
         });
 
-        // On load: if a class is already chosen (after an error, or on edit) and the
-        // section list isn't already populated server-side, fetch it and keep the
-        // previously selected section.
+        // On load: if a class is already chosen (after an error, or on edit), fetch
+        // its sections (when not already server-rendered), keep the previously
+        // selected section, then apply the scope lock.
         $(function () {
             var classId = $('#class_id').val();
-            if (classId && $('#section_id option').length <= 1) {
-                loadSections(classId, preselectSection);
+            if (!classId) return;
+            if ($('#section_id option').length <= 1) {
+                loadSections(classId, preselectSection, function() { applyClassScope(classId); });
+            } else {
+                applyClassScope(classId);
             }
         });
 

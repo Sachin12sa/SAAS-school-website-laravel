@@ -30,7 +30,35 @@ class ClassTeacherController extends Controller
                                      ->where('is_delete', 0)
                                      ->orderBy('name')
                                      ->get(),
+            'assignedMap'     => $this->assignedTeacherMap(),
         ]);
+    }
+
+    /**
+     * teacher_id => "Class X Section Y" for teachers already leading a class,
+     * so the form can grey them out. Optionally excludes one group (the
+     * assignment being edited) so its own teachers stay selectable.
+     *
+     * @return array<int,string>
+     */
+    private function assignedTeacherMap(?int $ignoreClassId = null, $ignoreSectionId = null): array
+    {
+        return AssignClassTeacherModel::with(['class', 'section'])
+            ->where('is_delete', 0)
+            ->when($ignoreClassId !== null, function ($q) use ($ignoreClassId, $ignoreSectionId) {
+                $q->whereNot(function ($w) use ($ignoreClassId, $ignoreSectionId) {
+                    $w->where('class_id', $ignoreClassId);
+                    $ignoreSectionId ? $w->where('section_id', $ignoreSectionId) : $w->whereNull('section_id');
+                });
+            })
+            ->get()
+            ->mapWithKeys(function ($r) {
+                $cls = $r->class->name ?? 'a class';
+                $sec = $r->section->name ?? null;
+
+                return [(int) $r->teacher_id => $cls.($sec ? ' '.$sec : ' (all sections)')];
+            })
+            ->toArray();
     }
 
     // ── Store ─────────────────────────────────────────────────────────
@@ -91,6 +119,7 @@ class ClassTeacherController extends Controller
             'getClass'         => ClassModel::getClass(),
             'getTeacherClass'  => User::where('user_type', 2)->where('is_delete', 0)->orderBy('name')->get(),
             'assignedTeacherId' => $assignedTeacherId,
+            'assignedMap'      => $this->assignedTeacherMap((int) $getRecord->class_id, $getRecord->section_id),
         ]);
     }
 

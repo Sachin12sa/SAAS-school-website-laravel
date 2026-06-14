@@ -1244,6 +1244,7 @@ Route::get('assign_subjects/he/levels', [AssignSubjectController::class, 'heLeve
 Route::get('assign_subjects/he', [AssignSubjectController::class, 'heManage'])->name('assign-subjects.he-manage');
 Route::post('assign_subjects/he', [AssignSubjectController::class, 'heSave'])->name('assign-subjects.he-save');
 Route::get('assign_subjects/sections', [AssignSubjectController::class, 'sections'])->name('assign-subjects.sections');
+Route::get('assign_subjects/class-scope', [AssignSubjectController::class, 'classScope'])->name('assign-subjects.class-scope');
 Route::resource('assign_subjects', AssignSubjectController::class)
     ->names('assign-subjects')
     ->except(['show']);
