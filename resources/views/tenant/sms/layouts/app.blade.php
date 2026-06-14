@@ -1477,6 +1477,18 @@
             border-color: rgba(148, 163, 184, 0.55) !important;
         }
 
+        /* ── Light mode: checked state must beat the white override above so the
+              white check / radio dot is visible (otherwise it's white-on-white).
+              Covers every Bootstrap checkbox AND radio across the whole system. ── */
+        html:not(.dark) .form-check-input:checked {
+            background-color: var(--vs-teal) !important;
+            border-color: var(--vs-teal) !important;
+        }
+        /* Belt-and-suspenders: force the white tick image on checkboxes (not radios). */
+        html:not(.dark) input[type="checkbox"].form-check-input:checked {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e") !important;
+        }
+
         /* ── Page titles & sub-titles ───────────────────────────────────── */
         html:not(.dark) .vs-page-title {
             color: #0f172a !important;
