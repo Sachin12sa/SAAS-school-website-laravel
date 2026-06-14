@@ -195,8 +195,15 @@
                 </td>
                 <td>
                     <div class="people-muted">Roll <span class="px-2">:</span><strong>{{ $student->roll_number ?: '—' }}</strong></div>
-                    <div class="people-muted">Class <span class="px-1">:</span><strong>{{ $student->class_name ?: '—' }}</strong></div>
-                    <div class="people-muted">Section <span>:</span><strong>{{ $student->section_name ?: '—' }}</strong></div>
+                    @if(empty($student->class_name) && !empty($student->he_program_name))
+                        <div class="people-muted">Program <span class="px-1">:</span><strong>{{ $student->he_program_name }}</strong>
+                            <span class="people-chip" style="font-size:.6rem;min-height:18px;padding:0 6px;margin-left:4px;">Higher Ed</span>
+                        </div>
+                        <div class="people-muted">Batch <span>:</span><strong>{{ $student->he_batch_name ?: '—' }}</strong></div>
+                    @else
+                        <div class="people-muted">Class <span class="px-1">:</span><strong>{{ $student->class_name ?: '—' }}</strong></div>
+                        <div class="people-muted">Section <span>:</span><strong>{{ $student->section_name ?: '—' }}</strong></div>
+                    @endif
                     <div class="people-muted">Adm <span class="px-2">:</span><strong>{{ $student->admission_number ?: '—' }}</strong></div>
                 </td>
                 <td>

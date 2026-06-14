@@ -285,6 +285,18 @@ class User extends Authenticatable
                 'class_sections.name as section_name',
                 'academic_sessions.name as session_name'
             )
+            // Higher-Ed program/batch (latest enrolment) so HE students show their
+            // program instead of a blank K-12 class.
+            ->addSelect(['he_program_name' => \Illuminate\Support\Facades\DB::table('programs')
+                ->select('programs.name')
+                ->join('program_enrollments', 'program_enrollments.program_id', '=', 'programs.id')
+                ->whereColumn('program_enrollments.student_id', 'users.id')
+                ->orderByDesc('program_enrollments.id')->limit(1)])
+            ->addSelect(['he_batch_name' => \Illuminate\Support\Facades\DB::table('batches')
+                ->select('batches.name')
+                ->join('program_enrollments', 'program_enrollments.batch_id', '=', 'batches.id')
+                ->whereColumn('program_enrollments.student_id', 'users.id')
+                ->orderByDesc('program_enrollments.id')->limit(1)])
             ->leftJoin('classes',           'classes.id',           '=', 'users.class_id')
             ->leftJoin('class_sections',    'class_sections.id',    '=', 'users.section_id')
             ->leftJoin('academic_sessions', 'academic_sessions.id', '=', 'users.session_id')
@@ -303,12 +315,24 @@ class User extends Authenticatable
                     }
                 });
             })
-            ->when($sid,               fn($q) => $q->where('users.session_id', $sid))
+            // Session scope — but Higher-Ed students (no session) are always kept.
+            ->when($sid, fn ($q) => $q->where(function ($w) use ($sid) {
+                $w->where('users.session_id', $sid)
+                  ->orWhereExists(fn ($sub) => $sub->selectRaw('1')->from('program_enrollments')
+                      ->whereColumn('program_enrollments.student_id', 'users.id'));
+            }))
             ->when(request('name'),    fn($q) => $q->where('users.name',             'like', '%'.request('name').'%'))
             ->when(request('email'),   fn($q) => $q->where('users.email',            'like', '%'.request('email').'%'))
             ->when(request('admission_number'), fn($q) => $q->where('users.admission_number', 'like', '%'.request('admission_number').'%'))
             ->when(request('class_id'),   fn($q) => $q->where('users.class_id',   request('class_id')))
             ->when(request('section_id'), fn($q) => $q->where('users.section_id', request('section_id')))
+            // Higher-Ed filters (program / batch) — match students with such an enrolment.
+            ->when(request('program_id'), fn ($q) => $q->whereExists(fn ($sub) => $sub->selectRaw('1')
+                ->from('program_enrollments')->whereColumn('program_enrollments.student_id', 'users.id')
+                ->where('program_enrollments.program_id', request('program_id'))))
+            ->when(request('batch_id'), fn ($q) => $q->whereExists(fn ($sub) => $sub->selectRaw('1')
+                ->from('program_enrollments')->whereColumn('program_enrollments.student_id', 'users.id')
+                ->where('program_enrollments.batch_id', request('batch_id'))))
             ->orderByDesc('users.id')
             // Respect ?per_page from the request (Flutter admin sends 500). Cap at 500.
             ->paginate(min((int) request('per_page', 50), 500));
