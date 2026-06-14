@@ -44,7 +44,12 @@ class ClassTeacherController extends Controller
             'teacher_id.*' => [Rule::exists('users', 'id')->where('tenant_id', $tid)->where('user_type', 2)],
         ]);
 
-        $sectionId = $request->filled('section_id') ? $request->section_id : null;
+        $sectionId  = $request->filled('section_id') ? (int) $request->section_id : null;
+        $teacherIds = array_map('intval', $request->teacher_id);
+
+        if ($conflict = $this->teacherUniquenessConflict($teacherIds, (int) $request->class_id, $sectionId)) {
+            return back()->withInput()->with('error', $conflict);
+        }
 
         // Remove existing assignments for this class+section first (clean replace)
         AssignClassTeacherModel::where('class_id', $request->class_id)
@@ -112,7 +117,12 @@ class ClassTeacherController extends Controller
             'teacher_id.*' => [Rule::exists('users', 'id')->where('tenant_id', $tid)->where('user_type', 2)],
         ]);
 
-        $sectionId = $request->filled('section_id') ? $request->section_id : null;
+        $sectionId  = $request->filled('section_id') ? (int) $request->section_id : null;
+        $teacherIds = array_map('intval', $request->teacher_id);
+
+        if ($conflict = $this->teacherUniquenessConflict($teacherIds, (int) $request->class_id, $sectionId)) {
+            return back()->withInput()->with('error', $conflict);
+        }
 
         // Soft-delete old assignments for this class+section
         AssignClassTeacherModel::where('class_id', $request->class_id)
@@ -137,6 +147,39 @@ class ClassTeacherController extends Controller
 
         return redirect(url('admin/assign_class_teacher/list'))
             ->with('success', 'Assignment updated successfully.');
+    }
+
+    /**
+     * A teacher may be class teacher of only ONE class+section.
+     * Returns an error naming any selected teacher already assigned to a
+     * DIFFERENT class+section (the current group is excluded so re-saving
+     * the same section is fine), else null.
+     */
+    private function teacherUniquenessConflict(array $teacherIds, int $classId, ?int $sectionId): ?string
+    {
+        $existing = AssignClassTeacherModel::with(['teacher', 'class', 'section'])
+            ->where('is_delete', 0)
+            ->whereIn('teacher_id', $teacherIds)
+            ->whereNot(function ($q) use ($classId, $sectionId) {
+                $q->where('class_id', $classId);
+                $sectionId ? $q->where('section_id', $sectionId) : $q->whereNull('section_id');
+            })
+            ->get();
+
+        if ($existing->isEmpty()) {
+            return null;
+        }
+
+        $details = $existing->map(function ($row) {
+            $t    = $row->teacher;
+            $name = $t ? trim(($t->name ?? '').' '.($t->last_name ?? '')) : 'This teacher';
+            $cls  = $row->class->name ?? 'another class';
+            $sec  = $row->section->name ?? null;
+
+            return $name.' is already class teacher of '.$cls.($sec ? ' '.$sec : ' (all sections)');
+        })->unique()->implode('; ');
+
+        return 'A teacher can only be class teacher of one class. '.$details.'. Remove that assignment first.';
     }
 
     // ── Delete (soft) ─────────────────────────────────────────────────
