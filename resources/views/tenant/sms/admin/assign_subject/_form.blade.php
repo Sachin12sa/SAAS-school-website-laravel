@@ -88,23 +88,40 @@
 
 @section('script')
     <script>
-        $('#class_id').on('change', function() {
-            var classId = $(this).val();
-            var $section = $('#section_id');
-            $section.html('<option value="">Loading sections...</option>');
+        var SECTIONS_URL = '{{ route('admin.assign-subjects.sections') }}';
+        // Section to re-select after load (preserves the choice when a validation
+        // error bounces us back, and on the edit page).
+        var preselectSection = @json((string) old('section_id', $assignment?->section_id ?? ''));
 
+        function loadSections(classId, selectId) {
+            var $section = $('#section_id');
             if (!classId) {
                 $section.html('<option value="">General / all sections</option>');
                 return;
             }
-
-            $.get('{{ route('admin.assign-subjects.sections') }}', { class_id: classId }, function(rows) {
+            $section.html('<option value="">Loading sections...</option>');
+            $.get(SECTIONS_URL, { class_id: classId }, function(rows) {
                 var html = '<option value="">General / all sections</option>';
                 rows.forEach(function(row) {
-                    html += '<option value="' + row.id + '">Section ' + row.name + '</option>';
+                    var sel = (selectId && String(selectId) === String(row.id)) ? ' selected' : '';
+                    html += '<option value="' + row.id + '"' + sel + '>Section ' + row.name + '</option>';
                 });
                 $section.html(html);
             });
+        }
+
+        $('#class_id').on('change', function() {
+            loadSections($(this).val(), null);
+        });
+
+        // On load: if a class is already chosen (after an error, or on edit) and the
+        // section list isn't already populated server-side, fetch it and keep the
+        // previously selected section.
+        $(function () {
+            var classId = $('#class_id').val();
+            if (classId && $('#section_id option').length <= 1) {
+                loadSections(classId, preselectSection);
+            }
         });
 
         $('#subject-search').on('input', function() {
