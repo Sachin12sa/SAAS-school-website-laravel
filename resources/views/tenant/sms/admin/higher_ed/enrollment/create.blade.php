@@ -182,24 +182,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const sectionSelect = document.getElementById('section-select');
     const sectionHint   = document.getElementById('section-hint');
 
-    // ── When Program changes: load batches, reset sections ──────────
-    programSelect?.addEventListener('change', function () {
-        const programId = this.value;
+    // Values to re-select if the form bounced back after a validation error.
+    const preBatch   = @json((string) old('batch_id', ''));
+    const preSection = @json((string) old('he_section_id', ''));
 
-        // Reset batch
-        batchSelect.innerHTML  = '<option value="">— Select Program first —</option>';
-        batchSelect.disabled   = true;
-
-        // Reset section
+    function loadBatches(programId, selectId) {
         sectionSelect.innerHTML = '<option value="">— Select Batch first —</option>';
         sectionSelect.disabled  = true;
         sectionHint.textContent = 'Section is loaded after selecting Program & Batch.';
-
+        batchSelect.innerHTML   = '<option value="">— Select Program first —</option>';
+        batchSelect.disabled    = true;
         if (!programId) return;
 
         batchSelect.innerHTML = '<option value="">Loading…</option>';
-
-        fetch(`{{ url('admin/higher-ed/api/batches-for-program') }}/${programId}`)
+        return fetch(`{{ url('admin/higher-ed/api/batches-for-program') }}/${programId}`)
             .then(r => r.json())
             .then(batches => {
                 batchSelect.innerHTML = '<option value="">— Select Batch —</option>';
@@ -208,29 +204,26 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
                 batches.forEach(b => {
-                    const opt    = document.createElement('option');
-                    opt.value    = b.id;
+                    const opt = document.createElement('option');
+                    opt.value = b.id;
                     opt.textContent = b.name;
+                    if (selectId && String(selectId) === String(b.id)) opt.selected = true;
                     batchSelect.appendChild(opt);
                 });
                 batchSelect.disabled = false;
+                if (selectId && batchSelect.value) loadSections(programId, batchSelect.value, preSection);
             })
-            .catch(() => {
-                batchSelect.innerHTML = '<option value="">Error loading batches</option>';
-            });
-    });
+            .catch(() => { batchSelect.innerHTML = '<option value="">Error loading batches</option>'; });
+    }
 
-    // ── When Batch changes: load sections for first level ───────────
-    batchSelect.addEventListener('change', function () {
-        const batchId   = this.value;
-        const programId = programSelect?.value;
-
+    function loadSections(programId, batchId, selectId) {
         sectionSelect.innerHTML = '<option value="">Loading sections…</option>';
         sectionSelect.disabled  = true;
         sectionHint.textContent = '';
 
         if (!batchId || !programId) {
             sectionSelect.innerHTML = '<option value="">— Select Batch first —</option>';
+            sectionSelect.disabled  = true;
             sectionHint.textContent = 'Section is loaded after selecting Program & Batch.';
             return;
         }
@@ -246,6 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         const opt = document.createElement('option');
                         opt.value = s.id;
                         opt.textContent = s.name + (s.capacity ? ` (max ${s.capacity})` : '');
+                        if (selectId && String(selectId) === String(s.id)) opt.selected = true;
                         sectionSelect.appendChild(opt);
                     });
                     sectionHint.textContent = `${sections.length} section(s) available for the first level.`;
@@ -256,7 +250,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 sectionSelect.innerHTML = '<option value="">Error loading sections</option>';
                 sectionSelect.disabled  = false;
             });
-    });
+    }
+
+    programSelect?.addEventListener('change', function () { loadBatches(this.value, null); });
+    batchSelect.addEventListener('change', function () { loadSections(programSelect?.value, this.value, null); });
+
+    // On load: if a program is already chosen (e.g. the form bounced back after a
+    // validation error), reload its batches and re-select the previous batch/section.
+    if (programSelect && programSelect.value) {
+        loadBatches(programSelect.value, preBatch);
+    }
 
     // ── Tooltips ─────────────────────────────────────────────────────
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
