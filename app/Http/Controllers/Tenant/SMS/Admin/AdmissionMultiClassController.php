@@ -27,10 +27,23 @@ class AdmissionMultiClassController extends Controller
         $classes    = ClassModel::getClass();
         $sessions   = AcademicSessionModel::getAll();
         $categories = StudentCategory::orderBy('name')->get();
+        $heEnabled  = tenant()->hasFeature('higher_education');
+        $programs   = $heEnabled ? \App\Models\HigherEd\Program::getActive() : collect();
         $students   = collect();
         $sections   = collect();
 
-        if ($request->filled('class_id')) {
+        if ($heEnabled && $request->filled('program_id')) {
+            // Higher-Ed branch: students enrolled in the chosen program (+ batch).
+            $students = User::with('parents')
+                ->where('user_type', 3)
+                ->where('is_delete', 0)
+                ->whereExists(fn ($sub) => $sub->selectRaw('1')->from('program_enrollments')
+                    ->whereColumn('program_enrollments.student_id', 'users.id')
+                    ->where('program_enrollments.program_id', $request->program_id)
+                    ->when($request->filled('batch_id'), fn ($q) => $q->where('program_enrollments.batch_id', $request->batch_id)))
+                ->orderBy('name')
+                ->get();
+        } elseif ($request->filled('class_id')) {
             $sections = ClassSectionModel::where('class_id', $request->class_id)
                 ->where('is_delete', 0)
                 ->get();
@@ -48,7 +61,7 @@ class AdmissionMultiClassController extends Controller
         }
 
         return view('tenant.sms.admin.admission.multi_class', compact(
-            'classes', 'students', 'sections', 'sessions', 'categories'
+            'classes', 'students', 'sections', 'sessions', 'categories', 'heEnabled', 'programs'
         ));
     }
 

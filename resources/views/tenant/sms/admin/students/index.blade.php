@@ -260,7 +260,12 @@
                     <td>
                         <div class="people-row-actions">
                             @if($canEditStudent)
-                                <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
+                                @php $isHeStudent = empty($student->class_name) && !empty($student->he_enrollment_id); @endphp
+                                @if($isHeStudent)
+                                    <a href="{{ route('admin.higher-ed.enrollments.edit', $student->he_enrollment_id) }}" class="btn btn-sm btn-primary people-mini-btn" title="Edit Higher-Ed enrollment"><i class="bi bi-pencil-fill"></i>Edit</a>
+                                @else
+                                    <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
+                                @endif
                             @endif
                             @if($canViewThisStudentDetail)
                                 <a href="{{ route('admin.students.show', $student->id) }}" class="btn btn-sm btn-outline-primary people-mini-btn"><i class="bi bi-eye-fill"></i>View</a>

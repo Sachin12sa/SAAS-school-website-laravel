@@ -23,10 +23,8 @@
         <form method="GET" action="{{ route('admin.admission.multi-class') }}">
             <div class="row g-3 align-items-end">
                 <div class="col-md-4">
-                    <label class="form-label fw-semibold">
-                        Class <span class="text-danger">*</span>
-                    </label>
-                    <select name="class_id" id="class-select" class="form-select" required>
+                    <label class="form-label fw-semibold">Class <span class="text-muted small">(K-12)</span></label>
+                    <select name="class_id" id="class-select" class="form-select">
                         <option value="">— Select Class —</option>
                         @foreach($classes as $class)
                             <option value="{{ $class->id }}"
@@ -50,6 +48,24 @@
                     </select>
                 </div>
 
+                @if($heEnabled && $programs->isNotEmpty())
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Higher-Ed Program</label>
+                    <select name="program_id" id="he-program-select" class="form-select">
+                        <option value="">— Select Program —</option>
+                        @foreach($programs as $p)
+                            <option value="{{ $p->id }}" {{ request('program_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Batch</label>
+                    <select name="batch_id" id="he-batch-select" class="form-select" data-selected="{{ request('batch_id') }}">
+                        <option value="">— All Batches —</option>
+                    </select>
+                </div>
+                @endif
+
                 <div class="col-md-4 d-flex gap-2">
                     <button type="submit" class="btn btn-primary px-4 fw-semibold flex-fill">
                         <i class="bi bi-search me-1"></i>Search
@@ -60,6 +76,9 @@
                     </a>
                 </div>
             </div>
+            @if($heEnabled && $programs->isNotEmpty())
+                <div class="form-text mt-2"><i class="bi bi-info-circle me-1"></i>Pick a <strong>Class</strong> (K-12) or a <strong>Higher-Ed Program</strong> to load students, then select and mass-edit.</div>
+            @endif
         </form>
     </div>
 </div>
@@ -324,6 +343,32 @@ document.getElementById('class-select')?.addEventListener('change', function () 
             sectionSelect.appendChild(opt);
         }));
 });
+
+// ── Filter: load Higher-Ed batches for the chosen program ───────────────────
+(function () {
+    const programSel = document.getElementById('he-program-select');
+    const batchSel   = document.getElementById('he-batch-select');
+    if (!programSel || !batchSel) return;
+
+    const BATCHES_URL = '{{ route('admin.higher-ed.api.batches', ':p') }}';
+
+    function loadBatches(programId, selectId) {
+        batchSel.innerHTML = '<option value="">— All Batches —</option>';
+        if (!programId) return;
+        fetch(BATCHES_URL.replace(':p', programId))
+            .then(r => r.json())
+            .then(rows => rows.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b.id; opt.textContent = b.name;
+                if (selectId && String(selectId) === String(b.id)) opt.selected = true;
+                batchSel.appendChild(opt);
+            }));
+    }
+
+    programSel.addEventListener('change', function () { loadBatches(this.value, null); });
+    // Restore the batch list/selection after a page reload (when a program is set).
+    if (programSel.value) loadBatches(programSel.value, batchSel.dataset.selected || '');
+})();
 
 // ── Mass edit selection + modal wiring ──────────────────────────────────────
 (function () {
