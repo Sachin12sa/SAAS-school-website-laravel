@@ -53,8 +53,7 @@
                     {{-- Program --}}
                     <div class="col-md-6">
                         <x-form-select name="program_id" label="Program" :required="true" :selected="old('program_id')"
-                            :options="$programs->map(fn($p) => ['id' => $p->id, 'name' => $p->name . ' (' . $p->affiliation . ')'])->prepend(['id' => '', 'name' => '— Select Program —'])->toArray()"
-                            id="program-select" />
+                            :options="$programs->map(fn($p) => ['id' => $p->id, 'name' => $p->name . ' (' . $p->affiliation . ')'])->prepend(['id' => '', 'name' => '— Select Program —'])->toArray()" />
                     </div>
 
                     {{-- Batch --}}
@@ -177,7 +176,8 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const programSelect = document.getElementById('program-select');
+    // x-form-select renders the <select> id from its name, so the program select's id is "program_id".
+    const programSelect = document.getElementById('program_id');
     const batchSelect   = document.getElementById('batch-select');
     const sectionSelect = document.getElementById('section-select');
     const sectionHint   = document.getElementById('section-hint');
