@@ -459,13 +459,15 @@ function initRows() {
     tbody.innerHTML = '';
     rowIndex = 0;
     for (let i = 0; i < 3; i++) {
-        tbody.innerHTML += buildRow(rowIndex++);
+        // insertAdjacentHTML appends WITHOUT re-parsing the tbody, so values
+        // already typed in existing rows are preserved (innerHTML += wipes them).
+        tbody.insertAdjacentHTML('beforeend', buildRow(rowIndex++));
     }
     updateRemoveButtons();
 }
 
 document.getElementById('btn-add-row').addEventListener('click', function () {
-    document.getElementById('sections-tbody').innerHTML += buildRow(rowIndex++);
+    document.getElementById('sections-tbody').insertAdjacentHTML('beforeend', buildRow(rowIndex++));
     updateRemoveButtons();
 });
 
