@@ -731,6 +731,7 @@ Route::middleware('check_feature:smart_timetable')->prefix('smart-timetable')->n
     Route::delete('classrooms/{classroom}',             [SmartTimetableController::class, 'destroyClassroom'])     ->name('classrooms.destroy');
     Route::post  ('operating-days',                     [SmartTimetableController::class, 'saveOperatingDays'])    ->name('operating-days.save');
     Route::post  ('time-slots',                         [SmartTimetableController::class, 'storeTimeSlot'])        ->name('time-slots.store');
+    Route::post  ('time-slots/generate',                [SmartTimetableController::class, 'generateTimeSlots'])    ->name('time-slots.generate');
     Route::put   ('time-slots/{timeSlot}',              [SmartTimetableController::class, 'updateTimeSlot'])       ->name('time-slots.update');
     Route::delete('time-slots/{timeSlot}',              [SmartTimetableController::class, 'destroyTimeSlot'])      ->name('time-slots.destroy');
     Route::get   ('substitutions',                      [SmartTimetableController::class, 'substitutions'])        ->name('substitutions');

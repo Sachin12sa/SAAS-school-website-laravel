@@ -71,12 +71,19 @@
 
         <div class="col-xl-8">
             <x-ui.panel title="Classrooms" icon="bi-buildings-fill" class="h-100">
-                <div class="table-responsive">
+                <div class="panel-body pb-2 d-flex align-items-center gap-2">
+                    <div class="position-relative flex-grow-1">
+                        <i class="bi bi-search position-absolute text-muted" style="left:12px;top:50%;transform:translateY(-50%);"></i>
+                        <input type="search" id="roomSearch" class="form-control ps-5" placeholder="Search rooms by name, code or type…">
+                    </div>
+                    <span class="badge bg-secondary-subtle text-secondary border" id="roomCount">{{ $classrooms->count() }}</span>
+                </div>
+                <div class="table-responsive" style="max-height:460px;overflow-y:auto;">
                     <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light"><tr><th class="ps-3">Room</th><th>Type</th><th>Capacity</th><th>Use</th><th>Status</th><th class="text-end pe-3">Action</th></tr></thead>
-                        <tbody>
+                        <thead class="table-light" style="position:sticky;top:0;z-index:2;"><tr><th class="ps-3">Room</th><th>Type</th><th>Capacity</th><th>Use</th><th>Status</th><th class="text-end pe-3">Action</th></tr></thead>
+                        <tbody id="roomTableBody">
                         @forelse($classrooms as $room)
-                            <tr>
+                            <tr data-search="{{ strtolower($room->name.' '.($room->code ?? '').' '.str_replace('_', ' ', $room->type)) }}">
                                 <td class="ps-3 fw-semibold">{{ $room->name }}<div class="text-muted small">{{ $room->code ?: '-' }}</div></td>
                                 <td class="text-capitalize">{{ str_replace('_', ' ', $room->type) }}</td>
                                 <td>{{ $room->capacity ?: '-' }}</td>
@@ -92,6 +99,7 @@
                         @empty
                             <tr><td colspan="6" class="text-center text-muted py-4">No classrooms configured.</td></tr>
                         @endforelse
+                            <tr id="roomNoMatch" class="d-none"><td colspan="6" class="text-center text-muted py-4">No rooms match your search.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -130,6 +138,15 @@
         <div class="col-xl-6">
             <x-ui.panel title="Time Slots" icon="bi-clock-history" icon-class="text-warning">
                 <div class="panel-body border-bottom">
+                    <form method="POST" action="{{ route('admin.smart-timetable.time-slots.generate') }}"
+                          onsubmit="return confirm('Generate a standard Nepali school timetable (45-min periods + a Tiffin break) from your saved operating hours? Existing periods with the same names are updated.');"
+                          class="mb-3">
+                        @csrf
+                        <button class="btn btn-warning w-100 stable-action">
+                            <i class="bi bi-magic me-1"></i>Generate basic timetable from operating hours
+                        </button>
+                        <div class="form-text">Builds Period 1…N with a Tiffin break, based on your active Operating Days. Save Operating Days first to use custom hours.</div>
+                    </form>
                     <form method="POST" action="{{ route('admin.smart-timetable.time-slots.store') }}" class="row g-2 align-items-end js-ajax-form">
                         @csrf
                         <div class="col-12"><div class="alert alert-danger d-none js-form-errors mb-0"></div></div>
@@ -256,5 +273,25 @@ document.querySelectorAll('.js-ajax-form').forEach(form => {
         }
     });
 });
+
+// Classroom live search
+(function () {
+    const search = document.getElementById('roomSearch');
+    if (!search) return;
+    const rows = [...document.querySelectorAll('#roomTableBody tr[data-search]')];
+    const noMatch = document.getElementById('roomNoMatch');
+    const count = document.getElementById('roomCount');
+    search.addEventListener('input', function () {
+        const term = this.value.trim().toLowerCase();
+        let shown = 0;
+        rows.forEach(r => {
+            const hit = !term || r.dataset.search.indexOf(term) !== -1;
+            r.classList.toggle('d-none', !hit);
+            if (hit) shown++;
+        });
+        if (noMatch) noMatch.classList.toggle('d-none', shown !== 0);
+        if (count) count.textContent = shown;
+    });
+})();
 </script>
 @endpush

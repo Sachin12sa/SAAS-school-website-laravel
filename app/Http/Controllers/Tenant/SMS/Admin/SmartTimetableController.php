@@ -143,6 +143,80 @@ class SmartTimetableController extends Controller
         return back()->with('success', 'Time slot added.');
     }
 
+    /**
+     * One-click "normal Nepali school day" period generator. Reads the saved
+     * operating hours (most-common active day, else 09:00–16:00) and lays out
+     * 45-minute periods with a 30-minute Tiffin break near the middle.
+     * Idempotent: re-running updates the same-named 'normal' periods.
+     */
+    public function generateTimeSlots(Request $request)
+    {
+        $active = SchoolOperatingDay::where('is_active', 1)
+            ->whereNotNull('start_time')->whereNotNull('end_time')->get();
+
+        $start = '09:00';
+        $end = '16:00';
+        if ($active->isNotEmpty()) {
+            $pair = $active
+                ->groupBy(fn ($d) => substr($d->start_time, 0, 5).'|'.substr($d->end_time, 0, 5))
+                ->sortByDesc(fn ($g) => $g->count())->keys()->first();
+            [$start, $end] = explode('|', $pair);
+        }
+
+        $periodLen = 45;
+        $breakLen = 30;
+        $toMin = fn ($t) => ((int) substr($t, 0, 2)) * 60 + (int) substr($t, 3, 2);
+        $toStr = fn ($m) => sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+
+        $startMin = $toMin($start);
+        $endMin = $toMin($end);
+        if ($endMin <= $startMin) {
+            $endMin = $startMin + 420; // default 7-hour day
+        }
+
+        $mid = $startMin + intdiv($endMin - $startMin, 2);
+        $cursor = $startMin;
+        $periodNo = 1;
+        $breakDone = false;
+        $rows = [];
+
+        while ($cursor + $periodLen <= $endMin) {
+            if (! $breakDone && $cursor >= $mid && ($cursor + $breakLen + $periodLen) <= $endMin) {
+                $rows[] = ['name' => 'Tiffin Break', 'start' => $cursor, 'end' => $cursor + $breakLen, 'break' => true];
+                $cursor += $breakLen;
+                $breakDone = true;
+
+                continue;
+            }
+            $rows[] = ['name' => "Period {$periodNo}", 'start' => $cursor, 'end' => $cursor + $periodLen, 'break' => false];
+            $cursor += $periodLen;
+            $periodNo++;
+        }
+
+        if (empty($rows)) {
+            return back()->with('error', 'Could not generate periods — check your operating day start/end times.');
+        }
+
+        DB::transaction(function () use ($rows, $toStr) {
+            foreach ($rows as $i => $r) {
+                TimeSlot::updateOrCreate(
+                    ['name' => $r['name'], 'day_type' => 'normal'],
+                    [
+                        'start_time' => $toStr($r['start']),
+                        'end_time'   => $toStr($r['end']),
+                        'is_break'   => $r['break'],
+                        'sort_order' => $i,
+                        'is_active'  => true,
+                    ]
+                );
+            }
+        });
+
+        $periods = collect($rows)->where('break', false)->count();
+
+        return back()->with('success', "Generated {$periods} periods + a Tiffin break for a normal day ({$start}–{$end}). Adjust any row below if needed.");
+    }
+
     public function updateTimeSlot(Request $request, TimeSlot $timeSlot)
     {
         $data = $request->validate([
