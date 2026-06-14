@@ -72,7 +72,13 @@ class AssignSubjectController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request);
-        $this->syncSubjects($data['class_id'], $data['section_id'] ?? null, $data['subject_id'], (int) $data['status']);
+        $sectionId = isset($data['section_id']) ? (int) $data['section_id'] : null;
+
+        if ($conflict = $this->sectionScopeConflict((int) $data['class_id'], $sectionId)) {
+            return back()->withInput()->with('error', $conflict);
+        }
+
+        $this->syncSubjects($data['class_id'], $sectionId, $data['subject_id'], (int) $data['status']);
 
         return redirect()->route('admin.assign-subjects.index')
             ->with('success', 'Subjects assigned successfully.');
@@ -98,6 +104,15 @@ class AssignSubjectController extends Controller
     {
         $assignment = ClassSubjectModel::findOrFail($id);
         $data = $this->validated($request);
+        $sectionId = isset($data['section_id']) ? (int) $data['section_id'] : null;
+
+        $conflict = $this->sectionScopeConflict((int) $data['class_id'], $sectionId, [
+            'class_id'   => (int) $assignment->class_id,
+            'section_id' => $assignment->section_id !== null ? (int) $assignment->section_id : null,
+        ]);
+        if ($conflict) {
+            return back()->withInput()->with('error', $conflict);
+        }
 
         if ((int) $assignment->class_id !== (int) $data['class_id'] || (string) $assignment->section_id !== (string) ($data['section_id'] ?? null)) {
             ClassSubjectModel::where('class_id', $assignment->class_id)
@@ -250,6 +265,44 @@ class AssignSubjectController extends Controller
             'subject_id.*' => ['integer',            Rule::exists('subjects',        'id')->where('tenant_id', $tid)],
             'status'       => ['required', 'in:0,1'],
         ]);
+    }
+
+    /**
+     * Enforce: a class's subjects are scoped EITHER to "all sections"
+     * (section_id = null) OR to specific sections — never both at once.
+     * Returns an error message when the requested scope conflicts, else null.
+     *
+     * @param  array{class_id:int,section_id:?int}|null  $ignore  group being edited
+     */
+    private function sectionScopeConflict(int $classId, ?int $sectionId, ?array $ignore = null): ?string
+    {
+        $base = ClassSubjectModel::where('class_id', $classId)->where('is_delete', 0);
+
+        // When editing, exclude the assignment's own current group from the check.
+        if ($ignore && (int) $ignore['class_id'] === $classId) {
+            if (is_null($ignore['section_id'])) {
+                $base->whereNotNull('section_id');
+            } else {
+                $base->where(function ($w) use ($ignore) {
+                    $w->whereNull('section_id')->orWhere('section_id', '!=', (int) $ignore['section_id']);
+                });
+            }
+        }
+
+        $hasGeneral = (clone $base)->whereNull('section_id')->exists();
+        $hasSection = (clone $base)->whereNotNull('section_id')->exists();
+
+        if (is_null($sectionId) && $hasSection) {
+            return 'This class already has subjects assigned to specific section(s). '
+                .'Remove those first, or keep assigning per section instead of “all sections”.';
+        }
+
+        if (! is_null($sectionId) && $hasGeneral) {
+            return 'This class already has an “all sections” subject assignment that covers every section. '
+                .'Edit or remove that assignment before assigning subjects to a single section.';
+        }
+
+        return null;
     }
 
     private function syncSubjects(int $classId, ?int $sectionId, array $subjectIds, int $status): void
