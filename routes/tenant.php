@@ -583,8 +583,9 @@ Route::middleware('check_feature:attendance')->group(function () {
     Route::get ('attendance/at-risk',                          [AttendanceController::class, 'atRiskAlert'])->name('attendance.at-risk');
     Route::get ('attendance/student-portal',                   [AttendanceController::class, 'studentPortal'])->name('attendance.student-portal');
 
-    // HE subject-wise attendance
-    Route::get ('attendance/he-subject',                       [AttendanceController::class, 'heSubjectAttendance'])->name('attendance.he-subject');
+    // HE subject-wise attendance — show the friendly upgrade card (not a raw 404)
+    // when the school's plan doesn't include the Higher Education module.
+    Route::get ('attendance/he-subject',                       [AttendanceController::class, 'heSubjectAttendance'])->middleware('check_feature:higher_education')->name('attendance.he-subject');
     Route::post('attendance/he-subject/save',                  [AttendanceController::class, 'saveHeSubjectAttendance'])->name('attendance.he-subject.save');
     Route::get ('attendance/he-subject/summary',               [AttendanceController::class, 'heStudentSubjectSummary'])->name('attendance.he-subject.summary');
 
@@ -1285,7 +1286,7 @@ Route::post('academic/confirm',     [StudentPromotionController::class, 'confirm
 Route::post('academic/rollback',      [StudentPromotionController::class, 'rollback'])      ->name('academic.rollback');
 Route::post('academic/sync-from-exam',[StudentPromotionController::class, 'syncFromExam'])  ->name('academic.sync-from-exam');
 // Higher Education bulk level promotion
-Route::get ('academic/he-promotion', [\App\Http\Controllers\Tenant\SMS\Admin\HEBulkPromotionController::class, 'preview'])->name('academic.he-promotion');
+Route::get ('academic/he-promotion', [\App\Http\Controllers\Tenant\SMS\Admin\HEBulkPromotionController::class, 'preview'])->middleware('check_feature:higher_education')->name('academic.he-promotion');
 Route::post('academic/he-promotion', [\App\Http\Controllers\Tenant\SMS\Admin\HEBulkPromotionController::class, 'run'])    ->name('academic.he-promotion.run');
 
 }); // end check_feature:sms (classes, subjects, timetable, academic)
