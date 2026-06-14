@@ -2233,11 +2233,14 @@
                                 ['admin/attendance/at-risk',                'bi-exclamation-triangle-fill','At-Risk Alerts'],
                                 ['admin/attendance/teacher_attendance',     'bi-pencil-square',            'Employee Attendance'],
                                 ['admin/attendance/teacher_attendance_report','bi-bar-chart-fill',         'Employee Report'],
-                                ['admin/attendance/he-subject',             'bi-mortarboard-fill',         'HE Subject Attendance'],
                                 ['admin/attendance/student-portal',         'bi-calendar3',                'Attendance Portal'],
                             ] as [$u,$i,$l])
                                 <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
                             @endforeach
+                            {{-- HE Subject Attendance — Higher Education plans only --}}
+                            @if(tenant()->hasFeature('higher_education'))
+                                <li class="nav-item"><a href="{{ url('admin/attendance/he-subject') }}" class="nav-link {{ request()->is('admin/attendance/he-subject*') ? 'active' : '' }}"><i class="nav-icon bi bi-mortarboard-fill"></i><p>HE Subject Attendance</p></a></li>
+                            @endif
                         </ul>
                     </li>{{-- / Attendance master --}}
 
