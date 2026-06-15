@@ -1,0 +1,16 @@
+name,sections,capacity
+Nursery,A,25
+LKG,A,25
+UKG,A,25
+Class 1,"A, B",35
+Class 2,"A, B",35
+Class 3,"A, B",40
+Class 4,"A, B",40
+Class 5,"A, B",40
+Class 6,"A, B",40
+Class 7,"A, B",40
+Class 8,"A, B",40
+Class 9,"A, B, C",45
+Class 10,"A, B, C",45
+Class 11,"A, B",45
+Class 12,"A, B",45

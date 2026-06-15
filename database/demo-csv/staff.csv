@@ -1,0 +1,13 @@
+name,last_name,email,phone_number,gender,dob,qualification,department,designation,joining_date,address
+Rajendra,Bhattarai,rajendra.bhattarai@example.com,9841200001,Male,1985-03-12,M.Ed,Science Department,Physics Teacher,2022-04-15,Kathmandu-10 Baneshwor
+Sarita,Niraula,sarita.niraula@example.com,9841200002,Female,1990-07-22,B.Ed,Language Department,English Teacher,2023-01-10,Lalitpur-3 Pulchowk
+Krishna,Oli,krishna.oli@example.com,9841200003,Male,1988-11-05,M.Sc,Science Department,Maths Teacher,2021-08-01,Bhaktapur-5
+Muna,Khadka,muna.khadka@example.com,9841200004,Female,1992-02-18,B.A,Language Department,Nepali Teacher,2023-06-20,Kathmandu-16 Balaju
+Dipendra,Rawal,dipendra.rawal@example.com,9841200005,Male,1983-09-30,M.A,Management Department,Economics Teacher,2020-02-12,Kirtipur-2
+Pramila,Bohara,pramila.bohara@example.com,9841200006,Female,1995-12-08,B.Sc,Science Department,Computer Teacher,2024-03-05,Kathmandu-32 Koteshwor
+Tilak,Joshi,tilak.joshi@example.com,9841200007,Male,1980-06-14,B.P.E,Sports Department,Sports Teacher,2019-07-18,Madhyapur Thimi-4
+Renuka,Pant,renuka.pant@example.com,9841200008,Female,1987-04-25,B.F.A,Primary Section,Art Teacher,2022-09-01,Lalitpur-14 Satdobato
+Hira,Gharti,hira.gharti@example.com,9841200009,Male,1991-01-09,M.A,Language Department,Social Studies Teacher,2021-11-22,Kathmandu-14 Kalanki
+Sangam,Budhathoki,sangam.budhathoki@example.com,9841200010,Female,1993-08-03,B.Ed,Primary Section,Primary Teacher,2023-04-17,Tokha-7 Dhapasi
+Yagya,Kandel,yagya.kandel@example.com,9841200011,Male,1979-05-20,M.Com,Administration,Account Officer,2018-01-08,Kathmandu-3 Maharajgunj
+Bandana,Silwal,bandana.silwal@example.com,9841200012,Female,1996-10-12,B.Lib,Administration,Assistant Librarian,2024-06-02,Lalitpur-20 Sunakothi

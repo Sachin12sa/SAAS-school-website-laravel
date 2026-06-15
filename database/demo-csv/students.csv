@@ -1,0 +1,101 @@
+name,last_name,dob,gender,blood_group,religion,phone_number,email,address,class,section,father_name,mother_name,parent_email,parent_phone
+Aarav,Sharma,2023-01-01,Male,A+,Hindu,9810000000,aarav.sharma0.student@example.com,Kathmandu-1,Nursery,A,"Amrit Sharma","Aayush Sharma",parent.aarav.sharma0@example.com,9851000000
+Aastha,Shrestha,2022-02-02,Female,B+,Buddhist,9810000137,aastha.shrestha1.student@example.com,Lalitpur-2,LKG,A,"Anjali Shrestha","Arjun Shrestha",parent.aastha.shrestha1@example.com,9851000211
+Aayush,Thapa,2021-03-03,Male,O+,Hindu,9810000274,aayush.thapa2.student@example.com,Bhaktapur-3,UKG,A,"Avash Thapa","Binod Thapa",parent.aayush.thapa2@example.com,9851000422
+Abhishek,Rai,2020-04-04,Female,AB+,Hindu,9810000411,abhishek.rai3.student@example.com,Kirtipur-4,"Class 1",B,"Bijay Rai","Gita Rai",parent.abhishek.rai3@example.com,9851000633
+Alisha,Gurung,2019-05-05,Male,A-,Kirat,9810000548,alisha.gurung4.student@example.com,Kathmandu-5,"Class 2",A,"Bishal Gurung","Kritika Gurung",parent.alisha.gurung4@example.com,9851000844
+Amrit,Tamang,2018-06-06,Female,O-,Christian,9810000685,amrit.tamang5.student@example.com,Lalitpur-6,"Class 3",B,"Dipika Tamang","Mina Tamang",parent.amrit.tamang5@example.com,9851001055
+Anisha,Magar,2017-07-07,Male,B-,Hindu,9810000822,anisha.magar6.student@example.com,Bhaktapur-7,"Class 4",A,"Gita Magar","Pratik Magar",parent.anisha.magar6@example.com,9851001266
+Ankit,Poudel,2016-08-08,Female,A+,Buddhist,9810000959,ankit.poudel7.student@example.com,Kirtipur-8,"Class 5",B,"Ishaan Poudel","Rashmi Poudel",parent.ankit.poudel7@example.com,9851001477
+Anjali,Karki,2015-09-09,Male,B+,Hindu,9810001096,anjali.karki8.student@example.com,Kathmandu-9,"Class 6",A,"Karishma Karki","Sachin Karki",parent.anjali.karki8@example.com,9851001688
+Arjun,Adhikari,2014-10-10,Female,O+,Hindu,9810001233,arjun.adhikari9.student@example.com,Lalitpur-10,"Class 7",B,"Laxmi Adhikari","Sarika Adhikari",parent.arjun.adhikari9@example.com,9851001899
+Astha,Bista,2013-11-11,Male,AB+,Kirat,9810001370,astha.bista10.student@example.com,Bhaktapur-1,"Class 8",A,"Manisha Bista","Sofia Bista",parent.astha.bista10@example.com,9851002110
+Avash,Pandey,2012-12-12,Female,A-,Christian,9810001507,avash.pandey11.student@example.com,Kirtipur-2,"Class 9",B,"Mohan Pandey","Sushant Pandey",parent.avash.pandey11@example.com,9851002321
+Ayusha,Subedi,2011-01-13,Male,O-,Hindu,9810001644,ayusha.subedi12.student@example.com,Kathmandu-13,"Class 10",A,"Prabesh Subedi","Yasoda Subedi",parent.ayusha.subedi12@example.com,9851002532
+Bibek,Dahal,2010-02-14,Female,B-,Buddhist,9810001781,bibek.dahal13.student@example.com,Lalitpur-14,Nursery,A,"Pratik Dahal","Nishan Dahal",parent.bibek.dahal13@example.com,9851002743
+Bijay,Khatri,2009-03-15,Male,A+,Hindu,9810001918,bijay.khatri14.student@example.com,Bhaktapur-5,LKG,A,"Rajesh Khatri","Aarav Khatri",parent.bijay.khatri14@example.com,9851002954
+Bina,Chaudhary,2008-04-16,Female,B+,Hindu,9810002055,bina.chaudhary15.student@example.com,Kirtipur-6,UKG,A,"Ranjana Chaudhary","Ankit Chaudhary",parent.bina.chaudhary15@example.com,9851003165
+Binod,Devkota,2023-05-17,Male,O+,Kirat,9810002192,binod.devkota16.student@example.com,Kathmandu-17,"Class 1",A,"Rekha Devkota","Bijay Devkota",parent.binod.devkota16@example.com,9851003376
+Bishal,Koirala,2022-06-18,Female,AB+,Christian,9810002329,bishal.koirala17.student@example.com,Lalitpur-18,"Class 2",B,"Rupa Koirala","Elina Koirala",parent.bishal.koirala17@example.com,9851003587
+Deeya,Ghimire,2021-07-19,Male,A-,Hindu,9810002466,deeya.ghimire18.student@example.com,Bhaktapur-9,"Class 3",A,"Sagun Ghimire","Kanchan Ghimire",parent.deeya.ghimire18@example.com,9851003798
+Deepak,Basnet,2020-08-20,Female,O-,Buddhist,9810002603,deepak.basnet19.student@example.com,Kirtipur-10,"Class 4",B,"Sangita Basnet","Manisha Basnet",parent.deepak.basnet19@example.com,9851004009
+Dipika,Luitel,2019-09-21,Male,B-,Hindu,9810002740,dipika.luitel20.student@example.com,Kathmandu-21,"Class 5",A,"Sarika Luitel","Pradeep Luitel",parent.dipika.luitel20@example.com,9851004220
+Elina,Sapkota,2018-10-22,Female,A+,Hindu,9810002877,elina.sapkota21.student@example.com,Lalitpur-22,"Class 6",B,"Shreya Sapkota","Ramesh Sapkota",parent.elina.sapkota21@example.com,9851004431
+Gaurav,Neupane,2017-11-23,Male,B+,Kirat,9810003014,gaurav.neupane22.student@example.com,Bhaktapur-3,"Class 7",A,"Smita Neupane","Rupa Neupane",parent.gaurav.neupane22@example.com,9851004642
+Gita,Hamal,2016-12-24,Female,O+,Christian,9810003151,gita.hamal23.student@example.com,Kirtipur-4,"Class 8",B,"Sujan Hamal","Sanjay Hamal",parent.gita.hamal23@example.com,9851004853
+Hari,Rijal,2015-01-25,Male,AB+,Hindu,9810003288,hari.rijal24.student@example.com,Kathmandu-25,"Class 9",A,"Sunita Rijal","Simran Rijal",parent.hari.rijal24@example.com,9851005064
+Himal,Tiwari,2014-02-26,Female,A-,Buddhist,9810003425,himal.tiwari25.student@example.com,Lalitpur-26,"Class 10",B,"Swastika Tiwari","Sunita Tiwari",parent.himal.tiwari25@example.com,9851005275
+Ishaan,Lama,2013-03-27,Male,O-,Hindu,9810003562,ishaan.lama26.student@example.com,Bhaktapur-7,Nursery,A,"Usha Lama","Uttam Lama",parent.ishaan.lama26@example.com,9851005486
+Jyoti,Acharya,2012-04-01,Female,B-,Hindu,9810003699,jyoti.acharya27.student@example.com,Kirtipur-8,LKG,A,"Yasoda Acharya","Sajan Acharya",parent.jyoti.acharya27@example.com,9851005697
+Kanchan,Baniya,2011-05-02,Male,A+,Kirat,9810003836,kanchan.baniya28.student@example.com,Kathmandu-29,UKG,A,"Puja Baniya","Nitu Baniya",parent.kanchan.baniya28@example.com,9851005908
+Karishma,Dhakal,2010-06-03,Female,B+,Christian,9810003973,karishma.dhakal29.student@example.com,Lalitpur-1,"Class 1",B,"Sabita Dhakal","Amrit Dhakal",parent.karishma.dhakal29@example.com,9851006119
+Kritika,Sharma,2009-07-04,Male,O+,Hindu,9810004110,kritika.sharma30.student@example.com,Bhaktapur-1,"Class 2",A,"Bipin Sharma","Ayusha Sharma",parent.kritika.sharma30@example.com,9851006330
+Kumar,Shrestha,2008-08-05,Female,AB+,Buddhist,9810004247,kumar.shrestha31.student@example.com,Kirtipur-2,"Class 3",B,"Nitu Shrestha","Deepak Shrestha",parent.kumar.shrestha31@example.com,9851006541
+Laxmi,Thapa,2023-09-06,Male,A-,Hindu,9810004384,laxmi.thapa32.student@example.com,Kathmandu-1,"Class 4",A,"Aastha Thapa","Ishaan Thapa",parent.laxmi.thapa32@example.com,9851006752
+Lina,Rai,2022-10-07,Female,O-,Hindu,9810004521,lina.rai33.student@example.com,Lalitpur-5,"Class 5",B,"Alisha Rai","Lina Rai",parent.lina.rai33@example.com,9851006963
+Manish,Gurung,2021-11-08,Male,B-,Kirat,9810004658,manish.gurung34.student@example.com,Bhaktapur-5,"Class 6",A,"Ankit Gurung","Nisha Gurung",parent.manish.gurung34@example.com,9851007174
+Manisha,Tamang,2020-12-09,Female,A+,Christian,9810004795,manisha.tamang35.student@example.com,Kirtipur-6,"Class 7",B,"Astha Tamang","Rajesh Tamang",parent.manisha.tamang35@example.com,9851007385
+Milan,Magar,2019-01-10,Male,B+,Hindu,9810004932,milan.magar36.student@example.com,Kathmandu-5,"Class 8",A,"Bibek Magar","Rohit Magar",parent.milan.magar36@example.com,9851007596
+Mina,Poudel,2018-02-11,Female,O+,Buddhist,9810005069,mina.poudel37.student@example.com,Lalitpur-9,"Class 9",B,"Binod Poudel","Sandesh Poudel",parent.mina.poudel37@example.com,9851007807
+Mohan,Karki,2017-03-12,Male,AB+,Hindu,9810005206,mohan.karki38.student@example.com,Bhaktapur-9,"Class 10",A,"Deepak Karki","Shreya Karki",parent.mohan.karki38@example.com,9851008018
+Nabin,Adhikari,2016-04-13,Female,A-,Hindu,9810005343,nabin.adhikari39.student@example.com,Kirtipur-10,Nursery,A,"Gaurav Adhikari","Sujata Adhikari",parent.nabin.adhikari39@example.com,9851008229
+Nisha,Bista,2015-05-14,Male,O-,Kirat,9810005480,nisha.bista40.student@example.com,Kathmandu-9,LKG,A,"Himal Bista","Uma Bista",parent.nisha.bista40@example.com,9851008440
+Prabesh,Pandey,2014-06-15,Female,B-,Christian,9810005617,prabesh.pandey41.student@example.com,Lalitpur-13,UKG,A,"Kanchan Pandey","Puja Pandey",parent.prabesh.pandey41@example.com,9851008651
+Pradeep,Subedi,2013-07-16,Male,A+,Hindu,9810005754,pradeep.subedi42.student@example.com,Bhaktapur-3,"Class 1",A,"Kumar Subedi","Prerana Subedi",parent.pradeep.subedi42@example.com,9851008862
+Prajwal,Dahal,2012-08-17,Female,B+,Buddhist,9810005891,prajwal.dahal43.student@example.com,Kirtipur-4,"Class 2",B,"Manish Dahal","Abhishek Dahal",parent.prajwal.dahal43@example.com,9851009073
+Pratik,Khatri,2011-09-18,Male,O+,Hindu,9810006028,pratik.khatri44.student@example.com,Kathmandu-13,"Class 3",A,"Mina Khatri","Astha Khatri",parent.pratik.khatri44@example.com,9851009284
+Priya,Chaudhary,2010-10-19,Female,AB+,Hindu,9810006165,priya.chaudhary45.student@example.com,Lalitpur-17,"Class 4",B,"Nisha Chaudhary","Bishal Chaudhary",parent.priya.chaudhary45@example.com,9851009495
+Rajan,Devkota,2009-11-20,Male,A-,Kirat,9810006302,rajan.devkota46.student@example.com,Bhaktapur-7,"Class 5",A,"Prajwal Devkota","Hari Devkota",parent.rajan.devkota46@example.com,9851009706
+Rajesh,Koirala,2008-12-21,Female,O-,Christian,9810006439,rajesh.koirala47.student@example.com,Kirtipur-8,"Class 6",B,"Rajan Koirala","Kumar Koirala",parent.rajesh.koirala47@example.com,9851009917
+Rakesh,Ghimire,2023-01-22,Male,B-,Hindu,9810006576,rakesh.ghimire48.student@example.com,Kathmandu-17,"Class 7",A,"Ramesh Ghimire","Mohan Ghimire",parent.rakesh.ghimire48@example.com,9851010128
+Ramesh,Basnet,2022-02-23,Female,A+,Buddhist,9810006713,ramesh.basnet49.student@example.com,Lalitpur-21,"Class 8",B,"Ravi Basnet","Priya Basnet",parent.ramesh.basnet49@example.com,9851010339
+Ranjana,Luitel,2021-03-24,Male,B+,Hindu,9810006850,ranjana.luitel50.student@example.com,Bhaktapur-1,"Class 9",A,"Roshan Luitel","Ravi Luitel",parent.ranjana.luitel50@example.com,9851010550
+Rashmi,Sapkota,2020-04-25,Female,O+,Hindu,9810006987,rashmi.sapkota51.student@example.com,Kirtipur-2,"Class 10",B,"Sachin Sapkota","Sagun Sapkota",parent.rashmi.sapkota51@example.com,9851010761
+Ravi,Neupane,2019-05-26,Male,AB+,Kirat,9810007124,ravi.neupane52.student@example.com,Kathmandu-21,Nursery,A,"Sandesh Neupane","Saurav Neupane",parent.ravi.neupane52@example.com,9851010972
+Rekha,Hamal,2018-06-27,Female,A-,Christian,9810007261,rekha.hamal53.student@example.com,Lalitpur-25,LKG,A,"Santosh Hamal","Subash Hamal",parent.rekha.hamal53@example.com,9851011183
+Rohit,Rijal,2017-07-01,Male,O-,Hindu,9810007398,rohit.rijal54.student@example.com,Bhaktapur-5,UKG,A,"Shiva Rijal","Swastika Rijal",parent.rohit.rijal54@example.com,9851011394
+Roshan,Tiwari,2016-08-02,Female,B-,Buddhist,9810007535,roshan.tiwari55.student@example.com,Kirtipur-6,"Class 1",B,"Simran Tiwari","Yubraj Tiwari",parent.roshan.tiwari55@example.com,9851011605
+Rupa,Lama,2015-09-03,Male,A+,Hindu,9810007672,rupa.lama56.student@example.com,Kathmandu-25,"Class 2",A,"Subash Lama","Asmita Lama",parent.rupa.lama56@example.com,9851011816
+Sabina,Acharya,2014-10-04,Female,B+,Hindu,9810007809,sabina.acharya57.student@example.com,Lalitpur-29,"Class 3",B,"Sunil Acharya","Aastha Acharya",parent.sabina.acharya57@example.com,9851012027
+Sachin,Baniya,2013-11-05,Male,O+,Kirat,9810007946,sachin.baniya58.student@example.com,Bhaktapur-9,"Class 4",A,"Sushant Baniya","Anjali Baniya",parent.sachin.baniya58@example.com,9851012238
+Sagun,Dhakal,2012-12-06,Female,AB+,Christian,9810008083,sagun.dhakal59.student@example.com,Kirtipur-10,"Class 5",B,"Uma Dhakal","Bina Dhakal",parent.sagun.dhakal59@example.com,9851012449
+Sameer,Sharma,2011-01-07,Male,A-,Hindu,9810008220,sameer.sharma60.student@example.com,Kathmandu-29,"Class 6",A,"Vikram Sharma","Gaurav Sharma",parent.sameer.sharma60@example.com,9851012660
+Sandesh,Shrestha,2010-02-08,Female,O-,Buddhist,9810008357,sandesh.shrestha61.student@example.com,Lalitpur-4,"Class 7",B,"Prabin Shrestha","Karishma Shrestha",parent.sandesh.shrestha61@example.com,9851012871
+Sangita,Thapa,2009-03-09,Male,B-,Hindu,9810008494,sangita.thapa62.student@example.com,Bhaktapur-3,"Class 8",A,"Sajan Thapa","Milan Thapa",parent.sangita.thapa62@example.com,9851013082
+Sanjay,Rai,2008-04-10,Female,A+,Hindu,9810008631,sanjay.rai63.student@example.com,Kirtipur-4,"Class 9",B,"Asmita Rai","Prajwal Rai",parent.sanjay.rai63@example.com,9851013293
+Santosh,Gurung,2023-05-11,Male,B+,Kirat,9810008768,santosh.gurung64.student@example.com,Kathmandu-1,"Class 10",A,"Sudeep Gurung","Ranjana Gurung",parent.santosh.gurung64@example.com,9851013504
+Sarika,Tamang,2022-06-12,Female,O+,Christian,9810008905,sarika.tamang65.student@example.com,Lalitpur-8,Nursery,A,"Aarav Tamang","Sabina Tamang",parent.sarika.tamang65@example.com,9851013715
+Saurav,Magar,2021-07-13,Male,AB+,Hindu,9810009042,saurav.magar66.student@example.com,Bhaktapur-7,LKG,A,"Abhishek Magar","Santosh Magar",parent.saurav.magar66@example.com,9851013926
+Shiva,Poudel,2020-08-14,Female,A-,Buddhist,9810009179,shiva.poudel67.student@example.com,Kirtipur-8,UKG,A,"Anisha Poudel","Smita Poudel",parent.shiva.poudel67@example.com,9851014137
+Shreya,Karki,2019-09-15,Male,O-,Hindu,9810009316,shreya.karki68.student@example.com,Kathmandu-5,"Class 1",A,"Arjun Karki","Suraj Karki",parent.shreya.karki68@example.com,9851014348
+Shristi,Adhikari,2018-10-16,Female,B-,Hindu,9810009453,shristi.adhikari69.student@example.com,Lalitpur-12,"Class 2",B,"Ayusha Adhikari","Vikram Adhikari",parent.shristi.adhikari69@example.com,9851014559
+Simran,Bista,2017-11-17,Male,A+,Kirat,9810009590,simran.bista70.student@example.com,Bhaktapur-1,"Class 3",A,"Bina Bista","Sabita Bista",parent.simran.bista70@example.com,9851014770
+Smita,Pandey,2016-12-18,Female,B+,Christian,9810009727,smita.pandey71.student@example.com,Kirtipur-2,"Class 4",B,"Deeya Pandey","Dipesh Pandey",parent.smita.pandey71@example.com,9851014981
+Sofia,Subedi,2015-01-19,Male,O+,Hindu,9810009864,sofia.subedi72.student@example.com,Kathmandu-9,"Class 5",A,"Elina Subedi","Anisha Subedi",parent.sofia.subedi72@example.com,9851015192
+Subash,Dahal,2014-02-20,Female,AB+,Buddhist,9810010001,subash.dahal73.student@example.com,Lalitpur-16,"Class 6",B,"Hari Dahal","Bibek Dahal",parent.subash.dahal73@example.com,9851015403
+Sujan,Khatri,2013-03-21,Male,A-,Hindu,9810010138,sujan.khatri74.student@example.com,Bhaktapur-5,"Class 7",A,"Jyoti Khatri","Dipika Khatri",parent.sujan.khatri74@example.com,9851015614
+Sujata,Chaudhary,2012-04-22,Female,O-,Hindu,9810010275,sujata.chaudhary75.student@example.com,Kirtipur-6,"Class 8",B,"Kritika Chaudhary","Jyoti Chaudhary",parent.sujata.chaudhary75@example.com,9851015825
+Sunil,Devkota,2011-05-23,Male,B-,Kirat,9810010412,sunil.devkota76.student@example.com,Kathmandu-13,"Class 9",A,"Lina Devkota","Manish Devkota",parent.sunil.devkota76@example.com,9851016036
+Sunita,Koirala,2010-06-24,Female,A+,Christian,9810010549,sunita.koirala77.student@example.com,Lalitpur-20,"Class 10",B,"Milan Koirala","Prabesh Koirala",parent.sunita.koirala77@example.com,9851016247
+Suraj,Ghimire,2009-07-25,Male,B+,Hindu,9810010686,suraj.ghimire78.student@example.com,Bhaktapur-9,Nursery,A,"Nabin Ghimire","Rakesh Ghimire",parent.suraj.ghimire78@example.com,9851016458
+Sushant,Basnet,2008-08-26,Female,O+,Buddhist,9810010823,sushant.basnet79.student@example.com,Kirtipur-10,LKG,A,"Pradeep Basnet","Roshan Basnet",parent.sushant.basnet79@example.com,9851016669
+Swastika,Luitel,2023-09-27,Male,AB+,Hindu,9810010960,swastika.luitel80.student@example.com,Kathmandu-17,UKG,A,"Priya Luitel","Sangita Luitel",parent.swastika.luitel80@example.com,9851016880
+Ujjwal,Sapkota,2022-10-01,Female,A-,Hindu,9810011097,ujjwal.sapkota81.student@example.com,Lalitpur-24,"Class 1",B,"Rakesh Sapkota","Shristi Sapkota",parent.ujjwal.sapkota81@example.com,9851017091
+Uma,Neupane,2021-11-02,Male,O-,Kirat,9810011234,uma.neupane82.student@example.com,Bhaktapur-3,"Class 2",A,"Rashmi Neupane","Sunil Neupane",parent.uma.neupane82@example.com,9851017302
+Usha,Hamal,2020-12-03,Female,B-,Christian,9810011371,usha.hamal83.student@example.com,Kirtipur-4,"Class 3",B,"Rohit Hamal","Usha Hamal",parent.usha.hamal83@example.com,9851017513
+Uttam,Rijal,2019-01-04,Male,A+,Hindu,9810011508,uttam.rijal84.student@example.com,Kathmandu-21,"Class 4",A,"Sabina Rijal","Rajani Rijal",parent.uttam.rijal84@example.com,9851017724
+Vikram,Tiwari,2018-02-05,Female,B+,Buddhist,9810011645,vikram.tiwari85.student@example.com,Lalitpur-28,"Class 5",B,"Sameer Tiwari","Sudeep Tiwari",parent.vikram.tiwari85@example.com,9851017935
+Yasoda,Lama,2017-03-06,Male,O+,Hindu,9810011782,yasoda.lama86.student@example.com,Bhaktapur-7,"Class 6",A,"Sanjay Lama","Alisha Lama",parent.yasoda.lama86@example.com,9851018146
+Yubraj,Acharya,2016-04-07,Female,AB+,Hindu,9810011919,yubraj.acharya87.student@example.com,Kirtipur-8,"Class 7",B,"Saurav Acharya","Avash Acharya",parent.yubraj.acharya87@example.com,9851018357
+Prabin,Baniya,2015-05-08,Male,A-,Kirat,9810012056,prabin.baniya88.student@example.com,Kathmandu-25,"Class 8",A,"Shristi Baniya","Deeya Baniya",parent.prabin.baniya88@example.com,9851018568
+Puja,Dhakal,2014-06-09,Female,O-,Christian,9810012193,puja.dhakal89.student@example.com,Lalitpur-3,"Class 9",B,"Sofia Dhakal","Himal Dhakal",parent.puja.dhakal89@example.com,9851018779
+Rajani,Sharma,2013-07-10,Male,B-,Hindu,9810012330,rajani.sharma90.student@example.com,Bhaktapur-1,"Class 10",A,"Sujata Sharma","Laxmi Sharma",parent.rajani.sharma90@example.com,9851018990
+Sajan,Shrestha,2012-08-11,Female,A+,Buddhist,9810012467,sajan.shrestha91.student@example.com,Kirtipur-2,Nursery,A,"Suraj Shrestha","Nabin Shrestha",parent.sajan.shrestha91@example.com,9851019201
+Sabita,Thapa,2011-09-12,Male,B+,Hindu,9810012604,sabita.thapa92.student@example.com,Kathmandu-29,LKG,A,"Ujjwal Thapa","Rajan Thapa",parent.sabita.thapa92@example.com,9851019412
+Nishan,Rai,2010-10-13,Female,O+,Hindu,9810012741,nishan.rai93.student@example.com,Lalitpur-7,UKG,A,"Uttam Rai","Rekha Rai",parent.nishan.rai93@example.com,9851019623
+Asmita,Gurung,2009-11-14,Male,AB+,Kirat,9810012878,asmita.gurung94.student@example.com,Bhaktapur-5,"Class 1",A,"Yubraj Gurung","Sameer Gurung",parent.asmita.gurung94@example.com,9851019834
+Bipin,Tamang,2008-12-15,Female,A-,Christian,9810013015,bipin.tamang95.student@example.com,Kirtipur-6,"Class 2",B,"Rajani Tamang","Shiva Tamang",parent.bipin.tamang95@example.com,9851020045
+Prerana,Magar,2023-01-16,Male,O-,Hindu,9810013152,prerana.magar96.student@example.com,Kathmandu-1,"Class 3",A,"Nishan Magar","Sujan Magar",parent.prerana.magar96@example.com,9851020256
+Sudeep,Poudel,2022-02-17,Female,B-,Buddhist,9810013289,sudeep.poudel97.student@example.com,Lalitpur-11,"Class 4",B,"Prerana Poudel","Ujjwal Poudel",parent.sudeep.poudel97@example.com,9851020467
+Nitu,Karki,2021-03-18,Male,A+,Hindu,9810013426,nitu.karki98.student@example.com,Bhaktapur-9,"Class 5",A,"Dipesh Karki","Prabin Karki",parent.nitu.karki98@example.com,9851020678
+Dipesh,Adhikari,2020-04-19,Female,B+,Hindu,9810013563,dipesh.adhikari99.student@example.com,Kirtipur-10,"Class 6",B,"Aayush Adhikari","Bipin Adhikari",parent.dipesh.adhikari99@example.com,9851020889
