@@ -326,29 +326,10 @@
             3: 'warning',
             4: 'info'
         };
-        const classSections = @json($getClass->mapWithKeys(fn($class) => [$class->id => $class->activeSections->map(fn($section) => ['id' => $section->id, 'name' => $section->name])->values()]));
-        const selectedSectionId = '{{ request('section_id') }}';
-
-        function syncSectionFilter() {
-            const classId = $('#getClass').val();
-            const sections = classSections[classId] || [];
-            const $wrap = $('#sectionFilterWrap');
-            const $section = $('#getSection');
-
-            $section.empty().append('<option value="">— Select Section —</option>');
-            sections.forEach((section) => {
-                const selected = String(section.id) === String(selectedSectionId) ? 'selected' : '';
-                $section.append(`<option value="${section.id}" ${selected}>${section.name}</option>`);
-            });
-
-            if (sections.length) {
-                $wrap.show();
-                $section.attr('required', 'required');
-            } else {
-                $wrap.hide();
-                $section.removeAttr('required').val('');
-            }
-        }
+        // Section options are managed by heOnClassChange() (AJAX on class change)
+        // and by the server-rendered <option>s on load. The old syncSectionFilter()
+        // targeted a non-existent #getClass selector and wiped the section list on
+        // page load — removed so the section dropdown stays populated/changeable.
 
         function applyLabel($radio) {
             const $allLabels = $radio.closest('td').find('.att-label');
@@ -358,15 +339,9 @@
 
         // Apply active state on page load for pre-checked radios
         $(document).ready(function() {
-            syncSectionFilter();
             $('.SaveAttendance:checked').each(function() {
                 applyLabel($(this));
             });
-        });
-
-        $(document).on('change', '#getClass', function() {
-            $('#getSection').val('');
-            syncSectionFilter();
         });
 
         // Mark-all buttons → set every radio, then ONE bulk save (no per-student spam)
