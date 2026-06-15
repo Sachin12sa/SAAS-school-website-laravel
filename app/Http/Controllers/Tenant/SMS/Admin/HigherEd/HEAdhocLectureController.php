@@ -23,7 +23,13 @@ class HEAdhocLectureController extends Controller
         $teachers  = User::where('user_type', 2)->where('is_delete', 0)->where('status', 1)->orderBy('name')->get(['id', 'name', 'last_name']);
         $programs  = Program::where('is_delete', 0)->orderBy('name')->get();
         $batches   = Batch::orderBy('name')->get(['id', 'name', 'program_id']);
-        $sections  = HESection::where('is_delete', 0)->orderBy('name')->get(['id', 'name', 'program_id', 'program_level_id', 'batch_id']);
+        $sections  = HESection::where('is_delete', 0)
+            ->with(['programLevel:id,name', 'batch:id,name'])
+            ->orderBy('program_id')
+            ->orderBy('batch_id')
+            ->orderBy('program_level_id')
+            ->orderBy('name')
+            ->get(['id', 'name', 'program_id', 'program_level_id', 'batch_id']);
         $subjects  = Subject::where('is_delete', 0)->orderBy('name')->get(['id', 'name', 'program_id', 'program_level_id']);
 
         $lectures = HEAdhocLecture::with(['teacher', 'subject', 'sections'])

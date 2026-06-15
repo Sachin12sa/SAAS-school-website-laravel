@@ -35,18 +35,25 @@ class StaffContractService
             ->first();
 
         $staffName = User::whereKey($staffId)->value('name') ?? 'Selected staff';
-        $dayName = $availability?->week?->name ?? 'this day';
 
-        if (! $availability || ! $availability->is_available) {
-            return "{$staffName} is not available for {$dayName} according to the staff contract.";
+        // No availability row configured for this day = no restriction. We only
+        // block when the admin has explicitly set availability for this teacher.
+        if (! $availability) {
+            return null;
         }
 
-        if ($startTime && $availability->start_time && $startTime < $availability->start_time) {
-            return "{$staffName} is only available after {$availability->start_time}.";
+        $dayName = $availability->week?->name ?? 'this day';
+
+        if (! $availability->is_available) {
+            return "{$staffName} is marked unavailable on {$dayName} in Staff Availability. Change their availability or pick another teacher.";
         }
 
-        if ($endTime && $availability->end_time && $endTime > $availability->end_time) {
-            return "{$staffName} is only available until {$availability->end_time}.";
+        if ($startTime && $availability->start_time && $startTime < substr($availability->start_time, 0, 5)) {
+            return "{$staffName} is only available from ".substr($availability->start_time, 0, 5)." on {$dayName}, but this period starts at {$startTime}.";
+        }
+
+        if ($endTime && $availability->end_time && $endTime > substr($availability->end_time, 0, 5)) {
+            return "{$staffName} is only available until ".substr($availability->end_time, 0, 5)." on {$dayName}, but this period ends at {$endTime}.";
         }
 
         return null;

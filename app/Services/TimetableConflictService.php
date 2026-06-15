@@ -19,13 +19,23 @@ class TimetableConflictService
     public function validateRows(int $classId, ?int $sectionId, int $weekId, array $rows): array
     {
         $conflicts = [];
+
+        // Keep each row's human-friendly label (period number + time range) so every
+        // message below can point the admin to the exact row that caused it.
         $candidateRows = collect($rows)
+            ->values()
+            ->map(fn ($row, $i) => $row + ['_no' => $i + 1])
             ->filter(fn ($row) => empty($row['is_break']) && ! empty($row['subject_id']) && ! empty($row['start_time']) && ! empty($row['end_time']))
+            ->map(function ($row) {
+                $row['_label'] = 'Period '.$row['_no'].' ('.$row['start_time'].'–'.$row['end_time'].')';
+
+                return $row;
+            })
             ->values();
 
-        foreach ($candidateRows as $index => $row) {
+        foreach ($candidateRows as $row) {
             if ($row['start_time'] >= $row['end_time']) {
-                $conflicts[] = 'Row '.($index + 1).': end time must be after start time.';
+                $conflicts[] = $row['_label'].': end time must be after start time.';
             }
         }
 
@@ -49,19 +59,27 @@ class TimetableConflictService
                     continue;
                 }
 
+                $pair = $a['_label'].' and '.$b['_label'];
+
                 if (! empty($a['teacher_id']) && ! empty($b['teacher_id']) && (int) $a['teacher_id'] === (int) $b['teacher_id']) {
-                    $conflicts[] = 'Same teacher is assigned to overlapping periods in this timetable.';
+                    $conflicts[] = $pair.' overlap and are given to the same teacher — a teacher cannot take two periods at once.';
+
+                    continue;
                 }
 
                 if (! empty($a['classroom_id']) && ! empty($b['classroom_id']) && (int) $a['classroom_id'] === (int) $b['classroom_id']) {
-                    $conflicts[] = 'Same classroom is assigned to overlapping periods in this timetable.';
+                    $conflicts[] = $pair.' overlap and use the same classroom — one room cannot host two periods at once.';
+
+                    continue;
                 }
 
                 if (! empty($a['room_number']) && ! empty($b['room_number']) && $this->sameText($a['room_number'], $b['room_number'])) {
-                    $conflicts[] = 'Same room is assigned to overlapping periods in this timetable.';
+                    $conflicts[] = $pair.' overlap and use the same room — one room cannot host two periods at once.';
+
+                    continue;
                 }
 
-                $conflicts[] = 'This class has overlapping periods in the timetable rows.';
+                $conflicts[] = $pair.' overlap in time — a class can only attend one subject at a time.';
             }
         }
 
@@ -76,11 +94,12 @@ class TimetableConflictService
         foreach ($rows as $row) {
             $start = $row['start_time'];
             $end = $row['end_time'];
+            $label = $row['_label'] ?? ('the '.$start.'–'.$end.' period');
 
             $teacherConflict = null;
             if (! empty($row['teacher_id'])) {
                 if ($availabilityConflict = $this->staffContracts->availabilityConflict((int) $row['teacher_id'], $weekId, $start, $end)) {
-                    $conflicts[] = $availabilityConflict;
+                    $conflicts[] = $label.': '.$availabilityConflict;
                 }
 
                 $teacherConflict = ClassSubjectTimetableModel::with(['teacher', 'classRoom', 'section'])
@@ -100,7 +119,7 @@ class TimetableConflictService
             }
 
             if ($teacherConflict) {
-                $conflicts[] = sprintf(
+                $conflicts[] = $label.': '.sprintf(
                     '%s is already teaching %s%s on %s from %s to %s.',
                     $teacherConflict->teacher?->name ?? 'Selected teacher',
                     $teacherConflict->classRoom?->name ?? 'another class',
@@ -128,7 +147,7 @@ class TimetableConflictService
                     ->first();
 
                 if ($roomConflict) {
-                    $conflicts[] = sprintf(
+                    $conflicts[] = $label.': '.sprintf(
                         '%s is already used by %s%s on %s from %s to %s.',
                         $roomConflict->physicalRoom?->name ?? 'Selected classroom',
                         $roomConflict->classRoom?->name ?? 'another class',
@@ -155,7 +174,7 @@ class TimetableConflictService
                     ->first();
 
                 if ($roomConflict) {
-                    $conflicts[] = sprintf(
+                    $conflicts[] = $label.': '.sprintf(
                         'Room %s is already used by %s%s on %s from %s to %s.',
                         trim($row['room_number']),
                         $roomConflict->classRoom?->name ?? 'another class',
@@ -200,10 +219,15 @@ class TimetableConflictService
             $candidateCount = $teacherSlots->count();
             if (($existingCount + $candidateCount) > (int) $availability->max_periods_per_day) {
                 $teacherName = User::whereKey($teacherId)->value('name') ?? 'Selected teacher';
+                $dayName = WeekModel::whereKey($weekId)->value('name') ?? 'this day';
                 $conflicts[] = sprintf(
-                    '%s exceeds the daily load limit of %d periods for this day.',
+                    '%s would have %d periods on %s, over their daily limit of %d (%d already scheduled in other classes + %d here). Raise the limit in Staff Availability or move a period to another teacher.',
                     $teacherName,
-                    (int) $availability->max_periods_per_day
+                    $existingCount + $candidateCount,
+                    $dayName,
+                    (int) $availability->max_periods_per_day,
+                    $existingCount,
+                    $candidateCount
                 );
             }
         }

@@ -107,24 +107,31 @@ class ClassTimeTableController extends Controller
 public function insert_update(Request $request)
 {
     $request->validate([
-        'class_id'  => 'required|integer',
-        'week_id'   => 'required|integer',
-        'timetable' => 'required|array',
+        'class_id'       => 'required|integer',
+        'week_id'        => 'required|integer',
+        'timetable'      => 'required|array',
+        'copy_to_days'   => 'nullable|array',
+        'copy_to_days.*' => 'integer|exists:weeks,id',
     ]);
 
-    $sectionIds = $this->targetSectionIds(
-        (int) $request->class_id,
-        $request->section_id,
-        $request->boolean('apply_all_sections')
-    );
+    $sectionId = $this->sectionId($request->section_id);
+
+    // Save the selected day, plus any other days the admin chose to copy to.
+    // Each day is its own week_id; the same section is used for all of them.
+    $weekIds = collect([(int) $request->week_id])
+        ->merge(collect($request->input('copy_to_days', []))->map(fn ($id) => (int) $id))
+        ->filter()
+        ->unique()
+        ->values()
+        ->all();
 
     if (tenant()?->hasFeature('timetable_conflicts')) {
         $errors = [];
-        foreach ($sectionIds as $sectionId) {
+        foreach ($weekIds as $weekId) {
             $errors = array_merge($errors, $this->conflicts->validateRows(
                 (int) $request->class_id,
                 $sectionId,
-                (int) $request->week_id,
+                $weekId,
                 $request->timetable
             ));
         }
@@ -141,19 +148,49 @@ public function insert_update(Request $request)
         }
     }
 
-    $saved = 0;
-    foreach ($sectionIds as $sectionId) {
-        $saved += $this->replaceScheduleRows(
-            (int) $request->class_id,
-            $sectionId,
-            (int) $request->week_id,
-            $request->timetable
-        );
+    try {
+        $saved = 0;
+        DB::transaction(function () use ($request, $sectionId, $weekIds, &$saved) {
+            foreach ($weekIds as $weekId) {
+                $saved += $this->replaceScheduleRows(
+                    (int) $request->class_id,
+                    $sectionId,
+                    $weekId,
+                    $request->timetable
+                );
+            }
+        });
+    } catch (\Throwable $e) {
+        report($e);
+
+        $reason = 'Could not save the timetable: '.$e->getMessage();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $reason,
+                'errors' => ['timetable' => [$reason]],
+            ], 422);
+        }
+
+        return back()->withInput()->with('error', $reason);
     }
 
-    $message = "Timetable saved — {$saved} period(s) scheduled.";
-    if ($request->boolean('apply_all_sections') && count($sectionIds) > 1) {
-        $message .= ' Applied to all sections.';
+    if ($saved === 0) {
+        $reason = 'Nothing was saved. Every row was empty or skipped — each teaching period needs a subject, a start time and an end time (breaks need a title).';
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $reason, 'errors' => ['timetable' => [$reason]]], 422);
+        }
+
+        return back()->withInput()->with('error', $reason);
+    }
+
+    $dayCount = count($weekIds);
+    $perDay = (int) round($saved / max($dayCount, 1));
+    $message = "Timetable saved — {$perDay} period(s) scheduled.";
+    if ($dayCount > 1) {
+        $otherDays = $dayCount - 1;
+        $message .= " Also copied to {$otherDays} other day(s).";
     }
 
     if ($request->expectsJson()) {
@@ -240,16 +277,6 @@ public function insert_update(Request $request)
         }
 
         return $saved;
-    }
-
-    private function targetSectionIds(int $classId, $sectionId, bool $applyAllSections): array
-    {
-        $sections = ClassSectionModel::getSectionsByClass($classId);
-        if ($applyAllSections && $sections->isNotEmpty()) {
-            return $sections->pluck('id')->map(fn ($id) => (int) $id)->all();
-        }
-
-        return [$this->sectionId($sectionId)];
     }
 
     private function sectionId($sectionId): ?int

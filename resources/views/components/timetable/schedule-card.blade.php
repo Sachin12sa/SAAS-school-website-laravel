@@ -1,4 +1,9 @@
-@props(['sections', 'classrooms' => collect(), 'timeSlots' => collect()])
+@props(['sections', 'weeks' => collect(), 'classrooms' => collect(), 'timeSlots' => collect()])
+
+@php
+    $currentWeekId = (int) request('week_id');
+    $otherDays = collect($weeks)->reject(fn ($week) => (int) $week->id === $currentWeekId)->values();
+@endphp
 
 <x-timetable.card title="Add Schedule" icon="bi-clock" class="mb-3">
     <div id="schedule-alert" class="tt-inline-alert d-none" role="alert"></div>
@@ -48,12 +53,50 @@
         </div>
     </x-timetable.rule-box>
 
-    @if($sections->count() > 0)
+    @if($otherDays->count() > 0)
         <div class="form-check form-switch apply-box mb-3">
-            <input class="form-check-input" type="checkbox" name="apply_all_sections" value="1" id="apply_all_sections" checked>
-            <label class="form-check-label fw-semibold" for="apply_all_sections">
-                Apply this same day schedule to all sections of this class
+            <input class="form-check-input" type="checkbox" id="copy_other_days_toggle">
+            <label class="form-check-label fw-semibold" for="copy_other_days_toggle">
+                Also copy this day's schedule to other days
             </label>
+            <span id="copy-days-summary" class="ms-2 small text-muted"></span>
+        </div>
+
+        {{-- Confirmation popup: pick which other days to copy this schedule to.
+             Checkboxes live inside the <form>, so they post as copy_to_days[]. --}}
+        <div id="copy-days-modal" class="tt-modal-overlay d-none">
+            <div class="tt-modal" role="dialog" aria-modal="true" aria-labelledby="copy-days-title">
+                <div class="tt-modal-head">
+                    <i class="bi bi-calendar2-week-fill me-2"></i>
+                    <span id="copy-days-title">Copy this schedule to other days?</span>
+                </div>
+                <div class="tt-modal-body">
+                    <p class="text-muted small mb-3">
+                        The periods you built for this day will be saved to every day you tick below
+                        (same class &amp; section). Any existing schedule on those days is replaced.
+                    </p>
+                    <div class="d-flex justify-content-between mb-2">
+                        <button type="button" id="copy-days-all" class="btn btn-link btn-sm p-0">Select all</button>
+                        <button type="button" id="copy-days-none" class="btn btn-link btn-sm p-0">Clear</button>
+                    </div>
+                    <div class="row g-2">
+                        @foreach($otherDays as $week)
+                            <div class="col-6">
+                                <label class="tt-day-chip">
+                                    <input type="checkbox" class="form-check-input copy-day-check" name="copy_to_days[]" value="{{ $week->id }}">
+                                    <span>{{ $week->name }}</span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="tt-modal-foot">
+                    <button type="button" id="copy-days-cancel" class="btn btn-outline-secondary btn-tt-outline">Cancel</button>
+                    <button type="button" id="copy-days-confirm" class="btn btn-tt-dark px-4">
+                        <i class="bi bi-check2 me-1"></i>Confirm
+                    </button>
+                </div>
+            </div>
         </div>
     @endif
 

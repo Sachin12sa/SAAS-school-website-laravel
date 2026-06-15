@@ -359,4 +359,79 @@
         background: #111827;
         border-color: #64748b;
     }
+
+    /* ── Copy-to-other-days confirmation popup ───────────────────────────── */
+    #class-timetable-page .tt-modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1080;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, .55);
+        padding: 1rem;
+    }
+
+    #class-timetable-page .tt-modal {
+        width: 100%;
+        max-width: 460px;
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(2, 6, 23, .35);
+        overflow: hidden;
+        animation: ttModalIn .16s ease-out;
+    }
+
+    @keyframes ttModalIn {
+        from { transform: translateY(8px) scale(.98); opacity: 0; }
+        to   { transform: none; opacity: 1; }
+    }
+
+    #class-timetable-page .tt-modal-head {
+        padding: 1rem 1.25rem;
+        font-weight: 700;
+        font-size: 1.02rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    #class-timetable-page .tt-modal-body { padding: 1.25rem; }
+
+    #class-timetable-page .tt-modal-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: .5rem;
+        padding: .9rem 1.25rem;
+        border-top: 1px solid #e2e8f0;
+        background: #f8fafc;
+    }
+
+    #class-timetable-page .tt-day-chip {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        width: 100%;
+        margin: 0;
+        padding: .55rem .75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 500;
+        user-select: none;
+    }
+
+    #class-timetable-page .tt-day-chip:hover { border-color: #38bdf8; }
+    #class-timetable-page .tt-day-chip input { margin: 0; }
+    #class-timetable-page .tt-day-chip:has(input:checked) {
+        border-color: #1d4ed8;
+        background: rgba(29, 78, 216, .07);
+    }
+
+    html.dark #class-timetable-page .tt-modal { background: #0f172a; color: #e2e8f0; }
+    html.dark #class-timetable-page .tt-modal-head { border-color: #263244; }
+    html.dark #class-timetable-page .tt-modal-foot { background: #0b1220; border-color: #263244; }
+    html.dark #class-timetable-page .tt-day-chip { border-color: #334155; color: #e2e8f0; }
+    html.dark #class-timetable-page .tt-day-chip:has(input:checked) {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, .12);
+    }
 </style>

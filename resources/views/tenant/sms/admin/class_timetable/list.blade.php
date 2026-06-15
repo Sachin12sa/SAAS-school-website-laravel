@@ -39,7 +39,7 @@
                         <input type="hidden" name="section_id" value="{{ request('section_id') ?: 0 }}">
                         <input type="hidden" name="week_id" value="{{ request('week_id') }}">
 
-                        <x-timetable.schedule-card :sections="$getSection" :classrooms="$classrooms" :time-slots="$timeSlots" />
+                        <x-timetable.schedule-card :sections="$getSection" :weeks="$getWeeks" :classrooms="$classrooms" :time-slots="$timeSlots" />
                     </form>
                 @else
                     <x-timetable.empty-state />

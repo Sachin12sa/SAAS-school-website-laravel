@@ -233,6 +233,8 @@
             if (data.redirect) {
                 window.history.replaceState({}, '', data.redirect);
             }
+        } catch (error) {
+            showScheduleAlert(['Could not reach the server (' + (error?.message || 'network error') + '). Check your connection and try again.'], 'danger');
         } finally {
             button.prop('disabled', false).html('<i class="bi bi-plus-circle-fill me-1"></i>Save');
         }
@@ -260,6 +262,78 @@
             }
             current = addMinutes(end, interval);
         });
+    });
+
+    // ── Copy this day's schedule to other days ───────────────────────────────
+    // confirmedCopyDays = the selection the admin has actually committed via the
+    // popup. Opening/cancelling the popup never changes it; only Confirm does.
+    let confirmedCopyDays = [];
+
+    function setDayChecks(values) {
+        $('.copy-day-check').each(function() {
+            $(this).prop('checked', values.includes($(this).val()));
+        });
+    }
+
+    function checkedDayValues() {
+        return $('.copy-day-check:checked').map(function() { return this.value; }).get();
+    }
+
+    function applyConfirmedCopyDays() {
+        setDayChecks(confirmedCopyDays);
+
+        if (confirmedCopyDays.length) {
+            const names = $('.copy-day-check:checked').map(function() {
+                return $(this).closest('.tt-day-chip').find('span').text().trim();
+            }).get();
+            $('#copy_other_days_toggle').prop('checked', true);
+            $('#copy-days-summary').text('→ also: ' + names.join(', '));
+        } else {
+            $('#copy_other_days_toggle').prop('checked', false);
+            $('#copy-days-summary').text('');
+        }
+    }
+
+    function openCopyDaysModal() {
+        // Show the last confirmed selection; if none yet, pre-tick all as a convenience.
+        setDayChecks(confirmedCopyDays.length ? confirmedCopyDays : $('.copy-day-check').map(function() { return this.value; }).get());
+        $('#copy-days-modal').removeClass('d-none');
+    }
+
+    function closeCopyDaysModal() {
+        $('#copy-days-modal').addClass('d-none');
+    }
+
+    function cancelCopyDays() {
+        // Revert any unconfirmed ticks and close.
+        applyConfirmedCopyDays();
+        closeCopyDaysModal();
+    }
+
+    $('#copy_other_days_toggle').on('change', function() {
+        if ($(this).is(':checked')) {
+            openCopyDaysModal();
+        } else {
+            confirmedCopyDays = [];
+            applyConfirmedCopyDays();
+        }
+    });
+
+    $('#copy-days-all').on('click', () => $('.copy-day-check').prop('checked', true));
+    $('#copy-days-none').on('click', () => $('.copy-day-check').prop('checked', false));
+
+    $('#copy-days-confirm').on('click', function() {
+        confirmedCopyDays = checkedDayValues();
+        applyConfirmedCopyDays();
+        closeCopyDaysModal();
+    });
+
+    $('#copy-days-cancel').on('click', cancelCopyDays);
+
+    $('#copy-days-modal').on('click', function(event) {
+        if (event.target === this) {
+            cancelCopyDays();
+        }
     });
 
     function reindexRows() {
@@ -391,12 +465,14 @@
             return { available: true, label: 'No contract rule', reason: '' };
         }
 
+        // No availability configured for this day = no restriction. We assume the
+        // teacher is free rather than blocking the whole timetable from being saved.
         if (!teacher.availability_is_set) {
-            return { available: false, label: 'Not available', reason: 'No availability is set for this day.' };
+            return { available: true, label: 'Availability not set (assumed free)', reason: '' };
         }
 
         if (!teacher.availability_is_available) {
-            return { available: false, label: 'Off day', reason: 'Marked unavailable for this day.' };
+            return { available: false, label: 'Off day', reason: 'This teacher is marked unavailable on this day in Staff Availability. Change their availability or pick another teacher.' };
         }
 
         if (startTime && teacher.availability_start_time && startTime < teacher.availability_start_time) {

@@ -129,15 +129,11 @@
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Sections <span class="text-danger">*</span></label>
+            {{-- Options are built by JS (see bottom of page) from the selected
+                                 Program / Batch, so same-named sections stay distinguishable. --}}
                             <select name="section_ids[]" class="form-select" multiple size="5" required
                                     id="adhocSections" onchange="onSectionChange()">
-                                @foreach($sections as $s)
-                                    <option value="{{ $s->id }}"
-                                        data-program="{{ $s->program_id }}" data-batch="{{ $s->batch_id }}"
-                                        {{ in_array($s->id, old('section_ids', [])) ? 'selected' : '' }}>
-                                        {{ $s->name }}
-                                    </option>
-                                @endforeach
+                                <option disabled>Pick a program to list its sections</option>
                             </select>
                             <div class="form-text text-muted">
                                 <i class="bi bi-info-circle me-1"></i>Select 2+ sections for a combined class
@@ -346,33 +342,76 @@ function onSectionChange() {
 }
 
 // ── Program / Batch → filter Subject & Section lists ────────────────────────
+// The Sections field is a multi-select listbox; `option.hidden` is NOT honored
+// inside a sized listbox by most browsers, so we REBUILD its options on every
+// change instead of trying to hide them. Each option is labelled with its
+// batch/level so same-named sections (e.g. two "C"s) are distinguishable.
 (function () {
+    const ALL_SECTIONS = @json($sections->map(fn ($s) => [
+        'id'         => $s->id,
+        'name'       => $s->name,
+        'program_id' => $s->program_id,
+        'batch_id'   => $s->batch_id,
+        'level'      => $s->programLevel->name ?? null,
+        'batch'      => $s->batch->name ?? null,
+    ])->values());
+    const OLD_SELECTED = @json(array_map('strval', old('section_ids', [])));
     const BATCHES   = @json($batches);
     const programEl = document.getElementById('adhocProgram');
     const batchEl   = document.getElementById('adhocBatch');
     const subjectEl = document.getElementById('adhocSubject');
     const sectionEl = document.getElementById('adhocSections');
-    if (!programEl) return;
+    if (!programEl || !sectionEl) return;
 
-    function setVisible(opt, show) {
-        if (!opt.value) return;            // keep the placeholder
-        opt.hidden = !show;
-        opt.disabled = !show;
-        if (!show && opt.selected) opt.selected = false;
+    const selectedIds = new Set(OLD_SELECTED.map(String));
+
+    function rememberSelection() {
+        [...sectionEl.options].forEach(o => {
+            if (!o.value) return;
+            if (o.selected) selectedIds.add(String(o.value));
+            else selectedIds.delete(String(o.value));
+        });
     }
 
-    function applyBatch() {
+    function sectionLabel(s, showBatch) {
+        const bits = [];
+        if (showBatch && s.batch) bits.push(s.batch);
+        if (s.level) bits.push(s.level);
+        bits.push(s.name);
+        return bits.join(' · ');
+    }
+
+    function renderSections() {
         const pid = programEl.value, bid = batchEl.value;
-        [...sectionEl.options].forEach(opt => {
-            let ok = true;
-            if (pid && String(opt.dataset.program) !== String(pid)) ok = false;
-            if (bid && String(opt.dataset.batch) !== String(bid))   ok = false;
-            setVisible(opt, ok);
+        const showBatch = !bid; // only show the batch name in the label when not already filtered to one
+        const matches = ALL_SECTIONS.filter(s => {
+            if (pid && String(s.program_id) !== String(pid)) return false;
+            if (bid && String(s.batch_id)   !== String(bid)) return false;
+            return true;
         });
+
+        sectionEl.innerHTML = '';
+
+        if (!matches.length) {
+            const o = document.createElement('option');
+            o.disabled = true;
+            o.textContent = pid ? 'No sections for this program / batch' : 'Pick a program to list its sections';
+            sectionEl.appendChild(o);
+        } else {
+            matches.forEach(s => {
+                const o = document.createElement('option');
+                o.value = s.id;
+                o.textContent = sectionLabel(s, showBatch);
+                if (selectedIds.has(String(s.id))) o.selected = true;
+                sectionEl.appendChild(o);
+            });
+        }
+
         onSectionChange();
     }
 
     function applyProgram() {
+        rememberSelection();
         const pid = programEl.value;
 
         // Rebuild the batch list for this program.
@@ -383,16 +422,30 @@ function onSectionChange() {
             batchEl.appendChild(o);
         });
         batchEl.disabled = !pid;
+        batchEl.value = '';
 
-        // Filter subjects to the program.
-        [...subjectEl.options].forEach(opt => setVisible(opt, !pid || String(opt.dataset.program) === String(pid)));
+        // Subject is a single-select dropdown — hiding options works there.
+        [...subjectEl.options].forEach(opt => {
+            if (!opt.value) return;
+            const show = !pid || String(opt.dataset.program) === String(pid);
+            opt.hidden = !show;
+            opt.disabled = !show;
+        });
         if (subjectEl.selectedOptions[0] && subjectEl.selectedOptions[0].hidden) subjectEl.value = '';
 
-        applyBatch();
+        renderSections();
+    }
+
+    function applyBatch() {
+        rememberSelection();
+        renderSections();
     }
 
     programEl.addEventListener('change', applyProgram);
     batchEl.addEventListener('change', applyBatch);
+    sectionEl.addEventListener('change', rememberSelection);
+
+    renderSections(); // initial build (honors old input after a validation error)
 })();
 </script>
 @endpush
