@@ -437,10 +437,12 @@ class User extends Authenticatable
         return $this->belongsTo(\App\Models\AccessRole::class, 'access_role_id');
     }
 
-    public function getAttendance(int $studentId, int $classId, string $attendanceDate): ?StudentAttendanceModel
+    public function getAttendance(int $studentId, ?int $classId, string $attendanceDate): ?StudentAttendanceModel
     {
+        // Higher-Ed students have no class_id, so it may be null — in that case
+        // match by student + date only (a student has one record per day).
         return StudentAttendanceModel::where('student_id', $studentId)
-            ->where('class_id', $classId)
+            ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->whereDate('attendance_date', $attendanceDate)
             ->first();
     }

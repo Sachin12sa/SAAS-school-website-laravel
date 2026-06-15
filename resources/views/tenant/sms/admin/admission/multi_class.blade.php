@@ -12,6 +12,11 @@
 
 <x-alert />
 
+@php
+    // Students load from either a K-12 class OR a Higher-Ed program.
+    $hasFilter = request()->filled('class_id') || request()->filled('program_id');
+@endphp
+
 {{-- ── Filter / Select Ground ──────────────────────────────────── --}}
 <div class="card mb-4">
     <div class="card-header d-flex align-items-center gap-2"
@@ -90,13 +95,13 @@
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-table text-success"></i>
             <span class="fw-semibold">Student List</span>
-            @if(request('class_id'))
+            @if($hasFilter)
                 <span class="badge bg-success bg-opacity-10 text-success">
                     {{ $students->count() }} student(s)
                 </span>
             @endif
         </div>
-        @if(request('class_id') && $students->count())
+        @if($hasFilter && $students->count())
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-primary bg-opacity-10 text-primary" id="mass-sel-badge" style="display:none;">
                     <span id="mass-sel-count">0</span> selected
@@ -109,10 +114,10 @@
         @endif
     </div>
     <div class="card-body p-0">
-        @if(!request('class_id'))
+        @if(!$hasFilter)
             <div class="text-center py-5 text-muted">
                 <i class="bi bi-arrow-up-circle d-block mb-2" style="font-size:2.5rem;opacity:.3;"></i>
-                <div class="fw-semibold small">Select a class above to view students</div>
+                <div class="fw-semibold small">Select a class or Higher-Ed program above to view students</div>
             </div>
         @else
             <div class="table-responsive">

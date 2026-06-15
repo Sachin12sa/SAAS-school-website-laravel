@@ -176,7 +176,7 @@
                                                     $attendance_remarks = '';
                                                     $getAttendance = $value->getAttendance(
                                                         $value->id,
-                                                        request('class_id'),
+                                                        request()->filled('class_id') ? (int) request('class_id') : null,
                                                         request('attendance_date'),
                                                     );
                                                     if (!empty($getAttendance->attendance_type)) {
