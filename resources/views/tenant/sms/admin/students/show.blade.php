@@ -402,9 +402,42 @@
         $fullName = trim(collect([$student->name, $student->middle_name, $student->last_name])->filter()->implode(' '));
         $initials = strtoupper(substr($student->name ?? 'S', 0, 1).substr($student->last_name ?? '', 0, 1));
         $primaryParent = $student->parents->first();
-        $father = $student->parents->first(fn ($parent) => $parent->gender === 'Male') ?? $primaryParent;
-        $mother = $student->parents->first(fn ($parent) => $parent->gender === 'Female');
-        $guardian = $student->parents->first(fn ($parent) => $father?->id !== $parent->id && $mother?->id !== $parent->id);
+
+        // Students are linked to generic "parent / guardian" records (no fixed
+        // father+mother+guardian slots), so build one card per assigned parent
+        // instead of three half-empty gender-based cards.
+        $parentPanels = $student->parents->map(function ($parent) {
+            $label = $parent->relation
+                ?: match ($parent->gender) {
+                    'Male'   => 'Father / Guardian',
+                    'Female' => 'Mother / Guardian',
+                    default  => 'Parent / Guardian',
+                };
+
+            return [
+                'title' => $label,
+                'icon' => 'bi-person-hearts',
+                'fields' => [
+                    'Name' => trim($parent->name.' '.($parent->middle_name ?? '').' '.($parent->last_name ?? '')),
+                    'Relation' => $parent->relation ?: ($parent->gender ? $parent->gender.' parent/guardian' : null),
+                    'Cell No.' => $parent->mobile_number,
+                    'Occupation' => $parent->occupation,
+                    'Email' => $parent->email,
+                    'Address' => $parent->current_address,
+                ],
+            ];
+        })->values()->all();
+
+        if (empty($parentPanels)) {
+            $parentPanels = [[
+                'title' => 'Parent / Guardian',
+                'icon' => 'bi-person-hearts',
+                'fields' => [
+                    'Name' => null, 'Relation' => null, 'Cell No.' => null,
+                    'Occupation' => null, 'Email' => null,
+                ],
+            ]];
+        }
         $studentAddress = collect([$student->temp_municipality, $student->temp_district])->filter()->implode(', ');
         $permanentAddress = collect([$student->perm_address, $student->perm_municipality])->filter()->implode(', ');
         $temporaryAddress = collect([$student->temp_address, $student->temp_municipality])->filter()->implode(', ');
@@ -490,39 +523,7 @@
                     'Last Updated' => $lastUpdated,
                 ],
             ],
-            [
-                'title' => "Father's Info",
-                'icon' => 'bi-briefcase-fill',
-                'fields' => [
-                    'Name' => $father ? trim($father->name.' '.$father->middle_name.' '.$father->last_name) : null,
-                    'Occupation' => $father?->occupation,
-                    'Cell No.' => $father?->mobile_number,
-                    'Email' => $father?->email,
-                    'Address' => $father?->current_address,
-                ],
-            ],
-            [
-                'title' => "Mother's Info",
-                'icon' => 'bi-briefcase-fill',
-                'fields' => [
-                    'Name' => $mother ? trim($mother->name.' '.$mother->middle_name.' '.$mother->last_name) : null,
-                    'Occupation' => $mother?->occupation,
-                    'Cell No.' => $mother?->mobile_number,
-                    'Email' => $mother?->email,
-                    'Address' => $mother?->current_address,
-                ],
-            ],
-            [
-                'title' => "Guardian's Info",
-                'icon' => 'bi-person-hearts',
-                'fields' => [
-                    'Name' => $guardian ? trim($guardian->name.' '.$guardian->middle_name.' '.$guardian->last_name) : null,
-                    'Relation' => $guardian?->gender ? $guardian->gender.' parent/guardian' : null,
-                    'Cell No.' => $guardian?->mobile_number,
-                    'Occupation' => $guardian?->occupation,
-                    'Email' => $guardian?->email,
-                ],
-            ],
+            ...$parentPanels,
             [
                 'title' => 'Facilities & Transport',
                 'icon' => 'bi-bus-front-fill',
