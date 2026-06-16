@@ -98,14 +98,27 @@ class ExaminationController extends Controller
         $exam->is_publish           = $request->boolean('is_publish');
         $exam->academic_session_id  = AcademicSessionModel::getCurrent()?->id; // scope to current session
         $exam->created_by           = Auth::id();
-        $exam->save();
 
-        // Save weightages for combined exam
-        if ($category === 'combined' && $request->filled('component_ids')) {
-            $this->syncWeightages($exam->id, $request->component_ids, $request->weightages ?? []);
+        try {
+            $exam->save();
+
+            // Save weightages for combined exam
+            if ($category === 'combined' && $request->filled('component_ids')) {
+                $this->syncWeightages($exam->id, $request->component_ids, $request->weightages ?? []);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'Could not save the exam: '.$e->getMessage());
         }
 
-        return redirect('admin/examination/exam/list')->with('success', 'Exam successfully created.');
+        if ($exam->is_publish) {
+            $this->notifyExamPublished($exam);
+        }
+
+        $msg = 'Exam "'.$exam->name.'" created'.($exam->is_publish ? ' and published.' : '.');
+
+        return redirect('admin/examination/exam/list')->with('success', $msg);
     }
 
     public function exam_edit($id){
@@ -145,6 +158,7 @@ class ExaminationController extends Controller
         ]);
 
         $category = $request->exam_category ?: 'terminal';
+        $wasPublished = (bool) $exam->is_publish;
 
         $exam->name             = trim($request->name);
         $exam->exam_term_id     = $request->exam_term_id;
@@ -159,15 +173,59 @@ class ExaminationController extends Controller
         $exam->description      = $request->description;
         $exam->note             = trim($request->note ?? '');
         $exam->is_publish       = $request->boolean('is_publish');
-        $exam->save();
 
-        // Re-sync weightages
-        ExamWeightage::where('exam_id', $id)->delete();
-        if ($category === 'combined' && $request->filled('component_ids')) {
-            $this->syncWeightages($id, $request->component_ids, $request->weightages ?? []);
+        try {
+            $exam->save();
+
+            // Re-sync weightages
+            ExamWeightage::where('exam_id', $id)->delete();
+            if ($category === 'combined' && $request->filled('component_ids')) {
+                $this->syncWeightages($id, $request->component_ids, $request->weightages ?? []);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'Could not save the exam: '.$e->getMessage());
         }
 
-        return redirect('admin/examination/exam/list')->with('success', 'Exam successfully updated.');
+        // Notify only when it newly becomes published (avoid re-spamming on edits).
+        if ($exam->is_publish && ! $wasPublished) {
+            $this->notifyExamPublished($exam);
+        }
+
+        return redirect('admin/examination/exam/list')->with('success', 'Exam "'.$exam->name.'" updated.');
+    }
+
+    /**
+     * Bell-notify school admins that an exam was published, so they have
+     * visibility/an audit trail. (Student/parent alerts happen later, per class,
+     * when exam schedules are published — those carry the class+date.)
+     */
+    private function notifyExamPublished(ExamModel $exam): void
+    {
+        try {
+            $admins = User::where('user_type', 1)->where('is_delete', 0)->get();
+            if ($admins->isEmpty()) {
+                return;
+            }
+
+            $bits = [];
+            if ($exam->examTerm?->name) { $bits[] = $exam->examTerm->name; }
+            if ($exam->start_date) { $bits[] = 'starts '.\Illuminate\Support\Carbon::parse($exam->start_date)->format('d M Y'); }
+            $body = $bits ? implode(' · ', $bits) : 'This exam is now published.';
+
+            app(SchoolNotificationService::class)->alert(
+                recipients: $admins,
+                category:   'exam',
+                title:      '📢 Exam Published: '.$exam->name,
+                body:       $body,
+                url:        url('admin/examination/exam/list'),
+                icon:       'bi-megaphone-fill',
+                tone:       'success',
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
     public function exam_delete($id){
         $exam = ExamModel::getSingle($id);

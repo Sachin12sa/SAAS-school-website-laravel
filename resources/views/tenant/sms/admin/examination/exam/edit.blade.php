@@ -46,6 +46,20 @@
                 <input type="hidden" name="grading_system" id="hiddenGrading"   value="{{ $selGs }}">
                 <input type="hidden" name="scope_type"     id="hiddenScope"     value="{{ $selScope }}">
 
+                @if ($errors->any())
+                    <div class="alert alert-danger d-flex gap-2 align-items-start">
+                        <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                        <div>
+                            <div class="fw-semibold mb-1">The exam couldn't be saved — please fix:</div>
+                            <ul class="mb-0 ps-3">
+                                @foreach ($errors->all() as $error)
+                                    <li class="small">{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+
                 <div class="row g-3">
                     {{-- LEFT ────────────────────────────────────────────────── --}}
                     <div class="col-xl-8">

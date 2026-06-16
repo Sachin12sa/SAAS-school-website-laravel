@@ -42,6 +42,20 @@
                 <input type="hidden" name="grading_system" id="hiddenGrading"   value="{{ old('grading_system','neb_marks_grade') }}">
                 <input type="hidden" name="scope_type"     id="hiddenScope"     value="{{ old('scope_type','k12') }}">
 
+                @if ($errors->any())
+                    <div class="alert alert-danger d-flex gap-2 align-items-start">
+                        <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                        <div>
+                            <div class="fw-semibold mb-1">The exam couldn't be saved — please fix:</div>
+                            <ul class="mb-0 ps-3">
+                                @foreach ($errors->all() as $error)
+                                    <li class="small">{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+
                 <div class="row g-3">
                     {{-- LEFT column ─────────────────────────────────────────── --}}
                     <div class="col-xl-8">
@@ -172,12 +186,19 @@
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small">Mark Distribution</label>
                                 <select name="mark_distribution" class="form-select">
-                                    <option value="">Theory 75 / Practical 25 (default)</option>
-                                    @foreach($distributions->groupBy('component') as $component => $items)
+                                    <option value="">— Use system default (Theory 75 / Practical 25) —</option>
+                                    @forelse($distributions->groupBy('component') as $component => $items)
                                         @php $label = ucfirst($component).': '.$items->pluck('name')->implode(' + ').' ('.rtrim(rtrim(number_format((float)$items->sum('full_marks'),2),'0'),'.').')'; @endphp
                                         <option value="{{ $label }}" @selected(old('mark_distribution') === $label)>{{ $label }}</option>
-                                    @endforeach
+                                    @empty
+                                        <option value="" disabled>No mark distributions configured yet</option>
+                                    @endforelse
                                 </select>
+                                <div class="form-text">
+                                    Options come from your configured
+                                    <a href="{{ url('admin/examination/mark_distribution') }}">Mark Distribution</a> settings.
+                                    Leave on default to use Theory 75 / Practical 25.
+                                </div>
                             </div>
 
                             <div class="form-check form-switch mb-0">
