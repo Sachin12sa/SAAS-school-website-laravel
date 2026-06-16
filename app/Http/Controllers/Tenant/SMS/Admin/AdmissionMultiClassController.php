@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
+use App\Models\HigherEd\HESection;
+use App\Models\HigherEd\ProgramEnrollment;
 use App\Models\StudentCategory;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -77,9 +79,15 @@ class AdmissionMultiClassController extends Controller
         $validated = $request->validate([
             'ids'            => ['required', 'array', 'min:1'],
             'ids.*'          => ['integer'],
+            // K-12 placement
             'apply_class'    => ['nullable', 'boolean'],
             'class_id'       => ['nullable', 'required_if:apply_class,1', 'integer', Rule::exists('classes', 'id')->where('tenant_id', $tenantId)],
             'section_id'     => ['nullable', 'integer', Rule::exists('class_sections', 'id')->where('tenant_id', $tenantId)],
+            // Higher-Ed placement (program enrollment)
+            'apply_he_placement' => ['nullable', 'boolean'],
+            'he_program_id'  => ['nullable', 'required_if:apply_he_placement,1', 'integer', Rule::exists('programs', 'id')->where('tenant_id', $tenantId)],
+            'he_batch_id'    => ['nullable', 'required_if:apply_he_placement,1', 'integer', Rule::exists('batches', 'id')->where('tenant_id', $tenantId)],
+            'he_section_id'  => ['nullable', 'integer', Rule::exists('he_sections', 'id')->where('tenant_id', $tenantId)],
             'apply_session'  => ['nullable', 'boolean'],
             'session_id'     => ['nullable', 'required_if:apply_session,1', 'integer', Rule::exists('academic_sessions', 'id')->where('tenant_id', $tenantId)],
             'apply_category' => ['nullable', 'boolean'],
@@ -110,11 +118,13 @@ class AdmissionMultiClassController extends Controller
             $updates['result_status'] = (int) $validated['result_status'];
         }
 
-        if (empty($updates)) {
+        $applyHe = $request->boolean('apply_he_placement');
+
+        if (empty($updates) && ! $applyHe) {
             return back()->with('error', 'Pick at least one field to change.');
         }
 
-        // If a section was chosen, it must belong to the chosen class.
+        // If a K-12 section was chosen, it must belong to the chosen class.
         if (isset($updates['class_id']) && ! is_null($updates['section_id'])) {
             $sectionOk = ClassSectionModel::where('id', $updates['section_id'])
                 ->where('class_id', $updates['class_id'])
@@ -126,14 +136,49 @@ class AdmissionMultiClassController extends Controller
             }
         }
 
-        $updated = User::where('tenant_id', $tenantId)
-            ->where('user_type', 3)
-            ->where('is_delete', 0)
-            ->whereIn('id', $validated['ids'])
-            ->update($updates);
+        // If a Higher-Ed section was chosen, it must belong to the program + batch.
+        if ($applyHe && $request->filled('he_section_id')) {
+            $heSectionOk = HESection::where('id', $validated['he_section_id'])
+                ->where('program_id', $validated['he_program_id'])
+                ->where('batch_id', $validated['he_batch_id'])
+                ->where('is_delete', 0)
+                ->exists();
 
-        $fields = count($updates);
+            if (! $heSectionOk) {
+                return back()->with('error', 'The selected Higher-Ed section does not belong to the chosen program and batch.');
+            }
+        }
 
-        return back()->with('success', "Mass edit applied — {$updated} student(s) updated across {$fields} field(s).");
+        $studentUpdated = 0;
+        if (! empty($updates)) {
+            $studentUpdated = User::where('tenant_id', $tenantId)
+                ->where('user_type', 3)
+                ->where('is_delete', 0)
+                ->whereIn('id', $validated['ids'])
+                ->update($updates);
+        }
+
+        // Higher-Ed: re-place each selected student's active program enrollment.
+        $enrollmentUpdated = 0;
+        if ($applyHe) {
+            $enrollmentUpdated = ProgramEnrollment::where('tenant_id', $tenantId)
+                ->whereIn('student_id', $validated['ids'])
+                ->where('status', 'active')
+                ->update([
+                    'program_id'    => (int) $validated['he_program_id'],
+                    'batch_id'      => (int) $validated['he_batch_id'],
+                    'he_section_id' => $request->filled('he_section_id') ? (int) $validated['he_section_id'] : null,
+                ]);
+        }
+
+        $parts = [];
+        if (! empty($updates)) {
+            $parts[] = "{$studentUpdated} student(s) updated across " . count($updates) . ' field(s)';
+        }
+        if ($applyHe) {
+            $parts[] = "{$enrollmentUpdated} enrollment(s) re-placed";
+        }
+
+        return back()->with('success', 'Mass edit applied — ' . implode(' · ', $parts) . '.');
     }
 }

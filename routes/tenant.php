@@ -1256,6 +1256,7 @@ Route::get('assign_subject/edit_single/{id}', fn ($id) => redirect()->route('adm
 Route::get('assign_subject/delete/{id}', [AssignSubjectController::class, 'destroy']);
 
 // ── Class and Teacher Timetable ───────────────────────────────────────────────
+Route::get('class_timetables/teacher/export', [ClassTimeTableController::class, 'exportTeacherTimetable'])->name('class-timetables.teacher.export');
 Route::get('class_timetables/teacher', [ClassTimeTableController::class, 'teacherSchedule'])->name('class-timetables.teacher');
 Route::get('class_timetables', [ClassTimeTableController::class, 'list'])->name('class-timetables.index');
 Route::post('class_timetables', [ClassTimeTableController::class, 'insert_update'])->name('class-timetables.store');

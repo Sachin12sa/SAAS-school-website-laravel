@@ -402,9 +402,42 @@
         $fullName = trim(collect([$student->name, $student->middle_name, $student->last_name])->filter()->implode(' '));
         $initials = strtoupper(substr($student->name ?? 'S', 0, 1).substr($student->last_name ?? '', 0, 1));
         $primaryParent = $student->parents->first();
-        $father = $student->parents->first(fn ($parent) => $parent->gender === 'Male') ?? $primaryParent;
-        $mother = $student->parents->first(fn ($parent) => $parent->gender === 'Female');
-        $guardian = $student->parents->first(fn ($parent) => $father?->id !== $parent->id && $mother?->id !== $parent->id);
+
+        // Students are linked to generic "parent / guardian" records (no fixed
+        // father+mother+guardian slots), so build one card per assigned parent
+        // instead of three half-empty gender-based cards.
+        $parentPanels = $student->parents->map(function ($parent) {
+            $label = $parent->relation
+                ?: match ($parent->gender) {
+                    'Male'   => 'Father / Guardian',
+                    'Female' => 'Mother / Guardian',
+                    default  => 'Parent / Guardian',
+                };
+
+            return [
+                'title' => $label,
+                'icon' => 'bi-person-hearts',
+                'fields' => [
+                    'Name' => trim($parent->name.' '.($parent->middle_name ?? '').' '.($parent->last_name ?? '')),
+                    'Relation' => $parent->relation ?: ($parent->gender ? $parent->gender.' parent/guardian' : null),
+                    'Cell No.' => $parent->mobile_number,
+                    'Occupation' => $parent->occupation,
+                    'Email' => $parent->email,
+                    'Address' => $parent->current_address,
+                ],
+            ];
+        })->values()->all();
+
+        if (empty($parentPanels)) {
+            $parentPanels = [[
+                'title' => 'Parent / Guardian',
+                'icon' => 'bi-person-hearts',
+                'fields' => [
+                    'Name' => null, 'Relation' => null, 'Cell No.' => null,
+                    'Occupation' => null, 'Email' => null,
+                ],
+            ]];
+        }
         $studentAddress = collect([$student->temp_municipality, $student->temp_district])->filter()->implode(', ');
         $permanentAddress = collect([$student->perm_address, $student->perm_municipality])->filter()->implode(', ');
         $temporaryAddress = collect([$student->temp_address, $student->temp_municipality])->filter()->implode(', ');
@@ -416,6 +449,16 @@
         $activeLibraryIssues = $libraryIssues->whereIn('status', ['issued', 'overdue'])->count();
         $defaultIdCardTemplate = ($idCardTemplates ?? collect())->first();
         $defaultCertificateTemplate = ($certificateTemplates ?? collect())->first();
+
+        // ── Higher-Ed display values (used wherever K-12 class/section would show) ──
+        $isHE          = $isHE ?? false;
+        $heProgram     = $heEnrollment?->program?->name;
+        $heBatch       = $heEnrollment?->batch?->name;
+        $heSectionName = $heEnrollment?->heSection?->name;
+        $heLevelName   = $heCurrentLevel?->level?->name;
+        $heSymbolNo    = $heCurrentLevel?->symbol_number;
+        $heEnrollNo    = $heEnrollment?->enrollment_number;
+        $heStatusLabel = $heEnrollment?->status ? ucfirst($heEnrollment->status) : null;
 
         $basicFields = [
             'Full Name' => $fullName,
@@ -430,9 +473,18 @@
 
         $panels = [
             [
-                'title' => 'Academic Information',
+                'title' => $isHE ? 'Programme Information' : 'Academic Information',
                 'icon' => 'bi-mortarboard-fill',
-                'fields' => [
+                'fields' => $isHE ? [
+                    'Session' => $student->academicSession?->name,
+                    'Programme' => $heProgram,
+                    'Batch' => $heBatch,
+                    'Semester / Level' => $heLevelName,
+                    'Section' => $heSectionName,
+                    'Enrollment No.' => $heEnrollNo,
+                    'Symbol No.' => $heSymbolNo,
+                    'Enrollment Status' => $heStatusLabel,
+                ] : [
                     'Session' => $student->academicSession?->name,
                     'Class' => $className,
                     'Section' => $sectionName,
@@ -446,7 +498,13 @@
             [
                 'title' => 'Identifiers',
                 'icon' => 'bi-person-badge-fill',
-                'fields' => [
+                'fields' => $isHE ? [
+                    'Student ID' => $student->username,
+                    'Enrollment No.' => $heEnrollNo,
+                    'Symbol No.' => $heSymbolNo,
+                    'System ID' => $student->id,
+                    'Tenant' => $student->tenant?->name,
+                ] : [
                     'Student ID' => $student->username,
                     'Admission No.' => $student->admission_number,
                     'Class Roll No' => $student->roll_number,
@@ -465,39 +523,7 @@
                     'Last Updated' => $lastUpdated,
                 ],
             ],
-            [
-                'title' => "Father's Info",
-                'icon' => 'bi-briefcase-fill',
-                'fields' => [
-                    'Name' => $father ? trim($father->name.' '.$father->middle_name.' '.$father->last_name) : null,
-                    'Occupation' => $father?->occupation,
-                    'Cell No.' => $father?->mobile_number,
-                    'Email' => $father?->email,
-                    'Address' => $father?->current_address,
-                ],
-            ],
-            [
-                'title' => "Mother's Info",
-                'icon' => 'bi-briefcase-fill',
-                'fields' => [
-                    'Name' => $mother ? trim($mother->name.' '.$mother->middle_name.' '.$mother->last_name) : null,
-                    'Occupation' => $mother?->occupation,
-                    'Cell No.' => $mother?->mobile_number,
-                    'Email' => $mother?->email,
-                    'Address' => $mother?->current_address,
-                ],
-            ],
-            [
-                'title' => "Guardian's Info",
-                'icon' => 'bi-person-hearts',
-                'fields' => [
-                    'Name' => $guardian ? trim($guardian->name.' '.$guardian->middle_name.' '.$guardian->last_name) : null,
-                    'Relation' => $guardian?->gender ? $guardian->gender.' parent/guardian' : null,
-                    'Cell No.' => $guardian?->mobile_number,
-                    'Occupation' => $guardian?->occupation,
-                    'Email' => $guardian?->email,
-                ],
-            ],
+            ...$parentPanels,
             [
                 'title' => 'Facilities & Transport',
                 'icon' => 'bi-bus-front-fill',
@@ -577,8 +603,13 @@
                             </div>
                             <div class="student-name">{{ $fullName }}</div>
                             <div class="student-admission">{{ $dash($student->admission_number) }}</div>
-                            <div class="student-line">{{ $dash($className) }}{{ $sectionName ? ' - '.$sectionName : '' }}</div>
-                            <div class="student-line">Roll no: {{ $dash($student->roll_number) }} <span class="badge text-bg-warning ms-1">{{ $dash($headline($student->accommodation_type) ?: 'Student') }}</span></div>
+                            @if($isHE)
+                                <div class="student-line">{{ $dash($heProgram) }}{{ $heBatch ? ' · '.$heBatch : '' }}{{ $heSectionName ? ' · Sec '.$heSectionName : '' }}</div>
+                                <div class="student-line">Enroll no: {{ $dash($heEnrollNo) }} <span class="badge text-bg-info ms-1">{{ $dash($heLevelName ?: 'Higher Ed') }}</span></div>
+                            @else
+                                <div class="student-line">{{ $dash($className) }}{{ $sectionName ? ' - '.$sectionName : '' }}</div>
+                                <div class="student-line">Roll no: {{ $dash($student->roll_number) }} <span class="badge text-bg-warning ms-1">{{ $dash($headline($student->accommodation_type) ?: 'Student') }}</span></div>
+                            @endif
 
                             <div class="student-chip-row">
                                 <span class="student-chip">{{ ($student->status ?? 1) ? 'Enabled' : 'Disabled' }}</span>
@@ -632,33 +663,63 @@
                                 <div>Academic Year <strong class="text-primary">{{ $dash($student->academicSession?->name) }}</strong></div>
                                 <div><span class="text-uppercase fw-bold">Last Updated (B.S.)</span> <strong>{{ bs_date($student->updated_at, 'd/m/Y') }}</strong> <span class="badge text-bg-primary ms-2">Current</span></div>
                             </div>
-                            <div class="detail-section-title"><i class="bi bi-arrow-counterclockwise"></i>Class & Section History</div>
-                            <table class="mini-table">
-                                <thead>
-                                    <tr>
-                                        <th>Class</th>
-                                        <th>Section</th>
-                                        <th>Updated Date/Time</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>{{ $dash($className) }}</td>
-                                        <td>{{ $dash($sectionName) }}</td>
-                                        <td>{{ $dash($lastUpdated) }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                            <div class="history-facts">
-                                <div class="detail-row"><span class="detail-label">Roll No</span><span class="detail-value">{{ $dash($student->roll_number) }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Code</span><span class="detail-value">{{ $dash($student->username) }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Admission No</span><span class="detail-value">{{ $dash($student->admission_number) }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Enrollment</span><span class="detail-value">{{ $dash($headline($student->accommodation_type)) }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Transport</span><span class="detail-value">{{ $dash($headline($student->transport_mode)) }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Coaching</span><span class="detail-value">{{ $dash($headline($student->coaching_center)) }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Canteen</span><span class="detail-value">{{ $student->canteen_enrolled ? 'Enrolled' : '—' }}</span></div>
-                                <div class="detail-row"><span class="detail-label">Address</span><span class="detail-value">{{ $dash($studentAddress) }}</span></div>
-                            </div>
+                            @if($isHE)
+                                <div class="detail-section-title"><i class="bi bi-mortarboard"></i>Programme Placement</div>
+                                <table class="mini-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Programme</th>
+                                            <th>Batch</th>
+                                            <th>Semester / Level</th>
+                                            <th>Section</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>{{ $dash($heProgram) }}</td>
+                                            <td>{{ $dash($heBatch) }}</td>
+                                            <td>{{ $dash($heLevelName) }}</td>
+                                            <td>{{ $dash($heSectionName) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="history-facts">
+                                    <div class="detail-row"><span class="detail-label">Enrollment No</span><span class="detail-value">{{ $dash($heEnrollNo) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Symbol No</span><span class="detail-value">{{ $dash($heSymbolNo) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Code</span><span class="detail-value">{{ $dash($student->username) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Enrollment Status</span><span class="detail-value">{{ $dash($heStatusLabel) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Transport</span><span class="detail-value">{{ $dash($headline($student->transport_mode)) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Address</span><span class="detail-value">{{ $dash($studentAddress) }}</span></div>
+                                </div>
+                            @else
+                                <div class="detail-section-title"><i class="bi bi-arrow-counterclockwise"></i>Class & Section History</div>
+                                <table class="mini-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Class</th>
+                                            <th>Section</th>
+                                            <th>Updated Date/Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>{{ $dash($className) }}</td>
+                                            <td>{{ $dash($sectionName) }}</td>
+                                            <td>{{ $dash($lastUpdated) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="history-facts">
+                                    <div class="detail-row"><span class="detail-label">Roll No</span><span class="detail-value">{{ $dash($student->roll_number) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Code</span><span class="detail-value">{{ $dash($student->username) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Admission No</span><span class="detail-value">{{ $dash($student->admission_number) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Enrollment</span><span class="detail-value">{{ $dash($headline($student->accommodation_type)) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Transport</span><span class="detail-value">{{ $dash($headline($student->transport_mode)) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Coaching</span><span class="detail-value">{{ $dash($headline($student->coaching_center)) }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Canteen</span><span class="detail-value">{{ $student->canteen_enrolled ? 'Enrolled' : '—' }}</span></div>
+                                    <div class="detail-row"><span class="detail-label">Address</span><span class="detail-value">{{ $dash($studentAddress) }}</span></div>
+                                </div>
+                            @endif
                         </section>
 
                         <section class="detail-grid">
@@ -806,7 +867,7 @@
                             <div class="operation-grid">
                                 <div class="operation-card">
                                     <h6><i class="bi bi-person-vcard me-1"></i>Student ID Card</h6>
-                                    <p>Create an ID card from the selected student ID template using this student's real profile, class, section, QR, and barcode.</p>
+                                    <p>Create an ID card from the selected student ID template using this student's real profile, {{ $isHE ? 'programme, batch' : 'class, section' }}, QR, and barcode.</p>
                                     @if($canCreateIdCard && $defaultIdCardTemplate)
                                         <form method="POST" action="{{ route('admin.id-card.print') }}" target="_blank">
                                             @csrf
@@ -816,8 +877,10 @@
                                             <input type="hidden" name="expiry_date" value="{{ now()->addYear()->toDateString() }}">
                                             <button class="btn btn-sm btn-primary w-100"><i class="bi bi-printer-fill me-1"></i>Print ID Card</button>
                                         </form>
-                                    @else
+                                    @elseif(! $isHE)
                                         <a href="{{ route('admin.id-card.student-generate', ['class_id' => $student->class_id, 'section_id' => $student->section_id]) }}" class="btn btn-sm btn-outline-primary w-100">Open ID Card Builder</a>
+                                    @else
+                                        <a href="{{ route('admin.id-card.student-generate') }}" class="btn btn-sm btn-outline-primary w-100">Open ID Card Builder</a>
                                     @endif
                                 </div>
 
@@ -947,14 +1010,14 @@
                             </div>
                             @if($recentAttendance->isNotEmpty())
                                 <table class="section-table">
-                                    <thead><tr><th>Date</th><th>Status</th><th>Class</th></tr></thead>
+                                    <thead><tr><th>Date</th><th>Status</th><th>{{ $isHE ? 'Programme' : 'Class' }}</th></tr></thead>
                                     <tbody>
                                         @foreach($recentAttendance as $attendance)
                                             @php $meta = \App\Models\StudentAttendanceModel::typeMeta($attendance->attendance_type); @endphp
                                             <tr>
                                                 <td>{{ bs_date($attendance->attendance_date) }}</td>
                                                 <td><span class="badge text-bg-{{ $meta['color'] }}">{{ $meta['label'] }}</span></td>
-                                                <td>{{ $dash($className) }}</td>
+                                                <td>{{ $dash($isHE ? $heProgram : $className) }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>

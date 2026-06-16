@@ -286,37 +286,128 @@ public function insert_update(Request $request)
 
     public function teacherSchedule(Request $request)
     {
-        $teacherId = $request->teacher_id;
-        $weeks = WeekModel::getRecord();
-        $teachers = $this->activeTeachers();
-        $records = collect();
+        $teacherId = $request->teacher_id ? (int) $request->teacher_id : null;
+        $weeks     = WeekModel::getRecord();
+        $teachers  = $this->activeTeachers();
 
-        if ($teacherId) {
-            $records = ClassSubjectTimetableModel::select(
-                    'class_subject_timetables.*',
-                    'subjects.name as subject_name',
-                    'classes.name as class_name',
-                    'class_sections.name as section_name',
-                    'weeks.name as week_name'
-                )
-                ->join('subjects', 'subjects.id', '=', 'class_subject_timetables.subject_id')
-                ->join('classes', 'classes.id', '=', 'class_subject_timetables.class_id')
-                ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subject_timetables.section_id')
-                ->join('weeks', 'weeks.id', '=', 'class_subject_timetables.week_id')
-                ->where('class_subject_timetables.teacher_id', $teacherId)
-                ->where('class_subject_timetables.is_break', 0)
-                ->orderBy('weeks.sort_order')
-                ->orderBy('class_subject_timetables.start_time')
-                ->get()
-                ->groupBy('week_name');
-        }
+        $slots = $teacherId ? $this->teacherSlots($teacherId) : collect();
+        $grid  = $this->buildTeacherGrid($slots, $weeks);
 
         return view('tenant.sms.admin.class_timetable.teacher', [
-            'getTeacher' => $teachers,
-            'getWeeks' => $weeks,
-            'getRecord' => $records,
-            'selectedTeacher' => $teacherId ? $teachers->firstWhere('id', (int) $teacherId) : null,
+            'getTeacher'      => $teachers,
+            'getWeeks'        => $weeks,
+            'slots'           => $slots,
+            'timeRows'        => $grid['rows'],
+            'grid'            => $grid['cells'],
+            'summary'         => $grid['summary'],
+            'selectedTeacher' => $teacherId ? $teachers->firstWhere('id', $teacherId) : null,
         ]);
+    }
+
+    /**
+     * Export one teacher's weekly timetable. CSV / Excel reuse the shared
+     * ExportHelper (flat table); PDF gets a dedicated landscape grid view.
+     */
+    public function exportTeacherTimetable(Request $request)
+    {
+        $teacherId = (int) $request->teacher_id;
+        abort_unless($teacherId, 404);
+
+        $teacher  = User::find($teacherId);
+        $slots    = $this->teacherSlots($teacherId);
+        $name     = $teacher ? trim($teacher->name.' '.$teacher->last_name) : 'teacher';
+        $filename = 'timetable-'.\Illuminate\Support\Str::slug($name ?: 'teacher');
+        $format   = strtolower($request->get('format', 'csv'));
+
+        if ($format === 'pdf') {
+            $weeks = WeekModel::getRecord();
+            $grid  = $this->buildTeacherGrid($slots, $weeks);
+
+            return \Barryvdh\DomPDF\Facade\Pdf::loadView('tenant.sms.admin.class_timetable.teacher_pdf', [
+                'teacher'  => $teacher,
+                'weeks'    => $weeks,
+                'timeRows' => $grid['rows'],
+                'grid'     => $grid['cells'],
+                'summary'  => $grid['summary'],
+                'school'   => tenant()?->data['name'] ?? 'School',
+                'date'     => now()->format('d M Y, h:i A'),
+            ])->setPaper('a4', 'landscape')->download($filename.'.pdf');
+        }
+
+        $columns = ['Day', 'Start', 'End', 'Subject', 'Class', 'Section', 'Room'];
+        $rows = $slots->map(fn ($s) => [
+            $s->week_name,
+            \Carbon\Carbon::parse($s->start_time)->format('h:i A'),
+            \Carbon\Carbon::parse($s->end_time)->format('h:i A'),
+            $s->subject_name,
+            $s->class_name,
+            $s->section_name ? 'Section '.$s->section_name : '—',
+            $s->room_number ?: '—',
+        ])->values();
+
+        return \App\Helpers\ExportHelper::download($rows, $columns, $filename, $format);
+    }
+
+    /** Flat collection of one teacher's teaching slots (no breaks), ordered day → time. */
+    private function teacherSlots(int $teacherId)
+    {
+        return ClassSubjectTimetableModel::select(
+                'class_subject_timetables.*',
+                'subjects.name as subject_name',
+                'classes.name as class_name',
+                'class_sections.name as section_name',
+                'weeks.name as week_name',
+                'weeks.sort_order as week_sort'
+            )
+            ->join('subjects', 'subjects.id', '=', 'class_subject_timetables.subject_id')
+            ->join('classes', 'classes.id', '=', 'class_subject_timetables.class_id')
+            ->leftJoin('class_sections', 'class_sections.id', '=', 'class_subject_timetables.section_id')
+            ->join('weeks', 'weeks.id', '=', 'class_subject_timetables.week_id')
+            ->where('class_subject_timetables.teacher_id', $teacherId)
+            ->where('class_subject_timetables.is_break', 0)
+            ->orderBy('weeks.sort_order')
+            ->orderBy('class_subject_timetables.start_time')
+            ->get();
+    }
+
+    /**
+     * Turn flat slots into a day×time grid plus summary stats, shared by the
+     * on-screen view and the PDF export.
+     *   rows  = [['key','start','end'], …] unique time bands, sorted
+     *   cells = [timeKey][week_id] = [slot, …]
+     */
+    private function buildTeacherGrid($slots, $weeks): array
+    {
+        $rows = [];
+        $cells = [];
+
+        foreach ($slots as $s) {
+            $start = substr((string) $s->start_time, 0, 5);
+            $end   = substr((string) $s->end_time, 0, 5);
+            $key   = $start.'-'.$end;
+            $rows[$key] = ['key' => $key, 'start' => $start, 'end' => $end];
+            $cells[$key][$s->week_id][] = $s;
+        }
+
+        uasort($rows, fn ($a, $b) => strcmp($a['start'], $b['start']));
+
+        $minutes = $slots->sum(function ($s) {
+            return max(0, (strtotime($s->end_time) - strtotime($s->start_time)) / 60);
+        });
+
+        $byDay = $slots->groupBy('week_id')->map->count();
+        $busiestWeekId = $byDay->sortDesc()->keys()->first();
+
+        $summary = [
+            'periods'     => $slots->count(),
+            'minutes'     => (int) $minutes,
+            'subjects'    => $slots->pluck('subject_name')->filter()->unique()->count(),
+            'classes'     => $slots->map(fn ($s) => $s->class_name.'|'.$s->section_name)->unique()->count(),
+            'days_active' => $byDay->count(),
+            'busiest_day' => $busiestWeekId ? optional($weeks->firstWhere('id', $busiestWeekId))->name : null,
+        ];
+
+        return ['rows' => array_values($rows), 'cells' => $cells, 'summary' => $summary];
     }
 
     private function activeTeachers(?int $weekId = null)
