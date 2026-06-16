@@ -249,9 +249,32 @@
                                                 <div class="col-6"><input type="number" id="quick_theory_pass" class="form-control form-control-sm" placeholder="Pass Mark"></div>
                                             </div>
                                         </div>
-                                        <div class="col-12 text-end mt-3">
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Subjects / Day</label>
+                                            <input type="number" id="quick_subjects_per_day" class="form-control form-control-sm" min="1" value="1">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1">Gap (days)</label>
+                                            <input type="number" id="quick_gap_days" class="form-control form-control-sm" min="0" value="0">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check mt-md-4">
+                                                <input class="form-check-input" type="checkbox" id="quick_skip_saturday" checked>
+                                                <label class="form-check-label small rule-title" for="quick_skip_saturday">
+                                                    Skip Saturdays &amp; holidays
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 mt-2">
+                                            <div class="small rule-title mb-2">
+                                                <i class="bi bi-info-circle me-1"></i>
+                                                Apply spreads subjects across days — e.g. 1 or 2 per day — skipping Saturdays and
+                                                school holidays. The weekday shows under each date; holidays/Saturdays are flagged in red.
+                                            </div>
+                                        </div>
+                                        <div class="col-12 text-end mt-2">
                                             <button type="button" id="quick_apply_schedule" class="btn btn-outline-light quick-apply-btn w-100">
-                                                <i class="bi bi-plus-circle-fill me-1"></i>Apply
+                                                <i class="bi bi-magic me-1"></i>Apply &amp; Spread Across Days
                                             </button>
                                         </div>
                                     </div>
@@ -284,9 +307,10 @@
                                                     </td>
                                                     <td>
                                                         <input type="date" id="date_{{ $i }}"
-                                                            class="nepali-date form-control form-control-sm"
+                                                            class="nepali-date form-control form-control-sm schedule-date"
                                                             name="schedule[{{ $i }}][exam_date]"
                                                             value="{{ $value['exam_date'] }}" style="min-width:150px;">
+                                                        <div class="exam-weekday small mt-1" data-weekday-for="date_{{ $i }}"></div>
                                                     </td>
                                                     <td>
                                                         <div class="input-group input-group-sm" style="min-width:170px;">
@@ -474,8 +498,50 @@
                 return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
             }
 
+            // ── Holidays + weekday display + spread-across-days scheduling ─────
+            const HOLIDAYS = new Set(@json($holidays ?? []));
+            const WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+            const pad = (n) => String(n).padStart(2, '0');
+            const toISO = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+            const parseISO = (s) => {
+                if (!s) return null;
+                const p = String(s).split('-').map(Number);
+                return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]) : null;
+            };
+            const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+            // A day is unavailable for exams if it's Saturday (when skipping) or a holiday.
+            function isOff(d, skipSat) {
+                if (skipSat && d.getDay() === 6) return true;   // 6 = Saturday (Nepal weekend)
+                return HOLIDAYS.has(toISO(d));
+            }
+            function nextValidDay(d, skipSat) {
+                let guard = 0;
+                while (isOff(d, skipSat) && guard++ < 400) d = addDays(d, 1);
+                return d;
+            }
+
+            function paintWeekday(input) {
+                const $i = $(input);
+                const label = $('[data-weekday-for="' + $i.attr('id') + '"]');
+                if (!label.length) return;
+                const d = parseISO($i.val());
+                if (!d) { label.text('').removeClass('text-danger text-muted'); return; }
+                const sat = d.getDay() === 6;
+                const holiday = HOLIDAYS.has(toISO(d));
+                let text = WD[d.getDay()];
+                if (holiday) text += ' · Holiday';
+                else if (sat) text += ' · Weekend';
+                label.text(text)
+                     .toggleClass('text-danger', sat || holiday)
+                     .toggleClass('text-muted', !(sat || holiday));
+            }
+            function paintAllWeekdays() { $('.schedule-date').each(function() { paintWeekday(this); }); }
+
+            $(document).on('change', '.schedule-date', function() { paintWeekday(this); });
+            paintAllWeekdays();
+
             $('#quick_apply_schedule').on('click', function() {
-                const date = $('#quick_exam_date').val();
                 const start = $('#quick_start_time').val();
                 const duration = $('#quick_duration').val();
                 const end = addMinutes(start, duration);
@@ -485,9 +551,20 @@
                 const theoryFull = $('#quick_theory_full').val();
                 const theoryPass = $('#quick_theory_pass').val();
 
+                const perDay  = Math.max(1, parseInt($('#quick_subjects_per_day').val() || '1', 10));
+                const gap     = Math.max(0, parseInt($('#quick_gap_days').val() || '0', 10));
+                const skipSat = $('#quick_skip_saturday').is(':checked');
+
+                let cur = parseISO($('#quick_exam_date').val());
+                if (!cur) { alert('Please choose a valid starting date.'); return; }
+                cur = nextValidDay(cur, skipSat);   // start can't land on a holiday/Saturday
+
+                let placedToday = 0;
                 $('.rule-table tbody tr').each(function() {
                     const row = $(this);
-                    if (date) row.find('.nepali-date').val(date);
+                    if (!row.find('.schedule-date').length) return;   // skip the empty-state row
+
+                    row.find('.schedule-date').val(toISO(cur));
                     if (start) row.find('.schedule-start-time').val(start);
                     if (end) row.find('.schedule-end-time').val(end);
                     if (room) row.find('select[name*="[room_number]"]').val(room);
@@ -495,8 +572,14 @@
                     if (practicalPass) row.find('.neb-practical-pass').val(practicalPass);
                     if (theoryFull) row.find('.neb-theory-full').val(theoryFull);
                     if (theoryPass) row.find('.neb-theory-pass').val(theoryPass);
+
+                    if (++placedToday >= perDay) {        // day full → jump to next valid exam day
+                        placedToday = 0;
+                        cur = nextValidDay(addDays(cur, 1 + gap), skipSat);
+                    }
                 });
 
+                paintAllWeekdays();
                 refreshNebTotals();
             });
 
