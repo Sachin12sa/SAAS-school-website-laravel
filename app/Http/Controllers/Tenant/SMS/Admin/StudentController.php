@@ -172,8 +172,30 @@ class StudentController extends Controller
                 ->get()
             : collect();
 
+        // Higher-Ed: a student is "HE" when they have a program enrollment. Load it
+        // (program/batch/section + current level + symbol) so the view can show
+        // program data instead of the empty K-12 class/section/roll fields.
+        $heEnrollment = null;
+        $heCurrentLevel = null;
+        if (Schema::hasTable('program_enrollments')) {
+            $heEnrollment = ProgramEnrollment::with(['program', 'batch', 'heSection', 'levelEnrollments.level'])
+                ->where('student_id', $student->id)
+                ->orderByRaw("FIELD(status, 'active') DESC")
+                ->orderByDesc('id')
+                ->first();
+
+            if ($heEnrollment) {
+                $heCurrentLevel = $heEnrollment->levelEnrollments->sortByDesc('id')->firstWhere('status', 'enrolled')
+                    ?? $heEnrollment->levelEnrollments->sortByDesc('id')->first();
+            }
+        }
+        $isHE = (bool) $heEnrollment;
+
         return view('tenant.sms.admin.students.show', [
             'student' => $student,
+            'isHE' => $isHE,
+            'heEnrollment' => $heEnrollment,
+            'heCurrentLevel' => $heCurrentLevel,
             'remarks' => $remarks,
             'className' => ClassModel::where('id', $student->class_id)->value('name'),
             'sectionName' => ClassSectionModel::where('id', $student->section_id)->value('name'),
