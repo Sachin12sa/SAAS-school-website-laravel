@@ -15,6 +15,8 @@
 @php
     // Students load from either a K-12 class OR a Higher-Ed program.
     $hasFilter = request()->filled('class_id') || request()->filled('program_id');
+    // Which placement editor to show in the modal — match the loaded student type.
+    $editMode  = request()->filled('program_id') ? 'he' : 'k12';
 @endphp
 
 {{-- ── Filter / Select Ground ──────────────────────────────────── --}}
@@ -237,7 +239,8 @@
                 {{-- ids[] injected here by JS --}}
                 <div id="mass-ids-holder"></div>
 
-                {{-- Move to Class & Section --}}
+                @if($editMode === 'k12')
+                {{-- Move to Class & Section (K-12) --}}
                 <div class="d-flex align-items-start gap-3 py-2 border-bottom">
                     <div class="form-check mt-2">
                         <input class="form-check-input mass-apply" type="checkbox" name="apply_class" value="1" id="apply_class" data-targets="m_class_id,m_section_id">
@@ -262,6 +265,38 @@
                         <div class="form-text">Leaving section blank clears it (a section from the old class won't carry over).</div>
                     </div>
                 </div>
+                @else
+                {{-- Move to Program / Batch / Section (Higher-Ed) --}}
+                <div class="d-flex align-items-start gap-3 py-2 border-bottom">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input mass-apply" type="checkbox" name="apply_he_placement" value="1" id="apply_he_placement" data-targets="m_he_program_id,m_he_batch_id,m_he_section_id">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold mb-1" for="apply_he_placement">Move to Program / Batch / Section</label>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <select name="he_program_id" id="m_he_program_id" class="form-select form-select-sm" disabled>
+                                    <option value="">— Select Program —</option>
+                                    @foreach($programs as $p)
+                                        <option value="{{ $p->id }}">{{ $p->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select name="he_batch_id" id="m_he_batch_id" class="form-select form-select-sm" disabled>
+                                    <option value="">— Select Batch —</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select name="he_section_id" id="m_he_section_id" class="form-select form-select-sm" disabled>
+                                    <option value="">— No / clear section —</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-text">Updates each selected student's active enrollment. Program &amp; batch are required; section optional (blank clears it).</div>
+                    </div>
+                </div>
+                @endif
 
                 {{-- Academic Session --}}
                 <div class="d-flex align-items-start gap-3 py-2 border-bottom">
@@ -419,7 +454,7 @@ document.getElementById('class-select')?.addEventListener('change', function () 
         });
     });
 
-    // Modal class → load its sections
+    // Modal class → load its sections (K-12)
     document.getElementById('m_class_id')?.addEventListener('change', function () {
         const sec = document.getElementById('m_section_id');
         sec.innerHTML = '<option value="">— No / clear section —</option>';
@@ -430,6 +465,40 @@ document.getElementById('class-select')?.addEventListener('change', function () 
                 const opt = document.createElement('option');
                 opt.value = s.id; opt.textContent = s.name;
                 sec.appendChild(opt);
+            }));
+    });
+
+    // Modal Higher-Ed: program → batches → sections
+    const HE_BATCHES_URL  = '{{ route('admin.higher-ed.api.batches', ':p') }}';
+    const HE_SECTIONS_URL = '{{ route('admin.higher-ed.api.sections-for-batch') }}';
+    const mHeProgram = document.getElementById('m_he_program_id');
+    const mHeBatch   = document.getElementById('m_he_batch_id');
+    const mHeSection = document.getElementById('m_he_section_id');
+    const resetSel = (el, ph) => { if (el) el.innerHTML = '<option value="">' + ph + '</option>'; };
+
+    mHeProgram?.addEventListener('change', function () {
+        resetSel(mHeBatch, '— Select Batch —');
+        resetSel(mHeSection, '— No / clear section —');
+        if (!this.value) return;
+        fetch(HE_BATCHES_URL.replace(':p', this.value))
+            .then(r => r.json())
+            .then(rows => (Array.isArray(rows) ? rows : (rows.batches || [])).forEach(b => {
+                const o = document.createElement('option');
+                o.value = b.id; o.textContent = b.name;
+                mHeBatch.appendChild(o);
+            }));
+    });
+
+    mHeBatch?.addEventListener('change', function () {
+        resetSel(mHeSection, '— No / clear section —');
+        const pid = mHeProgram?.value;
+        if (!pid || !this.value) return;
+        fetch(HE_SECTIONS_URL + '?program_id=' + pid + '&batch_id=' + this.value)
+            .then(r => r.json())
+            .then(rows => (rows || []).forEach(s => {
+                const o = document.createElement('option');
+                o.value = s.id; o.textContent = s.name;
+                mHeSection.appendChild(o);
             }));
     });
 
