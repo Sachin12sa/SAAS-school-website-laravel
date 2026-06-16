@@ -165,12 +165,15 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small">Mark Distribution</label>
+                                @php $fmtMarks = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.'); @endphp
                                 <select name="mark_distribution" class="form-select">
-                                    <option value="">Theory 75 / Practical 25 (default)</option>
-                                    @foreach($distributions->groupBy('component') as $component => $items)
-                                        @php $label = ucfirst($component).': '.$items->pluck('name')->implode(' + ').' ('.rtrim(rtrim(number_format((float)$items->sum('full_marks'),2),'0'),'.').')'; @endphp
+                                    <option value="">— Use system default (Theory 75 / Practical 25) —</option>
+                                    @forelse($distributions as $dist)
+                                        @php $label = $dist->name.' — '.ucfirst($dist->component).' · Full '.$fmtMarks($dist->full_marks).' / Pass '.$fmtMarks($dist->pass_marks); @endphp
                                         <option value="{{ $label }}" @selected(old('mark_distribution', $exam->mark_distribution) === $label)>{{ $label }}</option>
-                                    @endforeach
+                                    @empty
+                                        <option value="" disabled>No mark distributions configured yet</option>
+                                    @endforelse
                                 </select>
                             </div>
                             <div class="form-check form-switch mb-0">
