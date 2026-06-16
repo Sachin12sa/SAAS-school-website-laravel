@@ -252,6 +252,41 @@ class ExaminationController extends Controller
         return 'neb_marks_grade';
     }
 
+    /**
+     * All holiday dates (AD Y-m-d) from the school calendar, expanded across any
+     * multi-day holiday ranges. Used by the exam scheduler to skip holidays.
+     */
+    private function holidayDates(): array
+    {
+        if (! Schema::hasTable('calendar_events')) {
+            return [];
+        }
+
+        return \App\Models\CalendarEvent::where('category', 'holiday')
+            ->get(['start_date', 'end_date'])
+            ->flatMap(function ($event) {
+                $start = \Illuminate\Support\Carbon::parse($event->start_date)->startOfDay();
+                $end   = $event->end_date ? \Illuminate\Support\Carbon::parse($event->end_date)->startOfDay() : $start->copy();
+                if ($end->lt($start)) {
+                    $end = $start->copy();
+                }
+                // Guard against a runaway range.
+                if ($start->diffInDays($end) > 366) {
+                    $end = $start->copy()->addDays(366);
+                }
+
+                $dates = [];
+                for ($d = $start->copy(); $d->lte($end); $d->addDay()) {
+                    $dates[] = $d->toDateString();
+                }
+
+                return $dates;
+            })
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     /** Bulk-insert weightage rows for a combined exam */
     private function syncWeightages(int $examId, array $componentIds, array $weightages): void
     {
@@ -998,6 +1033,8 @@ HTML;
     $data['getExam']    = ExamModel::getExam();
     $data['getHalls']   = Schema::hasTable('exam_halls') ? ExamHall::orderBy('hall_no')->get() : collect();
     $data['heEnabled']  = tenant()->hasFeature('higher_education');
+    // Holiday dates (AD Y-m-d) so the schedule auto-skips them when spreading exams.
+    $data['holidays']   = $this->holidayDates();
     // ✅ Pass sections for the selected class to the view
     $data['getSections'] = collect();
     if (!empty($request->get('class_id'))) {
