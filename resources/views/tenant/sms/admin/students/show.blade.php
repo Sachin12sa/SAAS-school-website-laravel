@@ -866,7 +866,7 @@
                             <div class="operation-grid">
                                 <div class="operation-card">
                                     <h6><i class="bi bi-person-vcard me-1"></i>Student ID Card</h6>
-                                    <p>Create an ID card from the selected student ID template using this student's real profile, class, section, QR, and barcode.</p>
+                                    <p>Create an ID card from the selected student ID template using this student's real profile, {{ $isHE ? 'programme, batch' : 'class, section' }}, QR, and barcode.</p>
                                     @if($canCreateIdCard && $defaultIdCardTemplate)
                                         <form method="POST" action="{{ route('admin.id-card.print') }}" target="_blank">
                                             @csrf
@@ -876,8 +876,10 @@
                                             <input type="hidden" name="expiry_date" value="{{ now()->addYear()->toDateString() }}">
                                             <button class="btn btn-sm btn-primary w-100"><i class="bi bi-printer-fill me-1"></i>Print ID Card</button>
                                         </form>
-                                    @else
+                                    @elseif(! $isHE)
                                         <a href="{{ route('admin.id-card.student-generate', ['class_id' => $student->class_id, 'section_id' => $student->section_id]) }}" class="btn btn-sm btn-outline-primary w-100">Open ID Card Builder</a>
+                                    @else
+                                        <a href="{{ route('admin.id-card.student-generate') }}" class="btn btn-sm btn-outline-primary w-100">Open ID Card Builder</a>
                                     @endif
                                 </div>
 
@@ -1007,14 +1009,14 @@
                             </div>
                             @if($recentAttendance->isNotEmpty())
                                 <table class="section-table">
-                                    <thead><tr><th>Date</th><th>Status</th><th>Class</th></tr></thead>
+                                    <thead><tr><th>Date</th><th>Status</th><th>{{ $isHE ? 'Programme' : 'Class' }}</th></tr></thead>
                                     <tbody>
                                         @foreach($recentAttendance as $attendance)
                                             @php $meta = \App\Models\StudentAttendanceModel::typeMeta($attendance->attendance_type); @endphp
                                             <tr>
                                                 <td>{{ bs_date($attendance->attendance_date) }}</td>
                                                 <td><span class="badge text-bg-{{ $meta['color'] }}">{{ $meta['label'] }}</span></td>
-                                                <td>{{ $dash($className) }}</td>
+                                                <td>{{ $dash($isHE ? $heProgram : $className) }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
