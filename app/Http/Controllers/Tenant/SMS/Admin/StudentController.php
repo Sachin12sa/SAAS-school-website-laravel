@@ -405,7 +405,7 @@ class StudentController extends Controller
         $student->session_id       = $request->session_id              ?: AcademicSessionModel::getCurrent()?->id;
         $student->gender           = $request->gender;
         $student->date_of_birth    = $request->date_of_birth;
-        $student->admission_date   = $request->admission_date;
+        $student->admission_date   = $request->filled('admission_date') ? $request->admission_date : null;
         $student->blood_group      = trim($request->blood_group)       ?: null;
         $student->mobile_number    = trim($request->mobile_number)     ?: null;
         $student->religion         = trim($request->religion)          ?: null;
@@ -558,7 +558,7 @@ class StudentController extends Controller
             'session_id' => 'nullable|integer|exists:academic_sessions,id',
             'gender' => 'required|in:Male,Female,Other',
             'date_of_birth' => 'required|date',
-            'admission_date' => 'required|date',
+            'admission_date' => [Rule::requiredIf(! $isHE), 'nullable', 'date'],
             'email' => [
                 'nullable', 'email',
                 // Audit S7 FIX: unique per tenant, not per session
@@ -609,7 +609,7 @@ class StudentController extends Controller
         $student->session_id       = $request->session_id             ?: $student->session_id;
         $student->gender           = $request->gender;
         $student->date_of_birth    = $request->date_of_birth;
-        $student->admission_date   = $request->admission_date;
+        $student->admission_date   = $request->filled('admission_date') ? $request->admission_date : null;
         $student->blood_group      = trim($request->blood_group)      ?: null;
         $student->mobile_number    = trim($request->mobile_number)    ?: null;
         $student->religion         = trim($request->religion)         ?: null;
