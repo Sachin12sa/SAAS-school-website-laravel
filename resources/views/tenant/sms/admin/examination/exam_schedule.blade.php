@@ -313,8 +313,13 @@
                                                 <th>Starting Time <span class="text-danger">*</span></th>
                                                 <th>Ending Time <span class="text-danger">*</span></th>
                                                 <th>Hall Room <span class="text-danger">*</span></th>
-                                                <th colspan="2">Practical <span class="text-danger">*</span></th>
-                                                <th colspan="2">Written <span class="text-danger">*</span></th>
+                                                @if($splitMarks)
+                                                    <th colspan="2">Practical <span class="text-danger">*</span></th>
+                                                    <th colspan="2">Written <span class="text-danger">*</span></th>
+                                                @else
+                                                    <th>Full Marks <span class="text-danger">*</span></th>
+                                                    <th>Pass Marks <span class="text-danger">*</span></th>
+                                                @endif
                                                 <th class="compact-total">Total</th>
                                                 <th class="text-center" width="70">Action</th>
                                             </tr>
@@ -367,6 +372,7 @@
                                                             @endif
                                                         </select>
                                                     </td>
+                                                    @if($splitMarks)
                                                     <td>
                                                         <input type="number"
                                                             class="form-control form-control-sm neb-practical-full"
@@ -397,6 +403,29 @@
                                                             min="0" step="0.01" placeholder="Pass Mark"
                                                             style="min-width:120px;">
                                                     </td>
+                                                    @else
+                                                    {{-- Single Full/Pass (non-NEB grading). Maps to theory_*; practical kept 0. --}}
+                                                    @php
+                                                        $singleFull = $value['full_mark'] ?? (($value['theory_full_marks'] ?? 75) + ($value['practical_full_marks'] ?? 25));
+                                                        $singlePass = $value['passing_mark'] ?? round($singleFull * 0.4);
+                                                    @endphp
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control form-control-sm neb-theory-full"
+                                                            name="schedule[{{ $i }}][theory_full_marks]"
+                                                            value="{{ $singleFull }}"
+                                                            min="0" placeholder="Full Mark" style="min-width:120px;">
+                                                        <input type="hidden" name="schedule[{{ $i }}][practical_full_marks]" value="0">
+                                                    </td>
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control form-control-sm neb-theory-pass"
+                                                            name="schedule[{{ $i }}][theory_pass_marks]"
+                                                            value="{{ $singlePass }}"
+                                                            min="0" step="0.01" placeholder="Pass Mark" style="min-width:120px;">
+                                                        <input type="hidden" name="schedule[{{ $i }}][practical_pass_marks]" value="0">
+                                                    </td>
+                                                    @endif
                                                     <td>
                                                         <span class="badge bg-primary bg-opacity-10 text-primary neb-total-full">
                                                             {{ ($value['theory_full_marks'] ?? 75) + ($value['practical_full_marks'] ?? 25) }}
