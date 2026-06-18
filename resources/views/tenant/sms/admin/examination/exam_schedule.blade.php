@@ -255,17 +255,17 @@
                                             </select>
                                         </div>
                                         <div class="col-md-2">
-                                            <label class="form-label small mb-1">Practical <span class="text-danger">*</span></label>
-                                            <div class="row g-1">
-                                                <div class="col-6"><input type="number" id="quick_practical_full" class="form-control form-control-sm" placeholder="Full Mark"></div>
-                                                <div class="col-6"><input type="number" id="quick_practical_pass" class="form-control form-control-sm" placeholder="Pass Mark"></div>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label small mb-1">Written <span class="text-danger">*</span></label>
+                                            <label class="form-label small mb-1" style="color:#2563eb;">Theory <span class="text-danger">*</span></label>
                                             <div class="row g-1">
                                                 <div class="col-6"><input type="number" id="quick_theory_full" class="form-control form-control-sm" placeholder="Full Mark"></div>
                                                 <div class="col-6"><input type="number" id="quick_theory_pass" class="form-control form-control-sm" placeholder="Pass Mark"></div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label small mb-1" style="color:#d97706;">Practical / Internal <span class="text-danger">*</span></label>
+                                            <div class="row g-1">
+                                                <div class="col-6"><input type="number" id="quick_practical_full" class="form-control form-control-sm" placeholder="Full Mark"></div>
+                                                <div class="col-6"><input type="number" id="quick_practical_pass" class="form-control form-control-sm" placeholder="Pass Mark"></div>
                                             </div>
                                         </div>
                                         <div class="col-md-2">
@@ -314,8 +314,8 @@
                                                 <th>Ending Time <span class="text-danger">*</span></th>
                                                 <th>Hall Room <span class="text-danger">*</span></th>
                                                 @if($splitMarks)
-                                                    <th colspan="2">Practical <span class="text-danger">*</span></th>
-                                                    <th colspan="2">Written <span class="text-danger">*</span></th>
+                                                    <th colspan="2" class="text-center" style="color:#2563eb;">Theory <small class="d-block fw-normal text-muted" style="font-size:.62rem;">Full / Pass</small></th>
+                                                    <th colspan="2" class="text-center" style="color:#d97706;">Practical / Internal <small class="d-block fw-normal text-muted" style="font-size:.62rem;">Full / Pass</small></th>
                                                 @else
                                                     <th>Full Marks <span class="text-danger">*</span></th>
                                                     <th>Pass Marks <span class="text-danger">*</span></th>
@@ -375,32 +375,32 @@
                                                     @if($splitMarks)
                                                     <td>
                                                         <input type="number"
-                                                            class="form-control form-control-sm neb-practical-full"
-                                                            name="schedule[{{ $i }}][practical_full_marks]"
-                                                            value="{{ $value['practical_full_marks'] ?? 25 }}"
-                                                            min="0" placeholder="Full Mark" style="min-width:120px;">
-                                                    </td>
-                                                    <td>
-                                                        <input type="number"
-                                                            class="form-control form-control-sm neb-practical-pass"
-                                                            name="schedule[{{ $i }}][practical_pass_marks]"
-                                                            value="{{ $value['practical_pass_marks'] ?? round(($value['practical_full_marks'] ?? 25) * 0.4, 2) }}"
-                                                            min="0" step="0.01" placeholder="Pass Mark"
-                                                            style="min-width:120px;">
-                                                    </td>
-                                                    <td>
-                                                        <input type="number"
                                                             class="form-control form-control-sm neb-theory-full"
                                                             name="schedule[{{ $i }}][theory_full_marks]"
                                                             value="{{ $value['theory_full_marks'] ?? 75 }}"
-                                                            min="0" placeholder="Full Mark" style="min-width:120px;">
+                                                            min="0" placeholder="Theory Full" style="min-width:120px;">
                                                     </td>
                                                     <td>
                                                         <input type="number"
                                                             class="form-control form-control-sm neb-theory-pass"
                                                             name="schedule[{{ $i }}][theory_pass_marks]"
                                                             value="{{ $value['theory_pass_marks'] ?? round(($value['theory_full_marks'] ?? 75) * 0.35, 2) }}"
-                                                            min="0" step="0.01" placeholder="Pass Mark"
+                                                            min="0" step="0.01" placeholder="Theory Pass"
+                                                            style="min-width:120px;">
+                                                    </td>
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control form-control-sm neb-practical-full"
+                                                            name="schedule[{{ $i }}][practical_full_marks]"
+                                                            value="{{ $value['practical_full_marks'] ?? 25 }}"
+                                                            min="0" placeholder="Internal Full" style="min-width:120px;">
+                                                    </td>
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control form-control-sm neb-practical-pass"
+                                                            name="schedule[{{ $i }}][practical_pass_marks]"
+                                                            value="{{ $value['practical_pass_marks'] ?? round(($value['practical_full_marks'] ?? 25) * 0.4, 2) }}"
+                                                            min="0" step="0.01" placeholder="Internal Pass"
                                                             style="min-width:120px;">
                                                     </td>
                                                     @else

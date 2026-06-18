@@ -140,6 +140,44 @@ class GradingService
         return ['gpa' => round($weightedTotal / $creditTotal, 2), 'status' => 'Graded'];
     }
 
+    /**
+     * The active grade scale + pass line, shaped for the browser so the
+     * marks-entry screen can grade live, identically to the server.
+     *
+     * Returns: ['system' => ..., 'failThreshold' => float, 'bands' => [['min','name','gp','remark'], ...]]
+     * Bands are ordered high → low so the client can pick the first match.
+     */
+    public function scaleForClient(?string $gradingSystem = null): array
+    {
+        if ($this->isDivision($gradingSystem)) {
+            return [
+                'system'        => 'division',
+                'failThreshold' => 33.0,
+                'bands'         => array_map(fn ($d) => [
+                    'min' => (float) $d['min'], 'name' => $d['name'], 'gp' => 0.0, 'remark' => $d['remark'],
+                ], self::DIVISIONS),
+            ];
+        }
+
+        $configured = $this->configuredBands();
+        $bands = $configured->isNotEmpty()
+            ? $configured->map(fn ($b) => [
+                'min'    => (float) $b->percent_from,
+                'name'   => $b->name,
+                'gp'     => (float) $b->grade_point,
+                'remark' => $b->remarks ?? $b->name,
+            ])->values()->all()
+            : array_map(fn ($b) => [
+                'min' => (float) $b['min'], 'name' => $b['name'], 'gp' => (float) $b['gp'], 'remark' => $b['remark'],
+            ], self::NEB_FALLBACK);
+
+        return [
+            'system'        => 'letter',
+            'failThreshold' => $this->failThreshold(),
+            'bands'         => $bands,
+        ];
+    }
+
     // ── Band resolution (config-driven) ─────────────────────────────────────────
 
     private function isDivision(?string $gradingSystem): bool
