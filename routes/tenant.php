@@ -630,6 +630,7 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::get('schedule_list', [ExaminationController::class, 'scheduleList'])->name('schedule.list');
     Route::get('exam_schedule', [ExaminationController::class, 'exam_schedule'])->name('schedule');
     Route::post('exam_schedule_insert', [ExaminationController::class, 'exam_schedule_insert'])->name('schedule.insert');
+    Route::post('exam_schedule/notify', [ExaminationController::class, 'notifyExamSchedule'])->name('schedule.notify');
     Route::get('exam_schedule/delete/{id}', [ExaminationController::class, 'examDateDelete'])->name('schedule.delete');
     Route::get('he_exam_schedule', [ExaminationController::class, 'heExamSchedule'])->name('he-schedule');
     Route::post('he_exam_schedule_insert', [ExaminationController::class, 'heExamScheduleInsert'])->name('he-schedule.insert');
