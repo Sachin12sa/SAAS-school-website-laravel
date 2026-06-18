@@ -501,8 +501,17 @@ class StudentController extends Controller
     {
         $student = $this->findOrFail($id);
 
+        // Higher-Ed student = has a program enrollment (no K-12 class). The edit
+        // form then treats class / admission number as optional and points
+        // programme/batch/section editing to the Enrollments section.
+        $heEnrollment = ProgramEnrollment::with(['program', 'batch', 'heSection'])
+            ->where('student_id', $student->id)->orderByDesc('id')->first();
+        $isHE = ! $student->class_id && $heEnrollment !== null;
+
         return view('tenant.sms.admin.students.edit', [
             'getRecord' => $student,
+            'isHE' => $isHE,
+            'heEnrollment' => $heEnrollment,
             'getClass' => ClassModel::getClass(),
             'getSessions' => AcademicSessionModel::getAll(),
             'getParent' => User::getParentListToStudent(),
@@ -529,18 +538,22 @@ class StudentController extends Controller
         $tenantId = tenant('id');
         $student = $this->findOrFail($id);
 
+        // Higher-Ed students have no K-12 class/admission number (their placement
+        // lives in the program enrollment), so those fields aren't required here.
+        $isHE = ! $student->class_id && ProgramEnrollment::where('student_id', $id)->exists();
+
         $request->validate([
             'name' => 'required|string|max:100',
             'middle_name' => 'nullable|string|max:100',
             'last_name' => 'required|string|max:100',
             'admission_number' => [
-                'required', 'string', 'max:50',
+                Rule::requiredIf(! $isHE), 'nullable', 'string', 'max:50',
                 Rule::unique('users', 'admission_number')
                     ->where('tenant_id', $tenantId)
                     ->ignore($id),
             ],
             'roll_number' => 'nullable|string|max:50',
-            'class_id' => 'required|integer|exists:classes,id',
+            'class_id' => [Rule::requiredIf(! $isHE), 'nullable', 'integer', 'exists:classes,id'],
             'section_id' => 'nullable|integer|exists:class_sections,id',
             'session_id' => 'nullable|integer|exists:academic_sessions,id',
             'gender' => 'required|in:Male,Female,Other',
@@ -589,9 +602,9 @@ class StudentController extends Controller
         $student->name             = trim($request->name);
         $student->middle_name      = trim($request->middle_name)      ?: null;
         $student->last_name        = trim($request->last_name);
-        $student->admission_number = trim($request->admission_number);
+        $student->admission_number = $request->filled('admission_number') ? trim($request->admission_number) : null; // unique col — null, not ''
         $student->roll_number      = $request->filled('roll_number')  ? trim($request->roll_number) : null; // INT col — never pass ''
-        $student->class_id         = $request->class_id;
+        $student->class_id         = $request->filled('class_id')     ? (int) $request->class_id : null;     // null for Higher-Ed students
         $student->section_id       = $request->section_id             ?: null;
         $student->session_id       = $request->session_id             ?: $student->session_id;
         $student->gender           = $request->gender;

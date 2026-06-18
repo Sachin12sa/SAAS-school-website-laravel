@@ -71,14 +71,19 @@
                                     :value="old('last_name', $getRecord->last_name)" placeholder="Last name" />
                             </div>
 
-                            {{-- Admission Number --}}
+                            {{-- Admission / Enrollment Number --}}
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-hash me-1"></i>Admission Number <span class="text-danger">*</span>
+                                    <i class="bi bi-hash me-1"></i>{{ ($isHE ?? false) ? 'Admission No.' : 'Admission Number' }}
+                                    @unless($isHE ?? false)<span class="text-danger">*</span>@endunless
                                 </label>
                                 <input type="text" name="admission_number" id="admission_number"
-                                    value="{{ old('admission_number', $getRecord->admission_number) }}" required
+                                    value="{{ old('admission_number', $getRecord->admission_number) }}" @unless($isHE ?? false) required @endunless
                                     class="form-control @error('admission_number') is-invalid @enderror">
+                                @if(($isHE ?? false) && ($heEnrollment->enrollment_number ?? null))
+                                    <div class="form-text">Enrollment No: <strong>{{ $heEnrollment->enrollment_number }}</strong> —
+                                        change it in <a href="{{ route('admin.higher-ed.enrollments.edit', $heEnrollment->id) }}">Enrollments</a>.</div>
+                                @endif
                                 @error('admission_number')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -97,9 +102,9 @@
                             {{-- Class --}}
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-building me-1"></i>Class <span class="text-danger">*</span>
+                                    <i class="bi bi-building me-1"></i>Class @unless($isHE ?? false)<span class="text-danger">*</span>@endunless
                                 </label>
-                                <select name="class_id" id="class_id" required
+                                <select name="class_id" id="class_id" @unless($isHE ?? false) required @endunless
                                     class="form-select @error('class_id') is-invalid @enderror"
                                     onchange="loadSections(this.value)">
                                     <option value="">-- Select Class --</option>
@@ -110,6 +115,14 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                @if($isHE ?? false)
+                                    <div class="form-text">
+                                        Higher-Ed student — Programme <strong>{{ $heEnrollment->program->name ?? '—' }}</strong>,
+                                        Batch <strong>{{ $heEnrollment->batch->name ?? '—' }}</strong>,
+                                        Section <strong>{{ $heEnrollment->heSection->name ?? '—' }}</strong>.
+                                        Manage in <a href="{{ route('admin.higher-ed.enrollments.edit', $heEnrollment->id) }}">Enrollments</a>.
+                                    </div>
+                                @endif
                                 @error('class_id')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
