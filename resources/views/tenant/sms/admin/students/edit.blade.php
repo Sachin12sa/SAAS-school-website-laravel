@@ -71,6 +71,27 @@
                                     :value="old('last_name', $getRecord->last_name)" placeholder="Last name" />
                             </div>
 
+                            @if($isHE ?? false)
+                            {{-- Higher-Ed placement — read-only here; managed in Enrollments. K-12 columns
+                                 (admission no / roll / class / section / admission date) are preserved as
+                                 hidden values so saving the profile never blanks them. --}}
+                            <div class="col-12">
+                                <div class="alert alert-info d-flex flex-wrap gap-4 align-items-center mb-0 py-2">
+                                    <div><div class="small text-muted">Enrollment No</div><div class="fw-semibold">{{ $heEnrollment->enrollment_number ?? '—' }}</div></div>
+                                    <div><div class="small text-muted">Programme</div><div class="fw-semibold">{{ $heEnrollment->program->name ?? '—' }}</div></div>
+                                    <div><div class="small text-muted">Batch</div><div class="fw-semibold">{{ $heEnrollment->batch->name ?? '—' }}</div></div>
+                                    <div><div class="small text-muted">Section</div><div class="fw-semibold">{{ $heEnrollment->heSection->name ?? '—' }}</div></div>
+                                    @if($heEnrollment)
+                                        <a href="{{ route('admin.higher-ed.enrollments.edit', $heEnrollment->id) }}" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Edit in Enrollments</a>
+                                    @endif
+                                </div>
+                            </div>
+                            <input type="hidden" name="admission_number" value="{{ old('admission_number', $getRecord->admission_number) }}">
+                            <input type="hidden" name="roll_number" value="{{ old('roll_number', $getRecord->roll_number) }}">
+                            <input type="hidden" name="class_id" value="{{ old('class_id', $getRecord->class_id) }}">
+                            <input type="hidden" name="section_id" value="{{ old('section_id', $getRecord->section_id) }}">
+                            <input type="hidden" name="admission_date" value="{{ old('admission_date', $getRecord->admission_date?->format('Y-m-d')) }}">
+                            @else
                             {{-- Admission / Enrollment Number --}}
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">
@@ -151,6 +172,7 @@
                                 <x-bs-date-input name="admission_date" label="Admission Date" :required="!($isHE ?? false)"
                                     :value="old('admission_date', $getRecord->admission_date?->format('Y-m-d'))" />
                             </div>
+                            @endif
 
                             {{-- Session --}}
                             <div class="col-md-4">
