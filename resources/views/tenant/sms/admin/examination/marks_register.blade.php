@@ -112,6 +112,8 @@
         $nebGrader   = app(\App\Services\GradingService::class);
         $selectedExam = $getExam->firstWhere('id', request('exam_id'));
         $gradeScale  = $nebGrader->scaleForClient($selectedExam?->grading_system ?? null);
+        // Exam-level mark scheme — drives Theory/Internal full+pass for every subject.
+        $scheme = $examScheme ?? [];
     @endphp
     <main class="app-main">
 
@@ -310,10 +312,10 @@
                                                 <th class="ps-3 me-stick" style="min-width:170px;">Student</th>
                                                 @foreach ($getSubject as $subject)
                                                     @php
-                                                        $hT = (int) ($subject->theory_full_marks ?? 75);
-                                                        $hP = (int) ($subject->practical_full_marks ?? 25);
-                                                        $hTp = $subject->theory_pass_marks ?? round($hT * .35, 2);
-                                                        $hPp = $subject->practical_pass_marks ?? round($hP * .40, 2);
+                                                        $hT = (float) ($scheme['theory_full'] ?? ($subject->theory_full_marks ?? 75));
+                                                        $hP = (float) ($scheme['practical_full'] ?? ($subject->practical_full_marks ?? 25));
+                                                        $hTp = (float) ($scheme['theory_pass'] ?? ($subject->theory_pass_marks ?? round($hT * .35, 2)));
+                                                        $hPp = (float) ($scheme['practical_pass'] ?? ($subject->practical_pass_marks ?? round($hP * .40, 2)));
                                                     @endphp
                                                     <th style="min-width:200px;" class="text-center">
                                                         <div class="fw-semibold text-dark small">{{ $subject->subject_name }}</div>
@@ -374,10 +376,10 @@
                                                                 $idKey = $student->id . '_' . $subject->id;
                                                                 $existing = $getMarks[$idKey] ?? null;
 
-                                                                $theoryFull = (float) ($subject->theory_full_marks ?? 75);
-                                                                $practicalFull = (float) ($subject->practical_full_marks ?? 25);
-                                                                $theoryPass = (float) ($subject->theory_pass_marks ?? round($theoryFull * .35, 2));
-                                                                $practicalPass = (float) ($subject->practical_pass_marks ?? round($practicalFull * .40, 2));
+                                                                $theoryFull = (float) ($scheme['theory_full'] ?? ($subject->theory_full_marks ?? 75));
+                                                                $practicalFull = (float) ($scheme['practical_full'] ?? ($subject->practical_full_marks ?? 25));
+                                                                $theoryPass = (float) ($scheme['theory_pass'] ?? ($subject->theory_pass_marks ?? round($theoryFull * .35, 2)));
+                                                                $practicalPass = (float) ($scheme['practical_pass'] ?? ($subject->practical_pass_marks ?? round($practicalFull * .40, 2)));
                                                                 $creditHour = (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0)) ?: ($subject->credit_hour ?? 4);
                                                                 $theoryExisting = $existing->theory_obtained ?? ($existing->exam ?? null);
                                                                 $practicalExisting = $existing->practical_obtained ?? ($existing->test_work ?? null);

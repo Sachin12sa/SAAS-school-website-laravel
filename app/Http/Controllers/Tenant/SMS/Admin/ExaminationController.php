@@ -62,6 +62,10 @@ class ExaminationController extends Controller
             'end_date'         => ['nullable', 'date', 'after_or_equal:start_date'],
             'result_date'      => ['nullable', 'date'],
             'mark_distribution'=> ['nullable', 'string', 'max:255'],
+            'theory_full_marks'    => ['nullable', 'integer', 'min:0', 'max:500'],
+            'theory_pass_marks'    => ['nullable', 'numeric', 'min:0', 'max:500'],
+            'practical_full_marks' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'practical_pass_marks' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'description'      => ['nullable', 'string'],
             'note'             => ['nullable', 'string'],
             // Combined exam weightages
@@ -93,7 +97,7 @@ class ExaminationController extends Controller
         $exam->start_date       = $request->start_date;
         $exam->end_date         = $request->end_date;
         $exam->result_date      = $request->result_date;
-        $exam->mark_distribution= $request->mark_distribution;
+        $this->applyMarkScheme($exam, $request);
         $exam->description      = $request->description;
         $exam->note             = trim($request->note ?? '');
         $exam->is_publish           = $request->boolean('is_publish');
@@ -150,6 +154,10 @@ class ExaminationController extends Controller
             'end_date'         => ['nullable', 'date', 'after_or_equal:start_date'],
             'result_date'      => ['nullable', 'date'],
             'mark_distribution'=> ['nullable', 'string', 'max:255'],
+            'theory_full_marks'    => ['nullable', 'integer', 'min:0', 'max:500'],
+            'theory_pass_marks'    => ['nullable', 'numeric', 'min:0', 'max:500'],
+            'practical_full_marks' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'practical_pass_marks' => ['nullable', 'numeric', 'min:0', 'max:500'],
             'description'      => ['nullable', 'string'],
             'note'             => ['nullable', 'string'],
             'component_ids'    => ['nullable', 'array'],
@@ -170,7 +178,7 @@ class ExaminationController extends Controller
         $exam->start_date       = $request->start_date;
         $exam->end_date         = $request->end_date;
         $exam->result_date      = $request->result_date;
-        $exam->mark_distribution= $request->mark_distribution;
+        $this->applyMarkScheme($exam, $request);
         $exam->description      = $request->description;
         $exam->note             = trim($request->note ?? '');
         $exam->is_publish       = $request->boolean('is_publish');
@@ -250,6 +258,34 @@ class ExaminationController extends Controller
         if ($gradingSystem === 'neb_gpa') return 'neb_gpa';
         if ($gradingSystem === 'neb_marks') return 'neb_marks';
         return 'neb_marks_grade';
+    }
+
+    /**
+     * Persist the exam's mark scheme (Theory/Internal full + pass) and a readable
+     * label. Blank full marks → null (= system default Theory 75 / Internal 25).
+     * Pass marks default to 35% (theory) / 40% (internal) of full when omitted.
+     */
+    private function applyMarkScheme(ExamModel $exam, Request $request): void
+    {
+        // Guard: feature works only once the mark-scheme migration has run.
+        if (! Schema::hasColumn('exams', 'theory_full_marks')) {
+            return;
+        }
+
+        $tFull = $request->filled('theory_full_marks') ? (int) $request->theory_full_marks : null;
+        $pFull = $request->filled('practical_full_marks') ? (int) $request->practical_full_marks : null;
+
+        $exam->theory_full_marks    = $tFull;
+        $exam->practical_full_marks = $pFull;
+        $exam->theory_pass_marks    = $request->filled('theory_pass_marks')
+            ? (float) $request->theory_pass_marks
+            : ($tFull !== null ? round($tFull * 0.35, 2) : null);
+        $exam->practical_pass_marks = $request->filled('practical_pass_marks')
+            ? (float) $request->practical_pass_marks
+            : ($pFull !== null ? round($pFull * 0.40, 2) : null);
+
+        // Readable label kept in mark_distribution for the exam list / back-compat.
+        $exam->mark_distribution = $exam->markSchemeLabel();
     }
 
     /**
@@ -1288,7 +1324,9 @@ HTML;
 
     if (!empty($request->get('exam_id')) && !empty($request->get('class_id'))) {
         $getSubject = ClassSubjectModel::mySubject($request->get('class_id'), $request->get('section_id'), true);
-        
+        // Exam mark scheme — new schedule rows default to it (kept consistent with Marks Register).
+        $scheme = $data['selectedExam']?->markScheme();
+
         foreach ($getSubject as $value) {
             $dataS = [];
             $subject = Subject::find($value->subject_id);
@@ -1319,10 +1357,10 @@ HTML;
                     $dataS['start_time'] = '';
                     $dataS['end_time'] = '';
                     $dataS['room_number'] = '';
-                    $dataS['theory_full_marks'] = (int) ($subject->theory_full_marks ?? 75);
-                    $dataS['theory_pass_marks'] = (float) ($subject->theory_pass_marks ?? round($dataS['theory_full_marks'] * 0.35, 2));
-                    $dataS['practical_full_marks'] = (int) ($subject->practical_full_marks ?? 25);
-                    $dataS['practical_pass_marks'] = (float) ($subject->practical_pass_marks ?? round($dataS['practical_full_marks'] * 0.40, 2));
+                    $dataS['theory_full_marks'] = (int) ($scheme['theory_full'] ?? ($subject->theory_full_marks ?? 75));
+                    $dataS['theory_pass_marks'] = (float) ($scheme['theory_pass'] ?? ($subject->theory_pass_marks ?? round($dataS['theory_full_marks'] * 0.35, 2)));
+                    $dataS['practical_full_marks'] = (int) ($scheme['practical_full'] ?? ($subject->practical_full_marks ?? 25));
+                    $dataS['practical_pass_marks'] = (float) ($scheme['practical_pass'] ?? ($subject->practical_pass_marks ?? round($dataS['practical_full_marks'] * 0.40, 2)));
                     $dataS['full_mark'] = $dataS['theory_full_marks'] + $dataS['practical_full_marks'];
                     $dataS['passing_mark'] = (int) ceil($dataS['theory_pass_marks'] + $dataS['practical_pass_marks']);
                 }
@@ -1633,6 +1671,12 @@ HTML;
         $data['getMarks']   = MarksRegisterModel::getRegisterMarks($class_id, $exam_id);
     }
 
+    // Exam mark scheme drives Theory/Internal full+pass for EVERY subject.
+    // Resolve via the schedule's real exam_id (robust against dropdown id quirks).
+    $data['examScheme'] = $data['getSubject']->isNotEmpty()
+        ? ExamModel::getSingle((int) $data['getSubject']->first()->exam_id)?->markScheme()
+        : null;
+
     $data['header_title'] = 'Marks Register';
     return view('tenant.sms.admin.examination.marks_register', $data);
 }
@@ -1651,13 +1695,16 @@ HTML;
     $exam     = ExamModel::getSingle($examId);
     $grader   = app(GradingService::class);
 
+    // Exam mark scheme is the source of truth for Theory/Internal full+pass.
+    $scheme = $exam?->markScheme();
+
     // Per-subject header metadata (full/pass per component) — presentational only.
     $subjectMeta = $subjects->map(fn ($s) => [
         'name'           => $s->subject_name,
-        'theory_full'    => (float) ($s->theory_full_marks ?? 75),
-        'practical_full' => (float) ($s->practical_full_marks ?? 25),
-        'theory_pass'    => (float) ($s->theory_pass_marks ?? round(($s->theory_full_marks ?? 75) * .35, 2)),
-        'practical_pass' => (float) ($s->practical_pass_marks ?? round(($s->practical_full_marks ?? 25) * .40, 2)),
+        'theory_full'    => (float) ($scheme['theory_full'] ?? ($s->theory_full_marks ?? 75)),
+        'practical_full' => (float) ($scheme['practical_full'] ?? ($s->practical_full_marks ?? 25)),
+        'theory_pass'    => (float) ($scheme['theory_pass'] ?? ($s->theory_pass_marks ?? round(($s->theory_full_marks ?? 75) * .35, 2))),
+        'practical_pass' => (float) ($scheme['practical_pass'] ?? ($s->practical_pass_marks ?? round(($s->practical_full_marks ?? 25) * .40, 2))),
     ])->values();
 
     // Build the graded matrix in the controller (thin-view rule) using GradingService.
@@ -1673,10 +1720,10 @@ HTML;
             $key  = $student->id . '_' . ($subject->exam_schedule_id ?? $subject->id);
             $mark = $marks[$key] ?? null;
 
-            $tFull = (float) ($subject->theory_full_marks ?? 75);
-            $pFull = (float) ($subject->practical_full_marks ?? 25);
-            $tPass = (float) ($subject->theory_pass_marks ?? round($tFull * .35, 2));
-            $pPass = (float) ($subject->practical_pass_marks ?? round($pFull * .40, 2));
+            $tFull = (float) ($scheme['theory_full'] ?? ($subject->theory_full_marks ?? 75));
+            $pFull = (float) ($scheme['practical_full'] ?? ($subject->practical_full_marks ?? 25));
+            $tPass = (float) ($scheme['theory_pass'] ?? ($subject->theory_pass_marks ?? round($tFull * .35, 2)));
+            $pPass = (float) ($scheme['practical_pass'] ?? ($subject->practical_pass_marks ?? round($pFull * .40, 2)));
             $credit = (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0)) ?: ($subject->credit_hour ?? 4);
 
             $theory    = (float) ($mark->theory_obtained ?? ($mark->exam ?? 0));
@@ -1872,8 +1919,13 @@ HTML;
 
         // fetch old marks
         $data['getMarks'] = MarksRegisterModel::getRegisterMarks($class_id, $exam_id);
-        
+
     }
+
+    // Exam mark scheme drives Theory/Internal full+pass for EVERY subject.
+    $data['examScheme'] = $data['getSubject']->isNotEmpty()
+        ? ExamModel::getSingle((int) $data['getSubject']->first()->exam_id)?->markScheme()
+        : null;
 
     $data['header_title'] = 'Marks Register';
     return view('tenant.sms.admin.examination.marks_register', $data);

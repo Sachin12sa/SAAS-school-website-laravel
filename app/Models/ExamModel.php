@@ -27,6 +27,10 @@ class ExamModel extends Model
         'result_date',
         'description',
         'mark_distribution',
+        'theory_full_marks',
+        'theory_pass_marks',
+        'practical_full_marks',
+        'practical_pass_marks',
         'note',
         'is_publish',
         'created_by',
@@ -39,6 +43,18 @@ class ExamModel extends Model
         'result_date' => 'date',
         'is_publish'  => 'boolean',
         'is_delete'   => 'boolean',
+        'theory_full_marks'    => 'integer',
+        'practical_full_marks' => 'integer',
+        'theory_pass_marks'    => 'decimal:2',
+        'practical_pass_marks' => 'decimal:2',
+    ];
+
+    /** System default split when an exam has no scheme configured. */
+    public const DEFAULT_SCHEME = [
+        'theory_full'    => 75.0,
+        'theory_pass'    => 26.25,  // 35% of 75
+        'practical_full' => 25.0,
+        'practical_pass' => 10.0,   // 40% of 25
     ];
 
     // ── Relationships ────────────────────────────────────────────────────────
@@ -76,6 +92,46 @@ class ExamModel extends Model
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /**
+     * The exam's mark scheme — Theory full/pass + Internal/Practical full/pass.
+     *
+     * This is THE source of truth for every subject in the Marks Register and
+     * Grade Sheet. When the exam has no scheme configured (both full columns
+     * null), the system default Theory 75 / Internal 25 applies.
+     *
+     * @return array{theory_full: float, theory_pass: float, practical_full: float, practical_pass: float, is_default: bool}
+     */
+    public function markScheme(): array
+    {
+        $tFull = $this->theory_full_marks;
+        $pFull = $this->practical_full_marks;
+
+        if ($tFull === null && $pFull === null) {
+            return self::DEFAULT_SCHEME + ['is_default' => true];
+        }
+
+        $tFull = (float) ($tFull ?? 0);
+        $pFull = (float) ($pFull ?? 0);
+
+        return [
+            'theory_full'    => $tFull,
+            'theory_pass'    => $this->theory_pass_marks !== null ? (float) $this->theory_pass_marks : round($tFull * 0.35, 2),
+            'practical_full' => $pFull,
+            'practical_pass' => $this->practical_pass_marks !== null ? (float) $this->practical_pass_marks : round($pFull * 0.40, 2),
+            'is_default'     => false,
+        ];
+    }
+
+    /** Compact human-readable label of the scheme — for lists/badges. */
+    public function markSchemeLabel(): string
+    {
+        $s = $this->markScheme();
+        $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+
+        return 'Theory ' . $fmt($s['theory_full']) . '/' . $fmt($s['theory_pass'])
+            . ' · Internal ' . $fmt($s['practical_full']) . '/' . $fmt($s['practical_pass']);
+    }
 
     /** Human-readable label for exam_category */
     public function categoryLabel(): string

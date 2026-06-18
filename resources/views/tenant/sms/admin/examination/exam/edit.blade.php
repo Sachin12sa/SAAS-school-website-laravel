@@ -164,17 +164,36 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-semibold small">Mark Distribution</label>
-                                @php $fmtMarks = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.'); @endphp
-                                <select name="mark_distribution" class="form-select">
-                                    <option value="">— Use system default (Theory 75 / Practical 25) —</option>
-                                    @forelse($distributions as $dist)
-                                        @php $label = $dist->name.' — '.ucfirst($dist->component).' · Full '.$fmtMarks($dist->full_marks).' / Pass '.$fmtMarks($dist->pass_marks); @endphp
-                                        <option value="{{ $label }}" @selected(old('mark_distribution', $exam->mark_distribution) === $label)>{{ $label }}</option>
-                                    @empty
-                                        <option value="" disabled>No mark distributions configured yet</option>
-                                    @endforelse
-                                </select>
+                                <label class="form-label fw-semibold small">Mark Distribution
+                                    <span class="text-muted fw-normal">— applies to every subject in this exam</span>
+                                </label>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1" style="color:#2563eb;"><i class="bi bi-book me-1"></i>Theory · Full</label>
+                                        <input type="number" min="0" max="500" step="1" name="theory_full_marks" class="form-control"
+                                            value="{{ old('theory_full_marks', $exam->theory_full_marks ?? 75) }}">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1" style="color:#2563eb;">Theory · Pass</label>
+                                        <input type="number" min="0" max="500" step="0.01" name="theory_pass_marks" class="form-control"
+                                            value="{{ old('theory_pass_marks', $exam->theory_pass_marks ?? 26.25) }}">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1" style="color:#d97706;"><i class="bi bi-eyedropper me-1"></i>Internal / Practical · Full</label>
+                                        <input type="number" min="0" max="500" step="1" name="practical_full_marks" class="form-control"
+                                            value="{{ old('practical_full_marks', $exam->practical_full_marks ?? 25) }}">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1" style="color:#d97706;">Internal / Practical · Pass</label>
+                                        <input type="number" min="0" max="500" step="0.01" name="practical_pass_marks" class="form-control"
+                                            value="{{ old('practical_pass_marks', $exam->practical_pass_marks ?? 10) }}">
+                                    </div>
+                                </div>
+                                <div class="form-text">
+                                    This Theory / Internal split is the source of truth for the
+                                    <strong>Marks Register</strong> &amp; <strong>Grade Sheet</strong> for <strong>every subject</strong> in this exam.
+                                    Default is Theory 75 / Internal 25.
+                                </div>
                             </div>
                             <div class="form-check form-switch mb-0">
                                 <input class="form-check-input" type="checkbox" role="switch"
