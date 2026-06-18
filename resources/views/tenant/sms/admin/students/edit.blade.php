@@ -148,7 +148,7 @@
 
                             {{-- Admission Date --}}
                             <div class="col-md-4">
-                                <x-bs-date-input name="admission_date" label="Admission Date" :required="true"
+                                <x-bs-date-input name="admission_date" label="Admission Date" :required="!($isHE ?? false)"
                                     :value="old('admission_date', $getRecord->admission_date?->format('Y-m-d'))" />
                             </div>
 
