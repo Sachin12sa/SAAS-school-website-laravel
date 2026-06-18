@@ -56,9 +56,20 @@
 
                     <div class="col-lg-8">
                         <div class="card border-0 shadow-sm">
-                            <div class="card-header border-bottom py-3 d-flex justify-content-between">
+                            <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center gap-2">
                                 <h6 class="mb-0 fw-semibold"><i class="bi bi-list-ul text-primary me-2"></i>Exam Hall List</h6>
-                                <span class="badge bg-primary bg-opacity-10 text-primary">{{ $getRecord->count() }} hall(s)</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if(!empty($classroomSeats))
+                                        <form method="POST" action="{{ route('admin.examination.exam-hall.resync') }}" class="m-0"
+                                              onsubmit="return confirm('Update seat counts of halls that still match a classroom name? Renamed halls are left untouched.')">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Pull seat counts from matching classrooms">
+                                                <i class="bi bi-arrow-repeat me-1"></i>Re-sync seats
+                                            </button>
+                                        </form>
+                                    @endif
+                                    <span class="badge bg-primary bg-opacity-10 text-primary">{{ $getRecord->count() }} hall(s)</span>
+                                </div>
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
@@ -75,7 +86,15 @@
                                             <tr>
                                                 <td class="ps-4 text-muted small">{{ $loop->iteration }}</td>
                                                 <td class="fw-semibold text-dark">{{ $row->hall_no }}</td>
-                                                <td>{{ $row->no_of_seats }}</td>
+                                                <td>
+                                                    {{ $row->no_of_seats }}
+                                                    @php $roomSeats = $classroomSeats[strtolower(trim($row->hall_no))] ?? null; @endphp
+                                                    @if($roomSeats !== null && $roomSeats !== (int) $row->no_of_seats)
+                                                        <span class="badge bg-warning-subtle text-warning-emphasis ms-1" title="Matching classroom currently has {{ $roomSeats }} seats">
+                                                            <i class="bi bi-arrow-repeat"></i> classroom: {{ $roomSeats }}
+                                                        </span>
+                                                    @endif
+                                                </td>
                                                 <td class="text-center pe-4">
                                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.examination.exam-hall', ['edit' => $row->id]) }}"><i class="bi bi-pencil"></i></a>
                                                     <a class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this hall?')" href="{{ route('admin.examination.exam-hall.delete', $row->id) }}"><i class="bi bi-trash3"></i></a>
