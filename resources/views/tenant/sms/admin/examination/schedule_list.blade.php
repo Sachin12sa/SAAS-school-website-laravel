@@ -70,9 +70,9 @@
                     <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center gap-2">
                         <strong><i class="bi bi-clock me-1"></i>K-12 Schedule List</strong>
                         <div class="d-flex align-items-center gap-2">
-                            @if(($getRecord ?? collect())->isNotEmpty())
+                            @if(request('class_id') && ($getRecord ?? collect())->total())
                                 <form method="POST" action="{{ route('admin.examination.schedule.notify-all') }}" class="m-0"
-                                      onsubmit="return confirm('Notify this class\'s students and parents about ALL {{ $getRecord->count() }} exam routine(s)?')">
+                                      onsubmit="return confirm('Notify this class\'s students and parents about ALL its exam routine(s)?')">
                                     @csrf
                                     <input type="hidden" name="class_id" value="{{ request('class_id') }}">
                                     <input type="hidden" name="section_id" value="{{ request('section_id') }}">
@@ -87,7 +87,7 @@
                     <div class="card-body">
                         @forelse($getRecord as $row)
                             @php
-                                $details  = ($scheduleDetails ?? collect())->get($row->exam_id, collect());
+                                $details  = ($scheduleDetails ?? collect())->get($row->exam_id.'-'.$row->class_id, collect());
                                 $className = optional($getClass->firstWhere('id', $row->class_id))->name ?? ('Class '.$row->class_id);
                             @endphp
                             <div class="border rounded-3 mb-3 overflow-hidden">
@@ -141,8 +141,18 @@
                                 </div>
                             </div>
                         @empty
-                            <div class="text-center text-muted py-5">Select a class to view schedules.</div>
+                            <div class="text-center text-muted py-5">
+                                @if(request('class_id'))
+                                    No exam schedules for this class/section yet. Use <strong>Add Schedule</strong> to create one.
+                                @else
+                                    No exam schedules created yet. Use <strong>Add Schedule</strong> to create one.
+                                @endif
+                            </div>
                         @endforelse
+
+                        @if($getRecord->hasPages())
+                            <div class="mt-3 d-flex justify-content-center">{{ $getRecord->links() }}</div>
+                        @endif
                     </div>
                 </div>
                 @endif

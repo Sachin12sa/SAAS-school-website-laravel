@@ -875,26 +875,40 @@ HTML;
         $data['getClass'] = ClassModel::getClass();
         $data['programs'] = HEProgram::orderBy('name')->get();
         $data['heBatches'] = $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect();
-        $data['getRecord'] = collect();
-        $data['scheduleDetails'] = collect();
         $data['heEnabled'] = tenant()->hasFeature('higher_education');
+        $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
 
-        if ($request->filled('class_id')) {
-            $classId   = (int) $request->class_id;
-            $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
-            $data['getRecord'] = ExamScheduleModel::getExam($classId);
+        // All K-12 exam schedules (recent first), narrowed by class/section filter.
+        // HE schedules carry program_level_id, so exclude those here.
+        $data['getRecord'] = ExamScheduleModel::query()
+            ->selectRaw('MIN(exam_schedules.id) as id, MAX(exam_schedules.id) as latest_id, exam_schedules.exam_id, exam_schedules.class_id, exams.name as exam_name, COUNT(*) as subject_count')
+            ->join('exams', 'exams.id', '=', 'exam_schedules.exam_id')
+            ->whereNull('exam_schedules.program_level_id')
+            ->when($request->filled('class_id'), fn ($q) => $q->where('exam_schedules.class_id', (int) $request->class_id))
+            ->when($sectionId, fn ($q) => $q->where('exam_schedules.section_id', $sectionId))
+            ->groupBy('exam_schedules.exam_id', 'exam_schedules.class_id', 'exams.name')
+            ->orderByDesc('latest_id')
+            ->paginate(10)
+            ->withQueryString();
 
-            // Subject-by-subject rows per exam, so the routine can be shown inline.
+        // Subject rows for the exams on this page, keyed "exam-class", so each
+        // routine can be shown inline.
+        $data['scheduleDetails'] = collect();
+        if ($data['getRecord']->count()) {
             $data['scheduleDetails'] = ExamScheduleModel::query()
-                ->select('exam_schedules.exam_id', 'exam_schedules.exam_date', 'exam_schedules.start_time',
-                    'exam_schedules.end_time', 'exam_schedules.room_number', 'subjects.name as subject_name')
+                ->select('exam_schedules.exam_id', 'exam_schedules.class_id', 'exam_schedules.exam_date',
+                    'exam_schedules.start_time', 'exam_schedules.end_time', 'exam_schedules.room_number', 'subjects.name as subject_name')
                 ->join('subjects', 'subjects.id', '=', 'exam_schedules.subject_id')
-                ->where('exam_schedules.class_id', $classId)
+                ->where(function ($q) use ($data) {
+                    foreach ($data['getRecord'] as $row) {
+                        $q->orWhere(fn ($w) => $w->where('exam_schedules.exam_id', $row->exam_id)->where('exam_schedules.class_id', $row->class_id));
+                    }
+                })
                 ->when($sectionId, fn ($q) => $q->where('exam_schedules.section_id', $sectionId))
                 ->orderBy('exam_schedules.exam_date')
                 ->orderBy('exam_schedules.start_time')
                 ->get()
-                ->groupBy('exam_id');
+                ->groupBy(fn ($d) => $d->exam_id.'-'.$d->class_id);
         }
 
         $data['header_title'] = 'Exam Schedule';
