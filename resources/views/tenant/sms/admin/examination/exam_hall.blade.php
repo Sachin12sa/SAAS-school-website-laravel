@@ -89,6 +89,76 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- ── Import halls from Classrooms ─────────────────────────── --}}
+                    <div class="col-12">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                                <i class="bi bi-box-arrow-in-down text-success"></i>
+                                <h6 class="mb-0 fw-semibold">Import Halls from Classrooms</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="alert alert-info d-flex gap-2 align-items-start small">
+                                    <i class="bi bi-info-circle-fill mt-1"></i>
+                                    <div>
+                                        Schools often use the same rooms for classes and exams. Tick the classrooms below to
+                                        copy them in as Exam Halls. You can <strong>rename</strong> the exam hall and change its
+                                        seat count here — it stays <strong>separate from the original classroom</strong>, so
+                                        renaming or deleting an exam hall <strong>never affects the actual classroom</strong>.
+                                    </div>
+                                </div>
+
+                                @if($classrooms->isEmpty())
+                                    <div class="text-muted small">No classrooms found. Set them up in
+                                        <a href="{{ url('admin/smart-timetable/setup') }}">Smart Timetable → Setup</a> first.</div>
+                                @else
+                                    <form method="POST" action="{{ route('admin.examination.exam-hall.import') }}">
+                                        @csrf
+                                        <div class="table-responsive">
+                                            <table class="table table-hover align-middle mb-0">
+                                                <thead>
+                                                    <tr class="table-light text-uppercase text-secondary" style="font-size:.72rem;">
+                                                        <th class="ps-4" style="width:60px;">Import</th>
+                                                        <th>Classroom</th>
+                                                        <th style="width:280px;">Exam Hall Name <span class="text-muted text-lowercase">(editable)</span></th>
+                                                        <th style="width:120px;">Seats</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach($classrooms as $i => $room)
+                                                        @php $already = in_array(strtolower(trim($room->name)), $existingHallNames); @endphp
+                                                        <tr>
+                                                            <td class="ps-4">
+                                                                <input type="checkbox" class="form-check-input" name="rooms[{{ $i }}][import]" value="1" @disabled($already)>
+                                                            </td>
+                                                            <td>
+                                                                <span class="fw-semibold">{{ $room->name }}</span>
+                                                                <span class="text-muted small">· {{ ucfirst(str_replace('_',' ',$room->type ?? 'room')) }}</span>
+                                                                @if($already)<span class="badge bg-secondary ms-1">Already a hall</span>@endif
+                                                            </td>
+                                                            <td>
+                                                                <input type="text" name="rooms[{{ $i }}][name]" value="{{ $room->name }}"
+                                                                    class="form-control form-control-sm" maxlength="50" @disabled($already)>
+                                                            </td>
+                                                            <td>
+                                                                <input type="number" name="rooms[{{ $i }}][seats]" value="{{ $room->capacity ?: 50 }}"
+                                                                    min="1" max="9999" class="form-control form-control-sm" @disabled($already)>
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="text-end mt-3">
+                                            <button type="submit" class="btn btn-success px-4 fw-semibold">
+                                                <i class="bi bi-box-arrow-in-down me-1"></i>Import Selected
+                                            </button>
+                                        </div>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

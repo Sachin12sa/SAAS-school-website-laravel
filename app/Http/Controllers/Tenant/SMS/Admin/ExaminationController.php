@@ -961,11 +961,58 @@ HTML;
     {
         $records = ExamHall::orderBy('hall_no')->get();
 
+        // Classrooms (from Smart Timetable setup) can be imported as exam halls.
+        $classrooms = Schema::hasTable('classrooms')
+            ? \App\Models\Classroom::where('is_active', true)->orderBy('name')->get(['id', 'name', 'capacity', 'type'])
+            : collect();
+
         return view('tenant.sms.admin.examination.exam_hall', [
             'header_title' => 'Exam Hall',
             'getRecord' => $records,
             'editRecord' => $request->filled('edit') ? ExamHall::find($request->integer('edit')) : null,
+            'classrooms' => $classrooms,
+            'existingHallNames' => $records->pluck('hall_no')->map(fn ($n) => strtolower(trim((string) $n)))->all(),
         ]);
+    }
+
+    /**
+     * Copy selected classrooms into Exam Halls. Imported halls are independent —
+     * renaming/deleting a hall here never touches the source classroom.
+     */
+    public function examHallImport(Request $request)
+    {
+        $request->validate([
+            'rooms'         => ['required', 'array', 'min:1'],
+            'rooms.*.name'  => ['nullable', 'string', 'max:50'],
+            'rooms.*.seats' => ['nullable', 'integer', 'min:1', 'max:9999'],
+        ]);
+
+        $created = 0;
+        $skipped = 0;
+
+        foreach ($request->input('rooms', []) as $room) {
+            if (empty($room['import'])) {
+                continue;
+            }
+            $name  = trim($room['name'] ?? '');
+            $seats = (int) ($room['seats'] ?? 0);
+            if ($name === '' || $seats < 1) {
+                continue;
+            }
+            if (ExamHall::whereRaw('LOWER(hall_no) = ?', [strtolower($name)])->exists()) {
+                $skipped++;
+                continue;
+            }
+            ExamHall::create(['hall_no' => $name, 'no_of_seats' => $seats, 'status' => true, 'created_by' => Auth::id()]);
+            $created++;
+        }
+
+        $msg = "Imported {$created} hall(s) from classrooms.";
+        if ($skipped) {
+            $msg .= " Skipped {$skipped} that already exist.";
+        }
+
+        return redirect()->route('admin.examination.exam-hall')->with($created ? 'success' : 'error', $created ? $msg : 'Nothing imported — tick at least one classroom.');
     }
 
     public function examHallStore(Request $request)
@@ -1067,8 +1114,10 @@ HTML;
             $ExamSchedule = ExamScheduleModel::getRecordingSingle($request->get('exam_id'),$request->get('class_id'),$value->subject_id, $request->get('section_id'));
             if(!empty($ExamSchedule))
                 {
-                    $dataS['id'] = $ExamSchedule->id; 
-                    $dataS['exam_date'] = $ExamSchedule->exam_date;
+                    $dataS['id'] = $ExamSchedule->id;
+                    // Format as Y-m-d — exam_date is a cast Carbon date, and a native
+                    // <input type="date"> shows blank if the value has a time component.
+                    $dataS['exam_date'] = optional($ExamSchedule->exam_date)->format('Y-m-d') ?? '';
                     $dataS['start_time'] = $ExamSchedule->start_time;
                     $dataS['end_time'] = $ExamSchedule->end_time;
                     $dataS['room_number'] = $ExamSchedule->room_number;
