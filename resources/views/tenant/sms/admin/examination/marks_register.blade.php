@@ -49,6 +49,11 @@
         .me-input { text-align:center; font-weight:700; font-variant-numeric: tabular-nums; }
         .me-input.is-fail { border-color:var(--me-fail)!important; box-shadow:0 0 0 .12rem rgba(220,38,38,.16)!important; }
         .me-input.is-pass { border-color:var(--me-pass)!important; }
+        .me-input.is-invalid {
+            border-color:var(--me-fail)!important; background:rgba(220,38,38,.08);
+            box-shadow:0 0 0 .18rem rgba(220,38,38,.28)!important;
+        }
+        html.dark .me-input.is-invalid { background:rgba(220,38,38,.16); }
 
         .me-flag {
             display:block; margin-top:.18rem; font-size:.6rem; font-weight:800; text-align:center;
@@ -517,8 +522,29 @@
             const $msg = $('#ajax-response-message');
             $msg.removeClass('alert-success alert-danger').addClass('alert alert-' + type)
                 .html(message).stop(true, true).hide().fadeIn();
-            setTimeout(() => $msg.fadeOut(), 4000);
+            setTimeout(() => $msg.fadeOut(), type === 'danger' ? 8000 : 4000);
         }
+
+        // Build a rich error message from a 422 response (message + bullet list).
+        function ajaxErrorMessage(xhr) {
+            if (xhr.status === 422) {
+                try {
+                    const r = JSON.parse(xhr.responseText);
+                    let m = r.message || 'Validation failed.';
+                    if (Array.isArray(r.errors) && r.errors.length) {
+                        m += '<ul class="mb-0 mt-1 ps-3">' + r.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+                    }
+                    return m;
+                } catch (e) { return 'Validation failed.'; }
+            }
+            return 'A server error occurred. Please try again.';
+        }
+
+        // True if any mark input in `scope` is over the full mark / negative.
+        function hasInvalid(scope) {
+            return (scope || document).querySelector('.me-input.is-invalid') !== null;
+        }
+        const INVALID_MSG = 'Some marks are above the full mark or invalid (highlighted in red). Please fix them before saving.';
 
         // ── Live grading (mirrors App\Services\GradingService) ──────────────────
         function fmt(n) {
@@ -568,13 +594,18 @@
             // Per-component flag + border
             const paint = (input, flag, full, ok) => {
                 if (!input || input.type !== 'number' || !flag) return;
-                const entered = input.value !== '';
-                input.classList.toggle('is-fail', entered && !r.absent && !ok);
-                input.classList.toggle('is-pass', entered && !r.absent && ok);
+                const raw = input.value;
+                const entered = raw !== '';
+                const num = parseFloat(raw);
+                const invalid = entered && (isNaN(num) || num < 0 || num > full);
+                input.classList.toggle('is-invalid', invalid && !r.absent);
+                input.classList.toggle('is-fail', entered && !r.absent && !invalid && !ok);
+                input.classList.toggle('is-pass', entered && !r.absent && !invalid && ok);
                 input.disabled = r.absent;
                 flag.classList.remove('me-flag-idle', 'me-flag-pass', 'me-flag-fail');
                 if (r.absent) { flag.classList.add('me-flag-idle'); flag.textContent = 'Absent'; }
                 else if (!entered) { flag.classList.add('me-flag-idle'); flag.textContent = 'Awaiting'; }
+                else if (invalid) { flag.classList.add('me-flag-fail'); flag.textContent = (num < 0) ? '≥ 0 only' : 'Max ' + fmt(full); }
                 else if (ok) { flag.classList.add('me-flag-pass'); flag.textContent = '✓ Pass'; }
                 else { flag.classList.add('me-flag-fail'); flag.textContent = '✗ Fail'; }
             };
@@ -718,6 +749,7 @@
             // ── Submit All ──
             $('#SubmitMarksForm').on('submit', function(e) {
                 e.preventDefault();
+                if (hasInvalid()) { showAjaxMessage(INVALID_MSG, 'danger'); return; }
                 const btn = $(this).find('button[type="submit"]');
                 btn.prop('disabled', true).html('<i class="bi bi-hourglass-split me-2"></i>Saving…');
                 $.ajax({
@@ -728,8 +760,7 @@
                     },
                     error: function(xhr) {
                         btn.prop('disabled', false).html('<i class="bi bi-floppy-fill me-2"></i>Submit All Marks');
-                        const msg = xhr.status === 422 ? JSON.parse(xhr.responseText).message : 'A server error occurred. Please try again.';
-                        showAjaxMessage(msg, 'danger');
+                        showAjaxMessage(ajaxErrorMessage(xhr), 'danger');
                     }
                 });
             });
@@ -738,6 +769,7 @@
             $(document).on('click', '.single-save-row-btn', function() {
                 const btn = $(this);
                 const row = btn.closest('tr');
+                if (hasInvalid(row[0])) { showAjaxMessage(INVALID_MSG, 'danger'); return; }
                 const data = row.find('input').serialize() + '&_token={{ csrf_token() }}';
                 btn.prop('disabled', true).html('<i class="bi bi-hourglass-split me-1"></i>Saving…');
                 $.ajax({
@@ -748,8 +780,7 @@
                     },
                     error: function(xhr) {
                         btn.prop('disabled', false).html('<i class="bi bi-floppy-fill me-1"></i>Save Row');
-                        const msg = xhr.status === 422 ? JSON.parse(xhr.responseText).message : 'A server error occurred. Please try again.';
-                        showAjaxMessage(msg, 'danger');
+                        showAjaxMessage(ajaxErrorMessage(xhr), 'danger');
                     }
                 });
             });
@@ -760,6 +791,7 @@
                 const scheduleId = btn.data('schedule-id');
                 const colInputs = $('input[name^="mark["][name*="_' + scheduleId + ']["]');
                 if (!colInputs.length) { alert('No data found for this column.'); return; }
+                if (colInputs.filter('.is-invalid').length) { showAjaxMessage(INVALID_MSG, 'danger'); return; }
                 const data = colInputs.serialize() + '&_token={{ csrf_token() }}';
                 btn.prop('disabled', true).html('<i class="bi bi-hourglass-split me-1"></i>Saving…');
                 $.ajax({
@@ -770,8 +802,7 @@
                     },
                     error: function(xhr) {
                         btn.prop('disabled', false).html('<i class="bi bi-floppy me-1"></i>Save Col');
-                        const msg = xhr.status === 422 ? JSON.parse(xhr.responseText).message : 'A server error occurred. Please try again.';
-                        showAjaxMessage(msg, 'danger');
+                        showAjaxMessage(ajaxErrorMessage(xhr), 'danger');
                     }
                 });
             });

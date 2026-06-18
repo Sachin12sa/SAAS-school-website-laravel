@@ -1807,67 +1807,20 @@ HTML;
         return response()->json(['message' => 'No data received'], 400);
     }
 
-    foreach ($request->mark as $mark) {
-
-        // 1. Get exam schedule (instead of subject)
-        $getExamSchedule = ExamScheduleModel::getSingle($mark['exam_schedule_id']);
-        if (!$getExamSchedule) {
-            continue;
-        }
-
-        $theoryFull = (float) ($mark['theory_full_marks'] ?? $getExamSchedule->theory_full_marks ?? 75);
-        $practicalFull = (float) ($mark['practical_full_marks'] ?? $getExamSchedule->practical_full_marks ?? 25);
-        $theoryPass = (float) ($getExamSchedule->theory_pass_marks ?? round($theoryFull * 0.35, 2));
-        $practicalPass = (float) ($getExamSchedule->practical_pass_marks ?? round($practicalFull * 0.40, 2));
-        $full_mark = (int) ($theoryFull + $practicalFull);
-        $passing_mark = (int) ceil($theoryPass + $practicalPass);
-        $isAbsent = ! empty($mark['is_absent']);
-        $theory = $isAbsent ? 0 : (float) ($mark['theory_obtained'] ?? $mark['exam'] ?? 0);
-        $practical = $isAbsent ? 0 : (float) ($mark['practical_obtained'] ?? 0);
-        $total_marks = $theory + $practical;
-
-        // 4. Validation
-        if ($theory > $theoryFull || $practical > $practicalFull || $total_marks > $full_mark) {
-            return response()->json([
-                'message' => "Marks exceed the NEB theory/practical limit for one or more students."
-            ], 422);
-        }
-
-        // 5. Save / Update (ADMIN – same as teacher style)
-        $save = MarksRegisterModel::where('student_id', $mark['student_id'])
-                    ->where('exam_schedule_id', $mark['exam_schedule_id'])
-                    ->first();
-
-        if (!$save) {
-            $save = new MarksRegisterModel;
-            $save->student_id = $mark['student_id'];
-            $save->exam_schedule_id = $mark['exam_schedule_id'];
-            $save->exam_id = $mark['exam_id'];
-        }
-
-        if ($save->is_locked) {
-            continue;
-        }
-
-        $save->class_id      = $mark['class_id'];
-        $save->class_work    = 0;
-        $save->home_work     = 0;
-        $save->test_work     = $practical;
-        $save->exam          = $theory;
-        $save->theory_obtained = $theory;
-        $save->practical_obtained = $practical;
-        $save->is_absent = $isAbsent;
-        $save->full_mark     = $full_mark;
-        $save->passing_mark  = $passing_mark;
-        $save->created_by    = Auth::user()->id; // admin
-        if ($request->boolean('lock_marks')) {
-            $save->is_locked = true;
-            $save->locked_by = Auth::id();
-            $save->locked_at = now();
-        }
-
-        $save->save();
+    // Validate the WHOLE batch first — no partial saves, clear per-row errors.
+    $errors = $this->collectMarkErrors($request->mark);
+    if (! empty($errors)) {
+        return response()->json([
+            'message' => 'Could not save — please fix '.count($errors).' problem(s):',
+            'errors'  => array_slice($errors, 0, 15),
+        ], 422);
     }
+
+    \DB::transaction(function () use ($request) {
+        foreach ($request->mark as $mark) {
+            $this->persistMark($mark, $request->boolean('lock_marks'));
+        }
+    });
 
     // ── Bell notification → admins ─────────────────────────────────────────
     $examName  = 'Exam'; // declare before try so pushMarksToStudents always has it
@@ -1940,78 +1893,33 @@ HTML;
 
     $teacherId = Auth::id();
 
-    foreach ($request->mark as $mark) {
-
-        // Authorization Check: Is the teacher assigned to this class?
+    // Authorization: teacher must be assigned to every class in the batch.
+    $classIds = collect($request->mark)->pluck('class_id')->filter()->unique();
+    foreach ($classIds as $cid) {
         $isAssigned = \App\Models\AssignClassTeacherModel::where('teacher_id', $teacherId)
-            ->where('class_id', $mark['class_id'])
+            ->where('class_id', $cid)
             ->where('is_delete', 0)
             ->where('status', 0)
             ->exists();
-            
-        if (!$isAssigned) {
+        if (! $isAssigned) {
             return response()->json(['message' => 'Unauthorized to submit marks for this class.'], 403);
         }
-
-        // 1. Get exam schedule (instead of subject)
-        $getExamSchedule = ExamScheduleModel::getSingle($mark['exam_schedule_id']);
-        if (!$getExamSchedule) {
-            continue;
-        }
-
-        $theoryFull = (float) ($mark['theory_full_marks'] ?? $getExamSchedule->theory_full_marks ?? 75);
-        $practicalFull = (float) ($mark['practical_full_marks'] ?? $getExamSchedule->practical_full_marks ?? 25);
-        $theoryPass = (float) ($getExamSchedule->theory_pass_marks ?? round($theoryFull * 0.35, 2));
-        $practicalPass = (float) ($getExamSchedule->practical_pass_marks ?? round($practicalFull * 0.40, 2));
-        $full_mark = (int) ($theoryFull + $practicalFull);
-        $passing_mark = (int) ceil($theoryPass + $practicalPass);
-        $isAbsent = ! empty($mark['is_absent']);
-        $theory = $isAbsent ? 0 : (float) ($mark['theory_obtained'] ?? $mark['exam'] ?? 0);
-        $practical = $isAbsent ? 0 : (float) ($mark['practical_obtained'] ?? 0);
-        $total_marks = $theory + $practical;
-
-        // 4. Validation
-        if ($theory > $theoryFull || $practical > $practicalFull || $total_marks > $full_mark) {
-            return response()->json([
-                'message' => "Marks exceed the NEB theory/practical limit for one or more students."
-            ], 422);
-        }
-
-        // 5. Save / Update (teacher style)
-        $save = MarksRegisterModel::where('student_id', $mark['student_id'])
-                    ->where('exam_schedule_id', $mark['exam_schedule_id'])
-                    ->first();
-
-        if (!$save) {
-            $save = new MarksRegisterModel;
-            $save->student_id = $mark['student_id'];
-            $save->exam_schedule_id = $mark['exam_schedule_id'];
-            $save->exam_id = $mark['exam_id'];
-        }
-
-        if ($save->is_locked) {
-            continue;
-        }
-
-        $save->class_id      = $mark['class_id'];
-        $save->class_work    = 0;
-        $save->home_work     = 0;
-        $save->test_work     = $practical;
-        $save->exam          = $theory;
-        $save->theory_obtained = $theory;
-        $save->practical_obtained = $practical;
-        $save->is_absent = $isAbsent;
-        $save->full_mark     = $full_mark;
-        $save->passing_mark  = $passing_mark;
-        $save->created_by    = Auth::user()->id;
-        if ($request->boolean('lock_marks')) {
-            $save->is_locked = true;
-            $save->locked_by = Auth::id();
-            $save->locked_at = now();
-        }
-
-        $save->save();
     }
+
+    // Validate the WHOLE batch first — no partial saves, clear per-row errors.
+    $errors = $this->collectMarkErrors($request->mark);
+    if (! empty($errors)) {
+        return response()->json([
+            'message' => 'Could not save — please fix '.count($errors).' problem(s):',
+            'errors'  => array_slice($errors, 0, 15),
+        ], 422);
+    }
+
+    \DB::transaction(function () use ($request) {
+        foreach ($request->mark as $mark) {
+            $this->persistMark($mark, $request->boolean('lock_marks'));
+        }
+    });
 
     // ── Bell notification → admins (teacher submitted marks) ──────────────
     try {
@@ -2040,6 +1948,117 @@ HTML;
 
     return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
+
+    // ── Marks validation + persistence ─────────────────────────────────────────
+
+    /**
+     * Validate a marks batch BEFORE saving anything. Returns human-readable
+     * errors (empty = all valid). Catches non-numeric, negative, and marks that
+     * exceed the component full marks — labelled per student & subject.
+     */
+    private function collectMarkErrors(array $marks): array
+    {
+        $errors = [];
+
+        $studentNames = User::whereIn('id', collect($marks)->pluck('student_id')->filter()->unique()->values())
+            ->get(['id', 'name', 'last_name'])->keyBy('id');
+        $schedules = ExamScheduleModel::with('subject')
+            ->whereIn('id', collect($marks)->pluck('exam_schedule_id')->filter()->unique()->values())
+            ->get()->keyBy('id');
+
+        $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+
+        foreach ($marks as $mark) {
+            $schedule = $schedules[$mark['exam_schedule_id'] ?? null] ?? null;
+            // Absent rows carry no marks; nothing to range-check.
+            if (! $schedule || ! empty($mark['is_absent'])) {
+                continue;
+            }
+
+            $student = $studentNames[$mark['student_id'] ?? null] ?? null;
+            $who   = trim(($student->name ?? 'Student') . ' ' . ($student->last_name ?? ''));
+            $subj  = $schedule->subject->name ?? 'Subject';
+            $label = "{$who} — {$subj}";
+
+            $tFull = (float) ($mark['theory_full_marks'] ?? $schedule->theory_full_marks ?? 75);
+            $pFull = (float) ($mark['practical_full_marks'] ?? $schedule->practical_full_marks ?? 25);
+
+            foreach ([['theory_obtained', 'Theory', $tFull], ['practical_obtained', 'Internal', $pFull]] as [$key, $name, $full]) {
+                $raw = $mark[$key] ?? '';
+                if ($raw === '' || $raw === null) {
+                    continue;
+                }
+                if (! is_numeric($raw)) {
+                    $errors[] = "{$label}: {$name} must be a number.";
+                } elseif ((float) $raw < 0) {
+                    $errors[] = "{$label}: {$name} cannot be negative.";
+                } elseif ((float) $raw > $full) {
+                    $errors[] = "{$label}: {$name} {$fmt($raw)} is above the full mark {$fmt($full)}.";
+                }
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Save/update one submitted mark row. Respects locked rows and clamps to the
+     * component range (defensive — the batch is already validated upstream).
+     */
+    private function persistMark(array $mark, bool $lock): void
+    {
+        $schedule = ExamScheduleModel::getSingle($mark['exam_schedule_id'] ?? 0);
+        if (! $schedule) {
+            return;
+        }
+
+        $theoryFull    = (float) ($mark['theory_full_marks'] ?? $schedule->theory_full_marks ?? 75);
+        $practicalFull = (float) ($mark['practical_full_marks'] ?? $schedule->practical_full_marks ?? 25);
+        $theoryPass    = (float) ($mark['theory_pass_marks'] ?? $schedule->theory_pass_marks ?? round($theoryFull * 0.35, 2));
+        $practicalPass = (float) ($mark['practical_pass_marks'] ?? $schedule->practical_pass_marks ?? round($practicalFull * 0.40, 2));
+        $isAbsent      = ! empty($mark['is_absent']);
+        $theory        = $isAbsent ? 0 : (float) ($mark['theory_obtained'] ?? $mark['exam'] ?? 0);
+        $practical     = $isAbsent ? 0 : (float) ($mark['practical_obtained'] ?? 0);
+
+        // Defensive clamp to [0, full] — batch is pre-validated, this is belt-and-braces.
+        $theory    = max(0, min($theory, $theoryFull));
+        $practical = max(0, min($practical, $practicalFull));
+
+        $save = MarksRegisterModel::where('student_id', $mark['student_id'])
+            ->where('exam_schedule_id', $mark['exam_schedule_id'])
+            ->first();
+
+        if (! $save) {
+            $save = new MarksRegisterModel;
+            $save->student_id       = $mark['student_id'];
+            $save->exam_schedule_id = $mark['exam_schedule_id'];
+            $save->exam_id          = $mark['exam_id'];
+        }
+
+        // Never overwrite a locked row.
+        if ($save->is_locked) {
+            return;
+        }
+
+        $save->class_id           = $mark['class_id'];
+        $save->class_work         = 0;
+        $save->home_work          = 0;
+        $save->test_work          = $practical;
+        $save->exam               = $theory;
+        $save->theory_obtained    = $theory;
+        $save->practical_obtained = $practical;
+        $save->is_absent          = $isAbsent;
+        $save->full_mark          = (int) ($theoryFull + $practicalFull);
+        $save->passing_mark       = (int) ceil($theoryPass + $practicalPass);
+        $save->created_by         = Auth::id();
+        if ($lock) {
+            $save->is_locked = true;
+            $save->locked_by = Auth::id();
+            $save->locked_at = now();
+        }
+
+        $save->save();
+    }
 
     // ── Push helpers ──────────────────────────────────────────────────────────
 
@@ -2273,6 +2292,45 @@ HTML;
         $mark =  MarksGradeModel::getSingle($id);
         $mark->delete();
         return redirect('admin/examination/marks_grade/list')->with('success','Marks Grade Successfully deleted');
+    }
+
+    /**
+     * One-click import of the standard NEB letter-grade scale used across Nepal.
+     * Idempotent by grade name — existing bands are kept, only missing ones added.
+     * Schools can then edit / delete / extend freely.
+     */
+    public function marks_grade_import_neb()
+    {
+        // Standard NEB 7-band letter grading. Below 35% is "Not Graded" (NG),
+        // handled automatically by GradingService — never seed an NG band at 0,
+        // or the fail threshold (lowest band) would drop to 0.
+        $bands = [
+            ['name' => 'A+', 'grade_point' => 4.0, 'percent_from' => 90,  'percent_to' => 100,   'remarks' => 'Outstanding'],
+            ['name' => 'A',  'grade_point' => 3.6, 'percent_from' => 80,  'percent_to' => 89.99, 'remarks' => 'Excellent'],
+            ['name' => 'B+', 'grade_point' => 3.2, 'percent_from' => 70,  'percent_to' => 79.99, 'remarks' => 'Very Good'],
+            ['name' => 'B',  'grade_point' => 2.8, 'percent_from' => 60,  'percent_to' => 69.99, 'remarks' => 'Good'],
+            ['name' => 'C+', 'grade_point' => 2.4, 'percent_from' => 50,  'percent_to' => 59.99, 'remarks' => 'Satisfactory'],
+            ['name' => 'C',  'grade_point' => 2.0, 'percent_from' => 40,  'percent_to' => 49.99, 'remarks' => 'Acceptable'],
+            ['name' => 'D',  'grade_point' => 1.6, 'percent_from' => 35,  'percent_to' => 39.99, 'remarks' => 'Basic'],
+        ];
+
+        $existing = MarksGradeModel::pluck('name')->map(fn ($n) => strtoupper(trim((string) $n)))->all();
+
+        $created = 0;
+        foreach ($bands as $band) {
+            if (in_array(strtoupper($band['name']), $existing, true)) {
+                continue;
+            }
+            MarksGradeModel::create($band + ['created_by' => Auth::id()]);
+            $created++;
+        }
+
+        return redirect('admin/examination/marks_grade/list')->with(
+            $created ? 'success' : 'warning',
+            $created
+                ? "Imported {$created} NEB grade band(s). You can now edit, delete, or add your own."
+                : 'All NEB grade bands already exist — nothing to import.'
+        );
     }
 
     /** GET: HE exam schedule form — select exam + program level + batch → shows subjects */

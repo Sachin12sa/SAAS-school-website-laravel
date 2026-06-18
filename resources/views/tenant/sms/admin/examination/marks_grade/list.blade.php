@@ -19,8 +19,15 @@
                         </div>
                     </div>
                     <div class="col-sm-6 text-end">
+                        <form action="{{ route('admin.examination.marks-grade.import-neb') }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-success px-3 shadow-sm fw-semibold"
+                                onclick="return confirm('Import the standard NEB grade scale (A+ to D)? Existing bands with the same name are kept.')">
+                                <i class="bi bi-cloud-download me-2"></i>Import NEB Grade Scale
+                            </button>
+                        </form>
                         <a href="{{ url('admin/examination/marks_grade/add') }}"
-                            class="btn btn-success px-4 shadow-sm fw-semibold">
+                            class="btn btn-success px-4 shadow-sm fw-semibold ms-2">
                             <i class="bi bi-plus-circle-fill me-2"></i>Add New Grade
                         </a>
                     </div>
@@ -85,8 +92,6 @@
                                                 <span class="text-muted small">%</span>
                                             </td>
 
-                                            <td class="text-muted small">{{ $value->remarks ?? '—' }}</td>
-
                                             <td>
                                                 <span class="fw-semibold text-dark">{{ $value->percent_to }}</span>
                                                 <span class="text-muted small">%</span>
@@ -103,6 +108,8 @@
                                                         class="text-muted small">{{ $value->percent_from }}–{{ $value->percent_to }}%</span>
                                                 </div>
                                             </td>
+
+                                            <td class="text-muted small">{{ $value->remarks ?? '—' }}</td>
 
                                             <td>
                                                 <div class="d-flex align-items-center gap-2">
