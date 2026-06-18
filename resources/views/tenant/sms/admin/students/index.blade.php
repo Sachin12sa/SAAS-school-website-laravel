@@ -196,13 +196,8 @@
                 <td>
                     <div class="people-muted">Roll <span class="px-2">:</span><strong>{{ $student->roll_number ?: '—' }}</strong></div>
                     @if(empty($student->class_name) && !empty($student->he_program_name))
-                        @php $heEditUrl = $student->he_enrollment_id ? route('admin.higher-ed.enrollments.edit', $student->he_enrollment_id) : null; @endphp
                         <div class="people-muted">Program <span class="px-1">:</span>
-                            @if($heEditUrl)
-                                <a href="{{ $heEditUrl }}" class="text-decoration-none fw-bold" title="Edit Higher-Ed enrollment (batch, section, symbol no.)">{{ $student->he_program_name }} <i class="bi bi-pencil-square" style="font-size:.7rem;"></i></a>
-                            @else
-                                <strong>{{ $student->he_program_name }}</strong>
-                            @endif
+                            <strong>{{ $student->he_program_name }}</strong>
                             <span class="people-chip" style="font-size:.6rem;min-height:18px;padding:0 6px;margin-left:4px;">Higher Ed</span>
                         </div>
                         <div class="people-muted">Batch <span>:</span><strong>{{ $student->he_batch_name ?: '—' }}</strong></div>
@@ -260,12 +255,9 @@
                     <td>
                         <div class="people-row-actions">
                             @if($canEditStudent)
-                                @php $isHeStudent = empty($student->class_name) && !empty($student->he_enrollment_id); @endphp
-                                @if($isHeStudent)
-                                    <a href="{{ route('admin.higher-ed.enrollments.edit', $student->he_enrollment_id) }}" class="btn btn-sm btn-primary people-mini-btn" title="Edit Higher-Ed enrollment"><i class="bi bi-pencil-fill"></i>Edit</a>
-                                @else
-                                    <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
-                                @endif
+                                {{-- Edit always opens the student profile. Enrollment (program/batch/
+                                     section/status) is edited from the Enrollments section. --}}
+                                <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-sm btn-primary people-mini-btn"><i class="bi bi-pencil-fill"></i>Edit</a>
                             @endif
                             @if($canViewThisStudentDetail)
                                 <a href="{{ route('admin.students.show', $student->id) }}" class="btn btn-sm btn-outline-primary people-mini-btn"><i class="bi bi-eye-fill"></i>View</a>
