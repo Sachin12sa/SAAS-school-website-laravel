@@ -925,23 +925,103 @@ HTML;
             ->when(! empty($data['section_id']), fn ($q) => $q->where('section_id', $data['section_id']))
             ->get();
 
-        if ($students->isEmpty()) {
-            return back()->with('error', 'No active students found for this class/section.');
+        $sent = $this->sendScheduleAlert(
+            $students,
+            '🗓️ Exam Schedule Published: '.$exam->name,
+            $class->name.' exam routine is now available — check your exam timetable.'
+        );
+
+        return $sent
+            ? back()->with('success', "Exam schedule notification sent to {$sent} student(s) and their parents.")
+            : back()->with('error', 'No active students found for this class/section.');
+    }
+
+    /** Notify a class about ALL its exam routines at once (from the schedule list). */
+    public function notifyClassSchedules(Request $request)
+    {
+        $data = $request->validate([
+            'class_id'   => ['required', 'integer'],
+            'section_id' => ['nullable', 'integer'],
+        ]);
+
+        $class = ClassModel::find($data['class_id']);
+        if (! $class) {
+            return back()->with('error', 'Class not found.');
         }
 
-        $recipients = $students->merge($students->flatMap->parents)->unique('id')->values();
+        $exams = ExamScheduleModel::getExam((int) $data['class_id']);
+        if ($exams->isEmpty()) {
+            return back()->with('error', 'No exam schedules to announce for this class.');
+        }
+
+        $students = User::with('parents')
+            ->where('user_type', 3)->where('is_delete', 0)->where('status', 1)
+            ->where('class_id', $data['class_id'])
+            ->when(! empty($data['section_id']), fn ($q) => $q->where('section_id', $data['section_id']))
+            ->get();
+
+        $sent = $this->sendScheduleAlert(
+            $students,
+            '🗓️ Exam Schedules Published — '.$class->name,
+            $exams->count().' exam routine(s) now available: '.$exams->pluck('exam_name')->implode(', ').'. Check your exam timetable.'
+        );
+
+        return $sent
+            ? back()->with('success', "Notified {$sent} student(s) and their parents about {$exams->count()} exam(s).")
+            : back()->with('error', 'No active students found for this class/section.');
+    }
+
+    /** Notify Higher-Ed students of a level/batch about a published exam schedule. */
+    public function notifyHeExamSchedule(Request $request)
+    {
+        $data = $request->validate([
+            'exam_id'          => ['required', 'integer'],
+            'program_level_id' => ['required', 'integer'],
+            'batch_id'         => ['nullable', 'integer'],
+        ]);
+
+        $exam  = ExamModel::find($data['exam_id']);
+        $level = \App\Models\HigherEd\ProgramLevel::find($data['program_level_id']);
+        if (! $exam || ! $level) {
+            return back()->with('error', 'Exam or level not found.');
+        }
+
+        $students = User::with('parents')
+            ->where('user_type', 3)->where('is_delete', 0)->where('status', 1)
+            ->whereHas('programEnrollments', fn ($q) => $q
+                ->where('program_id', $level->program_id)
+                ->when(! empty($data['batch_id']), fn ($q2) => $q2->where('batch_id', $data['batch_id'])))
+            ->get();
+
+        $sent = $this->sendScheduleAlert(
+            $students,
+            '🗓️ Exam Schedule Published: '.$exam->name,
+            ($level->label ?? 'Programme').' exam routine is now available — check your exam timetable.'
+        );
+
+        return $sent
+            ? back()->with('success', "Exam schedule notification sent to {$sent} student(s) and their parents.")
+            : back()->with('error', 'No active students found for this programme/batch.');
+    }
+
+    /** Bell-notify the given students + their parents about exam schedules. Returns count of students. */
+    private function sendScheduleAlert($students, string $title, string $body): int
+    {
+        if ($students->isEmpty()) {
+            return 0;
+        }
 
         app(SchoolNotificationService::class)->alert(
-            recipients: $recipients,
+            recipients: $students->merge($students->flatMap->parents)->unique('id')->values(),
             category:   'exam',
-            title:      '🗓️ Exam Schedule Published: '.$exam->name,
-            body:       $class->name.' exam routine is now available — check your exam timetable.',
+            title:      $title,
+            body:       $body,
             url:        url('/sms/student/my_exam_timetable'),
             icon:       'bi-calendar-check',
             tone:       'info',
         );
 
-        return back()->with('success', "Exam schedule notification sent to {$students->count()} student(s) and their parents.");
+        return $students->count();
     }
 
     public function generatePosition(Request $request)
