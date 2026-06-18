@@ -690,10 +690,18 @@
 
             $('#scheduleForm').on('submit', function(e) {
                 if (!checkConflicts()) {
-                    e.preventDefault();
-                    document.getElementById('schedule-conflict-banner')
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    alert('Please resolve the hall clashes highlighted in red before saving.');
+                    // Warn, but let the admin save anyway (some courses legitimately
+                    // run 2 subjects a day). Confirm to proceed, then tell the server.
+                    const proceed = confirm('Hall clash detected (highlighted in red). Some schedules legitimately do this — save anyway?');
+                    if (!proceed) {
+                        e.preventDefault();
+                        document.getElementById('schedule-conflict-banner')
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                    if (!document.getElementById('allow_conflicts_flag')) {
+                        $('#scheduleForm').append('<input type="hidden" id="allow_conflicts_flag" name="allow_conflicts" value="1">');
+                    }
                 }
             });
 

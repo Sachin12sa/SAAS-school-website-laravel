@@ -1167,17 +1167,21 @@ HTML;
             && ! empty($s['start_time']) && ! empty($s['end_time']) && ! empty($s['room_number']))
         ->values();
 
-    foreach ($rows as $iA => $a) {
-        foreach ($rows as $iB => $b) {
-            if ($iB <= $iA) {
-                continue;
-            }
-            if ($a['room_number'] === $b['room_number']
-                && $a['exam_date'] === $b['exam_date']
-                && $a['start_time'] < $b['end_time']
-                && $a['end_time'] > $b['start_time']) {
-                return back()->withInput()->with('error',
-                    "Hall clash in this schedule: room \"{$a['room_number']}\" is booked for two subjects on {$a['exam_date']} at overlapping times ({$a['start_time']}–{$a['end_time']} and {$b['start_time']}–{$b['end_time']}). Change the room or time.");
+    // The admin can override an in-grid clash (Save anyway) — some courses run two
+    // subjects a day. We still scan so the message is accurate when not overriding.
+    if (! $request->boolean('allow_conflicts')) {
+        foreach ($rows as $iA => $a) {
+            foreach ($rows as $iB => $b) {
+                if ($iB <= $iA) {
+                    continue;
+                }
+                if ($a['room_number'] === $b['room_number']
+                    && $a['exam_date'] === $b['exam_date']
+                    && $a['start_time'] < $b['end_time']
+                    && $a['end_time'] > $b['start_time']) {
+                    return back()->withInput()->with('error',
+                        "Hall clash in this schedule: room \"{$a['room_number']}\" is booked for two subjects on {$a['exam_date']} at overlapping times ({$a['start_time']}–{$a['end_time']} and {$b['start_time']}–{$b['end_time']}). Change the room or time, or confirm the on-screen prompt to save anyway.");
+                }
             }
         }
     }
