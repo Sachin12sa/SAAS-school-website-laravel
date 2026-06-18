@@ -612,6 +612,7 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
 
     Route::get('exam_hall', [ExaminationController::class, 'examHall'])->name('exam-hall');
     Route::post('exam_hall', [ExaminationController::class, 'examHallStore'])->name('exam-hall.store');
+    Route::post('exam_hall/import', [ExaminationController::class, 'examHallImport'])->name('exam-hall.import');
     Route::get('exam_hall/delete/{id}', [ExaminationController::class, 'examHallDelete'])->name('exam-hall.delete');
 
     Route::get('mark_distribution', [ExaminationController::class, 'markDistribution'])->name('mark-distribution');
