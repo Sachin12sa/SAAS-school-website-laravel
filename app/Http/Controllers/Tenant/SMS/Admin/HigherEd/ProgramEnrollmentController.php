@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ProgramEnrollmentController extends Controller
 {
@@ -22,6 +23,64 @@ class ProgramEnrollmentController extends Controller
             'getRecord' => ProgramEnrollment::getRecord(),
             'programs'  => Program::getActive(),
         ]);
+    }
+
+    /**
+     * Bulk-edit the selected enrollments. Only the fields whose "apply_*" flag is
+     * ticked are written, so untouched fields are never blanked.
+     */
+    public function massUpdate(Request $request)
+    {
+        $tenantId = tenant('id');
+
+        $data = $request->validate([
+            'ids'             => ['required', 'array', 'min:1'],
+            'ids.*'           => ['integer'],
+            'apply_status'    => ['nullable', 'boolean'],
+            'status'          => ['nullable', 'required_if:apply_status,1', 'in:active,completed,dropped,transferred'],
+            'apply_date'      => ['nullable', 'boolean'],
+            'enrollment_date' => ['nullable', 'required_if:apply_date,1', 'date'],
+            'apply_placement' => ['nullable', 'boolean'],
+            'program_id'      => ['nullable', 'required_if:apply_placement,1', 'integer', Rule::exists('programs', 'id')->where('tenant_id', $tenantId)],
+            'batch_id'        => ['nullable', 'required_if:apply_placement,1', 'integer', Rule::exists('batches', 'id')->where('tenant_id', $tenantId)],
+            'he_section_id'   => ['nullable', 'integer', Rule::exists('he_sections', 'id')->where('tenant_id', $tenantId)],
+        ]);
+
+        $updates = [];
+        if ($request->boolean('apply_status')) {
+            $updates['status'] = $data['status'];
+        }
+        if ($request->boolean('apply_date')) {
+            $updates['enrollment_date'] = $data['enrollment_date'];
+        }
+        if ($request->boolean('apply_placement')) {
+            $updates['program_id']    = (int) $data['program_id'];
+            $updates['batch_id']      = (int) $data['batch_id'];
+            $updates['he_section_id'] = $request->filled('he_section_id') ? (int) $data['he_section_id'] : null;
+        }
+
+        if (empty($updates)) {
+            return back()->with('error', 'Pick at least one field to change.');
+        }
+
+        // A chosen section must belong to the chosen program + batch.
+        if (! empty($updates['he_section_id'])) {
+            $ok = HESection::where('id', $updates['he_section_id'])
+                ->where('program_id', $updates['program_id'])
+                ->where('batch_id', $updates['batch_id'])
+                ->where('is_delete', 0)
+                ->exists();
+
+            if (! $ok) {
+                return back()->with('error', 'The selected section does not belong to the chosen program and batch.');
+            }
+        }
+
+        $count = ProgramEnrollment::where('tenant_id', $tenantId)
+            ->whereIn('id', $data['ids'])
+            ->update($updates);
+
+        return back()->with('success', "Mass edit applied — {$count} enrollment(s) updated across " . count($updates) . ' field(s).');
     }
 
     public function create()

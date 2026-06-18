@@ -1324,6 +1324,7 @@ Route::prefix('higher-ed')->name('higher-ed.')->middleware('check_feature:higher
     Route::resource('batches', BatchController::class)->except(['show']);
 
     // Student enrollments in programs
+    Route::post('enrollments/mass-update', [ProgramEnrollmentController::class, 'massUpdate'])->name('enrollments.mass-update');
     Route::resource('enrollments', ProgramEnrollmentController::class)->except(['destroy']);
     Route::get('enrollments/{enrollment}/levels', [LevelEnrollmentController::class, 'index'])->name('enrollments.levels.index');
     Route::post('enrollments/{enrollment}/levels', [LevelEnrollmentController::class, 'store'])->name('enrollments.levels.store');
