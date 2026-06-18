@@ -43,24 +43,16 @@
                             <input type="hidden" name="tab" value="k12">
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold text-secondary">Class</label>
-                                @include('tenant.sms.admin._partials.he_filter', [
-                                    'heClasses'  => $getClass,
-                                    'hePrograms' => collect(),
-                                    'heBatches'  => collect(),
-                                ])
-                                <script>
-                                function heOnClassChange(classId) {
-                                    const $section = $('#schedule_section_id').html('<option value="">Loading…</option>');
-                                    if (!classId) { $section.html('<option value="">All Sections</option>'); return; }
-                                    $.get('{{ route('admin.examination.ajax.sections') }}', { class_id: classId }, function(rows) {
-                                        let html = '<option value="">All Sections</option>';
-                                        rows.forEach(row => html += `<option value="${row.id}">Section ${row.name}</option>`);
-                                        $section.html(html);
-                                    });
-                                }
-                                </script>
+                                {{-- Plain class select — the top tab already switches K-12 / Higher Education,
+                                     so no second mode toggle is needed here. --}}
+                                <select name="class_id" id="schedule_class_id" class="form-select">
+                                    <option value="">— All Classes —</option>
+                                    @foreach($getClass as $class)
+                                        <option value="{{ $class->id }}" {{ request('class_id') == $class->id ? 'selected' : '' }}>{{ $class->name }}</option>
+                                    @endforeach
+                                </select>
                             </div>
-                            <div class="col-md-4 he-k12-field">
+                            <div class="col-md-4">
                                 <label class="form-label small fw-semibold text-secondary">Section</label>
                                 <select name="section_id" id="schedule_section_id" class="form-select">
                                     <option value="">All Sections</option>
@@ -81,38 +73,65 @@
                             <i class="bi bi-plus-circle me-1"></i>Add Schedule
                         </a>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead>
-                                <tr class="table-light text-uppercase text-secondary small">
-                                    <th class="ps-4">#</th>
-                                    <th>Exam Name</th>
-                                    <th>Class</th>
-                                    <th class="text-center pe-4">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            @forelse($getRecord as $row)
-                                <tr>
-                                    <td class="ps-4">{{ $loop->iteration }}</td>
-                                    <td class="fw-semibold text-dark">{{ $row->exam_name }}</td>
-                                    <td>{{ $row->class_id }}</td>
-                                    <td class="text-center pe-4">
+                    <div class="card-body">
+                        @forelse($getRecord as $row)
+                            @php
+                                $details  = ($scheduleDetails ?? collect())->get($row->exam_id, collect());
+                                $className = optional($getClass->firstWhere('id', $row->class_id))->name ?? ('Class '.$row->class_id);
+                            @endphp
+                            <div class="border rounded-3 mb-3 overflow-hidden">
+                                <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 bg-light border-bottom">
+                                    <div class="fw-semibold text-dark">
+                                        <i class="bi bi-journal-text me-1 text-danger"></i>{{ $row->exam_name }}
+                                    </div>
+                                    <span class="badge bg-info bg-opacity-10 text-info">{{ $className }}</span>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary">{{ $details->count() }} subject(s)</span>
+                                    <div class="ms-auto d-flex align-items-center gap-1">
                                         <a class="btn btn-sm btn-outline-primary"
-                                           href="{{ route('admin.examination.schedule', ['exam_id' => $row->exam_id, 'class_id' => $row->class_id]) }}">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted py-5">
-                                        Select a class to view schedules.
-                                    </td>
-                                </tr>
-                            @endforelse
-                            </tbody>
-                        </table>
+                                           href="{{ route('admin.examination.schedule', ['exam_id' => $row->exam_id, 'class_id' => $row->class_id]) }}"
+                                           title="Edit schedule"><i class="bi bi-pencil"></i></a>
+                                        <form method="POST" action="{{ route('admin.examination.schedule.notify') }}" class="m-0"
+                                              onsubmit="return confirm('Send the exam-schedule notification to {{ $className }} students and their parents?')">
+                                            @csrf
+                                            <input type="hidden" name="exam_id" value="{{ $row->exam_id }}">
+                                            <input type="hidden" name="class_id" value="{{ $row->class_id }}">
+                                            <input type="hidden" name="section_id" value="{{ request('section_id') }}">
+                                            <button class="btn btn-sm btn-outline-success" title="Notify students &amp; parents">
+                                                <i class="bi bi-bell me-1"></i>Notify
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr class="text-uppercase text-secondary" style="font-size:.7rem;">
+                                                <th class="ps-3">Subject</th>
+                                                <th>Date</th>
+                                                <th>Time</th>
+                                                <th class="pe-3">Hall</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse($details as $d)
+                                                <tr>
+                                                    <td class="ps-3 fw-semibold small">{{ $d->subject_name }}</td>
+                                                    <td class="small">{{ $d->exam_date ? \Carbon\Carbon::parse($d->exam_date)->format('D, d M Y') : '—' }}</td>
+                                                    <td class="small text-muted">
+                                                        {{ $d->start_time ? \Carbon\Carbon::parse($d->start_time)->format('h:i A') : '' }}{{ $d->end_time ? ' – '.\Carbon\Carbon::parse($d->end_time)->format('h:i A') : '' }}
+                                                    </td>
+                                                    <td class="small pe-3">{{ $d->room_number ?: '—' }}</td>
+                                                </tr>
+                                            @empty
+                                                <tr><td colspan="4" class="text-center text-muted small py-3">No subjects scheduled.</td></tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center text-muted py-5">Select a class to view schedules.</div>
+                        @endforelse
                     </div>
                 </div>
                 @endif

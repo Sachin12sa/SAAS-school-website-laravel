@@ -876,14 +876,72 @@ HTML;
         $data['programs'] = HEProgram::orderBy('name')->get();
         $data['heBatches'] = $request->filled('program_id') ? HEBatch::where('program_id', $request->program_id)->orderBy('name')->get() : collect();
         $data['getRecord'] = collect();
+        $data['scheduleDetails'] = collect();
         $data['heEnabled'] = tenant()->hasFeature('higher_education');
 
         if ($request->filled('class_id')) {
-            $data['getRecord'] = ExamScheduleModel::getExam((int) $request->class_id);
+            $classId   = (int) $request->class_id;
+            $sectionId = $request->filled('section_id') ? (int) $request->section_id : null;
+            $data['getRecord'] = ExamScheduleModel::getExam($classId);
+
+            // Subject-by-subject rows per exam, so the routine can be shown inline.
+            $data['scheduleDetails'] = ExamScheduleModel::query()
+                ->select('exam_schedules.exam_id', 'exam_schedules.exam_date', 'exam_schedules.start_time',
+                    'exam_schedules.end_time', 'exam_schedules.room_number', 'subjects.name as subject_name')
+                ->join('subjects', 'subjects.id', '=', 'exam_schedules.subject_id')
+                ->where('exam_schedules.class_id', $classId)
+                ->when($sectionId, fn ($q) => $q->where('exam_schedules.section_id', $sectionId))
+                ->orderBy('exam_schedules.exam_date')
+                ->orderBy('exam_schedules.start_time')
+                ->get()
+                ->groupBy('exam_id');
         }
 
         $data['header_title'] = 'Exam Schedule';
         return view('tenant.sms.admin.examination.schedule_list', $data);
+    }
+
+    /**
+     * Send an "exam schedule published" bell notification to the class's students
+     * and their parents, from the schedule list.
+     */
+    public function notifyExamSchedule(Request $request)
+    {
+        $data = $request->validate([
+            'exam_id'    => ['required', 'integer'],
+            'class_id'   => ['required', 'integer'],
+            'section_id' => ['nullable', 'integer'],
+        ]);
+
+        $exam  = ExamModel::find($data['exam_id']);
+        $class = ClassModel::find($data['class_id']);
+        if (! $exam || ! $class) {
+            return back()->with('error', 'Exam or class not found.');
+        }
+
+        $students = User::with('parents')
+            ->where('user_type', 3)->where('is_delete', 0)->where('status', 1)
+            ->where('class_id', $data['class_id'])
+            ->when(! empty($data['section_id']), fn ($q) => $q->where('section_id', $data['section_id']))
+            ->get();
+
+        if ($students->isEmpty()) {
+            return back()->with('error', 'No active students found for this class/section.');
+        }
+
+        $recipients = $students->merge($students->flatMap->parents)->unique('id')->values();
+
+        app(SchoolNotificationService::class)->alert(
+            recipients: $recipients,
+            category:   'exam',
+            title:      '🗓️ Exam Schedule Published: '.$exam->name,
+            body:       $class->name.' exam routine is now available — check your exam timetable.',
+            url:        url('/sms/student/my_exam_timetable'),
+            icon:       'bi-calendar-check',
+            tone:       'info',
+        );
+
+        return back()->with('success', "Exam schedule notification sent to {$students->count()} student(s) and their parents.");
     }
 
     public function generatePosition(Request $request)
