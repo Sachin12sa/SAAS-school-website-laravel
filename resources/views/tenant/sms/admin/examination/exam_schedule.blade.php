@@ -58,6 +58,11 @@
                 min-width: 1560px;
             }
         }
+
+        .schedule-rule-card .rule-table tr.row-conflict td {
+            background: rgba(220, 53, 69, .14) !important;
+            box-shadow: inset 3px 0 0 #dc3545;
+        }
     </style>
 @endsection
 @section('content')
@@ -179,8 +184,22 @@
             <div class="container-fluid">
                 <x-alert />
 
-                @if (!empty($getRecord))
-                    <form action="{{ url('admin/examination/exam_schedule_insert') }}" method="post">
+                @php $selExamCat = $selectedExam->exam_category ?? null; @endphp
+
+                @if (request()->get('exam_id') && $selExamCat === 'combined')
+                    <div class="alert alert-info d-flex gap-2 align-items-start">
+                        <i class="bi bi-diagram-3-fill mt-1"></i>
+                        <div>
+                            <div class="fw-semibold">Combined exams don't have their own subject schedule.</div>
+                            <div class="small">
+                                <strong>{{ $selectedExam->name }}</strong> is a Combined (Weighted) exam — its result is
+                                computed from the weightages of its component exams. Build the schedule on each
+                                <em>component</em> exam instead; this combined exam simply aggregates their marks.
+                            </div>
+                        </div>
+                    </div>
+                @elseif (!empty($getRecord))
+                    <form action="{{ url('admin/examination/exam_schedule_insert') }}" method="post" id="scheduleForm">
                         @csrf
                         <input type="hidden" name="exam_id" value="{{ request()->get('exam_id') }}">
                         <input type="hidden" name="class_id" value="{{ request()->get('class_id') }}">
@@ -278,6 +297,11 @@
                                             </button>
                                         </div>
                                     </div>
+                                </div>
+
+                                <div id="schedule-conflict-banner" class="alert alert-danger d-none">
+                                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>Hall clash detected</div>
+                                    <ul class="mb-0 ps-3 small" id="schedule-conflict-list"></ul>
                                 </div>
 
                                 <div class="table-responsive">
@@ -581,6 +605,67 @@
 
                 paintAllWeekdays();
                 refreshNebTotals();
+                checkConflicts();
+            });
+
+            // ── Hall clash detection: same room + date + overlapping time ─────
+            function timeOverlap(s1, e1, s2, e2) {
+                return s1 && e1 && s2 && e2 && s1 < e2 && e1 > s2;
+            }
+
+            function checkConflicts() {
+                const rows = [];
+                $('.rule-table tbody tr').each(function() {
+                    const $r = $(this);
+                    if (!$r.find('.schedule-date').length) return;
+                    rows.push({
+                        $row: $r,
+                        subject: ($r.find('.compact-subject .fw-semibold').text() || 'Subject').trim(),
+                        room: ($r.find('select[name*="[room_number]"]').val() || '').trim(),
+                        date: $r.find('.schedule-date').val(),
+                        start: $r.find('.schedule-start-time').val(),
+                        end: $r.find('.schedule-end-time').val(),
+                    });
+                });
+
+                rows.forEach(r => r.$row.removeClass('row-conflict'));
+                const messages = [];
+                for (let i = 0; i < rows.length; i++) {
+                    for (let j = i + 1; j < rows.length; j++) {
+                        const a = rows[i], b = rows[j];
+                        if (a.room && a.room === b.room && a.date && a.date === b.date
+                            && timeOverlap(a.start, a.end, b.start, b.end)) {
+                            a.$row.addClass('row-conflict');
+                            b.$row.addClass('row-conflict');
+                            messages.push('Room ' + a.room + ' on ' + a.date + ': ' + a.subject +
+                                ' (' + a.start + '–' + a.end + ') clashes with ' + b.subject +
+                                ' (' + b.start + '–' + b.end + ').');
+                        }
+                    }
+                }
+
+                const $banner = $('#schedule-conflict-banner');
+                if (messages.length) {
+                    $('#schedule-conflict-list').html(messages.map(m => '<li>' + m + '</li>').join(''));
+                    $banner.removeClass('d-none');
+                } else {
+                    $banner.addClass('d-none');
+                }
+                return messages.length === 0;
+            }
+
+            $(document).on('change input',
+                '.schedule-date,.schedule-start-time,.schedule-end-time,select[name*="[room_number]"]',
+                checkConflicts);
+            checkConflicts();
+
+            $('#scheduleForm').on('submit', function(e) {
+                if (!checkConflicts()) {
+                    e.preventDefault();
+                    document.getElementById('schedule-conflict-banner')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    alert('Please resolve the hall clashes highlighted in red before saving.');
+                }
             });
 
         });
