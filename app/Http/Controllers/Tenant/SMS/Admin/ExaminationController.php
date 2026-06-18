@@ -966,13 +966,46 @@ HTML;
             ? \App\Models\Classroom::where('is_active', true)->orderBy('name')->get(['id', 'name', 'capacity', 'type'])
             : collect();
 
+        // name (lowercased) => current classroom capacity — for re-sync hints.
+        $classroomSeats = $classrooms->mapWithKeys(fn ($c) => [strtolower(trim($c->name)) => (int) $c->capacity])->all();
+
         return view('tenant.sms.admin.examination.exam_hall', [
             'header_title' => 'Exam Hall',
             'getRecord' => $records,
             'editRecord' => $request->filled('edit') ? ExamHall::find($request->integer('edit')) : null,
             'classrooms' => $classrooms,
             'existingHallNames' => $records->pluck('hall_no')->map(fn ($n) => strtolower(trim((string) $n)))->all(),
+            'classroomSeats' => $classroomSeats,
         ]);
+    }
+
+    /**
+     * Re-sync exam hall seat counts from their matching classroom (by name).
+     * Halls renamed away from their classroom stay independent (no match = skipped).
+     */
+    public function examHallResync()
+    {
+        if (! Schema::hasTable('classrooms')) {
+            return back()->with('error', 'No classrooms to sync from.');
+        }
+
+        $capacityByName = \App\Models\Classroom::where('is_active', true)
+            ->get(['name', 'capacity'])
+            ->mapWithKeys(fn ($c) => [strtolower(trim($c->name)) => (int) $c->capacity]);
+
+        $synced = 0;
+        foreach (ExamHall::all() as $hall) {
+            $key = strtolower(trim((string) $hall->hall_no));
+            if ($capacityByName->has($key) && (int) $hall->no_of_seats !== $capacityByName[$key] && $capacityByName[$key] > 0) {
+                $hall->update(['no_of_seats' => $capacityByName[$key]]);
+                $synced++;
+            }
+        }
+
+        return redirect()->route('admin.examination.exam-hall')
+            ->with($synced ? 'success' : 'error',
+                $synced ? "Re-synced seats for {$synced} hall(s) from their classroom."
+                        : 'All matching halls are already in sync (renamed halls are kept independent).');
     }
 
     /**
