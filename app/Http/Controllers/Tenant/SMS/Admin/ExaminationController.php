@@ -1035,6 +1035,10 @@ HTML;
     $data['heEnabled']  = tenant()->hasFeature('higher_education');
     // Holiday dates (AD Y-m-d) so the schedule auto-skips them when spreading exams.
     $data['holidays']   = $this->holidayDates();
+    // The selected exam (for type-aware behaviour — e.g. combined exams have no schedule).
+    $data['selectedExam'] = $request->filled('exam_id')
+        ? $data['getExam']->firstWhere('id', (int) $request->get('exam_id'))
+        : null;
     // ✅ Pass sections for the selected class to the view
     $data['getSections'] = collect();
     if (!empty($request->get('class_id'))) {
@@ -1097,7 +1101,30 @@ HTML;
     $exam_id = $request->exam_id;
     $class_id = $request->class_id;
     $section_id = $request->section_id;
-    $submittedSubjects = []; 
+    $submittedSubjects = [];
+
+    // ── Intra-submission hall clash: two subjects in THIS schedule sharing the
+    // same room + date + overlapping time (e.g. two exams placed in one hall on
+    // the same day at the same hour). Checked before any save.
+    $rows = collect($request->schedule ?? [])
+        ->filter(fn ($s) => ! empty($s['subject_id']) && ! empty($s['exam_date'])
+            && ! empty($s['start_time']) && ! empty($s['end_time']) && ! empty($s['room_number']))
+        ->values();
+
+    foreach ($rows as $iA => $a) {
+        foreach ($rows as $iB => $b) {
+            if ($iB <= $iA) {
+                continue;
+            }
+            if ($a['room_number'] === $b['room_number']
+                && $a['exam_date'] === $b['exam_date']
+                && $a['start_time'] < $b['end_time']
+                && $a['end_time'] > $b['start_time']) {
+                return back()->withInput()->with('error',
+                    "Hall clash in this schedule: room \"{$a['room_number']}\" is booked for two subjects on {$a['exam_date']} at overlapping times ({$a['start_time']}–{$a['end_time']} and {$b['start_time']}–{$b['end_time']}). Change the room or time.");
+            }
+        }
+    }
 
     if (!empty($request->schedule)) {
         foreach ($request->schedule as $schedule) {
@@ -1133,9 +1160,8 @@ HTML;
                         ->first();
 
                     if ($conflict) {
-                        return response()->json([
-                            'error' => "Hall conflict: Room \"{$schedule['room_number']}\" is already booked on {$schedule['exam_date']} from {$conflict->start_time}–{$conflict->end_time} for another class.",
-                        ], 422);
+                        return back()->withInput()->with('error',
+                            "Hall conflict: Room \"{$schedule['room_number']}\" is already booked on {$schedule['exam_date']} from {$conflict->start_time}–{$conflict->end_time} for another class. Change the room or time.");
                     }
                 }
 
