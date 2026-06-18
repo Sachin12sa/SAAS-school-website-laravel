@@ -1647,17 +1647,109 @@ HTML;
 
     $students = User::getStudentClass((int) $classId, $sectionId ? (int) $sectionId : null);
     $subjects = ExamScheduleModel::getSubject($examId, $classId, $sectionId ? (int) $sectionId : null);
-    $marks = MarksRegisterModel::getRegisterMarks($classId, $examId);
-    $grader = app(GradingService::class);
+    $marks    = MarksRegisterModel::getRegisterMarks($classId, $examId);
+    $exam     = ExamModel::getSingle($examId);
+    $grader   = app(GradingService::class);
+
+    // Per-subject header metadata (full/pass per component) — presentational only.
+    $subjectMeta = $subjects->map(fn ($s) => [
+        'name'           => $s->subject_name,
+        'theory_full'    => (float) ($s->theory_full_marks ?? 75),
+        'practical_full' => (float) ($s->practical_full_marks ?? 25),
+        'theory_pass'    => (float) ($s->theory_pass_marks ?? round(($s->theory_full_marks ?? 75) * .35, 2)),
+        'practical_pass' => (float) ($s->practical_pass_marks ?? round(($s->practical_full_marks ?? 25) * .40, 2)),
+    ])->values();
+
+    // Build the graded matrix in the controller (thin-view rule) using GradingService.
+    $rows = [];
+    $passCount = 0; $pctSum = 0; $topGpa = 0.0; $subjectCount = $subjects->count();
+
+    foreach ($students as $student) {
+        $cells = []; $results = collect(); $enteredResults = collect();
+        $obtained = 0.0; $full = 0.0; $pass = 0; $enteredCount = 0;
+
+        foreach ($subjects as $subject) {
+            // Key matches MarksRegisterModel::getRegisterMarks(): student_id_examScheduleId
+            $key  = $student->id . '_' . ($subject->exam_schedule_id ?? $subject->id);
+            $mark = $marks[$key] ?? null;
+
+            $tFull = (float) ($subject->theory_full_marks ?? 75);
+            $pFull = (float) ($subject->practical_full_marks ?? 25);
+            $tPass = (float) ($subject->theory_pass_marks ?? round($tFull * .35, 2));
+            $pPass = (float) ($subject->practical_pass_marks ?? round($pFull * .40, 2));
+            $credit = (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0)) ?: ($subject->credit_hour ?? 4);
+
+            $theory    = (float) ($mark->theory_obtained ?? ($mark->exam ?? 0));
+            $practical = (float) ($mark->practical_obtained ?? ($mark->test_work ?? 0));
+            $absent    = (bool) ($mark->is_absent ?? false);
+            $hasMark   = $mark !== null;
+
+            $res = $grader->gradeSubject($theory, $practical, $tFull, $pFull, (float) $credit, $absent, $tPass, $pPass, $exam->grading_system ?? null);
+            $results->push($res);
+
+            $obtained += $res['total'];
+            $full     += $tFull + $pFull;
+            $pass     += (int) ceil($tPass + $pPass);
+            if ($hasMark || $absent) { $enteredCount++; $enteredResults->push($res); }
+
+            $cells[] = [
+                'has_mark'      => $hasMark,
+                'absent'        => $absent,
+                'theory'        => $theory,
+                'practical'     => $practical,
+                'theory_full'   => $tFull,
+                'practical_full'=> $pFull,
+                'theory_ok'     => $tFull <= 0 || $theory >= $tPass,
+                'practical_ok'  => $pFull <= 0 || $practical >= $pPass,
+                'grade'         => $res['letter_grade'],
+                'passed'        => $res['passed'],
+                'total'         => $res['total'],
+            ];
+        }
+
+        $allEntered = $subjectCount > 0 && $enteredCount === $subjectCount;
+        $gpa = $allEntered ? $grader->calculateGpa($results) : $grader->calculateGpa($enteredResults);
+        $pct = $full > 0 ? (int) round($obtained * 100 / $full) : 0;
+
+        // Row status: empty / incomplete (some subjects unmarked) / passed / not-graded.
+        $status = $enteredCount === 0 ? 'empty'
+            : (! $allEntered ? 'incomplete'
+            : ($gpa['status'] === 'NG' ? 'ng' : 'pass'));
+
+        if ($status === 'pass') { $passCount++; $topGpa = max($topGpa, (float) $gpa['gpa']); }
+        if ($enteredCount > 0)  { $pctSum += $pct; }
+
+        $rows[] = [
+            'student'       => $student,
+            'cells'         => $cells,
+            'obtained'      => $obtained,
+            'full'          => $full,
+            'pass'          => $pass,
+            'pct'           => $pct,
+            'gpa'           => $gpa,
+            'status'        => $status,
+            'all_entered'   => $allEntered,
+            'entered_count' => $enteredCount,
+        ];
+    }
+
+    $graded = collect($rows)->where('entered_count', '>', 0)->count();
+    $stats = [
+        'students' => count($rows),
+        'passed'   => $passCount,
+        'failed'   => $graded - $passCount,
+        'avg'      => $graded ? (int) round($pctSum / $graded) : 0,
+        'top_gpa'  => $topGpa,
+    ];
 
     return view('tenant.sms.admin.examination.grade_sheet', [
         'header_title' => 'SEE Style Grade Sheet',
-        'students' => $students,
-        'subjects' => $subjects,
-        'marks' => $marks,
-        'grader' => $grader,
-        'exam' => ExamModel::getSingle($examId),
-        'class' => ClassModel::getSingle($classId),
+        'rows'         => $rows,
+        'subjectMeta'  => $subjectMeta,
+        'subjectCount' => $subjectCount,
+        'stats'        => $stats,
+        'exam'         => $exam,
+        'class'        => ClassModel::getSingle($classId),
     ]);
 }
 
