@@ -21,6 +21,7 @@ class ExamModel extends Model
         'exam_type',
         'exam_category',
         'grading_system',
+        'grade_scale_id',
         'scope_type',
         'start_date',
         'end_date',
@@ -67,6 +68,12 @@ class ExamModel extends Model
     public function examTerm(): BelongsTo
     {
         return $this->belongsTo(ExamTerm::class, 'exam_term_id');
+    }
+
+    /** The grade scale this exam grades against (null = tenant default). */
+    public function gradeScale(): BelongsTo
+    {
+        return $this->belongsTo(GradeScale::class, 'grade_scale_id');
     }
 
     public function schedules(): HasMany

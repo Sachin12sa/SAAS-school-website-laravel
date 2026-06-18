@@ -195,6 +195,21 @@
                                     Default is Theory 75 / Internal 25.
                                 </div>
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Grade Scale</label>
+                                <select name="grade_scale_id" class="form-select">
+                                    <option value="">— Use tenant default scale —</option>
+                                    @foreach (($gradeScales ?? collect()) as $gs)
+                                        <option value="{{ $gs->id }}" @selected((string) old('grade_scale_id', $exam->grade_scale_id ?? '') === (string) $gs->id)>
+                                            {{ $gs->name }}@if($gs->is_default) (default)@endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <div class="form-text">
+                                    Which letter-grade scale this exam uses. Manage scales under
+                                    <a href="{{ url('admin/examination/marks_grade/list') }}">Marks Grades</a>.
+                                </div>
+                            </div>
                             <div class="form-check form-switch mb-0">
                                 <input class="form-check-input" type="checkbox" role="switch"
                                     name="is_publish" value="1" id="switchPublish"

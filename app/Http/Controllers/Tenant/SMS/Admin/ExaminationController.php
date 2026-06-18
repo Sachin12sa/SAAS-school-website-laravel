@@ -15,6 +15,7 @@ use App\Models\ExamMarkDistribution;
 use App\Models\ExamTerm;
 use App\Models\MarksheetTemplate;
 use App\Models\ExamScheduleModel;
+use App\Models\GradeScale;
 use App\Models\MarksGradeModel;
 use App\Models\MarksRegisterModel;
 use App\Models\Subject;
@@ -48,6 +49,7 @@ class ExaminationController extends Controller
         $data['distributions']   = Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect();
         // For the combined-exam component picker
         $data['allExams']        = ExamModel::where('is_delete', 0)->where('exam_category', '!=', 'combined')->orderBy('name')->get(['id','name','exam_category']);
+        $data['gradeScales']     = Schema::hasTable('grade_scales') ? GradeScale::orderByDesc('is_default')->orderBy('name')->get() : collect();
         return view('tenant.sms.admin.examination.exam.add', $data);
     }
 
@@ -66,6 +68,7 @@ class ExaminationController extends Controller
             'theory_pass_marks'    => ['nullable', 'numeric', 'min:0', 'max:500'],
             'practical_full_marks' => ['nullable', 'integer', 'min:0', 'max:500'],
             'practical_pass_marks' => ['nullable', 'numeric', 'min:0', 'max:500'],
+            'grade_scale_id'       => ['nullable', 'integer'],
             'description'      => ['nullable', 'string'],
             'note'             => ['nullable', 'string'],
             // Combined exam weightages
@@ -141,6 +144,7 @@ class ExaminationController extends Controller
             'distributions'=> Schema::hasTable('exam_mark_distributions') ? ExamMarkDistribution::orderBy('sort_order')->get() : collect(),
             'allExams'     => ExamModel::where('is_delete', 0)->where('exam_category', '!=', 'combined')->where('id', '!=', $id)->orderBy('name')->get(['id','name','exam_category']),
             'existingWeightages' => ExamWeightage::where('exam_id', $id)->get()->keyBy('component_exam_id'),
+            'gradeScales'  => Schema::hasTable('grade_scales') ? GradeScale::orderByDesc('is_default')->orderBy('name')->get() : collect(),
         ]);
     }
 
@@ -162,6 +166,7 @@ class ExaminationController extends Controller
             'theory_pass_marks'    => ['nullable', 'numeric', 'min:0', 'max:500'],
             'practical_full_marks' => ['nullable', 'integer', 'min:0', 'max:500'],
             'practical_pass_marks' => ['nullable', 'numeric', 'min:0', 'max:500'],
+            'grade_scale_id'       => ['nullable', 'integer'],
             'description'      => ['nullable', 'string'],
             'note'             => ['nullable', 'string'],
             'component_ids'    => ['nullable', 'array'],
@@ -303,7 +308,12 @@ class ExaminationController extends Controller
 
     private function applyMarkScheme(ExamModel $exam, Request $request): void
     {
-        // Guard: feature works only once the mark-scheme migration has run.
+        // Grade scale (independent column — set whenever it exists).
+        if (Schema::hasColumn('exams', 'grade_scale_id')) {
+            $exam->grade_scale_id = $request->filled('grade_scale_id') ? (int) $request->grade_scale_id : null;
+        }
+
+        // Guard: scheme columns work only once the mark-scheme migration has run.
         if (! Schema::hasColumn('exams', 'theory_full_marks')) {
             return;
         }
@@ -1707,11 +1717,15 @@ HTML;
         $data['getMarks']   = MarksRegisterModel::getRegisterMarks($class_id, $exam_id);
     }
 
-    // Exam mark scheme drives Theory/Internal full+pass for EVERY subject.
-    // Resolve via the schedule's real exam_id (robust against dropdown id quirks).
-    $data['examScheme'] = $data['getSubject']->isNotEmpty()
-        ? ExamModel::getSingle((int) $data['getSubject']->first()->exam_id)?->markScheme()
+    // Exam mark scheme drives Theory/Internal full+pass for EVERY subject; the
+    // exam's grade scale drives letter grades. Resolve via the schedule's real
+    // exam_id (robust against dropdown id quirks).
+    $examModel = $data['getSubject']->isNotEmpty()
+        ? ExamModel::getSingle((int) $data['getSubject']->first()->exam_id)
         : null;
+    $data['examScheme']        = $examModel?->markScheme();
+    $data['examGradeScaleId']  = $examModel?->grade_scale_id;
+    $data['examGradingSystem'] = $examModel?->grading_system;
 
     $data['header_title'] = 'Marks Register';
     return view('tenant.sms.admin.examination.marks_register', $data);
@@ -1729,7 +1743,7 @@ HTML;
     $subjects = ExamScheduleModel::getSubject($examId, $classId, $sectionId ? (int) $sectionId : null);
     $marks    = MarksRegisterModel::getRegisterMarks($classId, $examId);
     $exam     = ExamModel::getSingle($examId);
-    $grader   = app(GradingService::class);
+    $grader   = app(GradingService::class)->forScale($exam?->grade_scale_id);
 
     // Exam mark scheme is the source of truth for Theory/Internal full+pass.
     $scheme = $exam?->markScheme();
@@ -1911,10 +1925,13 @@ HTML;
 
     }
 
-    // Exam mark scheme drives Theory/Internal full+pass for EVERY subject.
-    $data['examScheme'] = $data['getSubject']->isNotEmpty()
-        ? ExamModel::getSingle((int) $data['getSubject']->first()->exam_id)?->markScheme()
+    // Exam mark scheme + grade scale, resolved via the schedule's real exam_id.
+    $examModel = $data['getSubject']->isNotEmpty()
+        ? ExamModel::getSingle((int) $data['getSubject']->first()->exam_id)
         : null;
+    $data['examScheme']        = $examModel?->markScheme();
+    $data['examGradeScaleId']  = $examModel?->grade_scale_id;
+    $data['examGradingSystem'] = $examModel?->grading_system;
 
     $data['header_title'] = 'Marks Register';
     return view('tenant.sms.admin.examination.marks_register', $data);
@@ -2275,15 +2292,29 @@ HTML;
 
         // Marks Grade
         // list
-        public function marks_grade_list()
+        public function marks_grade_list(Request $request)
         {
-            $data['getRecord'] = MarksGradeModel::getRecord();
+            $scales = GradeScale::orderByDesc('is_default')->orderBy('name')->get();
+            if ($scales->isEmpty()) {
+                // First visit — create a default scale so the page always has one.
+                $scales = collect([GradeScale::ensureDefault()]);
+            }
+
+            $current = $request->filled('scale_id') ? $scales->firstWhere('id', (int) $request->scale_id) : null;
+            $current = $current ?: $scales->firstWhere('is_default', true) ?: $scales->first();
+
+            $data['scales']       = $scales;
+            $data['currentScale'] = $current;
+            $data['getRecord']    = MarksGradeModel::getRecord($current?->id);
             $data['header_title'] = 'Marks Grade';
             return view('tenant.sms.admin.examination.marks_grade.list', $data);
         }
         // add marks
-        public function marks_grade_add()
+        public function marks_grade_add(Request $request)
         {
+            $data['currentScale'] = $request->filled('scale_id')
+                ? GradeScale::find((int) $request->scale_id)
+                : GradeScale::defaultScale();
             $data['header_title'] = ' Add New Marks Grade';
             return view('tenant.sms.admin.examination.marks_grade.add', $data);
         }
@@ -2291,6 +2322,7 @@ HTML;
         public function marks_grade_insert(Request $request)
         {
             $data = $request->validate([
+                'grade_scale_id' => ['nullable', 'integer'],
                 'name' => ['required', 'string', 'max:20'],
                 'grade_point' => ['required', 'numeric', 'min:0', 'max:4'],
                 'percent_from' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -2298,10 +2330,13 @@ HTML;
                 'remarks' => ['nullable', 'string', 'max:120'],
             ]);
 
+            $scaleId = $this->resolveScaleId($request->input('grade_scale_id'));
+            $data['grade_scale_id'] = $scaleId;
+
             MarksGradeModel::create($data + ['created_by' => Auth::id()]);
-            return redirect('admin/examination/marks_grade/list')->with('success','New Grade Successfully Created');
-         } 
-        //  edit marks 
+            return redirect($this->scaleListUrl($scaleId))->with('success','New Grade Successfully Created');
+         }
+        //  edit marks
         public function marks_grade_edit($id)
         {
             $data['getRecord'] = MarksGradeModel::getSingle($id);
@@ -2309,9 +2344,9 @@ HTML;
             $data['header_title'] = ' Edit  Marks Grade';
             return view('tenant.sms.admin.examination.marks_grade.edit', $data);
         }
-        // update 
+        // update
         public function marks_grade_update($id, Request $request){
-       
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:20'],
             'grade_point' => ['required', 'numeric', 'min:0', 'max:4'],
@@ -2320,14 +2355,66 @@ HTML;
             'remarks' => ['nullable', 'string', 'max:120'],
         ]);
 
-        MarksGradeModel::getSingle($id)->update($data);
-            return redirect('admin/examination/marks_grade/list')->with('success','Marks Grade Successfully updated');
-        
+        $grade = MarksGradeModel::getSingle($id);
+        $grade->update($data);
+            return redirect($this->scaleListUrl($grade->grade_scale_id))->with('success','Marks Grade Successfully updated');
+
     }
     public function marks_grade_delete($id){
         $mark =  MarksGradeModel::getSingle($id);
+        $scaleId = $mark->grade_scale_id;
         $mark->delete();
-        return redirect('admin/examination/marks_grade/list')->with('success','Marks Grade Successfully deleted');
+        return redirect($this->scaleListUrl($scaleId))->with('success','Marks Grade Successfully deleted');
+    }
+
+    // ── Grade scale (set) management ───────────────────────────────────────────
+
+    public function grade_scale_store(Request $request)
+    {
+        $request->validate(['name' => ['required', 'string', 'max:100']]);
+        $scale = GradeScale::create([
+            'name'       => trim($request->name),
+            'is_default' => GradeScale::count() === 0,   // first scale becomes default
+            'created_by' => Auth::id(),
+        ]);
+        return redirect($this->scaleListUrl($scale->id))->with('success', 'Grade scale "'.$scale->name.'" created.');
+    }
+
+    public function grade_scale_default($id)
+    {
+        $scale = GradeScale::findOrFail($id);
+        $scale->makeDefault();
+        return redirect($this->scaleListUrl($scale->id))->with('success', '"'.$scale->name.'" is now the default grade scale.');
+    }
+
+    public function grade_scale_delete($id)
+    {
+        $scale = GradeScale::findOrFail($id);
+        if ($scale->is_default) {
+            return redirect($this->scaleListUrl($scale->id))
+                ->with('error', 'Cannot delete the default scale — set another scale as default first.');
+        }
+        // Exams on this scale fall back to the tenant default; remove this scale's bands.
+        ExamModel::where('grade_scale_id', $scale->id)->update(['grade_scale_id' => null]);
+        MarksGradeModel::where('grade_scale_id', $scale->id)->delete();
+        $name = $scale->name;
+        $scale->delete();
+        return redirect($this->scaleListUrl())->with('success', 'Grade scale "'.$name.'" deleted.');
+    }
+
+    /** Resolve a usable scale id — the given one if valid, else the tenant default. */
+    private function resolveScaleId($scaleId): int
+    {
+        if ($scaleId && ($scale = GradeScale::find((int) $scaleId))) {
+            return $scale->id;
+        }
+        return GradeScale::ensureDefault()->id;
+    }
+
+    /** Marks-grade list URL, optionally pinned to a scale tab. */
+    private function scaleListUrl(?int $scaleId = null): string
+    {
+        return url('admin/examination/marks_grade/list').($scaleId ? '?scale_id='.$scaleId : '');
     }
 
     /**
@@ -2335,7 +2422,7 @@ HTML;
      * Idempotent by grade name — existing bands are kept, only missing ones added.
      * Schools can then edit / delete / extend freely.
      */
-    public function marks_grade_import_neb()
+    public function marks_grade_import_neb(Request $request)
     {
         // Standard NEB 7-band letter grading. Below 35% is "Not Graded" (NG),
         // handled automatically by GradingService — never seed an NG band at 0,
@@ -2350,22 +2437,24 @@ HTML;
             ['name' => 'D',  'grade_point' => 1.6, 'percent_from' => 35,  'percent_to' => 39.99, 'remarks' => 'Basic'],
         ];
 
-        $existing = MarksGradeModel::pluck('name')->map(fn ($n) => strtoupper(trim((string) $n)))->all();
+        $scaleId = $this->resolveScaleId($request->input('scale_id'));
+        $existing = MarksGradeModel::where('grade_scale_id', $scaleId)
+            ->pluck('name')->map(fn ($n) => strtoupper(trim((string) $n)))->all();
 
         $created = 0;
         foreach ($bands as $band) {
             if (in_array(strtoupper($band['name']), $existing, true)) {
                 continue;
             }
-            MarksGradeModel::create($band + ['created_by' => Auth::id()]);
+            MarksGradeModel::create($band + ['grade_scale_id' => $scaleId, 'created_by' => Auth::id()]);
             $created++;
         }
 
-        return redirect('admin/examination/marks_grade/list')->with(
+        return redirect($this->scaleListUrl($scaleId))->with(
             $created ? 'success' : 'warning',
             $created
                 ? "Imported {$created} NEB grade band(s). You can now edit, delete, or add your own."
-                : 'All NEB grade bands already exist — nothing to import.'
+                : 'All NEB grade bands already exist in this scale — nothing to import.'
         );
     }
 

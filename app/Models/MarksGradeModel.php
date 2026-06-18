@@ -14,6 +14,7 @@ class MarksGradeModel extends Model
 
     protected $fillable = [
         'tenant_id',
+        'grade_scale_id',
         'name',
         'grade_point',
         'percent_from',
@@ -22,6 +23,11 @@ class MarksGradeModel extends Model
         'created_by',
     ];
 
+    public function scale(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(GradeScale::class, 'grade_scale_id');
+    }
+
     // ── Static helpers ───────────────────────────────────────────────────────
 
     public static function getSingle($id)
@@ -29,7 +35,8 @@ class MarksGradeModel extends Model
         return self::find($id);
     }
 
-    public static function getRecord()
+    /** Bands for a scale (or all, when $scaleId is null). */
+    public static function getRecord(?int $scaleId = null)
     {
         if (! Schema::hasTable('marks_grades')) {
             return collect();
@@ -37,13 +44,15 @@ class MarksGradeModel extends Model
 
         return self::select('marks_grades.*', 'users.name as created_name', 'users.last_name as created_last_name')
             ->leftJoin('users', 'users.id', '=', 'marks_grades.created_by')
+            ->when($scaleId !== null, fn ($q) => $q->where('marks_grades.grade_scale_id', $scaleId))
             ->orderByDesc('marks_grades.percent_from')
             ->get();
     }
 
-    public static function getGrade($percent): string
+    public static function getGrade($percent, ?int $scaleId = null): string
     {
-        $row = self::where('percent_from', '<=', $percent)
+        $row = self::when($scaleId !== null, fn ($q) => $q->where('grade_scale_id', $scaleId))
+            ->where('percent_from', '<=', $percent)
             ->where('percent_to', '>=', $percent)
             ->first();
 

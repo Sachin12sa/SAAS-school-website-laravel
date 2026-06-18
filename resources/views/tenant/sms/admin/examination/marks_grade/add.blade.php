@@ -39,7 +39,13 @@
 
                             <form method="post" action="">
                                 @csrf
+                                <input type="hidden" name="grade_scale_id" value="{{ $currentScale?->id }}">
                                 <div class="card-body">
+                                    @if ($currentScale)
+                                        <div class="alert alert-success bg-success bg-opacity-10 border-0 small py-2 mb-3">
+                                            <i class="bi bi-collection me-1"></i>Adding to scale: <strong>{{ $currentScale->name }}</strong>
+                                        </div>
+                                    @endif
                                     <div class="row g-3">
 
                                         <div class="col-12">

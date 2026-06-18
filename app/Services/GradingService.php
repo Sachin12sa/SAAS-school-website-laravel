@@ -22,8 +22,18 @@ use Illuminate\Support\Collection;
  */
 class GradingService
 {
-    /** Cached configured bands for this request (null = not loaded yet). */
-    private ?Collection $bands = null;
+    /** Configured bands cached per grade-scale id for this request. */
+    private array $bandCache = [];
+
+    /** Which grade scale to resolve bands from (null = tenant default scale). */
+    private ?int $scaleId = null;
+
+    /** Grade against a specific scale set. Fluent — returns the same instance. */
+    public function forScale(?int $scaleId): static
+    {
+        $this->scaleId = $scaleId;
+        return $this;
+    }
 
     // Built-in NEB fallback (used only when the school has not configured bands).
     private const NEB_FALLBACK = [
@@ -230,17 +240,25 @@ class GradingService
         return 35.0;
     }
 
-    /** Configured bands, ordered high→low, cached for the request. */
+    /** Configured bands for the active scale, ordered high→low, cached per scale. */
     private function configuredBands(): Collection
     {
-        if ($this->bands === null) {
-            try {
-                $this->bands = MarksGradeModel::orderByDesc('percent_from')->get();
-            } catch (\Throwable) {
-                $this->bands = collect();
-            }
+        $key = $this->scaleId ?? 'default';
+        if (array_key_exists($key, $this->bandCache)) {
+            return $this->bandCache[$key];
         }
-        return $this->bands;
+
+        try {
+            $scaleId = $this->scaleId ?? optional(\App\Models\GradeScale::defaultScale())->id;
+            $bands = MarksGradeModel::query()
+                ->when($scaleId !== null, fn ($q) => $q->where('grade_scale_id', $scaleId))
+                ->orderByDesc('percent_from')
+                ->get();
+        } catch (\Throwable) {
+            $bands = collect();
+        }
+
+        return $this->bandCache[$key] = $bands;
     }
 
     // ── Result shape ────────────────────────────────────────────────────────────

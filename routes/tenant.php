@@ -645,6 +645,9 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
 
     Route::get('marks_grade/list', [ExaminationController::class, 'marks_grade_list'])->name('marks-grade.list');
     Route::post('marks_grade/import-neb', [ExaminationController::class, 'marks_grade_import_neb'])->name('marks-grade.import-neb');
+    Route::post('grade_scale/store', [ExaminationController::class, 'grade_scale_store'])->name('grade-scale.store');
+    Route::get('grade_scale/{id}/default', [ExaminationController::class, 'grade_scale_default'])->name('grade-scale.default');
+    Route::get('grade_scale/{id}/delete', [ExaminationController::class, 'grade_scale_delete'])->name('grade-scale.delete');
     Route::get('marks_grade/add', [ExaminationController::class, 'marks_grade_add'])->name('marks-grade.add');
     Route::post('marks_grade/add', [ExaminationController::class, 'marks_grade_insert'])->name('marks-grade.insert');
     Route::get('marks_grade/edit/{id}', [ExaminationController::class, 'marks_grade_edit'])->name('marks-grade.edit');

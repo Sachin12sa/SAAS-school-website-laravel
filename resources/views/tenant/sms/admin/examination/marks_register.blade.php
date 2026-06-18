@@ -114,9 +114,10 @@
 
 @section('content')
     @php
-        $nebGrader   = app(\App\Services\GradingService::class);
-        $selectedExam = $getExam->firstWhere('id', request('exam_id'));
-        $gradeScale  = $nebGrader->scaleForClient($selectedExam?->grading_system ?? null);
+        // Grade live against the exam's chosen grade scale + grading system.
+        $nebGrader     = app(\App\Services\GradingService::class)->forScale($examGradeScaleId ?? null);
+        $gradingSystem = $examGradingSystem ?? ($getExam->firstWhere('id', request('exam_id'))?->grading_system ?? null);
+        $gradeScale    = $nebGrader->scaleForClient($gradingSystem);
         // Exam-level mark scheme — drives Theory/Internal full+pass for every subject.
         $scheme = $examScheme ?? [];
     @endphp
