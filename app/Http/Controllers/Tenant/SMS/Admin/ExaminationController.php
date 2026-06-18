@@ -75,6 +75,10 @@ class ExaminationController extends Controller
             'weightages.*'     => ['numeric', 'min:0', 'max:100'],
         ]);
 
+        if ($schemeError = $this->markSchemeError($request)) {
+            return back()->withInput()->withErrors(['theory_pass_marks' => $schemeError])->with('error', $schemeError);
+        }
+
         $category = $request->exam_category ?: 'terminal';
 
         // Combined exam: validate weightages sum to exactly 100
@@ -165,6 +169,10 @@ class ExaminationController extends Controller
             'weightages'       => ['nullable', 'array'],
             'weightages.*'     => ['numeric', 'min:0', 'max:100'],
         ]);
+
+        if ($schemeError = $this->markSchemeError($request)) {
+            return back()->withInput()->withErrors(['theory_pass_marks' => $schemeError])->with('error', $schemeError);
+        }
 
         $category = $request->exam_category ?: 'terminal';
         $wasPublished = (bool) $exam->is_publish;
@@ -265,6 +273,34 @@ class ExaminationController extends Controller
      * label. Blank full marks → null (= system default Theory 75 / Internal 25).
      * Pass marks default to 35% (theory) / 40% (internal) of full when omitted.
      */
+    /**
+     * Sanity-check the exam mark scheme: a component's pass mark can never exceed
+     * its full mark. Returns an error string, or null when valid. Blank full marks
+     * fall back to the system default (Theory 75 / Internal 25) for the comparison.
+     */
+    private function markSchemeError(Request $request): ?string
+    {
+        $defaults = ['theory_full_marks' => 75, 'practical_full_marks' => 25];
+        $pairs = [
+            ['theory_full_marks', 'theory_pass_marks', 'Theory'],
+            ['practical_full_marks', 'practical_pass_marks', 'Internal / Practical'],
+        ];
+
+        foreach ($pairs as [$fullKey, $passKey, $label]) {
+            if (! $request->filled($passKey)) {
+                continue;
+            }
+            $full = $request->filled($fullKey) ? (float) $request->input($fullKey) : $defaults[$fullKey];
+            $pass = (float) $request->input($passKey);
+            if ($pass > $full) {
+                $fmt = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
+                return "{$label} pass marks ({$fmt($pass)}) cannot exceed full marks ({$fmt($full)}).";
+            }
+        }
+
+        return null;
+    }
+
     private function applyMarkScheme(ExamModel $exam, Request $request): void
     {
         // Guard: feature works only once the mark-scheme migration has run.
