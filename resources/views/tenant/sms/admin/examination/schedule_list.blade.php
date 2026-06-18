@@ -67,11 +67,22 @@
                     </div>
                 </div>
                 <div class="card border-0 shadow-sm">
-                    <div class="card-header border-bottom py-3 d-flex justify-content-between">
+                    <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center gap-2">
                         <strong><i class="bi bi-clock me-1"></i>K-12 Schedule List</strong>
-                        <a href="{{ route('admin.examination.schedule') }}" class="btn btn-sm btn-danger">
-                            <i class="bi bi-plus-circle me-1"></i>Add Schedule
-                        </a>
+                        <div class="d-flex align-items-center gap-2">
+                            @if(($getRecord ?? collect())->isNotEmpty())
+                                <form method="POST" action="{{ route('admin.examination.schedule.notify-all') }}" class="m-0"
+                                      onsubmit="return confirm('Notify this class\'s students and parents about ALL {{ $getRecord->count() }} exam routine(s)?')">
+                                    @csrf
+                                    <input type="hidden" name="class_id" value="{{ request('class_id') }}">
+                                    <input type="hidden" name="section_id" value="{{ request('section_id') }}">
+                                    <button class="btn btn-sm btn-outline-success"><i class="bi bi-bell-fill me-1"></i>Notify all</button>
+                                </form>
+                            @endif
+                            <a href="{{ route('admin.examination.schedule') }}" class="btn btn-sm btn-danger">
+                                <i class="bi bi-plus-circle me-1"></i>Add Schedule
+                            </a>
+                        </div>
                     </div>
                     <div class="card-body">
                         @forelse($getRecord as $row)
@@ -276,11 +287,23 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-center pe-4">
-                                                    <a class="btn btn-sm btn-outline-primary"
-                                                       href="{{ url('admin/examination/he_exam_schedule?' . http_build_query(['exam_id' => $row->exam_id, 'program_id' => request('program_id'), 'level_id' => $row->program_level_id, 'batch_id' => $row->batch_id])) }}"
-                                                       title="Edit schedule">
-                                                        <i class="bi bi-pencil-fill"></i>
-                                                    </a>
+                                                    <div class="d-inline-flex align-items-center gap-1">
+                                                        <a class="btn btn-sm btn-outline-primary"
+                                                           href="{{ url('admin/examination/he_exam_schedule?' . http_build_query(['exam_id' => $row->exam_id, 'program_id' => request('program_id'), 'level_id' => $row->program_level_id, 'batch_id' => $row->batch_id])) }}"
+                                                           title="Edit schedule">
+                                                            <i class="bi bi-pencil-fill"></i>
+                                                        </a>
+                                                        <form method="POST" action="{{ route('admin.examination.schedule.notify-he') }}" class="m-0"
+                                                              onsubmit="return confirm('Notify this programme/batch\'s students and parents about this exam schedule?')">
+                                                            @csrf
+                                                            <input type="hidden" name="exam_id" value="{{ $row->exam_id }}">
+                                                            <input type="hidden" name="program_level_id" value="{{ $row->program_level_id }}">
+                                                            <input type="hidden" name="batch_id" value="{{ $row->batch_id }}">
+                                                            <button class="btn btn-sm btn-outline-success" title="Notify students &amp; parents">
+                                                                <i class="bi bi-bell"></i>
+                                                            </button>
+                                                        </form>
+                                                    </div>
                                                 </td>
                                             </tr>
                                             @endforeach
