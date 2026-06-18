@@ -1039,6 +1039,13 @@ HTML;
     $data['selectedExam'] = $request->filled('exam_id')
         ? $data['getExam']->firstWhere('id', (int) $request->get('exam_id'))
         : null;
+    // Marks columns: Theory+Practical split for NEB grading, single Full/Pass for
+    // percentage / university GPA / custom grading.
+    $data['splitMarks'] = ! in_array(
+        $data['selectedExam']->grading_system ?? 'neb_marks_grade',
+        ['percentage', 'gpa', 'custom'],
+        true
+    );
     // ✅ Pass sections for the selected class to the view
     $data['getSections'] = collect();
     if (!empty($request->get('class_id'))) {
