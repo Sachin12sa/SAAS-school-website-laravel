@@ -132,10 +132,10 @@
 
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-700 mb-1.5">
-                        Email address
+                        Email or Student ID
                     </label>
-                    <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
-                        autocomplete="email" placeholder="you@yourschool.edu.np"
+                    <input id="email" name="email" type="text" value="{{ old('email') }}" required autofocus
+                        autocomplete="username" placeholder="you@yourschool.edu.np or Student ID"
                         class="w-full px-4 py-3 rounded-xl border border-[#E7DCCB] text-sm text-ink
                         focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/10
                         transition-all placeholder:text-gray-300">

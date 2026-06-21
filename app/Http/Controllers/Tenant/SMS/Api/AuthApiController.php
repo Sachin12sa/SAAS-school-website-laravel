@@ -32,11 +32,14 @@ class AuthApiController extends Controller
 
         $login = trim($request->input('login'));
 
-        // Accept both email and username (mirrors web LoginController)
+        // Accept email, username, OR Student ID (admission_number) — mirrors the
+        // web LoginController. admission_number is unique per tenant, and the API
+        // is always called on the tenant subdomain, so it resolves exactly.
         if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
             $user = User::where('email', $login)->first();
         } else {
-            $user = User::where('username', $login)->first();
+            $user = User::where('username', $login)->first()
+                ?? User::where('admission_number', $login)->first();
         }
 
         if (! $user || ! Hash::check($request->input('password'), $user->password)) {
@@ -46,6 +49,12 @@ class AuthApiController extends Controller
         // Block super admin accounts from using the school API
         if ($user->email && Admin::where('email', $user->email)->exists()) {
             return $this->error('Super admin accounts cannot log in via the school API.', 403);
+        }
+
+        // Parent accounts are retired (Parent → Student merge). Families now sign
+        // in with the child's Student ID and use the student account directly.
+        if ((int) $user->user_type === 4) {
+            return $this->error("Parent logins have moved — please sign in with your child's Student ID.", 403);
         }
 
         // Block inactive / soft-deleted accounts

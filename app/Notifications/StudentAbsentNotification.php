@@ -38,7 +38,7 @@ class StudentAbsentNotification extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject("Attendance Alert: {$studentName} was absent on {$date}")
-            ->greeting("Dear {$notifiable->name},")
+            ->greeting('Dear ' . ($this->student->guardian_name ?: 'Parent/Guardian') . ',')
             ->line("This is to inform you that **{$studentName}** was marked **Absent** on **{$date}**.")
             ->when($this->remarks, fn ($m) => $m->line("Remarks: {$this->remarks}"))
             ->line('Please contact the school office if you have any questions.')

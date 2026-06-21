@@ -184,6 +184,7 @@ class PlanSeeder extends Seeder
                     'ai_website_content', 'ai_leave_application',
                     'ai_attendance_insight', 'ai_fee_insight', 'ai_exam_insight',
                     'course_planning',
+                    'family_portal',     // Student + Parent self-service portal & mobile app — Pro & Max only
                 ],
                 ...$aiLimitsPro,
             ],
@@ -220,6 +221,7 @@ class PlanSeeder extends Seeder
                     'ai_copilot', 'ai_risk_analysis', 'ai_knowledge_base',
                     'whatsapp_bot', 'custom_domain', 'bulk_sms_email',
                     'course_planning',
+                    'family_portal',     // Student + Parent self-service portal & mobile app — Pro & Max only
                 ],
                 ...$aiLimitsMax,
             ],

@@ -33,11 +33,16 @@ class LoginController extends Controller
         $password = $request->input('password');
         $remember = $request->boolean('remember');
 
-        // Resolve user — accept email address OR username
+        // Resolve user — accept email address, username, OR Student ID
+        // (admission_number). admission_number is unique per tenant, so within
+        // this initialized-tenant context it resolves to exactly one student.
+        // Username is preferred first to keep resolution deterministic when a
+        // value could theoretically exist in both namespaces.
         if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
             $resolved = User::where('email', $login)->first();
         } else {
-            $resolved = User::where('username', $login)->first();
+            $resolved = User::where('username', $login)->first()
+                ?? User::where('admission_number', $login)->first();
         }
 
         $authed = false;
@@ -62,6 +67,18 @@ class LoginController extends Controller
                 $request->session()->regenerateToken();
                 return back()
                     ->withErrors(['email' => 'Your account has been deactivated. Please contact your administrator.'])
+                    ->onlyInput('email');
+            }
+
+            // Parent accounts are retired (Parent → Student merge). Families now
+            // sign in with the child's Student ID and use the student portal.
+            if ((int) $authedUser->user_type === 4) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withErrors(['email' => "Parent logins have moved — please sign in with your child's Student ID."])
                     ->onlyInput('email');
             }
 

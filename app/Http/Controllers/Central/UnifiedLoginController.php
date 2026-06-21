@@ -33,13 +33,19 @@ class UnifiedLoginController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $request->validate([
+            'email' => ['required', 'string'],
             'password' => ['required'],
         ]);
 
-        // Check super admin first
-        if (Auth::guard('admin')->attempt($credentials, $request->boolean('remember'))) {
+        $login    = trim($request->input('email'));
+        $password = $request->input('password');
+        $remember = $request->boolean('remember');
+        $isEmail  = filter_var($login, FILTER_VALIDATE_EMAIL) !== false;
+
+        // Check super admin first. Super admins authenticate by email only, so
+        // skip this attempt entirely for Student-ID / username logins.
+        if ($isEmail && Auth::guard('admin')->attempt(['email' => $login, 'password' => $password], $remember)) {
             $request->session()->regenerate();
             Auth::guard('admin')->user()->update(['last_login_at' => now()]);
             $request->session()->forget('url.intended');
@@ -47,15 +53,28 @@ class UnifiedLoginController extends Controller
             return redirect()->route('superadmin.dashboard');
         }
 
-        // Check school user (searches ALL tenants since tenancy not initialized
-        // here). An email may legitimately exist on more than one school
-        // (e.g. a parent), so disambiguate by the password that actually
+        // Check school user (searches ALL tenants since tenancy is not
+        // initialized here). The identifier may be an email, a username, or a
+        // Student ID (admission_number). Any of these can legitimately exist on
+        // more than one school (a shared email, or the same admission_number at
+        // different schools), so disambiguate by the password that actually
         // matches — this routes the person to the correct school instead of
-        // whichever row happened to have the lowest id.
+        // whichever row happened to have the lowest id. limit() bounds the
+        // password-hash comparison loop to avoid a fan-out DoS on a common
+        // identifier; students/parents should log in at their school subdomain
+        // where admission_number is unique and resolves exactly.
         $user = User::withoutGlobalScope('tenant')
-            ->where('email', $credentials['email'])
+            ->where('is_delete', 0)
+            ->where(function ($q) use ($login, $isEmail) {
+                if ($isEmail) {
+                    $q->where('email', $login);
+                } else {
+                    $q->where('username', $login)->orWhere('admission_number', $login);
+                }
+            })
+            ->limit(20)
             ->get()
-            ->first(fn ($candidate) => Hash::check($credentials['password'], $candidate->password));
+            ->first(fn ($candidate) => Hash::check($password, $candidate->password));
 
         if ($user) {
             $tenant = Tenant::find($user->tenant_id);
@@ -66,6 +85,12 @@ class UnifiedLoginController extends Controller
 
             if ($tenant->status === 'suspended') {
                 return back()->withErrors(['email' => 'This school account has been suspended.'])->onlyInput('email');
+            }
+
+            // Parent accounts are retired (Parent → Student merge). Families now
+            // sign in with the child's Student ID and use the student portal.
+            if ((int) $user->user_type === 4) {
+                return back()->withErrors(['email' => "Parent logins have moved — please sign in with your child's Student ID."])->onlyInput('email');
             }
 
             Auth::guard('web')->login($user, $request->boolean('remember'));

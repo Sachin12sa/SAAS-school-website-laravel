@@ -641,15 +641,15 @@
             @csrf
 
             <div class="fld">
-                <label for="e">Email address</label>
+                <label for="e">Email or Student ID</label>
                 <div class="inp-w">
                     <span class="inp-ico">
                         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>
                     </span>
-                    <input type="email" id="e" name="email"
+                    <input type="text" id="e" name="email"
                            value="{{ old('email') }}"
-                           placeholder="you@school.edu"
-                           autocomplete="email"
+                           placeholder="you@school.edu or Student ID"
+                           autocomplete="username"
                            required autofocus>
                 </div>
                 @error('email')
