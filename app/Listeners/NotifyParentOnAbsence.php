@@ -14,21 +14,17 @@ class NotifyParentOnAbsence implements ShouldQueue
     {
         $student = $event->student;
 
-        // Load parents linked via student_parent pivot
-        $parents = $student->parents()->where('is_delete', 0)->get();
-
-        foreach ($parents as $parent) {
-            // Notify if the parent has ANY contact channel:
-            // email (web/mail channel) OR fcm_token (mobile push).
-            // Previously this was email-only, which silently dropped notifications
-            // for mobile-only parents who never set an email address.
-            if (! empty($parent->email) || ! empty($parent->fcm_token)) {
-                $parent->notify(new StudentAbsentNotification(
-                    $student,
-                    $event->attendanceDate,
-                    $event->remarks,
-                ));
-            }
-        }
+        // Parent → Student merge: the family signs in with the Student ID, so we
+        // notify the student account directly. FCM reaches the family's device
+        // (the student's fcm_token), the database channel surfaces it in the
+        // in-app bell, and mail falls back to the guardian email
+        // (see User::routeNotificationForMail). Each channel skips silently when
+        // its target is missing, so a student with no email / no device simply
+        // gets fewer channels — never an error.
+        $student->notify(new StudentAbsentNotification(
+            $student,
+            $event->attendanceDate,
+            $event->remarks,
+        ));
     }
 }
