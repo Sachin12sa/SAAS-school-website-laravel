@@ -348,101 +348,65 @@
                     </div>
                 </div>
                 {{-- ── Parent / Guardian ───────────────────────────────────────── --}}
-                <div class="card border-0 shadow-sm mb-4" id="parent-section">
-                    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="bi bi-people-fill text-warning" style="font-size:14px"></i>
-                            <h6 class="mb-0 fw-semibold">Parent / Guardian</h6>
-                            <span class="badge bg-warning bg-opacity-10 text-warning small" id="assigned-count">
-                                0 assigned
-                            </span>
-                        </div>
-                        <button type="button" class="btn btn-sm btn-outline-warning"
-                            data-bs-toggle="modal" data-bs-target="#addParentModal">
-                            <i class="bi bi-person-plus me-1"></i>Add New Parent
-                        </button>
+                {{-- Parent → Student merge: guardians are no longer separate login
+                     accounts. Their contact details live on the student record and
+                     power absence / fee alerts. Parents sign in with the Student ID. --}}
+                <div class="card border-0 shadow-sm mb-4" id="guardian-section">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-people-fill text-warning" style="font-size:14px"></i>
+                        <h6 class="mb-0 fw-semibold">Parent / Guardian</h6>
                     </div>
                     <div class="card-body">
                         <div class="alert alert-warning border-0 py-2 px-3 mb-3" style="font-size:13px">
-                            <i class="bi bi-lightbulb me-2"></i>
-                            Search for an existing registered parent below and assign them to this student.
-                            If the parent isn't registered yet, click <strong>Add New Parent</strong> — the new parent will be auto-assigned.
+                            <i class="bi bi-info-circle me-2"></i>
+                            Parents sign in with the <strong>Student ID</strong> &amp; password set below — no separate
+                            parent account is needed. These details are used for absence alerts, fee reminders and report cards.
                         </div>
-
-                        {{-- Search --}}
-                        <div class="input-group mb-3">
-                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                            <input type="text" id="parentSearch" class="form-control border-start-0"
-                                placeholder="Type name, email or mobile to filter parents…"
-                                oninput="filterParents(this.value)">
-                            <button type="button" class="btn btn-outline-secondary" onclick="refreshParentList()">
-                                <i class="bi bi-arrow-clockwise me-1"></i>Refresh List
-                            </button>
-                        </div>
-
-                        {{-- Parent list table --}}
-                        <div style="max-height:250px;overflow-y:auto;border-radius:8px" class="border">
-                            <table class="table table-hover align-middle mb-0 small" id="parentTable">
-                                <thead class="table-light sticky-top">
-                                    <tr>
-                                        <th style="width:36px"></th>
-                                        <th>Name</th>
-                                        <th>Email</th>
-                                        <th>Mobile</th>
-                                        <th class="text-center" style="width:90px">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="parentTableBody">
-                                    @forelse($getParent as $parent)
-                                        <tr data-id="{{ $parent->id }}"
-                                            data-name="{{ $parent->name }} {{ $parent->last_name }}"
-                                            data-email="{{ $parent->email }}"
-                                            data-mobile="{{ $parent->mobile_number }}">
-                                            <td>
-                                                @if ($parent->profile_pic)
-                                                    <img src="{{ url(Storage::url($parent->profile_pic)) }}"
-                                                        class="rounded-circle"
-                                                        style="width:30px;height:30px;object-fit:cover">
-                                                @else
-                                                    <div class="rounded-circle bg-warning bg-opacity-10 text-warning d-flex align-items-center justify-content-center fw-bold"
-                                                        style="width:30px;height:30px;font-size:.7rem">
-                                                        {{ strtoupper(substr($parent->name, 0, 1)) }}
-                                                    </div>
-                                                @endif
-                                            </td>
-                                            <td class="fw-semibold">{{ $parent->name }} {{ $parent->last_name }}</td>
-                                            <td class="text-muted">{{ $parent->email }}</td>
-                                            <td class="text-muted">{{ $parent->mobile_number }}</td>
-                                            <td class="text-center">
-                                                <button type="button" class="btn btn-sm btn-success px-3"
-                                                    onclick="assignParent({{ $parent->id }}, '{{ $parent->name }} {{ $parent->last_name }}')">
-                                                    <i class="bi bi-check2 me-1"></i>Assign
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="5" class="text-center text-muted py-3">No parents registered
-                                                yet.</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {{-- Assigned Parents display --}}
-                        <div class="mt-3">
-                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                <div class="fw-semibold small text-secondary">Assigned Parent(s)</div>
-                                <div class="text-muted small text-end">Click Assign on a row above to link a parent</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Father's Name</label>
+                                <input type="text" name="father_name" value="{{ old('father_name') }}"
+                                    class="form-control @error('father_name') is-invalid @enderror" maxlength="150"
+                                    placeholder="e.g. Ram Bahadur Thapa">
+                                @error('father_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                            <div id="assignedParents" class="d-flex flex-wrap gap-2">
-                                <div class="text-muted small" id="noParentMsg">
-                                    <i class="bi bi-people me-1"></i>No parent assigned yet
-                                </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Mother's Name</label>
+                                <input type="text" name="mother_name" value="{{ old('mother_name') }}"
+                                    class="form-control @error('mother_name') is-invalid @enderror" maxlength="150"
+                                    placeholder="e.g. Sita Thapa">
+                                @error('mother_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
-                            {{-- Hidden inputs for assigned parent IDs --}}
-                            <div id="parentInputs"></div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Primary Guardian Name</label>
+                                <input type="text" name="guardian_name" value="{{ old('guardian_name') }}"
+                                    class="form-control @error('guardian_name') is-invalid @enderror" maxlength="150"
+                                    placeholder="Who the school should contact first">
+                                @error('guardian_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Relation to Student</label>
+                                <input type="text" name="guardian_relation" value="{{ old('guardian_relation') }}"
+                                    class="form-control @error('guardian_relation') is-invalid @enderror" maxlength="50"
+                                    placeholder="Father / Mother / Guardian">
+                                @error('guardian_relation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Guardian Phone
+                                    <span class="text-muted">(for SMS alerts)</span></label>
+                                <input type="text" name="guardian_phone" value="{{ old('guardian_phone') }}"
+                                    class="form-control @error('guardian_phone') is-invalid @enderror" maxlength="20"
+                                    placeholder="98XXXXXXXX">
+                                @error('guardian_phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Guardian Email
+                                    <span class="text-muted">(for email alerts)</span></label>
+                                <input type="email" name="guardian_email" value="{{ old('guardian_email') }}"
+                                    class="form-control @error('guardian_email') is-invalid @enderror" maxlength="150"
+                                    placeholder="guardian@example.com">
+                                @error('guardian_email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
                         </div>
                     </div>
                 </div>
