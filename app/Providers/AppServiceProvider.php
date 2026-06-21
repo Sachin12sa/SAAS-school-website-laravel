@@ -141,13 +141,34 @@ class AppServiceProvider extends ServiceProvider
                             ->withErrors(['email' => 'Too many login attempts from your IP. Please try again in 1 hour.'])
                             ->onlyInput('email');
                     }),
+                // 3. Per account (any IP): caps distributed credential-stuffing that
+                //    spreads across many IPs to dodge the per-IP buckets. Generous
+                //    enough that a legitimate user never trips it; MFA is the real
+                //    defence. Trade-off: a determined attacker can lock a targeted
+                //    account for up to an hour.
+                Limit::perHour(30)
+                    ->by('login-acct|'.strtolower((string) $request->input('email', '')))
+                    ->response(function () {
+                        return back()
+                            ->withErrors(['email' => 'Too many attempts on this account. Please try again later or reset your password.'])
+                            ->onlyInput('email');
+                    }),
             ];
         });
 
         // ── API login limiter ─────────────────────────────────────────────────
         RateLimiter::for('api-login', function (Request $request) {
-            return Limit::perMinute(10)
-                ->by(strtolower((string) $request->input('login', '')).'|'.$request->ip());
+            $acct = strtolower((string) $request->input('login', ''));
+            $tooMany = fn () => response()->json([
+                'success' => false,
+                'message' => 'Too many login attempts. Please try again later.',
+            ], 429);
+
+            return [
+                // Per login+IP, and per account across all IPs (distributed defence).
+                Limit::perMinute(10)->by($acct.'|'.$request->ip())->response($tooMany),
+                Limit::perHour(30)->by('api-acct|'.$acct)->response($tooMany),
+            ];
         });
 
         // ── Audit C2 FIX: Public form spam protection ─────────────────────────
