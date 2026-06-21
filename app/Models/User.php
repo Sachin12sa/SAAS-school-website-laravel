@@ -18,6 +18,7 @@ class User extends Authenticatable
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'avatar',
         'must_change_password',
+        'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at',
         'user_type',        // 0=cms, 1=admin, 2=employee, 3=student, 4=parent, 5=accountant, 6=librarian
         'middle_name',      'last_name',
         'admission_number', 'roll_number',
@@ -86,6 +87,9 @@ class User extends Authenticatable
             'admission_date'    => 'date',
             'password'                    => 'hashed',
             'must_change_password'        => 'boolean',
+            'two_factor_secret'           => 'encrypted',
+            'two_factor_recovery_codes'   => 'encrypted:array',
+            'two_factor_confirmed_at'     => 'datetime',
             'canteen_enrolled'            => 'boolean',
             'permissions'                 => 'array',
             'notifications_last_read_at'  => 'datetime',
@@ -543,6 +547,9 @@ class User extends Authenticatable
     public function isTeacher(): bool     { return $this->user_type === 2; } // Backward-compatible employee alias
     public function isStudent(): bool     { return $this->user_type === 3; }
     public function isParent(): bool      { return $this->user_type === 4; }
+
+    /** True once the user has enrolled in and confirmed two-factor auth. */
+    public function hasTwoFactorEnabled(): bool { return ! is_null($this->two_factor_confirmed_at); }
     public function isCmsUser(): bool     { return $this->user_type === 0; }
 
     /**
