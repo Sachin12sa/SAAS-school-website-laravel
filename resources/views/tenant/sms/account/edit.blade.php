@@ -60,6 +60,16 @@
                         <a href="{{ $portal['password'] }}" class="btn btn-outline-secondary w-100 mt-3">
                             <i class="bi bi-shield-lock me-1"></i>Change Password
                         </a>
+                        @if (in_array((int) auth()->user()->user_type, [1, 2, 5, 6], true))
+                            <a href="{{ route('security.two-factor') }}" class="btn btn-outline-secondary w-100 mt-2">
+                                <i class="bi bi-shield-check me-1"></i>Two-Factor Auth
+                                @if (auth()->user()->hasTwoFactorEnabled())
+                                    <span class="badge bg-success ms-1">On</span>
+                                @else
+                                    <span class="badge bg-secondary ms-1">Off</span>
+                                @endif
+                            </a>
+                        @endif
                     </x-account.panel>
                 </div>
 
