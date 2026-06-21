@@ -290,7 +290,7 @@ class EmployeeController extends Controller
                 'nullable', 'email',
                 Rule::unique('users', 'email')->where('tenant_id', $tenantId)->whereNotNull('email'),
             ],
-            'password'         => ['required', 'string', 'min:6', 'confirmed'],
+            'password'         => ['required', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
             'profile_pic'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'perm_province'    => 'nullable|string|max:100',
             'perm_district'    => 'nullable|string|max:100',
@@ -410,7 +410,7 @@ class EmployeeController extends Controller
             ],
             // Only enforce confirmed rule when the admin actually typed a new password
             'password'         => array_filter([
-                'nullable', 'string', 'min:6',
+                'nullable', 'string', \Illuminate\Validation\Rules\Password::defaults(),
                 $request->filled('password') ? 'confirmed' : null,
             ]),
             'profile_pic'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',

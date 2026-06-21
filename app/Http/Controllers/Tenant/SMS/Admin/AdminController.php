@@ -37,7 +37,7 @@ class AdminController extends Controller
             'name'  => 'required|string|max:100',
             'email' => ['required', 'email',
                 Rule::unique('users', 'email')->where('tenant_id', tenant('id'))],
-            'password' => 'required|min:5',
+            'password' => ['required', \Illuminate\Validation\Rules\Password::defaults()],
         ]);
 
         $user = new User;

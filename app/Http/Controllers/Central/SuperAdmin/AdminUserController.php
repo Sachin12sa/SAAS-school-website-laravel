@@ -19,7 +19,7 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name'     => ['required', 'string', 'max:150'],
             'email'    => ['required', 'email', 'unique:admins,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
             'role'     => ['required', 'in:super_admin,support'],
         ]);
 
@@ -39,7 +39,7 @@ class AdminUserController extends Controller
         $data = $request->validate([
             'name'     => ['required', 'string', 'max:150'],
             'email'    => ['required', 'email', 'unique:admins,email,' . $admin->id],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
             'role'     => ['required', 'in:super_admin,support'],
         ]);
 

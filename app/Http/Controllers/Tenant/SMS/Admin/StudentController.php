@@ -365,8 +365,8 @@ class StudentController extends Controller
                 'nullable', 'string', 'max:100',
                 Rule::unique('users', 'username')->where('tenant_id', $tenantId),
             ],
-            // Audit S5 FIX: minimum 8 characters (was 5 — too weak)
-            'password' => 'required|min:8',
+            // Central strong-password policy (P2.2): min 10 + breach check in prod
+            'password' => ['required', \Illuminate\Validation\Rules\Password::defaults()],
             'status' => 'required|in:0,1',
             // Audit S6 FIX: raised from 2MB to 8MB to match system-wide setting
             'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
@@ -587,8 +587,8 @@ class StudentController extends Controller
                     ->where('tenant_id', $tenantId)
                     ->ignore($id),
             ],
-            // Audit S5 FIX: minimum 8 chars on update too
-            'password' => 'nullable|min:8',
+            // Central strong-password policy (P2.2) — only when admin sets a new one
+            'password' => ['nullable', \Illuminate\Validation\Rules\Password::defaults()],
             'status' => 'required|in:0,1',
             // Audit S6 FIX: 8MB
             'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',

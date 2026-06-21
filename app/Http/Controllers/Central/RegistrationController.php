@@ -43,7 +43,7 @@ class RegistrationController extends Controller
             'school_type' => ['required', Rule::in(['primary', 'secondary', 'higher_secondary', 'university', 'other'])],
             'student_count_range' => ['nullable', 'string'],
             'plan_slug' => ['required', Rule::in($activePlanSlugs)],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
             'notes' => ['nullable', 'string'],
             // Consent is required at registration — schools enter children's
             // data, so explicit agreement is a launch requirement.

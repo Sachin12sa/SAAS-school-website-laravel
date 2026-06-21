@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -120,6 +121,19 @@ class AppServiceProvider extends ServiceProvider
 
     protected function configureRateLimiting(): void
     {
+        // ── Password policy (P2.2) ────────────────────────────────────────────
+        // One strong default applied everywhere via Password::defaults() in the
+        // validators. Length-first (NIST 800-63B): min 10 chars. The breached-
+        // password check (HaveIBeenPwned k-anonymity, fails open if unreachable)
+        // runs only in production so local/test password sets make no network call.
+        Password::defaults(function () {
+            $rule = Password::min(10);
+
+            return $this->app->isProduction()
+                ? $rule->uncompromised()
+                : $rule;
+        });
+
         // ── Web login limiter ─────────────────────────────────────────────────
         // Two independent buckets — both must pass:
         //   1. Per email+IP: 5 attempts/minute. Stops targeted credential stuffing.
