@@ -125,6 +125,7 @@ class AccountController extends Controller
 
         $user = auth()->user();
         $user->password = Hash::make($request->password);
+        $user->must_change_password = false;
         $user->save();
 
         // Session & device hardening (P2.4): sign the user out of every OTHER

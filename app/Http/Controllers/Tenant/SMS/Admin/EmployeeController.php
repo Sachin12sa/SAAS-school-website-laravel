@@ -231,6 +231,7 @@ class EmployeeController extends Controller
 
         $newPassword = Str::password(10, true, true, false, false);
         $employee->password = Hash::make($newPassword);
+        $employee->must_change_password = true; // force change of this temp password
         $employee->save();
 
         // Force re-login everywhere (mobile tokens) with the new password.
@@ -360,6 +361,7 @@ class EmployeeController extends Controller
             $employee->profile_pic = $file->storeAs("tenant/{$tenantId}/profile", $name, 'public');
         }
 
+        $employee->must_change_password = true; // admin-set password — force change on first login
         $employee->save();
 
         return redirect()->route('admin.employees.index')

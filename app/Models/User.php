@@ -17,6 +17,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'avatar',
+        'must_change_password',
         'user_type',        // 0=cms, 1=admin, 2=employee, 3=student, 4=parent, 5=accountant, 6=librarian
         'middle_name',      'last_name',
         'admission_number', 'roll_number',
@@ -84,6 +85,7 @@ class User extends Authenticatable
             'date_of_joining'   => 'date',   // keep for any legacy code
             'admission_date'    => 'date',
             'password'                    => 'hashed',
+            'must_change_password'        => 'boolean',
             'canteen_enrolled'            => 'boolean',
             'permissions'                 => 'array',
             'notifications_last_read_at'  => 'datetime',

@@ -251,6 +251,7 @@ class StudentController extends Controller
 
         $newPassword = Str::password(10, true, true, false, false);
         $student->password = Hash::make($newPassword);
+        $student->must_change_password = true; // force change of this temp password
         $student->save();
 
         // Force re-login everywhere (mobile tokens) with the new password.
@@ -448,6 +449,7 @@ class StudentController extends Controller
         $student->guardian_relation  = trim($request->guardian_relation) ?: null;
         $student->guardian_phone     = trim($request->guardian_phone)    ?: null;
         $student->guardian_email     = trim($request->guardian_email)    ?: null;
+        $student->must_change_password = true; // admin-set password — force change on first login
         $student->save();
 
         if (! empty($request->user_id)) {

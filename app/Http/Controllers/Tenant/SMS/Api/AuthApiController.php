@@ -136,7 +136,7 @@ class AuthApiController extends Controller
             return $this->error('Current password is incorrect.', 422);
         }
 
-        $user->update(['password' => Hash::make($request->input('new_password'))]);
+        $user->update(['password' => Hash::make($request->input('new_password')), 'must_change_password' => false]);
 
         // Revoke all tokens so other devices are logged out
         $user->tokens()->delete();

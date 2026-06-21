@@ -20,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
                     \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
                     \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,
                     \App\Http\Middleware\SetTenantRouteDefaults::class,
+                    // Forced first-login password reset (P2.2). Runs after tenancy
+                    // is initialized and route defaults are set, so the user
+                    // resolves under tenant scope and route('*.password') builds the
+                    // correct subdomain URL.
+                    \App\Http\Middleware\EnsurePasswordChanged::class,
                 ])
                 ->group(base_path('routes/tenant.php'));
 
