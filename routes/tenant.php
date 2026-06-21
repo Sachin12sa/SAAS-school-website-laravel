@@ -1677,6 +1677,16 @@ Route::middleware(['auth', 'tenant_auth'])->group(function () {
 // SMS PORTALS  (/sms/...)
 // Non-admin roles: employee, student, parent
 // ══════════════════════════════════════════════════════════════════════════════
+// --- Two-Factor Authentication management (school admin + staff) ---
+Route::middleware(['auth', 'tenant_auth', 'user_type:1,2,5,6'])
+    ->prefix('security')->name('security.')->group(function () {
+        Route::get ('two-factor',         [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'show'])   ->name('two-factor');
+        Route::post('two-factor/enable',  [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'enable']) ->name('two-factor.enable');
+        Route::post('two-factor/confirm', [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+        Route::post('two-factor/cancel',  [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'cancel']) ->name('two-factor.cancel');
+        Route::post('two-factor/disable', [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'disable'])->name('two-factor.disable');
+    });
+
 Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_feature:sms'])->group(function () {
 
     // Legacy teacher portal (employee access)

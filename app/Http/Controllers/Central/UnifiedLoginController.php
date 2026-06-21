@@ -93,6 +93,13 @@ class UnifiedLoginController extends Controller
                 return back()->withErrors(['email' => "Parent logins have moved — please sign in with your child's Student ID."])->onlyInput('email');
             }
 
+            // Two-factor users complete the second factor on their school portal,
+            // where tenancy is initialized for the challenge. Send them there.
+            if ($user->hasTwoFactorEnabled()) {
+                return redirect($tenant->primaryUrl('/login'))
+                    ->with('status', 'Please sign in on your school portal to complete two-factor authentication.');
+            }
+
             Auth::guard('web')->login($user, $request->boolean('remember'));
             $request->session()->regenerate();
 

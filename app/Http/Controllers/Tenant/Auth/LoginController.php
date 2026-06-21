@@ -94,6 +94,18 @@ class LoginController extends Controller
                     ->onlyInput('email');
             }
 
+            // Two-factor challenge (P2.3): credentials are correct, but don't
+            // complete login yet — park the user id in the session, log out, and
+            // send them to the second-factor step.
+            if (Auth::user()->hasTwoFactorEnabled()) {
+                $pendingId = Auth::id();
+                Auth::logout();
+                $request->session()->put('2fa.user_id', $pendingId);
+                $request->session()->put('2fa.remember', $remember);
+
+                return redirect()->route('tenant.2fa.challenge');
+            }
+
             try {
                 UserLoginLog::record(Auth::user(), $request);
             } catch (\Throwable $e) {

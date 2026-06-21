@@ -32,6 +32,10 @@ Route::post('/login',        [LoginController::class, 'login'])->middleware('thr
 Route::post('/admin/login',  [LoginController::class, 'login'])->middleware('throttle:login')->name('tenant.admin.login.post');
 Route::post('/logout',       [LoginController::class, 'logout'])->middleware('auth')->name('tenant.logout');
 
+// Two-factor challenge (P2.3) — reached after a correct password when 2FA is on.
+Route::get ('/two-factor-challenge', [\App\Http\Controllers\Tenant\Auth\TwoFactorChallengeController::class, 'show'])  ->name('tenant.2fa.challenge');
+Route::post('/two-factor-challenge', [\App\Http\Controllers\Tenant\Auth\TwoFactorChallengeController::class, 'verify'])->middleware('throttle:login')->name('tenant.2fa.verify');
+
 Route::get ('/forgot-password',          [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'showForgotForm']) ->name('tenant.password.request');
 Route::post('/forgot-password',          [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'sendResetLink'])  ->name('tenant.password.email');
 Route::get ('/reset-password/{token}',   [\App\Http\Controllers\Tenant\Auth\ForgotPasswordController::class, 'showResetForm'])  ->name('tenant.password.reset');
