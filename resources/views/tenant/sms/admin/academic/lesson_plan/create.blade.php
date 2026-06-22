@@ -13,7 +13,7 @@
                     </div>
                     <div>
                         <h4 class="mb-0 fw-semibold text-dark">New Lesson Plan</h4>
-                        <span class="text-muted small">Unit: <strong>{{ $unit->title }}</strong> · {{ $unit->coursePlan?->subject?->name }} · {{ $unit->coursePlan?->classModel?->name }}</span>
+                        <span class="text-muted small">Unit: <strong>{{ $unit->title }}</strong> · {{ $unit->coursePlan?->subject?->name }} · {{ $unit->coursePlan?->contextLabel() }}</span>
                     </div>
                 </div>
             </div>
