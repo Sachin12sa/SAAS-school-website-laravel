@@ -7,6 +7,7 @@ use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ExamModel;
+use App\Models\ExamScheduleModel;
 use App\Models\MarksRegisterModel;
 use App\Models\MarksheetTemplate;
 use App\Models\SiteSetting;
@@ -50,56 +51,90 @@ class ReportCardPrintController extends Controller
     public function generate(Request $request)
     {
         $request->validate([
-            'template_id' => 'required|integer|exists:marksheet_templates,id',
-            'exam_id'     => 'required|integer|exists:exams,id',
-            'class_id'    => 'required|integer|exists:classes,id',
-            'section_id'  => 'nullable|integer|exists:class_sections,id',
-            'student_ids' => 'nullable|array',
+            'template_id'   => 'required|integer|exists:marksheet_templates,id',
+            'exam_id'       => 'required|integer|exists:exams,id',
+            'class_id'      => 'required|integer|exists:classes,id',
+            'section_id'    => 'nullable|integer|exists:class_sections,id',
+            'student_ids'   => 'nullable|array',
             'student_ids.*' => 'integer|exists:users,id',
         ]);
 
-        $template  = MarksheetTemplate::findOrFail($request->template_id);
-        $exam      = ExamModel::findOrFail($request->exam_id);
-
-        // Grade exactly like the Marks Register / Grade Sheet: against the exam's
-        // grade scale, with the exam's Theory/Internal mark scheme.
-        $this->grader->forScale($exam->grade_scale_id);
-        $scheme = $exam->markScheme();
-
-        // Load students
-        $studentQuery = User::select('users.*', 'classes.name as class_name', 'class_sections.name as section_name')
-            ->leftJoin('classes',        'classes.id',        '=', 'users.class_id')
-            ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
-            ->where('users.user_type', 3)
-            ->where('users.is_delete', 0)
-            ->where('users.class_id', $request->class_id)
-            ->when($request->section_id, fn ($q) => $q->where('users.section_id', $request->section_id))
-            ->when(! empty($request->student_ids), fn ($q) => $q->whereIn('users.id', $request->student_ids));
-
-        $students = $studentQuery->orderBy('users.roll_number')->orderBy('users.name')->get();
+        $template = MarksheetTemplate::findOrFail($request->template_id);
+        $exam     = ExamModel::findOrFail($request->exam_id);
+        $students = $this->loadStudents((int) $request->class_id, $request->section_id, $request->student_ids);
 
         if ($students->isEmpty()) {
             return back()->with('error', 'No students found for the selected class/section.');
         }
 
-        // Load ALL marks for this exam at once (prevents N+1)
-        $allMarks = MarksRegisterModel::where('exam_id', $request->exam_id)
-            ->with('examSchedule.subject')
-            ->get()
-            ->groupBy('student_id');
+        return $this->renderReportCards($template, $exam, $students, (int) $request->class_id, $request->section_id);
+    }
 
-        // Load subjects for this exam + class (for column headers)
-        $subjects = \App\Models\ExamScheduleModel::getSubject($request->exam_id, $request->class_id, $request->section_id);
+    // ── One-click single-student report card (from the Marks Register row) ─────
+    public function printStudent(Request $request)
+    {
+        $request->validate([
+            'exam_id'     => 'required|integer|exists:exams,id',
+            'student_id'  => 'required|integer|exists:users,id',
+            'template_id' => 'nullable|integer|exists:marksheet_templates,id',
+        ]);
 
-        // Load exam positions (if generated)
+        $exam     = ExamModel::findOrFail($request->exam_id);
+        $template = $request->filled('template_id')
+            ? MarksheetTemplate::findOrFail($request->template_id)
+            : MarksheetTemplate::orderByDesc('status')->orderBy('id')->first();
+
+        if (! $template) {
+            return redirect()->route('admin.report-card.templates')
+                ->with('error', 'Create a report card template first, then print.');
+        }
+
+        $students = $this->loadStudents(null, null, [(int) $request->student_id]);
+        if ($students->isEmpty()) {
+            return back()->with('error', 'Student not found.');
+        }
+
+        $student = $students->first();
+        return $this->renderReportCards($template, $exam, $students, (int) $student->class_id, $student->section_id);
+    }
+
+    // ── Shared pipeline ───────────────────────────────────────────────────────
+
+    /** Students for a class/section and/or an explicit id list. */
+    private function loadStudents(?int $classId, $sectionId, ?array $studentIds)
+    {
+        return User::select('users.*', 'classes.name as class_name', 'class_sections.name as section_name')
+            ->leftJoin('classes',        'classes.id',        '=', 'users.class_id')
+            ->leftJoin('class_sections', 'class_sections.id', '=', 'users.section_id')
+            ->where('users.user_type', 3)
+            ->where('users.is_delete', 0)
+            ->when($classId, fn ($q) => $q->where('users.class_id', $classId))
+            ->when($sectionId, fn ($q) => $q->where('users.section_id', $sectionId))
+            ->when(! empty($studentIds), fn ($q) => $q->whereIn('users.id', $studentIds))
+            ->orderBy('users.roll_number')->orderBy('users.name')
+            ->get();
+    }
+
+    /** Build + render report cards for a set of students (shared by bulk & single). */
+    private function renderReportCards(MarksheetTemplate $template, ExamModel $exam, $students, int $classId, $sectionId)
+    {
+        // Grade exactly like the Marks Register / Grade Sheet: exam's scale + scheme.
+        $this->grader->forScale($exam->grade_scale_id);
+        $scheme = $exam->markScheme();
+
+        // All marks for this exam at once (prevents N+1)
+        $allMarks = MarksRegisterModel::where('exam_id', $exam->id)
+            ->with('examSchedule.subject')->get()->groupBy('student_id');
+
+        $subjects = ExamScheduleModel::getSubject($exam->id, $classId, $sectionId);
+
         $positions = \DB::table('exam_positions')
             ->where('tenant_id', tenant('id'))
-            ->where('exam_id', $request->exam_id)
-            ->where('class_id', $request->class_id)
-            ->when($request->section_id, fn ($q) => $q->where('section_id', $request->section_id))
+            ->where('exam_id', $exam->id)
+            ->where('class_id', $classId)
+            ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
             ->pluck('class_rank', 'student_id');
 
-        // School info for variable substitution
         $schoolInfo = [
             'institute_name'      => SiteSetting::get('institute_name', tenant('name') ?? 'School'),
             'institute_address'   => SiteSetting::get('institute_address', ''),
@@ -109,7 +144,7 @@ class ReportCardPrintController extends Controller
 
         $printDate   = now()->format('d F Y');
         $sessionName = AcademicSessionModel::getCurrent()?->name ?? '';
-        // FIX: school_logo may be stored as relative path OR as /storage/... URL — handle both
+        // school_logo may be a relative path OR a /storage/... URL — handle both.
         $rawLogo = SiteSetting::get('school_logo') ?: SiteSetting::get('logo');
         $logoUrl = '';
         if ($rawLogo) {
@@ -119,21 +154,18 @@ class ReportCardPrintController extends Controller
         }
 
         $reportCards = [];
-
         foreach ($students as $student) {
             $marks       = $allMarks->get($student->id, collect());
             $marksResult = $this->buildMarksData($marks, $subjects, $scheme, $exam->grading_system ?? null);
             $headerHtml  = $this->substituteVariables(
                 $template->header_content ?? '',
                 $student, $exam, $sessionName, $printDate,
-                $marksResult, $schoolInfo, $logoUrl,
-                $positions->get($student->id)
+                $marksResult, $schoolInfo, $logoUrl, $positions->get($student->id)
             );
             $footerHtml  = $this->substituteVariables(
                 $template->footer_content ?? '',
                 $student, $exam, $sessionName, $printDate,
-                $marksResult, $schoolInfo, $logoUrl,
-                $positions->get($student->id)
+                $marksResult, $schoolInfo, $logoUrl, $positions->get($student->id)
             );
 
             $reportCards[] = compact('student', 'headerHtml', 'footerHtml', 'marksResult', 'marks');

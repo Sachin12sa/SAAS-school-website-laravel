@@ -120,6 +120,8 @@
         $gradeScale    = $nebGrader->scaleForClient($gradingSystem);
         // Exam-level mark scheme — drives Theory/Internal full+pass for every subject.
         $scheme = $examScheme ?? [];
+        // Real exam id (from the schedule) for the per-student Report Card link.
+        $reportExamId = optional($getSubject->first())->exam_id ?? request('exam_id');
     @endphp
     <main class="app-main">
 
@@ -465,9 +467,17 @@
 
                                                         {{-- Summary column --}}
                                                         <td class="me-sumcol text-center p-3">
-                                                            <button type="button" class="btn btn-sm btn-outline-success single-save-row-btn w-100 mb-3">
+                                                            <button type="button" class="btn btn-sm btn-outline-success single-save-row-btn w-100 mb-2">
                                                                 <i class="bi bi-floppy-fill me-1"></i>Save Row
                                                             </button>
+                                                            @if ($reportExamId)
+                                                                <a href="{{ route('admin.report-card.print.student', ['exam_id' => $reportExamId, 'student_id' => $student->id]) }}"
+                                                                    target="_blank" rel="noopener"
+                                                                    class="btn btn-sm btn-outline-primary w-100 mb-3"
+                                                                    title="Open this student's report card in a new tab">
+                                                                    <i class="bi bi-printer me-1"></i>Report Card
+                                                                </a>
+                                                            @endif
                                                             <div class="text-start">
                                                                 <div class="me-sumrow"><span>Obtained</span><strong class="me-sum-obtained">0</strong></div>
                                                                 <div class="me-sumrow"><span>Full Mark</span><strong class="me-sum-full">0</strong></div>
