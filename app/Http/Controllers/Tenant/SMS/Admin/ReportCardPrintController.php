@@ -38,7 +38,7 @@ class ReportCardPrintController extends Controller
     public function selectForm(Request $request)
     {
         return view('tenant.sms.admin.report_card.print_select', [
-            'templates'  => MarksheetTemplate::where('is_delete', 0)->orderBy('name')->get(),
+            'templates'  => MarksheetTemplate::orderBy('name')->get(),
             'exams'      => ExamModel::where('is_delete', 0)->orderByDesc('id')->get(['id', 'name', 'grading_system']),
             'classes'    => ClassModel::getClass(),
             'sections'   => ClassSectionModel::where('is_delete', 0)->get()->groupBy('class_id'),
@@ -60,6 +60,11 @@ class ReportCardPrintController extends Controller
 
         $template  = MarksheetTemplate::findOrFail($request->template_id);
         $exam      = ExamModel::findOrFail($request->exam_id);
+
+        // Grade exactly like the Marks Register / Grade Sheet: against the exam's
+        // grade scale, with the exam's Theory/Internal mark scheme.
+        $this->grader->forScale($exam->grade_scale_id);
+        $scheme = $exam->markScheme();
 
         // Load students
         $studentQuery = User::select('users.*', 'classes.name as class_name', 'class_sections.name as section_name')
@@ -88,6 +93,7 @@ class ReportCardPrintController extends Controller
 
         // Load exam positions (if generated)
         $positions = \DB::table('exam_positions')
+            ->where('tenant_id', tenant('id'))
             ->where('exam_id', $request->exam_id)
             ->where('class_id', $request->class_id)
             ->when($request->section_id, fn ($q) => $q->where('section_id', $request->section_id))
@@ -116,7 +122,7 @@ class ReportCardPrintController extends Controller
 
         foreach ($students as $student) {
             $marks       = $allMarks->get($student->id, collect());
-            $marksResult = $this->buildMarksData($marks, $subjects, $exam->grading_system ?? 'neb_marks_grade');
+            $marksResult = $this->buildMarksData($marks, $subjects, $scheme, $exam->grading_system ?? null);
             $headerHtml  = $this->substituteVariables(
                 $template->header_content ?? '',
                 $student, $exam, $sessionName, $printDate,
@@ -178,9 +184,9 @@ class ReportCardPrintController extends Controller
             '{print_date}'        => $printDate,
             '{position}'          => $position ? "Rank: {$position}" : '',
             '{result}'            => $marksResult['is_pass'] ? 'PASS' : 'FAIL',
-            '{gpa}'               => $marksResult['gpa'] ?? '',
+            '{gpa}'               => $marksResult['gpa_label'] ?? '',
             '{percentage}'        => $marksResult['percentage'] ? number_format($marksResult['percentage'], 1) . '%' : '',
-            '{cumulative_average}'=> $marksResult['percentage'] ? number_format($marksResult['percentage'], 1) . '%' : '',
+            '{cumulative_average}'=> $marksResult['gpa_label'] ?? '',
             '{marks_table}'       => '', // filled separately in the view
             '{student_photo}'     => "<img src=\"{$photoUrl}\" style=\"width:80px;height:100px;object-fit:cover;border-radius:4px;\">",
             '{logo}'              => $logoUrl ? "<img src=\"{$logoUrl}\" style=\"height:60px;\">" : '',
@@ -199,34 +205,38 @@ class ReportCardPrintController extends Controller
 
     // ── Build Marks Data ──────────────────────────────────────────────────────
 
-    private function buildMarksData($marks, $subjects, string $gradingSystem): array
+    private function buildMarksData($marks, $subjects, array $scheme, ?string $gradingSystem = null): array
     {
         $subjectResults = [];
         $totalObtained  = 0;
         $totalFull      = 0;
         $failCount      = 0;
         $absentCount    = 0;
+        $gpaInput       = [];
 
         foreach ($subjects as $subject) {
             // Find mark for this subject's exam_schedule
             $mark = $marks->firstWhere('exam_schedule_id', $subject->exam_schedule_id ?? $subject->id);
 
-            $theory    = (float) ($mark?->theory_obtained    ?? 0);
-            $practical = (float) ($mark?->practical_obtained ?? 0);
-            $thFull    = (float) ($subject->theory_full_marks    ?? $subject->subject_theory_full_marks    ?? 75);
-            $prFull    = (float) ($subject->practical_full_marks ?? $subject->subject_practical_full_marks ?? 25);
-            $credits   = (float) ($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0) ?: ($subject->credit_hour ?? 4);
-            $thPass    = (float) ($subject->theory_pass_marks    ?? $thFull * 0.35);
-            $prPass    = (float) ($subject->practical_pass_marks ?? $prFull * 0.40);
-            $absent    = (bool)  ($mark?->is_absent ?? false);
+            // Full/pass come from the exam scheme (uniform), like the Marks Register.
+            $thFull  = (float) ($scheme['theory_full']    ?? $subject->theory_full_marks    ?? 75);
+            $prFull  = (float) ($scheme['practical_full'] ?? $subject->practical_full_marks ?? 25);
+            $thPass  = (float) ($scheme['theory_pass']    ?? $subject->theory_pass_marks    ?? $thFull * 0.35);
+            $prPass  = (float) ($scheme['practical_pass'] ?? $subject->practical_pass_marks ?? $prFull * 0.40);
+            $credits = (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0)) ?: ($subject->credit_hour ?? 4);
 
-            $gradeResult = $this->grader->gradeSubject(
-                $theory, $practical, $thFull, $prFull, $credits,
-                $absent, $thPass, $prPass
+            $absent    = (bool)  ($mark?->is_absent ?? false);
+            $theory    = $absent ? 0 : (float) ($mark?->theory_obtained    ?? 0);
+            $practical = $absent ? 0 : (float) ($mark?->practical_obtained ?? 0);
+
+            // GradingService::gradeSubject returns: letter_grade, grade_point, passed, …
+            $g = $this->grader->gradeSubject(
+                $theory, $practical, $thFull, $prFull, (float) $credits,
+                $absent, $thPass, $prPass, $gradingSystem
             );
 
-            if (! $gradeResult['pass'])   $failCount++;
-            if ($absent)                  $absentCount++;
+            if (! ($g['passed'] ?? false)) $failCount++;
+            if ($absent)                   $absentCount++;
             $totalObtained += $theory + $practical;
             $totalFull     += $thFull + $prFull;
 
@@ -237,24 +247,30 @@ class ReportCardPrintController extends Controller
                 'practical'     => $practical,
                 'full_marks'    => $thFull + $prFull,
                 'credit_hour'   => $credits,
-                'grade'         => $gradeResult['grade']      ?? '—',
-                'grade_point'   => $gradeResult['gradePoint'] ?? 0,
-                'pass'          => $gradeResult['pass'],
+                'grade'         => $g['letter_grade'] ?? '—',
+                'grade_point'   => $g['grade_point']  ?? 0,
+                'pass'          => $g['passed']       ?? false,
                 'absent'        => $absent,
+            ];
+
+            $gpaInput[] = [
+                'letter_grade' => $g['letter_grade'] ?? 'NG',
+                'grade_point'  => $g['grade_point']  ?? 0,
+                'credit_hour'  => $credits,
             ];
         }
 
         $percentage = $totalFull > 0 ? round($totalObtained / $totalFull * 100, 2) : 0;
-        $gpa        = $this->grader->calculateGpa(
-            collect($subjectResults)->map(fn ($r) => ['grade_point' => $r['grade_point'], 'credit_hour' => $r['credit_hour']])->toArray()
-        );
+        $gpaResult  = $this->grader->calculateGpa($gpaInput);   // ['gpa' => float, 'status' => 'Graded'|'NG']
+        $isNg       = ($gpaResult['status'] ?? 'NG') === 'NG';
 
         return [
             'subject_results' => $subjectResults,
             'total_obtained'  => $totalObtained,
             'total_full'      => $totalFull,
             'percentage'      => $percentage,
-            'gpa'             => $gpa,
+            'gpa'             => $isNg ? 0.0 : (float) $gpaResult['gpa'],   // numeric for print.blade
+            'gpa_label'       => $isNg ? 'NG' : number_format((float) $gpaResult['gpa'], 2),
             'is_pass'         => $failCount === 0 && $absentCount === 0,
             'fail_count'      => $failCount,
             'absent_count'    => $absentCount,
