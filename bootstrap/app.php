@@ -71,6 +71,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // CSP applied to public pages only (admin uses inline scripts)
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
+        // Per-tenant idle session timeout (no-op unless session_timeout_minutes is set).
+        $middleware->appendToGroup('web', \App\Http\Middleware\EnforceSessionTimeout::class);
+
         $middleware->alias([
             'auth'           => \Illuminate\Auth\Middleware\Authenticate::class,
             'guest'          => \Illuminate\Auth\Middleware\RedirectIfAuthenticated::class,
