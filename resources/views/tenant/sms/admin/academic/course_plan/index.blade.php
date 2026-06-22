@@ -28,12 +28,21 @@
                 </div>
             </div>
             <div class="col-sm-6 text-end d-flex justify-content-end gap-2 flex-wrap">
-                <a href="{{ route('admin.academic.course-plans.coordinator') }}" class="btn btn-outline-secondary">
-                    <i class="bi bi-speedometer2 me-1"></i>Coordinator Dashboard
-                </a>
-                <a href="{{ route('admin.academic.course-plans.create') }}" class="btn btn-secondary px-4 shadow-sm fw-semibold">
-                    <i class="bi bi-plus-circle-fill me-2"></i>New Course Plan
-                </a>
+                @if($showTemplates ?? false)
+                    <a href="{{ route('admin.academic.course-plans.index') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i>Back to Plans
+                    </a>
+                @else
+                    <a href="{{ route('admin.academic.course-plans.coordinator') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-speedometer2 me-1"></i>Coordinator Dashboard
+                    </a>
+                    <a href="{{ route('admin.academic.course-plans.index', ['templates' => 1]) }}" class="btn btn-outline-warning">
+                        <i class="bi bi-star me-1"></i>Templates @if(($templateCount ?? 0) > 0)<span class="badge bg-warning text-dark">{{ $templateCount }}</span>@endif
+                    </a>
+                    <a href="{{ route('admin.academic.course-plans.create') }}" class="btn btn-secondary px-4 shadow-sm fw-semibold">
+                        <i class="bi bi-plus-circle-fill me-2"></i>New Course Plan
+                    </a>
+                @endif
             </div>
         </div>
 
@@ -108,6 +117,9 @@
                                     </td>
                                     <td><span class="badge bg-{{ $statusBadge($plan->status) }}">{{ ucwords(str_replace('_', ' ', $plan->status)) }}</span></td>
                                     <td class="text-end">
+                                        @if($showTemplates ?? false)
+                                            <a href="{{ route('admin.academic.course-plans.create', ['from_template' => $plan->id]) }}" class="btn btn-sm btn-outline-primary" title="Build a new plan from this template"><i class="bi bi-files me-1"></i>Use</a>
+                                        @endif
                                         <a href="{{ route('admin.academic.course-plans.show', $plan) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
                                     </td>
                                 </tr>
@@ -115,7 +127,11 @@
                                 <tr>
                                     <td colspan="9" class="text-center text-muted py-5">
                                         <i class="bi bi-journal-bookmark fs-1 d-block mb-2 text-secondary opacity-50"></i>
-                                        No course plans for this session. <a href="{{ route('admin.academic.course-plans.create') }}">Create one</a>.
+                                        @if($showTemplates ?? false)
+                                            No department templates yet. Open any plan and click <strong>Save as Template</strong> to share it.
+                                        @else
+                                            No course plans for this session. <a href="{{ route('admin.academic.course-plans.create') }}">Create one</a>.
+                                        @endif
                                     </td>
                                 </tr>
                             @endforelse

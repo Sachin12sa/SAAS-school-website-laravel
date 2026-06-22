@@ -214,4 +214,24 @@ class CoursePlanService
             return $new;
         });
     }
+
+    /**
+     * Copy a template plan's units into an existing target plan (reset progress).
+     * Used when a new plan is seeded "from template".
+     */
+    public function copyUnitsFrom(CoursePlan $template, CoursePlan $target): void
+    {
+        DB::transaction(function () use ($template, $target) {
+            foreach ($template->units()->orderBy('sort_order')->get() as $unit) {
+                $copy = $unit->replicate();
+                $copy->course_plan_id          = $target->id;
+                $copy->actual_periods_executed = 0;
+                $copy->completion_status       = 'not_started';
+                $copy->target_completion_date  = null;
+                $copy->created_by              = $target->teacher_id;
+                $copy->save();
+            }
+            $this->recalculateTotals($target);
+        });
+    }
 }

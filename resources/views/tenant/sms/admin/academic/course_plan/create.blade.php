@@ -26,6 +26,13 @@
         <form method="POST" action="{{ route('admin.academic.course-plans.store') }}">
             @csrf
             <input type="hidden" name="he_mode" id="he_mode" value="{{ old('he_mode', 'k12') }}">
+            @if($fromTemplate ?? null)
+                <input type="hidden" name="from_template" value="{{ $fromTemplate->id }}">
+                <div class="alert alert-info d-flex align-items-center gap-2">
+                    <i class="bi bi-files"></i>
+                    <span>Seeding units from template <strong>“{{ $fromTemplate->title }}”</strong> ({{ $fromTemplate->units()->count() }} unit(s)). Pick where to apply it below.</span>
+                </div>
+            @endif
 
             @if($heEnabled)
                 {{-- Mode toggle ─────────────────────────────────────────────── --}}
@@ -99,7 +106,7 @@
 
                         <div class="col-md-12">
                             <label class="form-label small fw-semibold">Plan Title <span class="text-danger">*</span></label>
-                            <input type="text" name="title" id="cp_title" class="form-control" value="{{ old('title') }}" placeholder="e.g. Compulsory Mathematics — Class 10 (2083)" required>
+                            <input type="text" name="title" id="cp_title" class="form-control" value="{{ old('title', $fromTemplate?->title) }}" placeholder="e.g. Compulsory Mathematics — Class 10 (2083)" required>
                         </div>
 
                         {{-- K-12-only planning fields --}}
