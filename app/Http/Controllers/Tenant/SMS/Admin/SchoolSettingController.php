@@ -195,10 +195,8 @@ class SchoolSettingController extends Controller
             unset($validated['sms_gateway_token']);
         }
 
-        foreach ($validated as $key => $value) {
-            SiteSetting::set($key, $value ?? '');
-        }
-        // Cache is busted automatically by SiteSetting::set()
+        // Persist all remaining fields in a single upsert (one cache bust).
+        SiteSetting::setMany($validated);
 
         return back()->with('success', 'School settings saved successfully.');
     }
