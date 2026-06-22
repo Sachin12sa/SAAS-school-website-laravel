@@ -281,6 +281,17 @@
                                             <i class="bi bi-file-earmark-spreadsheet me-1"></i>SEE Grade Sheet
                                         </a>
                                     @endif
+                                    @if (($reportTemplates ?? collect())->isNotEmpty())
+                                        <div class="d-flex align-items-center gap-1">
+                                            <label for="rcTemplate" class="small text-muted mb-0 text-nowrap"><i class="bi bi-printer me-1"></i>Report card:</label>
+                                            <select id="rcTemplate" class="form-select form-select-sm" style="width:auto;" title="Design used by the per-row Report Card button">
+                                                <option value="">Default design</option>
+                                                @foreach ($reportTemplates as $tpl)
+                                                    <option value="{{ $tpl->id }}">{{ $tpl->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
 
@@ -471,12 +482,12 @@
                                                                 <i class="bi bi-floppy-fill me-1"></i>Save Row
                                                             </button>
                                                             @if ($reportExamId)
-                                                                <a href="{{ route('admin.report-card.print.student', ['exam_id' => $reportExamId, 'student_id' => $student->id]) }}"
-                                                                    target="_blank" rel="noopener"
-                                                                    class="btn btn-sm btn-outline-primary w-100 mb-3"
+                                                                <button type="button"
+                                                                    class="btn btn-sm btn-outline-primary w-100 mb-3 rc-print-btn"
+                                                                    data-base="{{ route('admin.report-card.print.student', ['exam_id' => $reportExamId, 'student_id' => $student->id]) }}"
                                                                     title="Open this student's report card in a new tab">
                                                                     <i class="bi bi-printer me-1"></i>Report Card
-                                                                </a>
+                                                                </button>
                                                             @endif
                                                             <div class="text-start">
                                                                 <div class="me-sumrow"><span>Obtained</span><strong class="me-sum-obtained">0</strong></div>
@@ -816,6 +827,14 @@
                         showAjaxMessage(ajaxErrorMessage(xhr), 'danger');
                     }
                 });
+            });
+
+            // ── Per-student Report Card (opens in new tab, uses chosen design) ──
+            $(document).on('click', '.rc-print-btn', function() {
+                let url = $(this).data('base');
+                const tpl = $('#rcTemplate').length ? $('#rcTemplate').val() : '';
+                if (tpl) url += (url.indexOf('?') !== -1 ? '&' : '?') + 'template_id=' + encodeURIComponent(tpl);
+                window.open(url, '_blank', 'noopener');
             });
 
         });

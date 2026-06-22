@@ -1726,6 +1726,7 @@ HTML;
     $data['examScheme']        = $examModel?->markScheme();
     $data['examGradeScaleId']  = $examModel?->grade_scale_id;
     $data['examGradingSystem'] = $examModel?->grading_system;
+    $data['reportTemplates']   = MarksheetTemplate::orderBy('name')->get();
 
     $data['header_title'] = 'Marks Register';
     return view('tenant.sms.admin.examination.marks_register', $data);
@@ -1932,6 +1933,7 @@ HTML;
     $data['examScheme']        = $examModel?->markScheme();
     $data['examGradeScaleId']  = $examModel?->grade_scale_id;
     $data['examGradingSystem'] = $examModel?->grading_system;
+    $data['reportTemplates']   = MarksheetTemplate::orderBy('name')->get();
 
     $data['header_title'] = 'Marks Register';
     return view('tenant.sms.admin.examination.marks_register', $data);
