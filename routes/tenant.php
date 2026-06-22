@@ -549,6 +549,7 @@ Route::prefix('report-card')->name('report-card.')->middleware('check_feature:ex
     // THE MISSING PRINT PIPELINE — now implemented
     Route::get ('print',  [\App\Http\Controllers\Tenant\SMS\Admin\ReportCardPrintController::class, 'selectForm'])->name('print');
     Route::post('print',  [\App\Http\Controllers\Tenant\SMS\Admin\ReportCardPrintController::class, 'generate'])->name('print.generate');
+    Route::get ('print/student', [\App\Http\Controllers\Tenant\SMS\Admin\ReportCardPrintController::class, 'printStudent'])->name('print.student');
 });
 
 // ── Employee CRUD ──────────────────────────────────────────────────────────────
