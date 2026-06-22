@@ -45,6 +45,7 @@
     $isHe = $coursePlan->isHigherEd();
     $trackLabel = ['preschool'=>'Pre-School','primary'=>'Primary','academic'=>'Secondary+','higher_ed'=>'University'][$coursePlan->level_track] ?? $coursePlan->level_track;
     $fmt = fn($n) => rtrim(rtrim(number_format((float)$n,2),'0'),'.');
+    $contactLine = implode(' · ', array_filter([$school['address'], $school['phone'], $school['email']]));
 @endphp
 
 <div class="bar no-print">
@@ -60,7 +61,7 @@
         @if($school['logo'])<img src="{{ $school['logo'] }}" alt="">@endif
         <div>
             <h1>{{ $school['name'] }}</h1>
-            <div class="meta">{{ $school['address'] }}@if($school['phone']) · {{ $school['phone'] }}@endif@if($school['email']) · {{ $school['email'] }}@endif</div>
+            <div class="meta">{{ $contactLine }}</div>
         </div>
     </div>
 
