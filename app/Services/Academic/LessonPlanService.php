@@ -129,8 +129,9 @@ class LessonPlanService
                 ]);
             }
 
-            // Push homework to parent/student portal
-            if (! empty($logData['homework'])) {
+            // Push homework to parent/student portal (class-based only — HE lessons
+            // have no class to target, so skip the push there).
+            if (! empty($logData['homework']) && $lessonPlan->class_id) {
                 $hw = $this->pushHomework($lessonPlan, $logData['homework'], $teacherId);
                 $lessonPlan->update(['homework_id' => $hw->id]);
             }
