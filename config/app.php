@@ -1,16 +1,22 @@
 <?php
 
 return [
-    'aliases' => [
-        // ...
-        'Auth'    => Illuminate\Support\Facades\Auth::class,
-        'Hash'    => Illuminate\Support\Facades\Hash::class,
-        'Str'     => Illuminate\Support\Str::class,
-        'Storage' => Illuminate\Support\Facades\Storage::class,
-        'File'    => Illuminate\Support\Facades\File::class,
-        'Excel'   => Maatwebsite\Excel\Facades\Excel::class,
-        'Pdf'     => Barryvdh\DomPDF\Facade\Pdf::class,
-    ],
+    /*
+    |--------------------------------------------------------------------------
+    | Class Aliases
+    |--------------------------------------------------------------------------
+    |
+    | Start from Laravel's full default facade aliases (DB, Schema, Cache, Log,
+    | Route, Validator, …) so global `\DB::`, `\Schema::` etc. resolve across the
+    | app, then add this project's package aliases. (A previous trim of this list
+    | dropped the defaults and broke every `\DB::` call.)
+    |
+    */
+
+    'aliases' => Illuminate\Support\Facades\Facade::defaultAliases()->merge([
+        'Excel' => Maatwebsite\Excel\Facades\Excel::class,
+        'Pdf'   => Barryvdh\DomPDF\Facade\Pdf::class,
+    ])->toArray(),
 
     /*
     |--------------------------------------------------------------------------
