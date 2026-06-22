@@ -1169,7 +1169,7 @@ HTML;
             $msg .= " {$result['skipped']} skipped.";
         }
 
-        return redirect()->route('admin.examination.generate_position', $request->only('exam_id', 'class_id', 'section_id'))
+        return redirect()->route('admin.examination.generate-position', $request->only('exam_id', 'class_id', 'section_id'))
             ->with($result['errors'] ? 'warning' : 'success', $msg);
     }
 
