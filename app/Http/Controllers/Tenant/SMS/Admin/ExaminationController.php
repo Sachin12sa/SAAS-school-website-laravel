@@ -1899,6 +1899,8 @@ HTML;
         examName: $examName ?? 'Exam',
     );
 
+    $this->autoPublishIfPolicy($request->mark);
+
     return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
 
@@ -2000,6 +2002,8 @@ HTML;
         marks:    $request->mark,
         examName: $examName ?? 'Exam',
     );
+
+    $this->autoPublishIfPolicy($request->mark);
 
     return response()->json(['message' => 'NEB marks successfully validated and saved!']);
 }
@@ -2113,6 +2117,22 @@ HTML;
         }
 
         $save->save();
+    }
+
+    /**
+     * Academic setting: when result_publish_policy = 'auto', submitting marks
+     * publishes the exam(s) so students/parents see results immediately.
+     * Default ('admin_only') leaves publishing to the admin.
+     */
+    private function autoPublishIfPolicy(array $marks): void
+    {
+        if (\App\Models\SiteSetting::get('result_publish_policy') !== 'auto') {
+            return;
+        }
+        $examIds = collect($marks)->pluck('exam_id')->filter()->unique()->values();
+        if ($examIds->isNotEmpty()) {
+            ExamModel::whereIn('id', $examIds)->update(['is_publish' => 1]);
+        }
     }
 
     // ── Push helpers ──────────────────────────────────────────────────────────

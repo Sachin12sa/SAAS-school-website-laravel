@@ -230,14 +230,24 @@ class GradingService
         return ['name' => 'NG', 'gp' => 0.0, 'remark' => 'Not Graded'];
     }
 
-    /** The overall pass line: floor of the lowest configured band, else 35. */
+    /**
+     * The overall pass line: floor of the lowest configured band; otherwise the
+     * school's configured default_pass_percentage (School Settings → Academic),
+     * falling back to 35. Guards against the setting being saved as '' (→ 0).
+     */
     private function failThreshold(): float
     {
         $bands = $this->configuredBands();
         if ($bands->isNotEmpty()) {
             return (float) $bands->min('percent_from');
         }
-        return 35.0;
+
+        try {
+            $pass = \App\Models\SiteSetting::get('default_pass_percentage', 35);
+        } catch (\Throwable) {
+            $pass = 35;
+        }
+        return (is_numeric($pass) && (float) $pass > 0) ? (float) $pass : 35.0;
     }
 
     /** Configured bands for the active scale, ordered high→low, cached per scale. */
