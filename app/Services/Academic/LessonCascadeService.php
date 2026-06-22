@@ -3,10 +3,13 @@
 namespace App\Services\Academic;
 
 use App\Models\Academic\LessonPlan;
+use App\Models\CalendarEvent;
+use App\Models\SchoolOperatingDay;
 use App\Models\SubstituteAssignment;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * LessonCascadeService
@@ -25,6 +28,10 @@ use Illuminate\Support\Facades\Log;
  */
 class LessonCascadeService
 {
+    /** Cached per request: operating weekday names + holiday date set. */
+    private ?array $operatingDays = null;
+    private ?array $holidaySet = null;
+
     /**
      * Shift all unexecuted lesson plans for a class forward by one school day,
      * starting from (and including) $fromDate.
@@ -107,15 +114,81 @@ class LessonCascadeService
     }
 
     /**
-     * Returns the next working day (Mon–Fri) starting from the given date.
-     * Skips the given date itself and any weekend days.
+     * Next actual school day after the given date — respects the school's
+     * configured operating weekdays (e.g. Sun–Fri in Nepal, Saturday off) AND
+     * skips holidays from the school calendar. Falls back to "Sun–Fri" when no
+     * operating-day config exists (NOT Carbon's Sat+Sun weekend).
      */
     private function nextSchoolDay(Carbon $from): Carbon
     {
-        $next = $from->copy()->addDay();
-        while ($next->isWeekend()) {
+        $next  = $from->copy()->addDay();
+        $guard = 0;
+        while (! $this->isSchoolDay($next) && $guard++ < 400) {
             $next->addDay();
         }
         return $next;
+    }
+
+    /** A day the school operates on and which isn't a holiday. */
+    private function isSchoolDay(Carbon $day): bool
+    {
+        $dayName = strtolower($day->format('l')); // sunday … saturday
+        return in_array($dayName, $this->operatingDays(), true)
+            && ! isset($this->holidaySet()[$day->toDateString()]);
+    }
+
+    /** Lowercase operating weekday names for this school (cached). */
+    private function operatingDays(): array
+    {
+        if ($this->operatingDays !== null) {
+            return $this->operatingDays;
+        }
+
+        try {
+            if (Schema::hasTable('school_operating_days')) {
+                $active = SchoolOperatingDay::where('is_active', true)->with('week')->get()
+                    ->map(fn ($d) => strtolower(trim((string) ($d->week->fullcalender_day ?? $d->week->name ?? ''))))
+                    ->filter()->unique()->values()->all();
+                if (! empty($active)) {
+                    return $this->operatingDays = $active;
+                }
+            }
+        } catch (\Throwable) {
+            // fall through to default
+        }
+
+        // Default Nepal school week: Sunday–Friday (Saturday is the weekly off).
+        return $this->operatingDays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+    }
+
+    /** Set of holiday dates (Y-m-d) from the school calendar (cached). */
+    private function holidaySet(): array
+    {
+        if ($this->holidaySet !== null) {
+            return $this->holidaySet;
+        }
+
+        $set = [];
+        try {
+            if (Schema::hasTable('calendar_events')) {
+                foreach (CalendarEvent::where('category', 'holiday')->get(['start_date', 'end_date']) as $event) {
+                    $start = Carbon::parse($event->start_date)->startOfDay();
+                    $end   = $event->end_date ? Carbon::parse($event->end_date)->startOfDay() : $start->copy();
+                    if ($end->lt($start)) {
+                        $end = $start->copy();
+                    }
+                    if ($start->diffInDays($end) > 366) {
+                        $end = $start->copy()->addDays(366);
+                    }
+                    for ($d = $start->copy(); $d->lte($end); $d->addDay()) {
+                        $set[$d->toDateString()] = true;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // no calendar → no holidays to skip
+        }
+
+        return $this->holidaySet = $set;
     }
 }

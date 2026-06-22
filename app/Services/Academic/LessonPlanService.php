@@ -55,6 +55,9 @@ class LessonPlanService
     public function reviewDecision(LessonPlan $lessonPlan, int $reviewerId, string $decision, ?string $feedback = null): LessonPlan
     {
         abort_unless(in_array($decision, [LessonPlan::STATUS_APPROVED, LessonPlan::STATUS_REVISION]), 422, 'Invalid decision.');
+        // Separation of duties: a teacher cannot approve their own lesson plan.
+        abort_if($lessonPlan->teacher_id === $reviewerId, 403, 'You cannot review your own lesson plan — a coordinator must approve it.');
+        abort_unless($lessonPlan->status === LessonPlan::STATUS_PENDING, 422, 'Only lesson plans pending review can be approved or returned.');
 
         DB::transaction(function () use ($lessonPlan, $reviewerId, $decision, $feedback) {
             $lessonPlan->update([
@@ -105,18 +108,23 @@ class LessonPlanService
                 'updated_at'             => now(),
             ]);
 
-            // Mark lesson as executed
-            $lessonPlan->update(['status' => LessonPlan::STATUS_EXECUTED]);
+            // Only a lesson that actually ran counts toward the unit's delivered
+            // periods. A cancelled/delayed class is NOT executed — it stays approved
+            // so the teacher can re-teach and log it later.
+            $countsAsExecuted = in_array($logData['execution_status'], ['completed', 'partially_completed'], true);
 
-            // Increment unit counter
-            $unit = $lessonPlan->unit;
-            $newActual = $unit->actual_periods_executed + 1;
-            $unit->update([
-                'actual_periods_executed' => $newActual,
-                'completion_status'       => $newActual >= $unit->estimated_teaching_periods
-                    ? CoursePlanUnit::STATUS_COMPLETED
-                    : CoursePlanUnit::STATUS_IN_PROGRESS,
-            ]);
+            if ($countsAsExecuted) {
+                $lessonPlan->update(['status' => LessonPlan::STATUS_EXECUTED]);
+
+                $unit = $lessonPlan->unit;
+                $newActual = $unit->actual_periods_executed + 1;
+                $unit->update([
+                    'actual_periods_executed' => $newActual,
+                    'completion_status'       => $newActual >= $unit->estimated_teaching_periods
+                        ? CoursePlanUnit::STATUS_COMPLETED
+                        : CoursePlanUnit::STATUS_IN_PROGRESS,
+                ]);
+            }
 
             // Push homework to parent/student portal
             if (! empty($logData['homework'])) {

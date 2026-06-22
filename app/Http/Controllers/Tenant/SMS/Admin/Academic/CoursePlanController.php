@@ -30,8 +30,8 @@ class CoursePlanController extends Controller
         $query = CoursePlan::with(['subject:id,name', 'classModel:id,name', 'teacher:id,name'])
             ->where('academic_session_id', $sessionId);
 
-        // Teachers see only their own plans; admins see all
-        if ($user->user_type === 2) {
+        // Teachers see only their own plans; admins/coordinators see all.
+        if ((int) $user->user_type === 2) {
             $query->where('teacher_id', $user->id);
         }
 
@@ -69,6 +69,16 @@ class CoursePlanController extends Controller
             'total_weightage_marks' => 'nullable|integer|min:0|max:100',
         ]);
 
+        // One plan per class-subject + session (the cp_unique constraint). Redirect
+        // to the existing plan instead of throwing a raw duplicate-key 500.
+        $existing = CoursePlan::where('class_subject_id', $data['class_subject_id'])
+            ->where('academic_session_id', $data['academic_session_id'])
+            ->first();
+        if ($existing) {
+            return redirect()->route('admin.academic.course-plans.show', $existing)
+                ->with('warning', 'A course plan already exists for this class-subject this session — opening it.');
+        }
+
         $plan = $this->service->create($data, Auth::id());
         return redirect()->route('admin.academic.course-plans.show', $plan)->with('success', 'Course plan created. Now add units/chapters.');
     }
@@ -88,6 +98,14 @@ class CoursePlanController extends Controller
     /** Store a unit within a plan. */
     public function storeUnit(Request $request, CoursePlan $coursePlan)
     {
+        // Locked once submitted/approved — coordinator must send it back to edit.
+        abort_unless($coursePlan->isEditable(), 422, 'This plan is locked (under review or approved). It must be in draft or revision to edit units.');
+
+        // If editing an existing unit, it must belong to THIS plan (no cross-plan edits).
+        if ($unitId = ($request->integer('unit_id') ?: null)) {
+            abort_unless($coursePlan->units()->whereKey($unitId)->exists(), 404, 'Unit not found in this plan.');
+        }
+
         $track = $coursePlan->level_track;
 
         $rules = [
@@ -129,6 +147,7 @@ class CoursePlanController extends Controller
     public function destroyUnit(CoursePlan $coursePlan, CoursePlanUnit $unit)
     {
         abort_if($unit->course_plan_id !== $coursePlan->id, 404);
+        abort_unless($coursePlan->isEditable(), 422, 'This plan is locked (under review or approved).');
         $unit->delete();
         $this->service->recalculateTotals($coursePlan);
         return back()->with('success', 'Unit deleted.');
@@ -138,7 +157,8 @@ class CoursePlanController extends Controller
     public function submitForReview(CoursePlan $coursePlan)
     {
         abort_unless($coursePlan->teacher_id === Auth::id(), 403);
-        abort_unless($coursePlan->isDraft(), 422, 'Only draft plans can be submitted.');
+        abort_unless($coursePlan->isSubmittable(), 422, 'Only draft or revision plans can be submitted.');
+        abort_if($coursePlan->units()->count() === 0, 422, 'Add at least one unit before submitting for review.');
         $coursePlan->update(['status' => CoursePlan::STATUS_PENDING_REVIEW]);
         return back()->with('success', 'Plan submitted for coordinator review.');
     }
@@ -184,7 +204,7 @@ class CoursePlanController extends Controller
     {
         $user = Auth::user();
         // Admin/coordinator sees all; teacher sees own
-        if ($user->user_type === 2 && $plan->teacher_id !== $user->id) {
+        if ((int) $user->user_type === 2 && $plan->teacher_id !== $user->id) {
             abort(403, 'You can only view your own course plans.');
         }
     }
