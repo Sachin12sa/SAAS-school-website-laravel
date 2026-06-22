@@ -1857,6 +1857,14 @@ HTML;
         return response()->json(['message' => 'No data received'], 400);
     }
 
+    // TEMP DEBUG: log what the browser actually posted (remove after diagnosis).
+    Log::info('[MarksDebug] payload', collect($request->mark)->take(4)->map(fn ($m) => [
+        'theory_obtained'    => $m['theory_obtained']    ?? '__MISSING__',
+        'practical_obtained' => $m['practical_obtained'] ?? '__MISSING__',
+        'theory_full_marks'  => $m['theory_full_marks']  ?? '__MISSING__',
+        'is_absent'          => $m['is_absent']          ?? 0,
+    ])->all());
+
     // Validate the WHOLE batch first — no partial saves, clear per-row errors.
     $errors = $this->collectMarkErrors($request->mark);
     if (! empty($errors)) {
