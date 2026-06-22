@@ -27,7 +27,10 @@ class CoursePlanController extends Controller
         $user = Auth::user();
         $sessionId = (int)request('session_id', AcademicSessionModel::getCurrent()?->id);
 
-        $query = CoursePlan::with(['subject:id,name', 'classModel:id,name', 'teacher:id,name'])
+        $query = CoursePlan::with([
+                'subject:id,name', 'classModel:id,name', 'teacher:id,name',
+                'program:id,name', 'programLevel:id,label', 'batch:id,name',
+            ])
             ->where('academic_session_id', $sessionId);
 
         // Teachers see only their own plans; admins/coordinators see all.
@@ -54,12 +57,55 @@ class CoursePlanController extends Controller
         $sessions = AcademicSessionModel::orderByDesc('start_date')->get();
         $currentSession = AcademicSessionModel::getCurrent();
 
-        return view('tenant.sms.admin.academic.course_plan.create', compact('classSubjects', 'sessions', 'currentSession'));
+        // Higher-Ed: Program → Level (semester) → Subject (course) tree for cascading selects.
+        $heEnabled = tenant()->hasFeature('higher_education');
+        $hePrograms = $heEnabled
+            ? \App\Models\HigherEd\Program::where('is_delete', 0)->where('status', 1)
+                ->with([
+                    'levels:id,program_id,level_number,label',
+                    'levels.subjects:id,name,program_level_id,credit_hour',
+                    'batches:id,program_id,name',
+                ])->orderBy('name')->get()
+            : collect();
+
+        return view('tenant.sms.admin.academic.course_plan.create', compact(
+            'classSubjects', 'sessions', 'currentSession', 'heEnabled', 'hePrograms'
+        ));
     }
 
-    /** Store a new course plan. */
+    /** Store a new course plan (K-12 or Higher-Ed). */
     public function store(Request $request)
     {
+        // ── Higher-Ed (university) plan ──────────────────────────────────────
+        if ($request->input('he_mode') === 'higher_ed') {
+            $data = $request->validate([
+                'program_id'          => 'required|exists:programs,id',
+                'program_level_id'    => 'required|exists:program_levels,id',
+                'batch_id'            => 'nullable|exists:batches,id',
+                'subject_id'          => 'required|exists:subjects,id',
+                'academic_session_id' => 'required|exists:academic_sessions,id',
+                'title'               => 'required|string|max:200',
+                'description'         => 'nullable|string',
+                'course_outcomes_raw' => 'nullable|string|max:4000',
+            ]);
+
+            // One plan per program-level (semester) + course + session.
+            $existing = CoursePlan::where('program_level_id', $data['program_level_id'])
+                ->where('subject_id', $data['subject_id'])
+                ->where('academic_session_id', $data['academic_session_id'])
+                ->first();
+            if ($existing) {
+                return redirect()->route('admin.academic.course-plans.show', $existing)
+                    ->with('warning', 'A course plan already exists for this course this semester — opening it.');
+            }
+
+            $data['course_outcomes'] = $this->parseOutcomes($request->input('course_outcomes_raw'));
+            $plan = $this->service->createForHigherEd($data, Auth::id());
+            return redirect()->route('admin.academic.course-plans.show', $plan)
+                ->with('success', 'Course plan created. Now add units/modules.');
+        }
+
+        // ── K-12 plan ────────────────────────────────────────────────────────
         $data = $request->validate([
             'class_subject_id'      => 'required|exists:class_subjects,id',
             'academic_session_id'   => 'required|exists:academic_sessions,id',
@@ -83,11 +129,28 @@ class CoursePlanController extends Controller
         return redirect()->route('admin.academic.course-plans.show', $plan)->with('success', 'Course plan created. Now add units/chapters.');
     }
 
+    /** Parse a CLO textarea (one outcome per line) into [{code, description}]. */
+    private function parseOutcomes(?string $raw): ?array
+    {
+        if (! $raw) {
+            return null;
+        }
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $raw))));
+        if (! $lines) {
+            return null;
+        }
+        return array_map(
+            fn ($line, $i) => ['code' => 'CLO' . ($i + 1), 'description' => $line],
+            $lines,
+            array_keys($lines)
+        );
+    }
+
     /** Show a plan with its units and progress. */
     public function show(CoursePlan $coursePlan)
     {
         $this->authorizeView($coursePlan);
-        $coursePlan->load(['units.targetTerm', 'teacher:id,name', 'subject:id,name', 'classModel:id,name', 'feedbacks.from']);
+        $coursePlan->load(['units.targetTerm', 'teacher:id,name', 'subject:id,name', 'classModel:id,name', 'feedbacks.from', 'program:id,name', 'programLevel:id,label', 'batch:id,name']);
 
         $progress = $this->analytics->progressReport($coursePlan);
         $examTerms = ExamTerm::orderBy('sort_order')->get();
