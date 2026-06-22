@@ -60,6 +60,18 @@ class CoursePlan extends Model
     public function isApproved(): bool   { return $this->status === self::STATUS_APPROVED; }
     public function isDraft(): bool      { return $this->status === self::STATUS_DRAFT; }
 
+    /** Units may be added/edited only while the plan is a draft or under revision. */
+    public function isEditable(): bool
+    {
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_REVISION], true);
+    }
+
+    /** A plan can be (re)submitted from draft or after a revision request. */
+    public function isSubmittable(): bool
+    {
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_REVISION], true);
+    }
+
     // ── Relations ─────────────────────────────────────────────────────────
 
     public function units(): HasMany

@@ -86,6 +86,10 @@ class CoursePlanService
     public function submitReview(CoursePlan $plan, int $reviewerId, string $decision, ?string $feedback = null): CoursePlan
     {
         abort_unless(in_array($decision, [CoursePlan::STATUS_APPROVED, CoursePlan::STATUS_REVISION]), 422, 'Invalid decision.');
+        // Separation of duties: a teacher cannot approve their own plan.
+        abort_if($plan->teacher_id === $reviewerId, 403, 'You cannot review your own plan — a different coordinator must approve it.');
+        // Only a submitted plan can be reviewed.
+        abort_unless($plan->status === CoursePlan::STATUS_PENDING_REVIEW, 422, 'Only plans pending review can be approved or returned.');
 
         DB::transaction(function () use ($plan, $reviewerId, $decision, $feedback) {
             $plan->update([

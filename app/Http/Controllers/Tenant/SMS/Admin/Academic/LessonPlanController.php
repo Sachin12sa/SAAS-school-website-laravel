@@ -79,7 +79,7 @@ class LessonPlanController extends Controller
     {
         $user = Auth::user();
         // Teachers see their own; proxy teacher sees when assigned; admin sees all
-        if ($user->user_type === 2 && ! $lessonPlan->isAccessibleBy($user->id)) {
+        if ((int) $user->user_type === 2 && ! $lessonPlan->isAccessibleBy($user->id)) {
             abort(403, 'You do not have access to this lesson plan.');
         }
 
