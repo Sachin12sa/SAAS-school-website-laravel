@@ -524,6 +524,7 @@ Route::prefix('academic')->name('academic.')->middleware(['auth', 'tenant_auth',
     Route::post  ('course-plans/{coursePlan}/reorder-units',   [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'reorderUnits'])->name('course-plans.reorder');
     Route::post  ('course-plans/{coursePlan}/clone',           [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'clonePlan'])->name('course-plans.clone');
     Route::get   ('course-plans/{coursePlan}/print',           [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'printPlan'])->name('course-plans.print');
+    Route::post  ('course-plans/{coursePlan}/template-toggle',  [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'toggleTemplate'])->name('course-plans.template-toggle');
 
     // Lesson Plans
     Route::get   ('lesson-plans',                              [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'index'])->name('lesson-plans.index');

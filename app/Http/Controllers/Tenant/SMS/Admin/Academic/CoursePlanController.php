@@ -29,26 +29,33 @@ class CoursePlanController extends Controller
         $user = Auth::user();
         $sessionId = (int)request('session_id', AcademicSessionModel::getCurrent()?->id);
 
+        $showTemplates = $request->boolean('templates');
+
         $query = CoursePlan::with([
                 'subject:id,name', 'classModel:id,name', 'teacher:id,name',
                 'program:id,name', 'programLevel:id,label', 'batch:id,name',
-            ])
-            ->where('academic_session_id', $sessionId);
+            ]);
 
-        // Teachers see only their own plans; admins/coordinators see all.
-        if ((int) $user->user_type === 2) {
-            $query->where('teacher_id', $user->id);
-        }
-
-        if ($request->filled('class_id')) {
-            $query->where('class_id', $request->class_id);
+        if ($showTemplates) {
+            // Shared department library — all templates in the tenant, any teacher/session.
+            $query->where('is_template', true);
+        } else {
+            $query->where('academic_session_id', $sessionId)->where('is_template', false);
+            // Teachers see only their own plans; admins/coordinators see all.
+            if ((int) $user->user_type === 2) {
+                $query->where('teacher_id', $user->id);
+            }
+            if ($request->filled('class_id')) {
+                $query->where('class_id', $request->class_id);
+            }
         }
 
         $plans    = $query->latest()->paginate(20)->withQueryString();
         $sessions = AcademicSessionModel::orderByDesc('start_date')->get();
         $classes  = ClassModel::where('is_delete', 0)->where('status', 0)->orderBy('id')->get();
+        $templateCount = CoursePlan::where('is_template', true)->count();
 
-        return view('tenant.sms.admin.academic.course_plan.index', compact('plans', 'sessions', 'classes', 'sessionId'));
+        return view('tenant.sms.admin.academic.course_plan.index', compact('plans', 'sessions', 'classes', 'sessionId', 'showTemplates', 'templateCount'));
     }
 
     /** Create form. */
@@ -70,9 +77,36 @@ class CoursePlanController extends Controller
                 ])->orderBy('name')->get()
             : collect();
 
+        // "Use template" — seed the new plan's units from this template.
+        $fromTemplate = request()->filled('from_template')
+            ? CoursePlan::where('is_template', true)->find(request()->integer('from_template'))
+            : null;
+
         return view('tenant.sms.admin.academic.course_plan.create', compact(
-            'classSubjects', 'sessions', 'currentSession', 'heEnabled', 'hePrograms'
+            'classSubjects', 'sessions', 'currentSession', 'heEnabled', 'hePrograms', 'fromTemplate'
         ));
+    }
+
+    /** Toggle a plan's department-template flag. */
+    public function toggleTemplate(CoursePlan $coursePlan)
+    {
+        $this->authorizeView($coursePlan);
+        $coursePlan->update(['is_template' => ! $coursePlan->is_template]);
+        return back()->with('success', $coursePlan->is_template
+            ? 'Saved as a department template — others can now build from it.'
+            : 'Removed from department templates.');
+    }
+
+    /** If the request came from a template, copy its units into the new plan. */
+    private function seedFromTemplate(Request $request, CoursePlan $plan): void
+    {
+        if (! $request->filled('from_template')) {
+            return;
+        }
+        $template = CoursePlan::where('is_template', true)->find($request->integer('from_template'));
+        if ($template && $template->id !== $plan->id) {
+            $this->service->copyUnitsFrom($template, $plan);
+        }
     }
 
     /** Store a new course plan (K-12 or Higher-Ed). */
@@ -103,6 +137,7 @@ class CoursePlanController extends Controller
 
             $data['course_outcomes'] = $this->parseOutcomes($request->input('course_outcomes_raw'));
             $plan = $this->service->createForHigherEd($data, Auth::id());
+            $this->seedFromTemplate($request, $plan);
             return redirect()->route('admin.academic.course-plans.show', $plan)
                 ->with('success', 'Course plan created. Now add units/modules.');
         }
@@ -128,6 +163,7 @@ class CoursePlanController extends Controller
         }
 
         $plan = $this->service->create($data, Auth::id());
+        $this->seedFromTemplate($request, $plan);
         return redirect()->route('admin.academic.course-plans.show', $plan)->with('success', 'Course plan created. Now add units/chapters.');
     }
 

@@ -34,6 +34,12 @@
                 </div>
             </div>
             <div class="col-sm-4 text-end">
+                <form method="POST" action="{{ route('admin.academic.course-plans.template-toggle', $coursePlan) }}" class="d-inline">
+                    @csrf
+                    <button class="btn btn-sm {{ $coursePlan->is_template ? 'btn-warning' : 'btn-outline-warning' }}" title="Department template">
+                        <i class="bi bi-star{{ $coursePlan->is_template ? '-fill' : '' }} me-1"></i>{{ $coursePlan->is_template ? 'Template' : 'Save as Template' }}
+                    </button>
+                </form>
                 <a href="{{ route('admin.academic.course-plans.print', $coursePlan) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm"><i class="bi bi-printer me-1"></i>Print</a>
                 <a href="{{ route('admin.academic.course-plans.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
             </div>

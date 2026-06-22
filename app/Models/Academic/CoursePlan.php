@@ -20,7 +20,7 @@ class CoursePlan extends Model
         'teacher_id', 'level_track', 'title', 'academic_year_label',
         'description', 'course_outcomes', 'credit_hours',
         'total_planned_periods', 'total_weightage_marks',
-        'status', 'reviewed_by', 'reviewed_at', 'created_by',
+        'status', 'is_template', 'reviewed_by', 'reviewed_at', 'created_by',
     ];
 
     protected function casts(): array
@@ -29,6 +29,7 @@ class CoursePlan extends Model
             'reviewed_at'     => 'datetime',
             'course_outcomes' => 'array',
             'credit_hours'    => 'decimal:2',
+            'is_template'     => 'boolean',
         ];
     }
 
