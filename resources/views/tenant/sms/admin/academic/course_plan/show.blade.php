@@ -24,8 +24,11 @@
                     <div>
                         <h4 class="mb-0 fw-semibold text-dark">{{ $coursePlan->title }}</h4>
                         <span class="text-muted small">
-                            {{ $coursePlan->classModel?->name }} · {{ $coursePlan->subject?->name }}
-                            · <span class="badge bg-light text-dark border">{{ ['preschool'=>'Pre-School','primary'=>'Primary','academic'=>'Secondary+'][$coursePlan->level_track] ?? $coursePlan->level_track }}</span>
+                            {{ $coursePlan->contextLabel() }} · {{ $coursePlan->subject?->name }}
+                            · <span class="badge bg-light text-dark border">{{ ['preschool'=>'Pre-School','primary'=>'Primary','academic'=>'Secondary+','higher_ed'=>'University'][$coursePlan->level_track] ?? $coursePlan->level_track }}</span>
+                            @if($coursePlan->isHigherEd() && $coursePlan->credit_hours)
+                                · <span class="badge bg-light text-dark border">{{ rtrim(rtrim(number_format($coursePlan->credit_hours,2),'0'),'.') }} credit hrs</span>
+                            @endif
                         </span>
                     </div>
                 </div>
@@ -84,6 +87,20 @@
                         <h6 class="fw-semibold text-muted small text-uppercase mb-2">Overview</h6>
                         <p class="mb-0">{{ $coursePlan->description }}</p>
                     </div></div>
+                @endif
+
+                {{-- Course Learning Outcomes (Higher-Ed) --}}
+                @if(!empty($coursePlan->course_outcomes))
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3"><h6 class="mb-0 fw-semibold"><i class="bi bi-bullseye me-2 text-secondary"></i>Course Learning Outcomes</h6></div>
+                    <div class="card-body">
+                        <ol class="mb-0 ps-3">
+                            @foreach($coursePlan->course_outcomes as $clo)
+                                <li class="mb-1"><span class="badge bg-light text-dark border me-1">{{ $clo['code'] ?? '' }}</span>{{ $clo['description'] ?? '' }}</li>
+                            @endforeach
+                        </ol>
+                    </div>
+                </div>
                 @endif
 
                 {{-- Units --}}

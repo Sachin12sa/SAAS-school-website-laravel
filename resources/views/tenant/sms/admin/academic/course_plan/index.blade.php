@@ -8,7 +8,7 @@
         CoursePlan::STATUS_APPROVED => 'success',
         CoursePlan::STATUS_REVISION => 'danger',
     ][$s] ?? 'secondary';
-    $trackLabel = fn($t) => ['preschool' => 'Pre-School', 'primary' => 'Primary', 'academic' => 'Secondary+'][$t] ?? ucfirst($t);
+    $trackLabel = fn($t) => ['preschool' => 'Pre-School', 'primary' => 'Primary', 'academic' => 'Secondary+', 'higher_ed' => 'University'][$t] ?? ucfirst($t);
 @endphp
 
 <div class="app-content-header">
@@ -95,7 +95,7 @@
                                             {{ $plan->title }}
                                         </a>
                                     </td>
-                                    <td>{{ $plan->classModel?->name ?? '—' }}</td>
+                                    <td>{{ $plan->contextLabel() }}</td>
                                     <td>{{ $plan->subject?->name ?? '—' }}</td>
                                     <td><span class="badge bg-light text-dark border">{{ $trackLabel($plan->level_track) }}</span></td>
                                     <td class="small">{{ $plan->teacher?->name ?? '—' }}</td>

@@ -16,14 +16,20 @@ class CoursePlan extends Model
 
     protected $fillable = [
         'tenant_id', 'academic_session_id', 'class_subject_id', 'class_id',
-        'subject_id', 'teacher_id', 'level_track', 'title', 'academic_year_label',
-        'description', 'total_planned_periods', 'total_weightage_marks',
+        'subject_id', 'program_id', 'program_level_id', 'batch_id',
+        'teacher_id', 'level_track', 'title', 'academic_year_label',
+        'description', 'course_outcomes', 'credit_hours',
+        'total_planned_periods', 'total_weightage_marks',
         'status', 'reviewed_by', 'reviewed_at', 'created_by',
     ];
 
     protected function casts(): array
     {
-        return ['reviewed_at' => 'datetime'];
+        return [
+            'reviewed_at'     => 'datetime',
+            'course_outcomes' => 'array',
+            'credit_hours'    => 'decimal:2',
+        ];
     }
 
     // ── Status helpers ────────────────────────────────────────────────────
@@ -33,9 +39,10 @@ class CoursePlan extends Model
     public const STATUS_APPROVED         = 'approved';
     public const STATUS_REVISION         = 'revision_required';
 
-    public const TRACK_PRESCHOOL = 'preschool';
-    public const TRACK_PRIMARY   = 'primary';
-    public const TRACK_ACADEMIC  = 'academic';
+    public const TRACK_PRESCHOOL  = 'preschool';
+    public const TRACK_PRIMARY    = 'primary';
+    public const TRACK_ACADEMIC   = 'academic';
+    public const TRACK_HIGHER_ED  = 'higher_ed';   // university — Program → Semester → Course
 
     /**
      * Derive the level track from the class name.
@@ -57,6 +64,21 @@ class CoursePlan extends Model
 
     public function isPreschool(): bool  { return $this->level_track === self::TRACK_PRESCHOOL; }
     public function isPrimary(): bool    { return $this->level_track === self::TRACK_PRIMARY; }
+    public function isHigherEd(): bool   { return $this->level_track === self::TRACK_HIGHER_ED; }
+
+    /** Where this plan applies — "Class 7" (K-12) or "BBA · Semester 1" (HE). */
+    public function contextLabel(): string
+    {
+        if ($this->isHigherEd()) {
+            $bits = array_filter([
+                $this->program?->name,
+                $this->programLevel?->label,
+                $this->batch?->name,
+            ]);
+            return $bits ? implode(' · ', $bits) : 'Higher Education';
+        }
+        return $this->classModel?->name ?? '—';
+    }
     public function isApproved(): bool   { return $this->status === self::STATUS_APPROVED; }
     public function isDraft(): bool      { return $this->status === self::STATUS_DRAFT; }
 
@@ -107,6 +129,22 @@ class CoursePlan extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(\App\Models\Subject::class, 'subject_id');
+    }
+
+    // ── Higher-Ed anchors ─────────────────────────────────────────────────
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\HigherEd\Program::class, 'program_id');
+    }
+
+    public function programLevel(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\HigherEd\ProgramLevel::class, 'program_level_id');
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\HigherEd\Batch::class, 'batch_id');
     }
 
     public function academicSession(): BelongsTo

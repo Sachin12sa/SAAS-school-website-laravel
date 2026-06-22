@@ -44,6 +44,43 @@ class CoursePlanService
     }
 
     /**
+     * Create a university (Higher-Ed) course plan, anchored on
+     * Program → Level (semester) → Subject (course) + session.
+     */
+    public function createForHigherEd(array $data, int $teacherId): CoursePlan
+    {
+        $subject = Subject::find($data['subject_id']);
+        $level   = \App\Models\HigherEd\ProgramLevel::find($data['program_level_id']);
+        $session = AcademicSessionModel::find($data['academic_session_id'] ?? null) ?? AcademicSessionModel::getCurrent();
+
+        $creditHours = (float) ($subject->credit_hour ?? 0);
+        if ($creditHours <= 0) {
+            $creditHours = (float) (($subject->theory_credit_hour ?? 0) + ($subject->practical_credit_hour ?? 0));
+        }
+
+        return DB::transaction(fn () => CoursePlan::create([
+            'academic_session_id'   => $session?->id,
+            'class_subject_id'      => null,
+            'class_id'              => null,
+            'subject_id'            => $subject?->id,
+            'program_id'            => $level?->program_id ?? ($data['program_id'] ?? null),
+            'program_level_id'      => $level?->id,
+            'batch_id'              => $data['batch_id'] ?? null,
+            'teacher_id'            => $teacherId,
+            'level_track'           => CoursePlan::TRACK_HIGHER_ED,
+            'title'                 => $data['title'] ?? (($subject?->name ?? 'Course') . ' — Course Plan'),
+            'academic_year_label'   => $session?->name,
+            'description'           => $data['description'] ?? null,
+            'course_outcomes'       => $data['course_outcomes'] ?? null,
+            'credit_hours'          => $creditHours ?: null,
+            'total_planned_periods' => 0,
+            'total_weightage_marks' => $data['total_weightage_marks'] ?? 100,
+            'status'                => CoursePlan::STATUS_DRAFT,
+            'created_by'            => $teacherId,
+        ]));
+    }
+
+    /**
      * Add or update a unit within a course plan.
      */
     public function saveUnit(CoursePlan $plan, array $data, ?int $unitId = null): CoursePlanUnit
