@@ -7,10 +7,12 @@ use App\Models\Academic\CoursePlan;
 use App\Models\Academic\CoursePlanUnit;
 use App\Models\Academic\LessonPlan;
 use App\Models\AcademicSessionModel;
+use App\Models\SiteSetting;
 use App\Services\Academic\LessonCascadeService;
 use App\Services\Academic\LessonPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class LessonPlanController extends Controller
 {
@@ -87,6 +89,32 @@ class LessonPlanController extends Controller
         $isProxy = $lessonPlan->proxy_teacher_id === $user->id;
 
         return view('tenant.sms.admin.academic.lesson_plan.show', compact('lessonPlan', 'isProxy'));
+    }
+
+    /** Printable lesson plan (browser print → PDF). */
+    public function print(LessonPlan $lessonPlan)
+    {
+        $user = Auth::user();
+        if ((int) $user->user_type === 2 && ! $lessonPlan->isAccessibleBy($user->id)) {
+            abort(403, 'You do not have access to this lesson plan.');
+        }
+        $lessonPlan->load(['unit.coursePlan.subject', 'unit.coursePlan.classModel', 'unit.coursePlan.program', 'unit.coursePlan.programLevel', 'teacher:id,name', 'homework']);
+
+        $rawLogo = SiteSetting::get('school_logo') ?: SiteSetting::get('logo');
+        $logo = $rawLogo
+            ? (str_starts_with($rawLogo, '/') || str_starts_with($rawLogo, 'http') ? url($rawLogo) : url(Storage::url($rawLogo)))
+            : '';
+
+        return view('tenant.sms.admin.academic.lesson_plan.print', [
+            'lessonPlan' => $lessonPlan,
+            'school'     => [
+                'name'    => SiteSetting::get('institute_name', tenant('name') ?? 'School'),
+                'address' => SiteSetting::get('institute_address', ''),
+                'phone'   => SiteSetting::get('institute_phone', ''),
+                'email'   => SiteSetting::get('institute_email', ''),
+                'logo'    => $logo,
+            ],
+        ]);
     }
 
     /** Teacher submits plan for review. */
