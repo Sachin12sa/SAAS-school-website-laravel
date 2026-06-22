@@ -153,19 +153,32 @@ class ReportCardPrintController extends Controller
                 : url(Storage::url($rawLogo));
         }
 
+        // Signature images (uploaded on the template) — resolved once.
+        $sigImg = fn ($path) => $path
+            ? '<img src="' . url(Storage::url($path)) . '" alt="" style="max-height:46px;max-width:150px;object-fit:contain;">'
+            : '';
+        $signatures = [
+            'left'   => $sigImg($template->left_signature),
+            'middle' => $sigImg($template->middle_signature),
+            'right'  => $sigImg($template->right_signature),
+        ];
+
         $reportCards = [];
         foreach ($students as $student) {
             $marks       = $allMarks->get($student->id, collect());
             $marksResult = $this->buildMarksData($marks, $subjects, $scheme, $exam->grading_system ?? null);
+            $attendance  = $this->attendancePercent($student->id);
+            $position    = $positions->get($student->id);
+
             $headerHtml  = $this->substituteVariables(
                 $template->header_content ?? '',
                 $student, $exam, $sessionName, $printDate,
-                $marksResult, $schoolInfo, $logoUrl, $positions->get($student->id)
+                $marksResult, $schoolInfo, $logoUrl, $position, $signatures, $attendance
             );
             $footerHtml  = $this->substituteVariables(
                 $template->footer_content ?? '',
                 $student, $exam, $sessionName, $printDate,
-                $marksResult, $schoolInfo, $logoUrl, $positions->get($student->id)
+                $marksResult, $schoolInfo, $logoUrl, $position, $signatures, $attendance
             );
 
             $reportCards[] = compact('student', 'headerHtml', 'footerHtml', 'marksResult', 'marks');
@@ -175,6 +188,29 @@ class ReportCardPrintController extends Controller
             'template', 'exam', 'subjects', 'reportCards',
             'schoolInfo', 'printDate', 'sessionName'
         ));
+    }
+
+    /** Best-effort attendance % for a student (— when no records exist). */
+    private function attendancePercent(int $studentId): string
+    {
+        try {
+            $summary = StudentAttendanceModel::getSummary($studentId);
+            $total   = array_sum($summary);
+            if ($total <= 0) {
+                return '—';
+            }
+            // Everything that isn't absence/leave counts as present.
+            $present = $total;
+            foreach ($summary as $label => $count) {
+                $l = strtolower((string) $label);
+                if (str_contains($l, 'absent') || str_contains($l, 'leave')) {
+                    $present -= (int) $count;
+                }
+            }
+            return round(max($present, 0) / $total * 100) . '%';
+        } catch (\Throwable) {
+            return '—';
+        }
     }
 
     // ── Variable Substitution ─────────────────────────────────────────────────
@@ -188,14 +224,28 @@ class ReportCardPrintController extends Controller
         array  $marksResult,
         array  $school,
         string $logoUrl,
-        mixed  $position
+        mixed  $position,
+        array  $signatures = [],
+        string $attendance = '—'
     ): string {
         $parent  = $student->parents->first();
         $photoUrl = $student->profile_pic
             ? url(Storage::url($student->profile_pic))
             : url('dist/assets/img/user.jpg');
 
+        // 1st / 2nd / 3rd / 4th … for position.
+        $ordinal = function ($n): string {
+            $n = (int) $n;
+            if ($n <= 0) return '';
+            $suffix = ['th', 'st', 'nd', 'rd'];
+            $mod = $n % 100;
+            return $n . ($suffix[($mod - 20) % 10] ?? $suffix[$mod] ?? $suffix[0]);
+        };
+
+        $fmtDate = fn ($d) => $d ? Carbon::parse($d)->format('d F Y') : '';
+
         $map = [
+            // ── Student identity ──
             '{name}'              => trim($student->name . ' ' . $student->last_name),
             '{first_name}'        => $student->name ?? '',
             '{last_name}'         => $student->last_name ?? '',
@@ -206,33 +256,55 @@ class ReportCardPrintController extends Controller
             '{roll}'              => $student->roll_number ?? '',
             '{class}'             => $student->class_name ?? '',
             '{section}'           => $student->section_name ?? '',
-            '{birthday}'          => $student->date_of_birth ? Carbon::parse($student->date_of_birth)->format('d F Y') : '',
+            '{birthday}'          => $fmtDate($student->date_of_birth ?? null),
+            '{admission_date}'    => $fmtDate($student->admission_date ?? null),
             '{email}'             => $student->email ?? '',
             '{mobileno}'          => $student->mobile_number ?? '',
             '{blood_group}'       => $student->blood_group ?? '',
             '{religion}'          => $student->religion ?? '',
+            '{caste}'             => $student->caste ?? '',
+            '{category}'          => $student->category ?? '',
+            '{present_address}'   => $student->present_address ?? ($student->address ?? ''),
+            '{permanent_address}' => $student->permanent_address ?? '',
+            '{student_photo}'     => "<img src=\"{$photoUrl}\" alt=\"\" style=\"width:80px;height:96px;object-fit:cover;\">",
+
+            // ── Exam / result ──
             '{academic_session}'  => $session,
             '{exam_name}'         => $exam->name ?? '',
             '{print_date}'        => $printDate,
-            '{position}'          => $position ? "Rank: {$position}" : '',
+            '{position}'          => $ordinal($position),
             '{result}'            => $marksResult['is_pass'] ? 'PASS' : 'FAIL',
             '{gpa}'               => $marksResult['gpa_label'] ?? '',
-            '{percentage}'        => $marksResult['percentage'] ? number_format($marksResult['percentage'], 1) . '%' : '',
             '{cumulative_average}'=> $marksResult['gpa_label'] ?? '',
-            '{marks_table}'       => '', // filled separately in the view
-            '{student_photo}'     => "<img src=\"{$photoUrl}\" style=\"width:80px;height:100px;object-fit:cover;border-radius:4px;\">",
-            '{logo}'              => $logoUrl ? "<img src=\"{$logoUrl}\" style=\"height:60px;\">" : '',
-            '{institute_name}'    => $school['institute_name'],
-            '{institute_address}' => $school['institute_address'],
-            '{institute_email}'   => $school['institute_email'],
+            '{percentage}'        => $marksResult['percentage'] ? number_format($marksResult['percentage'], 1) . '%' : '',
+            '{attendance_percentage}' => $attendance,
+            '{class_average}'     => '',
+            '{subject_position}'  => '',
+            '{grading_scale}'     => '',
+            '{remark}'            => $marksResult['is_pass'] ? 'Promoted' : 'Needs Improvement',
+            '{teacher_comments}'  => '',
+            '{principal_comments}'=> '',
+            '{marks_table}'       => '', // print view renders the marks table itself
+
+            // ── Branding / signatures (logo is a URL — templates wrap it in <img src="{logo}">) ──
+            '{logo}'              => $logoUrl,
+            '{left_signature}'    => $signatures['left']   ?? '',
+            '{middle_signature}'  => $signatures['middle'] ?? '',
+            '{right_signature}'   => $signatures['right']  ?? '',
+            '{institute_name}'      => $school['institute_name'],
+            '{institute_address}'   => $school['institute_address'],
+            '{institute_email}'     => $school['institute_email'],
             '{institute_mobile_no}' => $school['institute_mobile_no'],
         ];
 
-        // XSS guard
+        // XSS guard — keep only safe layout tags (img allowed for logo/photo/signatures).
         $allowedTags = '<p><br><b><strong><i><em><u><span><div><h1><h2><h3><h4><ul><ol><li><table><tr><td><th><thead><tbody><img>';
         $html = strip_tags($html, $allowedTags);
 
-        return str_replace(array_keys($map), array_values($map), $html);
+        $html = str_replace(array_keys($map), array_values($map), $html);
+
+        // Final sweep: drop any unmapped {token} so nothing leaks as literal text.
+        return preg_replace('/\{[a-z0-9_]+\}/i', '', $html);
     }
 
     // ── Build Marks Data ──────────────────────────────────────────────────────

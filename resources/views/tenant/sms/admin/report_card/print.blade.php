@@ -60,6 +60,32 @@
         .rc-header { width: 100%; }
         .rc-footer { width: 100%; margin-top: 16px; }
 
+        /* Style the injected template HTML to match the Report Card Builder preview. */
+        .rc-header h1, .rc-footer h1 { font-size: 20pt; text-transform: uppercase; text-align: center; margin: 0; letter-spacing: .02em; }
+        .rc-header h2, .rc-footer h2 { font-size: 13pt; text-align: center; margin: 6px 0 0; }
+        .rc-header h3, .rc-footer h3 { font-size: 11pt; text-align: center; margin: 4px 0 0; }
+        .rc-header p, .rc-footer p { text-align: center; margin: 0; line-height: 1.35; }
+        .rc-header .school-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .rc-header .school-line > div { flex: 1; }
+        .rc-header .school-logo { height: 64px; width: 64px; object-fit: contain; }
+        .rc-header .exam-title, .rc-footer .print-date { font-size: 10pt; text-align: center; margin: 4px 0 10px; }
+        .rc-header .preset-student-line { text-align: center; font-weight: 700; text-transform: uppercase; margin-top: 14px; color: #1e3a8a; }
+        .rc-header table, .rc-footer table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+        .rc-header th, .rc-header td,
+        .rc-footer th, .rc-footer td { border: 1px solid #cbd5e1; font-size: 9.5pt; padding: 5px 9px; text-align: left; vertical-align: middle; }
+        .rc-header th, .rc-footer th { background: #f1f5f9; font-weight: 700; }
+        .rc-header .photo-cell { text-align: center; width: 96px; }
+        .rc-header .photo-cell img { width: 80px; height: 96px; object-fit: cover; }
+        .rc-footer .grading-scale th, .rc-footer .grading-scale td { text-align: center; }
+        .rc-footer .signature-row { display: flex; justify-content: space-between; gap: 16px; margin-top: 36px; }
+        .rc-footer .signature-row > div { border-top: 1px solid #111827; padding-top: 6px; text-align: center; width: 30%; font-size: 9.5pt; }
+        .rc-footer .signature-row > div img { display: block; margin: 0 auto 4px; }
+        .rc-footer .signature-row span { display: block; }
+        /* The preset div opens in the header and closes in the footer (split across two
+           containers here), so neutralise its border — the .report-card frame is the visible edge. */
+        .rc-header .report-preset, .rc-footer .report-preset { border: none; padding: 0; }
+        .report-neb-two { font-family: 'Noto Serif', Georgia, serif; }
+
         /* ── Marks table ── */
         .marks-section { padding: 12px 20px; }
         .marks-section h6 {
