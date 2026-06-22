@@ -37,6 +37,7 @@
                 </div>
             </div>
             <div class="col-sm-4 text-end">
+                <a href="{{ route('admin.academic.lesson-plans.print', $lessonPlan) }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm"><i class="bi bi-printer me-1"></i>Print</a>
                 <a href="{{ route('admin.academic.lesson-plans.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
             </div>
         </div>

@@ -523,6 +523,7 @@ Route::prefix('academic')->name('academic.')->middleware(['auth', 'tenant_auth',
     Route::post  ('course-plans/{coursePlan}/review',          [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'review'])->name('course-plans.review');
     Route::post  ('course-plans/{coursePlan}/reorder-units',   [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'reorderUnits'])->name('course-plans.reorder');
     Route::post  ('course-plans/{coursePlan}/clone',           [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'clonePlan'])->name('course-plans.clone');
+    Route::get   ('course-plans/{coursePlan}/print',           [\App\Http\Controllers\Tenant\SMS\Admin\Academic\CoursePlanController::class, 'printPlan'])->name('course-plans.print');
 
     // Lesson Plans
     Route::get   ('lesson-plans',                              [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'index'])->name('lesson-plans.index');
@@ -533,6 +534,7 @@ Route::prefix('academic')->name('academic.')->middleware(['auth', 'tenant_auth',
     Route::post  ('lesson-plans/{lessonPlan}/review',          [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'review'])->name('lesson-plans.review');
     Route::post  ('lesson-plans/{lessonPlan}/log-execution',   [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'logExecution'])->name('lesson-plans.log');
     Route::post  ('lesson-plans/cascade-shift',                [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'cascadeShift'])->name('lesson-plans.cascade');
+    Route::get   ('lesson-plans/{lessonPlan}/print',           [\App\Http\Controllers\Tenant\SMS\Admin\Academic\LessonPlanController::class, 'print'])->name('lesson-plans.print');
 });
 
 Route::prefix('report-card')->name('report-card.')->middleware('check_feature:examination')->group(function () {

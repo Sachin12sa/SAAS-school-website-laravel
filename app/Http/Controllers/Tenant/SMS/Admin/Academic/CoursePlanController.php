@@ -9,10 +9,12 @@ use App\Models\AcademicSessionModel;
 use App\Models\ClassModel;
 use App\Models\ClassSubjectModel;
 use App\Models\ExamTerm;
+use App\Models\SiteSetting;
 use App\Services\Academic\CoursePlanAnalyticsService;
 use App\Services\Academic\CoursePlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class CoursePlanController extends Controller
 {
@@ -285,6 +287,40 @@ class CoursePlanController extends Controller
             : collect();
 
         return view('tenant.sms.admin.academic.course_plan.coordinator', compact('overview', 'classes', 'sessions', 'sessionId', 'classId', 'pending'));
+    }
+
+    /** Printable course plan (browser print → PDF). */
+    public function printPlan(CoursePlan $coursePlan)
+    {
+        $this->authorizeView($coursePlan);
+        $coursePlan->load([
+            'units.targetTerm', 'teacher:id,name', 'subject:id,name', 'classModel:id,name',
+            'program:id,name', 'programLevel:id,label', 'batch:id,name', 'academicSession:id,name',
+        ]);
+        $progress = $this->analytics->progressReport($coursePlan);
+
+        return view('tenant.sms.admin.academic.course_plan.print', [
+            'coursePlan' => $coursePlan,
+            'progress'   => $progress,
+            'school'     => $this->schoolInfo(),
+        ]);
+    }
+
+    /** School identity for print headers. */
+    private function schoolInfo(): array
+    {
+        $rawLogo = SiteSetting::get('school_logo') ?: SiteSetting::get('logo');
+        $logo = $rawLogo
+            ? (str_starts_with($rawLogo, '/') || str_starts_with($rawLogo, 'http') ? url($rawLogo) : url(Storage::url($rawLogo)))
+            : '';
+
+        return [
+            'name'    => SiteSetting::get('institute_name', tenant('name') ?? 'School'),
+            'address' => SiteSetting::get('institute_address', ''),
+            'phone'   => SiteSetting::get('institute_phone', ''),
+            'email'   => SiteSetting::get('institute_email', ''),
+            'logo'    => $logo,
+        ];
     }
 
     private function authorizeView(CoursePlan $plan): void
