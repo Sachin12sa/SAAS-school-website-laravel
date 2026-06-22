@@ -126,8 +126,19 @@ class AppServiceProvider extends ServiceProvider
         //   2. Per IP: 20 attempts/hour. Stops one machine trying many accounts.
         // Key uses the 'email' field which LoginController also accepts as username.
         RateLimiter::for('login', function (Request $request) {
+            // Per-tenant override via School Settings → Security (1–20, default 5).
+            $maxPerMin = 5;
+            try {
+                $configured = (int) \App\Models\SiteSetting::get('login_max_attempts', 5);
+                if ($configured >= 1 && $configured <= 20) {
+                    $maxPerMin = $configured;
+                }
+            } catch (\Throwable) {
+                // tenant/setting unavailable — keep the safe default
+            }
+
             return [
-                Limit::perMinute(5)
+                Limit::perMinute($maxPerMin)
                     ->by(strtolower((string) $request->input('email', '')).'|'.$request->ip())
                     ->response(function () {
                         return back()

@@ -61,10 +61,13 @@ class ForgotPasswordController extends Controller
 
     public function resetPassword(Request $request)
     {
+        // Honour the school's password policy (floor 8 for safety).
+        $minLength = max(8, min(64, (int) \App\Models\SiteSetting::get('password_min_length', 8)));
+
         $request->validate([
             'token'                 => ['required'],
             'email'                 => ['required', 'email'],
-            'password'              => ['required', 'min:8', 'confirmed'],
+            'password'              => ['required', 'min:' . $minLength, 'confirmed'],
         ]);
 
         $status = Password::reset(
