@@ -60,6 +60,21 @@
                                 <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#approveModal"><i class="bi bi-check-lg me-1"></i>Approve</button>
                                 <button class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#revisionModal"><i class="bi bi-arrow-counterclockwise me-1"></i>Request Revision</button>
                             @endif
+                            @if(($sessions ?? collect())->count())
+                                <form method="POST" action="{{ route('admin.academic.course-plans.clone', $coursePlan) }}" class="d-flex gap-1"
+                                    onsubmit="return confirm('Clone this plan and its units into the selected session as a new draft?')">
+                                    @csrf
+                                    <select name="target_session_id" class="form-select form-select-sm" style="width:auto;" required>
+                                        <option value="">Clone to session…</option>
+                                        @foreach($sessions as $s)
+                                            @if($s->id !== $coursePlan->academic_session_id)
+                                                <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-files me-1"></i>Clone</button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </div>

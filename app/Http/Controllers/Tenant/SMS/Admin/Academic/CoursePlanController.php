@@ -91,8 +91,31 @@ class CoursePlanController extends Controller
 
         $progress = $this->analytics->progressReport($coursePlan);
         $examTerms = ExamTerm::orderBy('sort_order')->get();
+        $sessions  = AcademicSessionModel::orderByDesc('start_date')->get();
 
-        return view('tenant.sms.admin.academic.course_plan.show', compact('coursePlan', 'progress', 'examTerms'));
+        return view('tenant.sms.admin.academic.course_plan.show', compact('coursePlan', 'progress', 'examTerms', 'sessions'));
+    }
+
+    /** Clone this plan (and its units) into another academic session as a draft. */
+    public function clonePlan(Request $request, CoursePlan $coursePlan)
+    {
+        $this->authorizeView($coursePlan);
+        $targetId = (int) $request->validate([
+            'target_session_id' => 'required|exists:academic_sessions,id',
+        ])['target_session_id'];
+
+        // Respect the one-plan-per-class-subject-per-session rule.
+        $existing = CoursePlan::where('class_subject_id', $coursePlan->class_subject_id)
+            ->where('academic_session_id', $targetId)
+            ->first();
+        if ($existing) {
+            return redirect()->route('admin.academic.course-plans.show', $existing)
+                ->with('warning', 'A plan for this class-subject already exists in that session — opening it.');
+        }
+
+        $new = $this->service->clonePlan($coursePlan, $targetId, Auth::id());
+        return redirect()->route('admin.academic.course-plans.show', $new)
+            ->with('success', 'Course plan cloned with ' . $new->units()->count() . ' unit(s) as a new draft — review and submit.');
     }
 
     /** Store a unit within a plan. */
@@ -160,6 +183,7 @@ class CoursePlanController extends Controller
         abort_unless($coursePlan->isSubmittable(), 422, 'Only draft or revision plans can be submitted.');
         abort_if($coursePlan->units()->count() === 0, 422, 'Add at least one unit before submitting for review.');
         $coursePlan->update(['status' => CoursePlan::STATUS_PENDING_REVIEW]);
+        app(\App\Services\Academic\AcademicPlanNotifier::class)->coursePlanSubmitted($coursePlan);
         return back()->with('success', 'Plan submitted for coordinator review.');
     }
 
