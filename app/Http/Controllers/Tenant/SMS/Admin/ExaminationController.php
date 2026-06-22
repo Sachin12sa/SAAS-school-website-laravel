@@ -1126,10 +1126,10 @@ HTML;
 
         if ($request->filled('exam_id') && $request->filled('class_id')) {
             $positions = \DB::table('exam_positions')
-                ->where('tenant_id', tenant('id'))
-                ->where('exam_id', $request->exam_id)
-                ->where('class_id', $request->class_id)
-                ->when($request->filled('section_id'), fn ($q) => $q->where('section_id', $request->section_id))
+                ->where('exam_positions.tenant_id', tenant('id'))
+                ->where('exam_positions.exam_id', $request->exam_id)
+                ->where('exam_positions.class_id', $request->class_id)
+                ->when($request->filled('section_id'), fn ($q) => $q->where('exam_positions.section_id', $request->section_id))
                 ->join('users', 'users.id', '=', 'exam_positions.student_id')
                 ->select('exam_positions.*', 'users.name', 'users.last_name', 'users.admission_number')
                 ->orderBy('exam_positions.class_rank')
