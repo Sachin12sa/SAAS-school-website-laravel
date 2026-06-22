@@ -1417,9 +1417,9 @@
 
             function sampleContent(html) {
                 const replacements = {
-                    '{logo}': schoolProfile.logo
-                        ? `<img src="${escapeHtml(schoolProfile.logo)}" alt="Logo" class="school-logo">`
-                        : '<span style="display:inline-block;width:58px;height:58px;border:1px solid #d1d5db;line-height:58px;text-align:center;">Logo</span>',
+                    // {logo} is a URL — templates wrap it in <img src="{logo}">. (Emitting an
+                    // <img> here would nest inside that tag and break the markup.)
+                    '{logo}': schoolProfile.logo ? escapeHtml(schoolProfile.logo) : '',
                     '{student_photo}': '<span style="display:inline-block;width:84px;height:96px;border:1px solid #9ca3af;line-height:96px;text-align:center;">Photo</span>',
                     '{institute_name}': escapeHtml(schoolProfile.name),
                     '{institute_address}': escapeHtml(schoolProfile.address),
