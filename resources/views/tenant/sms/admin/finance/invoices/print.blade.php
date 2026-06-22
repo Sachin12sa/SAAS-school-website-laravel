@@ -99,9 +99,9 @@
             <tr>
                 <td>{{ $i + 1 }}</td>
                 <td>{{ $line->description }}</td>
-                <td class="text-right">Rs. {{ number_format($line->unit_amount, 2) }}</td>
-                <td class="text-right">{{ $line->discount_amount > 0 ? '− Rs. '.number_format($line->discount_amount, 2) : '—' }}</td>
-                <td class="text-right"><strong>Rs. {{ number_format($line->net_amount, 2) }}</strong></td>
+                <td class="text-right">{{ money($line->unit_amount) }}</td>
+                <td class="text-right">{{ $line->discount_amount > 0 ? '− '.money($line->discount_amount) : '—' }}</td>
+                <td class="text-right"><strong>{{ money($line->net_amount) }}</strong></td>
             </tr>
             @endforeach
         </tbody>
@@ -109,23 +109,23 @@
             @if($invoice->discount_total > 0)
             <tr class="total-row">
                 <td colspan="4" style="text-align:right">Total Discount:</td>
-                <td style="text-align:right;color:#dc2626">− Rs. {{ number_format($invoice->discount_total, 2) }}</td>
+                <td style="text-align:right;color:#dc2626">− {{ money($invoice->discount_total) }}</td>
             </tr>
             @endif
             <tr class="total-row grand">
                 <td colspan="4" style="text-align:right">Total Payable:</td>
-                <td style="text-align:right">Rs. {{ number_format($invoice->net_amount, 2) }}</td>
+                <td style="text-align:right">{{ money($invoice->net_amount) }}</td>
             </tr>
             @if($invoice->paid_amount > 0)
             <tr class="total-row">
                 <td colspan="4" style="text-align:right;color:#16a34a">Amount Paid:</td>
-                <td style="text-align:right;color:#16a34a">Rs. {{ number_format($invoice->paid_amount, 2) }}</td>
+                <td style="text-align:right;color:#16a34a">{{ money($invoice->paid_amount) }}</td>
             </tr>
             @endif
             @if($invoice->balance > 0)
             <tr class="total-row" style="background:#fef2f2">
                 <td colspan="4" style="text-align:right;color:#dc2626;font-weight:700">Balance Due:</td>
-                <td style="text-align:right;color:#dc2626;font-weight:700">Rs. {{ number_format($invoice->balance, 2) }}</td>
+                <td style="text-align:right;color:#dc2626;font-weight:700">{{ money($invoice->balance) }}</td>
             </tr>
             @endif
         </tfoot>

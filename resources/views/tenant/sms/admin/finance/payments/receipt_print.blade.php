@@ -42,17 +42,17 @@
         @foreach($allocations as $alloc)
         <tr>
             <td>{{ $alloc->invoiceLine?->description ?? 'Fee' }}</td>
-            <td class="right">Rs. {{ number_format($alloc->allocated_amount, 2) }}</td>
+            <td class="right">{{ money($alloc->allocated_amount) }}</td>
         </tr>
         @endforeach
-        <tr class="total-row"><td>TOTAL RECEIVED</td><td class="right">Rs. {{ number_format($payment->amount, 2) }}</td></tr>
+        <tr class="total-row"><td>TOTAL RECEIVED</td><td class="right">{{ money($payment->amount) }}</td></tr>
     </table>
 
     <div class="divider"></div>
 
     <div class="meta-row"><span>Method:</span><span>{{ $payment->method_label }}</span></div>
     @if($payment->transaction_reference)<div class="meta-row"><span>Ref:</span><span>{{ $payment->transaction_reference }}</span></div>@endif
-    <div class="meta-row"><span>Balance:</span><strong class="{{ $invoice->balance > 0 ? '' : '' }}">Rs. {{ number_format($invoice->balance, 2) }}</strong></div>
+    <div class="meta-row"><span>Balance:</span><strong class="{{ $invoice->balance > 0 ? '' : '' }}">{{ money($invoice->balance) }}</strong></div>
 
     @if($invoice->isPaid())
     <div style="text-align:center;margin-top:8px">
