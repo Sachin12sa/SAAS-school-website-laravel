@@ -62,4 +62,33 @@ class SiteSetting extends Model
         );
         static::bustCache();
     }
+
+    /**
+     * Set many settings in ONE upsert and bust the cache once — far cheaper than
+     * calling set() in a loop (which writes + busts the cache per key).
+     *
+     * @param  array<string,mixed>  $values  key => value
+     */
+    public static function setMany(array $values): void
+    {
+        if (empty($values)) {
+            return;
+        }
+
+        $tenantId = tenant('id');
+        $now = now();
+        $rows = [];
+        foreach ($values as $key => $value) {
+            $rows[] = [
+                'tenant_id'  => $tenantId,
+                'key'        => (string) $key,
+                'value'      => $value ?? '',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        static::upsert($rows, ['tenant_id', 'key'], ['value', 'updated_at']);
+        static::bustCache();
+    }
 }
