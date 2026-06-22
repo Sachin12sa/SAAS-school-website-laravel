@@ -109,7 +109,10 @@ class CoursePlanService
             }
         });
 
-        return $plan->fresh();
+        $fresh = $plan->fresh();
+        app(AcademicPlanNotifier::class)->coursePlanReviewed($fresh, $decision);
+
+        return $fresh;
     }
 
     /**
@@ -132,6 +135,46 @@ class CoursePlanService
             foreach ($orderMap as $unitId => $order) {
                 CoursePlanUnit::where('id', $unitId)->where('course_plan_id', $plan->id)->update(['sort_order' => $order]);
             }
+        });
+    }
+
+    /**
+     * Clone a course plan (and all its units) into another academic session as a
+     * fresh draft. Progress counters and session-specific target dates are reset;
+     * lesson plans are NOT copied (those are daily execution for a given year).
+     */
+    public function clonePlan(CoursePlan $source, int $targetSessionId, int $userId): CoursePlan
+    {
+        $targetSession = AcademicSessionModel::find($targetSessionId);
+
+        return DB::transaction(function () use ($source, $targetSessionId, $userId, $targetSession) {
+            $new = CoursePlan::create([
+                'academic_session_id'   => $targetSessionId,
+                'class_subject_id'      => $source->class_subject_id,
+                'class_id'              => $source->class_id,
+                'subject_id'            => $source->subject_id,
+                'teacher_id'            => $source->teacher_id,
+                'level_track'           => $source->level_track,
+                'title'                 => $source->title,
+                'academic_year_label'   => $targetSession?->name ?? $source->academic_year_label,
+                'description'           => $source->description,
+                'total_planned_periods' => $source->total_planned_periods,
+                'total_weightage_marks' => $source->total_weightage_marks,
+                'status'                => CoursePlan::STATUS_DRAFT,
+                'created_by'            => $userId,
+            ]);
+
+            foreach ($source->units()->orderBy('sort_order')->get() as $unit) {
+                $copy = $unit->replicate(); // copies all attributes incl. JSON, minus id/timestamps
+                $copy->course_plan_id          = $new->id;
+                $copy->actual_periods_executed = 0;
+                $copy->completion_status       = 'not_started';
+                $copy->target_completion_date  = null; // year-specific — re-set in the new session
+                $copy->created_by              = $userId;
+                $copy->save();
+            }
+
+            return $new;
         });
     }
 }

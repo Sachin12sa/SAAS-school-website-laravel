@@ -46,8 +46,9 @@ class LessonPlanService
     public function submitForReview(LessonPlan $lessonPlan, int $teacherId): LessonPlan
     {
         abort_unless($lessonPlan->teacher_id === $teacherId, 403, 'Only the owner can submit for review.');
-        abort_unless($lessonPlan->status === LessonPlan::STATUS_DRAFT, 422, 'Only draft plans can be submitted.');
+        abort_unless(in_array($lessonPlan->status, [LessonPlan::STATUS_DRAFT, LessonPlan::STATUS_REVISION], true), 422, 'Only draft or revision plans can be submitted.');
         $lessonPlan->update(['status' => LessonPlan::STATUS_PENDING]);
+        app(AcademicPlanNotifier::class)->lessonPlanSubmitted($lessonPlan);
         return $lessonPlan;
     }
 
@@ -75,7 +76,9 @@ class LessonPlanService
                 ]);
             }
         });
-        return $lessonPlan->fresh();
+        $fresh = $lessonPlan->fresh();
+        app(AcademicPlanNotifier::class)->lessonPlanReviewed($fresh, $decision);
+        return $fresh;
     }
 
     /**
