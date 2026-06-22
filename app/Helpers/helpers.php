@@ -31,3 +31,22 @@ if (! function_exists('bs_datetime')) {
         return NepaliCalendar::format($carbon, $fmt).' '.$carbon->format('h:i A');
     }
 }
+
+if (! function_exists('money')) {
+    /**
+     * Format an amount using the school's configured currency symbol + position
+     * (School Settings → Finance). Falls back to the legacy 'currency' setting,
+     * then 'Rs'. Symbol position: 'before' (Rs 1,200.00) or 'after' (1,200.00 €).
+     *
+     * Reads from SiteSetting's request cache, so it's cheap to call in loops.
+     */
+    function money($amount, int $decimals = 2): string
+    {
+        $symbol = \App\Models\SiteSetting::get('currency_symbol')
+            ?: \App\Models\SiteSetting::get('currency', 'Rs');
+        $position = \App\Models\SiteSetting::get('currency_position', 'before') === 'after' ? 'after' : 'before';
+        $number = number_format((float) $amount, $decimals);
+
+        return $position === 'after' ? "{$number} {$symbol}" : "{$symbol} {$number}";
+    }
+}
