@@ -158,8 +158,8 @@ class CoursePlanService
                 'title'                 => $source->title,
                 'academic_year_label'   => $targetSession?->name ?? $source->academic_year_label,
                 'description'           => $source->description,
-                'total_planned_periods' => $source->total_planned_periods,
-                'total_weightage_marks' => $source->total_weightage_marks,
+                'total_planned_periods' => $source->total_planned_periods ?? 0,
+                'total_weightage_marks' => $source->total_weightage_marks ?? 0,
                 'status'                => CoursePlan::STATUS_DRAFT,
                 'created_by'            => $userId,
             ]);
