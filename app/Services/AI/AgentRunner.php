@@ -3,7 +3,9 @@
 namespace App\Services\AI;
 
 use App\Models\User;
+use App\Services\AI\Providers\AIProviderInterface;
 use App\Services\AI\Providers\GroqProvider;
+use App\Services\AI\Providers\SupportsToolCalling;
 use App\Services\AI\Tools\AiToolRegistry;
 
 /**
@@ -33,10 +35,25 @@ class AgentRunner
      *               promptTokens: int, completionTokens: int, model: string,
      *               toolsUsed: array<int,string>}
      */
-    public function run(array $messages, User $user, string $model, int $maxTokens, float $temperature = 0.5, bool $allowWrites = false): array
+    public function run(array $messages, User $user, string $model, int $maxTokens, float $temperature = 0.5, bool $allowWrites = false, ?AIProviderInterface $provider = null): array
     {
-        $provider = new GroqProvider();
-        $tools    = $this->toolSchemas($allowWrites);
+        $provider = $provider ?? new GroqProvider();
+
+        // Provider can't do tools → fall back to a single plain answer (graceful).
+        if (! $provider instanceof SupportsToolCalling) {
+            $resp = $provider->chat($messages, $model, $maxTokens, $temperature);
+            return [
+                'success'          => $resp->success,
+                'content'          => $resp->content,
+                'error'            => $resp->error,
+                'promptTokens'     => $resp->promptTokens,
+                'completionTokens' => $resp->completionTokens,
+                'model'            => $resp->model,
+                'toolsUsed'        => [],
+            ];
+        }
+
+        $tools = $this->toolSchemas($allowWrites);
 
         $promptTokens = 0;
         $completionTokens = 0;

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  * Switch the active provider via SiteSetting 'ai_provider' = 'openai'.
  * This class must NEVER throw — all exceptions return AIResponse::failure().
  */
-class OpenAIProvider implements AIProviderInterface
+class OpenAIProvider implements AIProviderInterface, SupportsToolCalling
 {
     /**
      * gpt-4o-mini pricing in USD per token.
@@ -184,6 +184,61 @@ class OpenAIProvider implements AIProviderInterface
                 model:      $model,
                 durationMs: (int) ((hrtime(true) - $startNs) / 1_000_000),
             );
+        }
+    }
+
+    /** Tool-calling turn (OpenAI-native format). Mirrors GroqProvider::chatWithTools. */
+    public function chatWithTools(array $messages, string $model, int $maxTokens, float $temperature, array $tools = []): array
+    {
+        $startNs = hrtime(true);
+
+        try {
+            $payload = [
+                'model'       => $model,
+                'max_tokens'  => $maxTokens,
+                'temperature' => $temperature,
+                'messages'    => $messages,
+            ];
+            if (! empty($tools)) {
+                $payload['tools']       = $tools;
+                $payload['tool_choice'] = 'auto';
+            }
+
+            $response = Http::timeout(self::TIMEOUT_SECONDS)
+                ->withHeaders([
+                    'Authorization' => 'Bearer ' . config('services.openai.key'),
+                    'Content-Type'  => 'application/json',
+                ])
+                ->post(self::API_URL, $payload);
+
+            $durationMs = (int) ((hrtime(true) - $startNs) / 1_000_000);
+
+            if ($response->failed()) {
+                return [
+                    'ok'         => false,
+                    'error'      => $response->json('error.message', 'HTTP ' . $response->status()),
+                    'durationMs' => $durationMs,
+                ];
+            }
+
+            $data = $response->json();
+
+            return [
+                'ok'               => true,
+                'message'          => $data['choices'][0]['message'] ?? ['role' => 'assistant', 'content' => ''],
+                'finish_reason'    => $data['choices'][0]['finish_reason'] ?? null,
+                'promptTokens'     => $data['usage']['prompt_tokens']     ?? 0,
+                'completionTokens' => $data['usage']['completion_tokens'] ?? 0,
+                'model'            => $data['model'] ?? $model,
+                'durationMs'       => $durationMs,
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('OpenAIProvider::chatWithTools error', ['message' => $e->getMessage()]);
+            return [
+                'ok'         => false,
+                'error'      => 'OpenAI error: ' . $e->getMessage(),
+                'durationMs' => (int) ((hrtime(true) - $startNs) / 1_000_000),
+            ];
         }
     }
 

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  * Cost is effectively $0 on the free tier.
  * This provider reports cost as 0.0 in usage logs (no per-token billing on free).
  */
-class GroqProvider implements AIProviderInterface
+class GroqProvider implements AIProviderInterface, SupportsToolCalling
 {
     private const API_URL       = 'https://api.groq.com/openai/v1/chat/completions';
     private const TIMEOUT_SECS  = 30;   // Groq is very fast — 30 s is generous
