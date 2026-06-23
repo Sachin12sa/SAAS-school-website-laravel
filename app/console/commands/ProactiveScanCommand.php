@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Tenant;
+use App\Services\AI\Proactive\ChronicAbsenceRule;
 use App\Services\AI\Proactive\OverdueFeesNoticeRule;
 use App\Services\AI\Proactive\ProactiveAgent;
 use App\Services\AI\Proactive\ProactiveRule;
@@ -71,6 +72,7 @@ class ProactiveScanCommand extends Command
     {
         return [
             new OverdueFeesNoticeRule(),
+            new ChronicAbsenceRule(),
         ];
     }
 }
