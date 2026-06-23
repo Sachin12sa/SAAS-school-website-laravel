@@ -127,6 +127,13 @@ return [
     // Model: gemini-2.5-flash — 500 req/day free, fast, multi-turn capable.
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
+
+        // Embeddings (free tier) — powers semantic search over the AI Knowledge Base.
+        // text-embedding-004: 768-dim, generous free quota. Reuses the same GEMINI_API_KEY.
+        'embedding_model'   => env('GEMINI_EMBEDDING_MODEL', 'text-embedding-004'),
+        // Min cosine similarity for the KB "answer directly" fast-path (conservative;
+        // below this the bot falls through to the full LLM with retrieved context).
+        'embedding_match_threshold' => (float) env('GEMINI_EMBEDDING_MATCH_THRESHOLD', 0.75),
     ],
 
 ];

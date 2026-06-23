@@ -7,6 +7,7 @@ use App\Models\AiKnowledgeEntry;
 use App\Models\SiteSetting;
 use App\Services\AI\AIFeatures;
 use App\Services\AI\AIService;
+use App\Services\AI\EmbeddingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,6 +30,7 @@ class AiKnowledgeBaseController extends Controller
 {
     public function __construct(
         private readonly AIService $aiService,
+        private readonly EmbeddingService $embeddings,
     ) {}
 
     // ── List + add form ───────────────────────────────────────────────────────
@@ -55,7 +57,7 @@ class AiKnowledgeBaseController extends Controller
             'content'  => ['required', 'string', 'max:5000'],
         ]);
 
-        AiKnowledgeEntry::create([
+        $entry = AiKnowledgeEntry::create([
             'tenant_id'  => tenant('id'),
             'title'      => $data['title'],
             'category'   => $data['category'] ?: null,
@@ -63,6 +65,9 @@ class AiKnowledgeBaseController extends Controller
             'is_active'  => true,
             'created_by' => Auth::id(),
         ]);
+
+        // Best-effort: embed for semantic search (no-op if Gemini key is unset).
+        $this->embeddings->embedEntry($entry);
 
         return redirect()
             ->route('admin.ai.knowledge-base')
@@ -93,12 +98,21 @@ class AiKnowledgeBaseController extends Controller
             'is_active' => ['boolean'],
         ]);
 
+        // Re-embed when the text changed, or to backfill an entry that never got one.
+        $needsEmbed = ! $entry->hasEmbedding()
+            || $entry->title !== $data['title']
+            || $entry->content !== $data['content'];
+
         $entry->update([
             'title'     => $data['title'],
             'category'  => $data['category'] ?: null,
             'content'   => $data['content'],
             'is_active' => (bool) ($data['is_active'] ?? true),
         ]);
+
+        if ($needsEmbed) {
+            $this->embeddings->embedEntry($entry);
+        }
 
         return redirect()
             ->route('admin.ai.knowledge-base')

@@ -20,11 +20,22 @@ class AiKnowledgeEntry extends Model
 
     protected $fillable = [
         'tenant_id', 'title', 'category', 'content', 'is_active', 'created_by',
+        'embedding', 'embedding_model', 'embedded_at',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active'   => 'boolean',
+            'embedding'   => 'array',     // JSON array of floats (the vector)
+            'embedded_at' => 'datetime',
+        ];
+    }
+
+    /** True when this entry has a usable embedding vector for semantic search. */
+    public function hasEmbedding(): bool
+    {
+        return is_array($this->embedding) && count($this->embedding) > 0;
     }
 
     /** Canonical categories shown in the UI. */

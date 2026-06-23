@@ -49,6 +49,11 @@ class AppServiceProvider extends ServiceProvider
             $registry->register(new \App\Services\AI\Tools\PostNoticeTool());
             return $registry;
         });
+
+        // KB retriever — scoped so the fast-path (bestMatch) and the context
+        // builder (topK) share one instance per request, embedding the query
+        // (Gemini) at most once instead of twice.
+        $this->app->scoped(\App\Services\AI\KnowledgeRetriever::class);
     }
 
     public function boot(): void
