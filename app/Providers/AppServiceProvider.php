@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
             $registry->register(new \App\Services\AI\Tools\GetStudentAttendanceSummaryTool());
             $registry->register(new \App\Services\AI\Tools\GetStudentFeeStatusTool());
             $registry->register(new \App\Services\AI\Tools\GetUpcomingExamsTool());
+            $registry->register(new \App\Services\AI\Tools\GetClassTimetableTool());
             $registry->register(new \App\Services\AI\Tools\PostNoticeTool());
             return $registry;
         });

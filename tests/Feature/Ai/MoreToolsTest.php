@@ -112,4 +112,32 @@ class MoreToolsTest extends TestCase
         $this->assertSame(0, app(ProactiveAgent::class)->scan([new ChronicAbsenceRule()]));
         $this->assertDatabaseMissing('ai_action_drafts', ['tool' => 'post_notice']);
     }
+
+    public function test_class_timetable_tool_returns_the_class_periods(): void
+    {
+        $now     = now();
+        $student = $this->createTenantUser($this->tenant, ['user_type' => 3, 'class_id' => $this->classId]);
+
+        $subjectId = DB::table('subjects')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'name' => 'Mathematics',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $weekId = DB::table('weeks')->insertGetId([
+            'name' => 'Sunday', 'sort_order' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('class_subject_timetables')->insert([
+            'tenant_id' => $this->tenant->id, 'class_id' => $this->classId,
+            'subject_id' => $subjectId, 'week_id' => $weekId,
+            'start_time' => '10:00', 'end_time' => '10:45', 'is_break' => 0, 'is_delete' => 0,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        // Student → their own class timetable (class_id arg ignored).
+        $out = app(AiToolRegistry::class)->run('get_class_timetable', [], $student);
+
+        $this->assertTrue($out['ok']);
+        $this->assertCount(1, $out['result']['periods']);
+        $this->assertSame('Mathematics', $out['result']['periods'][0]['subject']);
+        $this->assertSame('Sunday', $out['result']['periods'][0]['day']);
+    }
 }
