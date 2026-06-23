@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ai;
 
+use App\Models\AiModelPolicy;
 use App\Models\SiteSetting;
 use App\Models\Tenant;
 use App\Models\TenantFeature;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Services\AI\AIFeatures;
 use App\Services\AI\AIService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
@@ -95,6 +97,47 @@ class GovernedAgenticChatTest extends TestCase
         $this->assertSame('The library closes at 5 PM.', $out['content']);
         $this->assertDatabaseHas('ai_usage_logs', [
             'feature_key' => 'ai_copilot',
+            'status'      => 'success',
+        ]);
+    }
+
+    public function test_smart_tier_routes_to_a_tool_capable_provider(): void
+    {
+        SiteSetting::set('ai_consent_given', 'true');
+        TenantFeature::create([
+            'tenant_id' => $this->tenant->id, 'feature' => AIFeatures::COPILOT, 'expires_at' => null,
+        ]);
+        // Super-admin policy: the 'standard' tier maps to Claude (tool-capable).
+        AiModelPolicy::create([
+            'provider' => 'claude', 'display_name' => 'Claude', 'model_key' => 'claude-test',
+            'quality_tier' => 'standard', 'credit_weight' => 2, 'daily_global_limit' => 1000,
+            'enabled' => true, 'priority' => 1,
+        ]);
+        Cache::flush(); // bestForTier() reads a cached policy list
+
+        Http::fake(['api.anthropic.com/*' => Http::response([
+            'model'       => 'claude-test',
+            'stop_reason' => 'end_turn',
+            'content'     => [['type' => 'text', 'text' => 'Smart answer.']],
+            'usage'       => ['input_tokens' => 30, 'output_tokens' => 8],
+        ], 200)]);
+
+        $out = $this->service()->chatWithTools(
+            AIFeatures::COPILOT,
+            [['role' => 'user', 'content' => 'hello']],
+            $this->admin,
+            false,
+            900,
+            0.4,
+            'standard', // quality tier → routes to Claude
+        );
+
+        $this->assertTrue($out['success']);
+        $this->assertSame('Smart answer.', $out['content']);
+        // Logged against the provider actually used (Claude), not the Groq default.
+        $this->assertDatabaseHas('ai_usage_logs', [
+            'feature_key' => 'ai_copilot',
+            'provider'    => 'claude',
             'status'      => 'success',
         ]);
     }
