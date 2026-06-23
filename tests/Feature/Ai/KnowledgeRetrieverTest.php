@@ -75,6 +75,6 @@ class KnowledgeRetrieverTest extends TestCase
 
     public function test_top_k_is_empty_when_nothing_matches(): void
     {
-        $this->assertTrue($this->retriever()->topK('zzz nonexistent term')->isEmpty());
+        $this->assertTrue($this->retriever()->topK('asdfgh qwerty zxcvbn')->isEmpty());
     }
 }
