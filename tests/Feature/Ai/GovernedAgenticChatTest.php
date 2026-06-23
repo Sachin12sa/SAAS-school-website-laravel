@@ -107,11 +107,12 @@ class GovernedAgenticChatTest extends TestCase
         TenantFeature::create([
             'tenant_id' => $this->tenant->id, 'feature' => AIFeatures::COPILOT, 'expires_at' => null,
         ]);
-        // Super-admin policy: the 'standard' tier maps to Claude (tool-capable).
-        AiModelPolicy::create([
-            'provider' => 'claude', 'display_name' => 'Claude', 'model_key' => 'claude-test',
-            'quality_tier' => 'standard', 'credit_weight' => 2, 'daily_global_limit' => 1000,
-            'enabled' => true, 'priority' => 1,
+        // Make the 'standard' tier resolve to Claude (tool-capable). Policies are
+        // pre-seeded with a unique provider, so steer the tier onto the existing
+        // Claude row and disable the others for this tier.
+        AiModelPolicy::query()->update(['enabled' => false]);
+        AiModelPolicy::where('provider', 'claude')->update([
+            'quality_tier' => 'standard', 'enabled' => true, 'priority' => 0, 'model_key' => 'claude-test',
         ]);
         Cache::flush(); // bestForTier() reads a cached policy list
 
