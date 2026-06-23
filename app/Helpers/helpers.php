@@ -12,7 +12,9 @@ if (! function_exists('bs_date')) {
      */
     function bs_date($date, string $fmt = 'Y-m-d'): string
     {
-        return NepaliCalendar::format($date, $fmt);
+        // Routes through display() so School Settings → calendar_system
+        // (bs / ad / both) flips date display app-wide.
+        return NepaliCalendar::display($date, $fmt);
     }
 }
 
@@ -28,7 +30,7 @@ if (! function_exists('bs_datetime')) {
             ? $date
             : Carbon::parse($date);
 
-        return NepaliCalendar::format($carbon, $fmt).' '.$carbon->format('h:i A');
+        return NepaliCalendar::display($carbon, $fmt).' '.$carbon->format('h:i A');
     }
 }
 

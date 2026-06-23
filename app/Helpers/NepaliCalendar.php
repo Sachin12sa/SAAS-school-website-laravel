@@ -261,6 +261,68 @@ class NepaliCalendar
         };
     }
 
+    /**
+     * School Settings → System → calendar_system: which calendar to DISPLAY in.
+     * 'bs' (default) Bikram Sambat, 'ad' Gregorian, 'both' B.S. with A.D. in
+     * parentheses. Fails safe to 'bs' (current behaviour) off tenant context.
+     */
+    public static function displaySystem(): string
+    {
+        try {
+            $s = (string) \App\Models\SiteSetting::get('calendar_system', 'bs');
+        } catch (\Throwable) {
+            $s = 'bs';
+        }
+
+        return in_array($s, ['ad', 'bs', 'both'], true) ? $s : 'bs';
+    }
+
+    /**
+     * System-aware display entry point — bs_date()/bs_datetime()/@bsDate route
+     * through this so one setting flips dates app-wide. format() stays the pure
+     * B.S. formatter.
+     */
+    public static function display($date, string $fmt = 'Y-m-d'): string
+    {
+        if (!$date || $date === '0000-00-00' || $date === '0000-00-00 00:00:00') {
+            return '—';
+        }
+
+        return match (self::displaySystem()) {
+            'ad'   => self::formatAd($date, $fmt),
+            'both' => self::format($date, $fmt) . ' (' . self::formatAd($date, $fmt) . ')',
+            default => self::format($date, $fmt),
+        };
+    }
+
+    /**
+     * Format the underlying Gregorian (A.D.) date, mirroring format()'s tokens
+     * so 'ad'/'both' display modes stay visually consistent with B.S. output.
+     */
+    public static function formatAd($date, string $fmt = 'Y-m-d'): string
+    {
+        if (!$date || $date === '0000-00-00' || $date === '0000-00-00 00:00:00') {
+            return '—';
+        }
+
+        try {
+            $c = ($date instanceof Carbon) ? $date : Carbon::parse($date);
+        } catch (\Throwable) {
+            return '—';
+        }
+
+        return match ($fmt) {
+            'Y-m-d'    => $c->format('Y-m-d'),
+            'd M Y'    => $c->format('j M Y'),
+            'd M Y BS' => $c->format('j M Y') . ' A.D.',
+            'd/m/Y'    => $c->format('j/n/Y'),
+            'short'    => $c->format('j M Y'),
+            'Y'        => $c->format('Y'),
+            'm'        => $c->format('m'),
+            default    => $c->format('Y-m-d'),
+        };
+    }
+
     /** Today's date in BS */
     public static function today(): array
     {

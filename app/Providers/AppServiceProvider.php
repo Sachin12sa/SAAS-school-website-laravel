@@ -115,7 +115,7 @@ class AppServiceProvider extends ServiceProvider
         // @bsDate($date, 'd M Y')   — formatted, e.g. 27 Ashadh 2081
         // Accepts Carbon, a date string, or a timestamp; '—' for empty.
         Blade::directive('bsDate', function (string $expression) {
-            return "<?php echo e(\\App\\Helpers\\NepaliCalendar::format({$expression})); ?>";
+            return "<?php echo e(\\App\\Helpers\\NepaliCalendar::display({$expression})); ?>";
         });
     }
 
