@@ -45,10 +45,6 @@ class SchoolSettingController extends Controller
             'allow_parent_profile_edit'         => ['nullable', 'in:true,false'],
             'allow_employee_profile_edit'       => ['nullable', 'in:true,false'],
             'require_profile_photo'             => ['nullable', 'in:true,false'],
-            'allow_parent_child_switching'      => ['nullable', 'in:true,false'],
-            'require_parent_email'              => ['nullable', 'in:true,false'],
-            'show_student_fee_to_parent'        => ['nullable', 'in:true,false'],
-            'show_student_attendance_to_parent' => ['nullable', 'in:true,false'],
             // Communication & Limits
             'chat_student_daily_limit'  => ['nullable', 'integer', 'min:0', 'max:9999'],
             'chat_parent_daily_limit'   => ['nullable', 'integer', 'min:0', 'max:9999'],
@@ -58,9 +54,7 @@ class SchoolSettingController extends Controller
             'leave_auto_notify'         => ['nullable', 'in:true,false'],
             // Finance Defaults
             'default_payment_account' => ['nullable', 'string', 'max:150'],
-            'receipt_prefix'          => ['nullable', 'string', 'max:20'],
-            'invoice_prefix'          => ['nullable', 'string', 'max:20'],
-            'payslip_prefix'          => ['nullable', 'string', 'max:20'],
+            // Receipt/invoice number prefixes live in Finance → Fee Configuration (FeeConfig), not here.
             // Security & Uploads
             'password_min_length' => ['nullable', 'integer', 'min:4', 'max:64'],
             'upload_max_mb'       => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -121,8 +115,6 @@ class SchoolSettingController extends Controller
         $toggleKeys = [
             'allow_student_profile_edit', 'allow_parent_profile_edit',
             'allow_employee_profile_edit', 'require_profile_photo',
-            'allow_parent_child_switching', 'require_parent_email',
-            'show_student_fee_to_parent', 'show_student_attendance_to_parent',
             'leave_auto_notify', 'session_lock_enabled',
             'attendance_notify_parents', 'require_2fa_admin',
         ];

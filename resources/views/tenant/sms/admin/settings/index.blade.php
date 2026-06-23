@@ -201,13 +201,9 @@
                             'allow_parent_profile_edit' => ['Parent profile edit', 'Parents can update contact and address fields.'],
                             'allow_employee_profile_edit' => ['Employee profile edit', 'Staff can update profile and bank details.'],
                             'require_profile_photo' => ['Require profile photo', 'Useful before ID card and certificate generation.'],
-                            'allow_parent_child_switching' => ['Parent child switching', 'Parent portal can switch between assigned children.'],
-                            'require_parent_email' => ['Require parent email', 'Parent account email becomes mandatory.'],
-                            'show_student_fee_to_parent' => ['Show fees to parent', 'Parents can see child fee ledgers.'],
-                            'show_student_attendance_to_parent' => ['Show attendance to parent', 'Parents can see child attendance.'],
                         ] as $key => [$title, $body])
                             <x-account.setting-toggle :name="$key" :title="$title" :description="$body"
-                                :checked="$checked($key, in_array($key, ['allow_student_profile_edit', 'allow_parent_profile_edit', 'allow_employee_profile_edit', 'allow_parent_child_switching', 'show_student_fee_to_parent', 'show_student_attendance_to_parent'], true) ? 'true' : 'false')" />
+                                :checked="$checked($key, in_array($key, ['allow_student_profile_edit', 'allow_parent_profile_edit', 'allow_employee_profile_edit'], true) ? 'true' : 'false')" />
                         @endforeach
                     </div>
             </x-account.panel>
@@ -231,9 +227,10 @@
             <x-account.panel title="Finance Defaults" icon="bi-cash-coin" accent="#0d9488" class="mb-4">
                     <div class="setting-grid">
                         <x-form-input name="default_payment_account" label="Default Payment Account" :value="$v('default_payment_account')" />
-                        <x-form-input name="receipt_prefix" label="Receipt Prefix" :value="$v('receipt_prefix', 'RCPT')" />
-                        <x-form-input name="invoice_prefix" label="Invoice Prefix" :value="$v('invoice_prefix', 'INV')" />
-                        <x-form-input name="payslip_prefix" label="Payslip Prefix" :value="$v('payslip_prefix', 'PS')" />
+                        <div class="form-text">
+                            Receipt &amp; invoice number prefixes are configured under
+                            <a href="{{ url('admin/finance/config') }}">Finance → Fee Configuration</a>.
+                        </div>
                     </div>
             </x-account.panel>
 
