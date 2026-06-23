@@ -50,6 +50,25 @@ class ExamModel extends Model
         'practical_pass_marks' => 'decimal:2',
     ];
 
+    /**
+     * The grading system new exams default to — School Settings →
+     * default_grading_system, validated against the systems the exam form
+     * actually offers (falls back to NEB Marks + Grade). 'letter' is excluded
+     * because the exam form has no letter-only option.
+     */
+    public static function defaultGradingSystem(): string
+    {
+        $supported = ['neb_marks_grade', 'neb_marks', 'neb_gpa', 'percentage'];
+
+        try {
+            $configured = (string) SiteSetting::get('default_grading_system', '');
+        } catch (\Throwable) {
+            $configured = '';
+        }
+
+        return in_array($configured, $supported, true) ? $configured : 'neb_marks_grade';
+    }
+
     /** System default split when an exam has no scheme configured. */
     public const DEFAULT_SCHEME = [
         'theory_full'    => 75.0,

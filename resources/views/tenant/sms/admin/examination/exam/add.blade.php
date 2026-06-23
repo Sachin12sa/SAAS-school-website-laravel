@@ -39,7 +39,7 @@
 
                 {{-- Hidden fields driven by JS ─────────────────────────────── --}}
                 <input type="hidden" name="exam_category"  id="hiddenCategory"  value="{{ old('exam_category','terminal') }}">
-                <input type="hidden" name="grading_system" id="hiddenGrading"   value="{{ old('grading_system','neb_marks_grade') }}">
+                <input type="hidden" name="grading_system" id="hiddenGrading"   value="{{ old('grading_system', \App\Models\ExamModel::defaultGradingSystem()) }}">
                 <input type="hidden" name="scope_type"     id="hiddenScope"     value="{{ old('scope_type','k12') }}">
 
                 @if ($errors->any())
@@ -105,7 +105,7 @@
                                     ['gpa',             'bi-star-fill',         'University GPA (4.0)','#dc3545'],
                                     ['custom',          'bi-sliders',           'Custom / Manual',     '#6c757d'],
                                 ];
-                                $selGs = old('grading_system', 'neb_marks_grade');
+                                $selGs = old('grading_system', \App\Models\ExamModel::defaultGradingSystem());
                                 @endphp
                                 @foreach($gradingSystems as [$val,$icon,$label,$color])
                                 <div class="grading-pill {{ $selGs === $val ? 'selected' : '' }}"

@@ -99,7 +99,7 @@ class ExaminationController extends Controller
         $exam->exam_term_id     = $request->exam_term_id;
         $exam->exam_type        = $this->resolveExamType($category, $request->grading_system);
         $exam->exam_category    = $category;
-        $exam->grading_system   = $request->grading_system ?: 'neb_marks_grade';
+        $exam->grading_system   = $request->grading_system ?: ExamModel::defaultGradingSystem();
         $exam->scope_type       = $request->scope_type ?: 'k12';
         $exam->start_date       = $request->start_date;
         $exam->end_date         = $request->end_date;
@@ -186,7 +186,7 @@ class ExaminationController extends Controller
         $exam->exam_term_id     = $request->exam_term_id;
         $exam->exam_type        = $this->resolveExamType($category, $request->grading_system);
         $exam->exam_category    = $category;
-        $exam->grading_system   = $request->grading_system ?: 'neb_marks_grade';
+        $exam->grading_system   = $request->grading_system ?: ExamModel::defaultGradingSystem();
         $exam->scope_type       = $request->scope_type ?: 'k12';
         $exam->start_date       = $request->start_date;
         $exam->end_date         = $request->end_date;

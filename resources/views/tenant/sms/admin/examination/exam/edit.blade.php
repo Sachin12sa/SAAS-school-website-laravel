@@ -3,7 +3,7 @@
     $header_title = 'Edit Exam';
     $exam = $getRecord;
     $selCat   = old('exam_category',  $exam->exam_category  ?? 'terminal');
-    $selGs    = old('grading_system', $exam->grading_system ?? 'neb_marks_grade');
+    $selGs    = old('grading_system', $exam->grading_system ?: \App\Models\ExamModel::defaultGradingSystem());
     $selScope = old('scope_type',     $exam->scope_type     ?? 'k12');
 @endphp
 
