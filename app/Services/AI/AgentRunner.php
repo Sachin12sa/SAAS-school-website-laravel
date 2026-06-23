@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Services\AI;
+
+use App\Models\User;
+use App\Services\AI\Providers\GroqProvider;
+use App\Services\AI\Tools\AiToolRegistry;
+
+/**
+ * Phase 2 agentic loop: LLM ↔ tools.
+ *
+ * Advertises the registry's READ-ONLY tools to the model, and when the model
+ * asks to call one, runs it through AiToolRegistry::run() (authorize → execute →
+ * audit), feeds the result back, and repeats until the model produces a final
+ * answer or the step budget is hit.
+ *
+ * Only read-only tools are exposed here — this runs the all-roles chatbot, which
+ * must never mutate data. Write tools belong behind the approval pipeline
+ * (Phase 3), not in a student-facing loop. Authorization is enforced per call by
+ * the registry from the SESSION user, so a prompt-injected tool call still can't
+ * exceed that user's own permissions.
+ */
+class AgentRunner
+{
+    /** Max LLM↔tool round-trips before we force a final answer. */
+    private const MAX_STEPS = 3;
+
+    public function __construct(private readonly AiToolRegistry $registry) {}
+
+    /**
+     * @param  array  $messages  OpenAI-style messages (system + history + user)
+     * @return array{success: bool, content?: string, error?: string,
+     *               promptTokens: int, completionTokens: int, model: string,
+     *               toolsUsed: array<int,string>}
+     */
+    public function run(array $messages, User $user, string $model, int $maxTokens, float $temperature = 0.5): array
+    {
+        $provider = new GroqProvider();
+        $tools    = $this->readOnlyToolSchemas();
+
+        $promptTokens = 0;
+        $completionTokens = 0;
+        $usedModel = $model;
+        $toolsUsed = [];
+
+        for ($step = 0; $step < self::MAX_STEPS; $step++) {
+            $resp = $provider->chatWithTools($messages, $model, $maxTokens, $temperature, $tools);
+
+            if (! ($resp['ok'] ?? false)) {
+                return $this->fail($resp['error'] ?? 'AI request failed', $promptTokens, $completionTokens, $usedModel, $toolsUsed);
+            }
+
+            $promptTokens     += (int) ($resp['promptTokens'] ?? 0);
+            $completionTokens += (int) ($resp['completionTokens'] ?? 0);
+            $usedModel         = $resp['model'] ?? $usedModel;
+
+            $message    = $resp['message'] ?? ['role' => 'assistant', 'content' => ''];
+            $messages[] = $message;                  // keep the assistant turn in context
+            $toolCalls  = $message['tool_calls'] ?? [];
+
+            // No tool calls → this is the final answer.
+            if (empty($toolCalls)) {
+                return [
+                    'success'          => true,
+                    'content'          => (string) ($message['content'] ?? ''),
+                    'promptTokens'     => $promptTokens,
+                    'completionTokens' => $completionTokens,
+                    'model'            => $usedModel,
+                    'toolsUsed'        => $toolsUsed,
+                ];
+            }
+
+            // Execute each requested tool through the audited chokepoint.
+            foreach ($toolCalls as $call) {
+                $name = $call['function']['name'] ?? '';
+                $args = json_decode($call['function']['arguments'] ?? '{}', true);
+                $args = is_array($args) ? $args : [];
+                $toolsUsed[] = $name;
+
+                $result = $this->registry->run($name, $args, $user);
+
+                $messages[] = [
+                    'role'         => 'tool',
+                    'tool_call_id' => $call['id'] ?? $name,
+                    'content'      => json_encode($result['ok'] ? $result['result'] : ['error' => $result['error']]),
+                ];
+            }
+        }
+
+        // Step budget exhausted — one final pass WITHOUT tools to force an answer.
+        $final = $provider->chatWithTools($messages, $model, $maxTokens, $temperature, []);
+        if (! ($final['ok'] ?? false)) {
+            return $this->fail($final['error'] ?? 'AI request failed', $promptTokens, $completionTokens, $usedModel, $toolsUsed);
+        }
+
+        return [
+            'success'          => true,
+            'content'          => (string) ($final['message']['content'] ?? ''),
+            'promptTokens'     => $promptTokens + (int) ($final['promptTokens'] ?? 0),
+            'completionTokens' => $completionTokens + (int) ($final['completionTokens'] ?? 0),
+            'model'            => $final['model'] ?? $usedModel,
+            'toolsUsed'        => $toolsUsed,
+        ];
+    }
+
+    /** OpenAI function-tool schemas for the registry's read-only tools only. */
+    private function readOnlyToolSchemas(): array
+    {
+        $schemas = [];
+        foreach ($this->registry->all() as $tool) {
+            if ($tool->isWrite()) {
+                continue;
+            }
+            $schemas[] = [
+                'type'     => 'function',
+                'function' => [
+                    'name'        => $tool->name(),
+                    'description' => $tool->description(),
+                    'parameters'  => $tool->parameters(),
+                ],
+            ];
+        }
+
+        return $schemas;
+    }
+
+    private function fail(string $error, int $pt, int $ct, string $model, array $toolsUsed): array
+    {
+        return [
+            'success'          => false,
+            'error'            => $error,
+            'promptTokens'     => $pt,
+            'completionTokens' => $ct,
+            'model'            => $model,
+            'toolsUsed'        => $toolsUsed,
+        ];
+    }
+}

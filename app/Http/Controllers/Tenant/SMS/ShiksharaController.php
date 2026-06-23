@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AiKnowledgeEntry;
 use App\Models\AiUsageLog;
 use App\Services\AI\AIFeatures;
-use App\Services\AI\Providers\GroqProvider;
 use App\Services\AI\ShiksharaContextBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -125,18 +124,23 @@ class ShiksharaController extends Controller
         $planLimit = (int) ($plan?->ai_max_tokens ?? 500);
         $maxTokens = ((int) $user->user_type === 1) ? $planLimit : (int) max(300, $planLimit / 2);
 
-        $groq     = new GroqProvider();
-        $response = $groq->chat(
-            messages:    $messages,
-            model:       AIFeatures::DEFAULT_MODELS['groq'],
-            maxTokens:   $maxTokens,
-            temperature: 0.5,
+        // AgentRunner lets the model call READ-ONLY tools (authorized + audited
+        // per call via AiToolRegistry) before answering, and falls back to a
+        // plain answer when no tool is needed.
+        $startNs = hrtime(true);
+        $result  = app(\App\Services\AI\AgentRunner::class)->run(
+            $messages,
+            $user,
+            AIFeatures::DEFAULT_MODELS['groq'],
+            $maxTokens,
+            0.5,
         );
+        $durationMs = (int) ((hrtime(true) - $startNs) / 1_000_000);
 
-        if (! $response->success) {
-            Log::warning('Shikshara: Groq call failed', [
+        if (! $result['success']) {
+            Log::warning('Shikshara: AI call failed', [
                 'user_id' => $user->id,
-                'error'   => $response->error,
+                'error'   => $result['error'] ?? 'unknown',
             ]);
 
             // Log failures so Super Admin can track error rates per school.
@@ -152,9 +156,9 @@ class ShiksharaController extends Controller
                     'estimated_cost' => 0.0,
                     'credits_used'   => 0,
                     'quality_tier'   => 'standard',
-                    'duration_ms'    => $response->durationMs,
+                    'duration_ms'    => $durationMs,
                     'status'         => 'failed',
-                    'error_message'  => $response->error,
+                    'error_message'  => $result['error'] ?? null,
                     'created_at'     => now(),
                 ]);
             } catch (\Throwable) {}
@@ -171,14 +175,14 @@ class ShiksharaController extends Controller
                 'feature_key'    => 'shikshara_bot',
                 'user_id'        => $user->id,
                 'provider'       => 'groq',
-                'model'          => $response->model,
-                'input_tokens'   => $response->promptTokens,
-                'output_tokens'  => $response->completionTokens,
-                'total_tokens'   => $response->totalTokens(),
+                'model'          => $result['model'],
+                'input_tokens'   => $result['promptTokens'],
+                'output_tokens'  => $result['completionTokens'],
+                'total_tokens'   => $result['promptTokens'] + $result['completionTokens'],
                 'estimated_cost' => 0.0,
                 'credits_used'   => 1,
                 'quality_tier'   => 'standard',
-                'duration_ms'    => $response->durationMs,
+                'duration_ms'    => $durationMs,
                 'status'         => 'success',
                 'created_at'     => now(),
             ]);
@@ -189,7 +193,7 @@ class ShiksharaController extends Controller
 
         // ── Update history ────────────────────────────────────────────────────
         $history[] = ['role' => 'user',      'content' => $message];
-        $history[] = ['role' => 'assistant', 'content' => $response->content];
+        $history[] = ['role' => 'assistant', 'content' => $result['content']];
 
         if (count($history) > self::MAX_TURNS * 2) {
             $history = array_slice($history, -self::MAX_TURNS * 2);
@@ -206,7 +210,7 @@ class ShiksharaController extends Controller
 
         return response()->json([
             'success'        => true,
-            'reply'          => $response->content,
+            'reply'          => $result['content'],
             'source'         => 'ai',
             'messages_left'  => $messagesLeft,
             'messages_limit' => $limit,

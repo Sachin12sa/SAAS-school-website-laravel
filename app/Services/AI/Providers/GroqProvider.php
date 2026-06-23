@@ -176,6 +176,67 @@ class GroqProvider implements AIProviderInterface
         }
     }
 
+    /**
+     * Tool-calling turn (Phase 2 agentic loop). Sends the OpenAI-style `tools`
+     * schema and returns the RAW assistant message so the caller can detect
+     * `tool_calls`, run them through AiToolRegistry, and continue the loop.
+     *
+     * @param  array  $tools  OpenAI function-tool schemas (empty = plain chat)
+     * @return array{ok: bool, message?: array, finish_reason?: ?string,
+     *               promptTokens?: int, completionTokens?: int, model?: string,
+     *               durationMs: int, error?: string}
+     */
+    public function chatWithTools(array $messages, string $model, int $maxTokens, float $temperature, array $tools = []): array
+    {
+        $startNs = hrtime(true);
+
+        try {
+            $payload = [
+                'model'       => $model,
+                'max_tokens'  => $maxTokens,
+                'temperature' => $temperature,
+                'messages'    => $messages,
+            ];
+            if (! empty($tools)) {
+                $payload['tools']       = $tools;
+                $payload['tool_choice'] = 'auto';
+            }
+
+            $response = Http::timeout(self::TIMEOUT_SECS)
+                ->withToken(config('services.groq.key'))
+                ->post(self::API_URL, $payload);
+
+            $durationMs = (int) ((hrtime(true) - $startNs) / 1_000_000);
+
+            if ($response->failed()) {
+                return [
+                    'ok'         => false,
+                    'error'      => $response->json('error.message', 'HTTP ' . $response->status()),
+                    'durationMs' => $durationMs,
+                ];
+            }
+
+            $data = $response->json();
+
+            return [
+                'ok'               => true,
+                'message'          => $data['choices'][0]['message'] ?? ['role' => 'assistant', 'content' => ''],
+                'finish_reason'    => $data['choices'][0]['finish_reason'] ?? null,
+                'promptTokens'     => $data['usage']['prompt_tokens']     ?? 0,
+                'completionTokens' => $data['usage']['completion_tokens'] ?? 0,
+                'model'            => $data['model'] ?? $model,
+                'durationMs'       => $durationMs,
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('GroqProvider::chatWithTools error', ['message' => $e->getMessage()]);
+            return [
+                'ok'         => false,
+                'error'      => 'Groq error: ' . $e->getMessage(),
+                'durationMs' => (int) ((hrtime(true) - $startNs) / 1_000_000),
+            ];
+        }
+    }
+
     public function name(): string
     {
         return 'groq';
