@@ -12,15 +12,16 @@ class StudentAbsentNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    // Untyped to stay compatible with the Queueable trait's $queue property
-    // (a typed redeclaration is a fatal composition error on PHP 8.3+).
-    public $queue = 'notifications';
-
     public function __construct(
         public readonly User    $student,
         public readonly string  $attendanceDate,
         public readonly ?string $remarks = null,
-    ) {}
+    ) {
+        // Set the queue via the trait's helper instead of redeclaring its
+        // $queue property — a redeclaration with a different initial value is a
+        // fatal composition error on PHP 8.3+.
+        $this->onQueue('notifications');
+    }
 
     /**
      * In-app bell + push are the always-on baseline (the family sees it in the
