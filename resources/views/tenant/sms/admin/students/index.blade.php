@@ -1,6 +1,15 @@
 @extends('tenant.sms.layouts.app')
 
 @section('content')
+    @if (session('generated_password'))
+        <div class="alert alert-success alert-dismissible fade show m-3" role="alert">
+            <i class="bi bi-key-fill me-1"></i>
+            Student created. Temporary password for <strong>{{ session('generated_password_login') }}</strong>:
+            <code class="user-select-all">{{ session('generated_password') }}</code>
+            — share it securely; the student must change it on first login.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
     @php
         $pageUser = auth()->user();
 

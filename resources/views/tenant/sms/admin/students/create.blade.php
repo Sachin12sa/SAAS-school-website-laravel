@@ -504,18 +504,21 @@
                             {{-- Password --}}
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold small text-secondary">
-                                    <i class="bi bi-lock me-1"></i>Password <span class="text-danger">*</span>
+                                    <i class="bi bi-lock me-1"></i>Password
                                 </label>
                                 <div class="input-group">
-                                    <input type="password" name="password" id="studentPwd" required
-                                        value="{{ old('password', 'student123') }}"
+                                    <input type="password" name="password" id="studentPwd"
+                                        value="{{ old('password') }}"
                                         class="form-control @error('password') is-invalid @enderror"
-                                        placeholder="Min 5 characters">
+                                        placeholder="Leave blank to auto-generate">
                                     <button type="button" class="btn btn-outline-secondary px-3"
                                         onclick="togglePwd('studentPwd',this)" tabindex="-1">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
+                                <div class="form-text">Leave blank to auto-generate per
+                                    <a href="{{ url('admin/settings') }}">Admission default password</a>.
+                                    Students must change it on first login.</div>
                                 @error('password')
                                     <div class="text-danger small mt-1">{{ $message }}</div>
                                 @enderror

@@ -366,8 +366,9 @@ class StudentController extends Controller
                 'nullable', 'string', 'max:100',
                 Rule::unique('users', 'username')->where('tenant_id', $tenantId),
             ],
-            // Central strong-password policy (P2.2): min 10 + breach check in prod
-            'password' => ['required', \Illuminate\Validation\Rules\Password::defaults()],
+            // Optional: blank → auto-generated per School Settings → admission_default_password.
+            // When the admin DOES type one, enforce the central strong-password policy (P2.2).
+            'password' => ['nullable', \Illuminate\Validation\Rules\Password::defaults()],
             'status' => 'required|in:0,1',
             // Audit S6 FIX: raised from 2MB to 8MB to match system-wide setting
             'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
@@ -422,7 +423,17 @@ class StudentController extends Controller
         $student->status           = $request->status;
         $student->email            = $request->filled('email')         ? trim($request->email) : null;
         $student->username         = trim($request->username)          ?: User::generateUsername(tenant('subdomain'), 's');
-        $student->password         = Hash::make($request->password);
+        // Admission password: use the admin's value, else auto-generate per
+        // School Settings → admission_default_password (surfaced once after save).
+        $generatedPassword = null;
+        if ($request->filled('password')) {
+            $plainPassword = $request->password;
+        } else {
+            $plainPassword = app(\App\Services\Admission\AdmissionPassword::class)
+                ->generate($request->date_of_birth, $request->mobile_number ?: $request->guardian_phone);
+            $generatedPassword = $plainPassword;
+        }
+        $student->password         = Hash::make($plainPassword);
         $student->profile_pic      = $this->uploadPic($request, null, $tenantId);
         $student->category_id      = $request->category_id             ?: null;
         $student->perm_province    = trim($request->perm_province)     ?: null;
@@ -508,8 +519,16 @@ class StudentController extends Controller
             }
         }
 
-        return redirect()->route('admin.students.index')
+        $redirect = redirect()->route('admin.students.index')
             ->with('success', 'Student successfully added.');
+
+        // Surface an auto-generated password once so the admin can hand it over.
+        if ($generatedPassword !== null) {
+            $redirect->with('generated_password', $generatedPassword)
+                     ->with('generated_password_login', $student->admission_number ?: $student->username);
+        }
+
+        return $redirect;
     }
 
     // ── Edit form ────────────────────────────────────────────────────
