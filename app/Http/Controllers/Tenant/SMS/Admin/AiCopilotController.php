@@ -132,29 +132,33 @@ class AiCopilotController extends Controller
         // ── Model selection ───────────────────────────────────────────────────
         // quick = Groq llama-3.3-70b  (free, <1 s, great for data questions)
         // smart = Gemini/Claude via quality-tier routing (better reasoning)
+        $isAdmin = (int) (Auth::user()->user_type ?? 0) === 1;
+
         if ($modelPref === 'smart') {
-            $response = $this->aiService->chat(
+            // Smart mode is agentic too — via the governed quality-tier provider
+            // (Claude/OpenAI tool-use), falling back to Groq on quota.
+            $result = $this->aiService->chatWithTools(
                 featureKey:  AIFeatures::COPILOT,
                 messages:    $apiMessages,
+                user:        Auth::user(),
+                allowWrites: $isAdmin,
                 maxTokens:   900,
                 temperature: 0.4,
-                userId:      Auth::id(),
                 qualityTier: 'standard',
             );
-            // Fallback to Groq if smart provider hits quota
-            if (! $response->success && $this->isQuotaError($response->error)) {
-                $response = $this->aiService->chat(
-                    featureKey:    AIFeatures::COPILOT,
-                    messages:      $apiMessages,
-                    maxTokens:     900,
-                    temperature:   0.4,
-                    userId:        Auth::id(),
-                    forceProvider: 'groq',
+            if (! $result['success'] && $this->isQuotaError($result['error'] ?? '')) {
+                $result = $this->aiService->chatWithTools(
+                    featureKey:  AIFeatures::COPILOT,
+                    messages:    $apiMessages,
+                    user:        Auth::user(),
+                    allowWrites: $isAdmin,
+                    maxTokens:   900,
+                    temperature: 0.4,
                 );
             }
-            $ok      = $response->success;
-            $content = $response->content;
-            $error   = $response->error;
+            $ok      = $result['success'];
+            $content = $result['content'] ?? '';
+            $error   = $result['error'] ?? null;
         } else {
             // Quick mode is AGENTIC: the model can call read tools, and admins can
             // propose write actions in chat (→ approval drafts). Governed by the
@@ -163,7 +167,7 @@ class AiCopilotController extends Controller
                 featureKey:  AIFeatures::COPILOT,
                 messages:    $apiMessages,
                 user:        Auth::user(),
-                allowWrites: (int) (Auth::user()->user_type ?? 0) === 1,
+                allowWrites: $isAdmin,
                 maxTokens:   900,
                 temperature: 0.4,
             );

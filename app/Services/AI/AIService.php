@@ -16,6 +16,7 @@ use App\Services\AI\Providers\ClaudeProvider;
 use App\Services\AI\Providers\GeminiProvider;
 use App\Services\AI\Providers\GroqProvider;
 use App\Services\AI\Providers\OpenAIProvider;
+use App\Services\AI\Providers\SupportsToolCalling;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -169,6 +170,7 @@ class AIService
         bool $allowWrites = false,
         int $maxTokens = 900,
         float $temperature = 0.4,
+        ?string $qualityTier = null,
     ): array {
         if (! AIFeatures::isValid($featureKey)) {
             return $this->toolAbort("Unknown AI feature: {$featureKey}");
@@ -187,16 +189,31 @@ class AIService
             return $this->toolAbort('Sign in to use the assistant.');
         }
 
+        // Resolve the provider. With a quality tier, use that tier's provider IF
+        // it supports tool-calling; otherwise fall back to Groq (always
+        // tool-capable + free) so the Copilot stays agentic in every environment.
+        $providerName = 'groq';
+        $model        = AIFeatures::DEFAULT_MODELS['groq'];
+        $creditsUsed  = 1;
+
+        if ($qualityTier && ($policy = AiModelPolicy::bestForTier($qualityTier))) {
+            $candidate = $this->resolveProviderByName($policy->provider);
+            if ($candidate instanceof SupportsToolCalling) {
+                $providerName = $policy->provider;
+                $model        = $policy->model_key;
+                $creditsUsed  = $policy->credit_weight;
+            }
+        }
+
         $tenantId    = tenant('id');
         $planSlug    = tenant('plan') ?? 'free';
-        $creditsUsed = 1;
         $creditCheck = AiCreditService::canAfford($tenantId, $planSlug, $creditsUsed);
         if (! $creditCheck['ok']) {
             return $this->toolAbort($creditCheck['message']);
         }
 
-        $model  = AIFeatures::DEFAULT_MODELS['groq'];
-        $result = app(AgentRunner::class)->run($messages, $user, $model, $maxTokens, $temperature, $allowWrites);
+        $provider = $this->resolveProviderByName($providerName);
+        $result   = app(AgentRunner::class)->run($messages, $user, $model, $maxTokens, $temperature, $allowWrites, $provider);
 
         // Audit + counters — one record per user turn (the loop may make several
         // provider calls, but the school is charged once).
@@ -205,14 +222,14 @@ class AIService
                 'tenant_id'      => $tenantId,
                 'user_id'        => $user->id,
                 'feature_key'    => $featureKey,
-                'provider'       => 'groq',
+                'provider'       => $providerName,
                 'model'          => $result['model'] ?? $model,
                 'input_tokens'   => $result['promptTokens'] ?? 0,
                 'output_tokens'  => $result['completionTokens'] ?? 0,
                 'total_tokens'   => ($result['promptTokens'] ?? 0) + ($result['completionTokens'] ?? 0),
                 'estimated_cost' => 0.0,
                 'credits_used'   => $creditsUsed,
-                'quality_tier'   => 'standard',
+                'quality_tier'   => $qualityTier ?? 'standard',
                 'duration_ms'    => 0,
                 'status'         => ($result['success'] ?? false) ? 'success' : 'failed',
                 'error_message'  => $result['error'] ?? null,
