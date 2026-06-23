@@ -1692,6 +1692,15 @@ Route::middleware(['auth', 'tenant_auth', 'user_type:1,2,5,6'])
         Route::post('two-factor/disable', [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'disable'])->name('two-factor.disable');
     });
 
+// --- AI Action Approvals (Phase 3) — admin reviews AI write-action drafts ---
+// Admin-only via user_type:1 (not admin_access) to avoid the route-permission gotcha.
+Route::middleware(['auth', 'tenant_auth', 'user_type:1'])
+    ->prefix('admin/ai')->name('admin.ai.')->group(function () {
+        Route::get ('action-drafts', [\App\Http\Controllers\Tenant\SMS\Admin\AiActionDraftController::class, 'index'])->name('action-drafts');
+        Route::post('action-drafts/{actionDraft}/approve', [\App\Http\Controllers\Tenant\SMS\Admin\AiActionDraftController::class, 'approve'])->name('action-drafts.approve');
+        Route::post('action-drafts/{actionDraft}/reject',  [\App\Http\Controllers\Tenant\SMS\Admin\AiActionDraftController::class, 'reject'])->name('action-drafts.reject');
+    });
+
 Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_feature:sms'])->group(function () {
 
     // Legacy teacher portal (employee access)

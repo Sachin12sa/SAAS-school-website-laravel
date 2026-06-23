@@ -148,4 +148,26 @@ class AiActionDraftTest extends TestCase
         $this->assertDatabaseHas('ai_action_drafts', ['tool' => 'post_notice', 'status' => 'pending']);
         $this->assertDatabaseMissing('notice_boards', ['title' => 'Sports Day']);
     }
+
+    public function test_admin_can_open_the_approvals_inbox(): void
+    {
+        tenancy()->end(); // let the HTTP request initialize its own tenant context
+
+        $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, '/admin/ai/action-drafts'))
+            ->assertOk();
+    }
+
+    public function test_admin_can_approve_a_draft_over_http(): void
+    {
+        $draftId = $this->registry()->propose('post_notice', $this->noticeArgs(), $this->admin)['draft_id'];
+        tenancy()->end();
+
+        $this->actingAs($this->admin)
+            ->post($this->tenantUrl($this->tenant, "/admin/ai/action-drafts/{$draftId}/approve"))
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('ai_action_drafts', ['id' => $draftId, 'status' => 'approved']);
+        $this->assertDatabaseHas('notice_boards', ['tenant_id' => $this->tenant->id, 'title' => 'Holiday Notice']);
+    }
 }
