@@ -45,6 +45,11 @@ Schedule::command('triggers:evaluate')->dailyAt('07:00');
 // are checked frequently — each school gets exactly one briefing per configured slot per day.
 Schedule::command('copilot:briefing')->everyFiveMinutes();
 
+// Proactive autonomy (Phase 4): scan each school and file AI action drafts for
+// admin approval (e.g. propose a fee-reminder notice when many fees are overdue).
+// 07:30 so proposals sit in the inbox alongside the morning Smart Trigger drafts.
+Schedule::command('ai:proactive-scan')->dailyAt('07:30');
+
 // ── Backups (spatie/laravel-backup) ──────────────────────────────────────────
 // Nightly DB-only dump + weekly full (db + files), pruned by backup:clean.
 // Production: BACKUP_DISK=s3 in .env so dumps land off-server (DO Spaces).

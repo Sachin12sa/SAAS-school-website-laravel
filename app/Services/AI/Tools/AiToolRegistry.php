@@ -166,12 +166,41 @@ class AiToolRegistry
         return ['ok' => true];
     }
 
-    private function log(string $tool, array $args, User $user, string $status, bool $isWrite, ?string $error = null): void
+    /**
+     * System-initiated proposal (Phase 4 proactive autonomy). There is no human
+     * requester, so there is no propose-time authorization — execution is still
+     * gated by an admin approving the draft (approveDraft re-authorizes them).
+     *
+     * @return array{ok: bool, draft_id?: int, error?: string}
+     */
+    public function proposeSystem(string $name, array $args, string $summary): array
+    {
+        $tool = $this->get($name);
+        if (! $tool) {
+            $this->log($name, $args, null, 'unknown_tool', false, 'No such tool.');
+            return ['ok' => false, 'error' => "Unknown tool: {$name}"];
+        }
+
+        $draft = AiActionDraft::create([
+            'tenant_id'    => tenant('id'),
+            'requested_by' => null,
+            'tool'         => $name,
+            'arguments'    => $args,
+            'summary'      => $summary,
+            'status'       => 'pending',
+        ]);
+
+        $this->log($name, $args, null, 'proposed', $tool->isWrite());
+
+        return ['ok' => true, 'draft_id' => $draft->id];
+    }
+
+    private function log(string $tool, array $args, ?User $user, string $status, bool $isWrite, ?string $error = null): void
     {
         try {
             AiActionLog::create([
                 'tenant_id' => tenant('id'),
-                'user_id'   => $user->id,
+                'user_id'   => $user?->id,   // null for system-initiated (proactive) actions
                 'tool'      => $tool,
                 'arguments' => $args,
                 'is_write'  => $isWrite,
