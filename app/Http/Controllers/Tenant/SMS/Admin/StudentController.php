@@ -251,6 +251,7 @@ class StudentController extends Controller
 
         $newPassword = Str::password(10, true, true, false, false);
         $student->password = Hash::make($newPassword);
+        $student->must_change_password = true; // force change of this temp password
         $student->save();
 
         // Force re-login everywhere (mobile tokens) with the new password.
@@ -365,8 +366,8 @@ class StudentController extends Controller
                 'nullable', 'string', 'max:100',
                 Rule::unique('users', 'username')->where('tenant_id', $tenantId),
             ],
-            // Audit S5 FIX: minimum 8 characters (was 5 — too weak)
-            'password' => 'required|min:8',
+            // Central strong-password policy (P2.2): min 10 + breach check in prod
+            'password' => ['required', \Illuminate\Validation\Rules\Password::defaults()],
             'status' => 'required|in:0,1',
             // Audit S6 FIX: raised from 2MB to 8MB to match system-wide setting
             'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
@@ -390,6 +391,13 @@ class StudentController extends Controller
             'temp_district' => 'nullable|string|max:100',
             'temp_municipality' => 'nullable|string|max:150',
             'temp_address' => 'nullable|string|max:255',
+            // Guardian / parent contact (merged onto the student record)
+            'father_name'       => 'nullable|string|max:150',
+            'mother_name'       => 'nullable|string|max:150',
+            'guardian_name'     => 'nullable|string|max:150',
+            'guardian_relation' => 'nullable|string|max:50',
+            'guardian_phone'    => 'nullable|string|min:7|max:20',
+            'guardian_email'    => 'nullable|email|max:150',
         ]);
 
         $student = new User;
@@ -434,6 +442,14 @@ class StudentController extends Controller
         $student->coaching_center    = $request->coaching_center    ?: null;
         $student->canteen_enrolled   = $request->boolean('canteen_enrolled', false);
         $student->remarks            = $request->remarks            ?: null;
+        // Guardian / parent contact (merged onto the student record)
+        $student->father_name        = trim($request->father_name)       ?: null;
+        $student->mother_name        = trim($request->mother_name)       ?: null;
+        $student->guardian_name      = trim($request->guardian_name)     ?: null;
+        $student->guardian_relation  = trim($request->guardian_relation) ?: null;
+        $student->guardian_phone     = trim($request->guardian_phone)    ?: null;
+        $student->guardian_email     = trim($request->guardian_email)    ?: null;
+        $student->must_change_password = true; // admin-set password — force change on first login
         $student->save();
 
         if (! empty($request->user_id)) {
@@ -573,8 +589,8 @@ class StudentController extends Controller
                     ->where('tenant_id', $tenantId)
                     ->ignore($id),
             ],
-            // Audit S5 FIX: minimum 8 chars on update too
-            'password' => 'nullable|min:8',
+            // Central strong-password policy (P2.2) — only when admin sets a new one
+            'password' => ['nullable', \Illuminate\Validation\Rules\Password::defaults()],
             'status' => 'required|in:0,1',
             // Audit S6 FIX: 8MB
             'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
@@ -597,6 +613,13 @@ class StudentController extends Controller
             'temp_district' => 'nullable|string|max:100',
             'temp_municipality' => 'nullable|string|max:150',
             'temp_address' => 'nullable|string|max:255',
+            // Guardian / parent contact (merged onto the student record)
+            'father_name'       => 'nullable|string|max:150',
+            'mother_name'       => 'nullable|string|max:150',
+            'guardian_name'     => 'nullable|string|max:150',
+            'guardian_relation' => 'nullable|string|max:50',
+            'guardian_phone'    => 'nullable|string|min:7|max:20',
+            'guardian_email'    => 'nullable|email|max:150',
         ]);
 
         $student->name             = trim($request->name);
@@ -632,6 +655,13 @@ class StudentController extends Controller
         $student->coaching_center    = $request->coaching_center    ?: null;
         $student->canteen_enrolled   = $request->boolean('canteen_enrolled', false);
         $student->remarks            = $request->remarks            ?: null;
+        // Guardian / parent contact (merged onto the student record)
+        $student->father_name        = trim($request->father_name)       ?: null;
+        $student->mother_name        = trim($request->mother_name)       ?: null;
+        $student->guardian_name      = trim($request->guardian_name)     ?: null;
+        $student->guardian_relation  = trim($request->guardian_relation) ?: null;
+        $student->guardian_phone     = trim($request->guardian_phone)    ?: null;
+        $student->guardian_email     = trim($request->guardian_email)    ?: null;
 
         if ($request->filled('password')) {
             $student->password = Hash::make($request->password);
@@ -643,7 +673,13 @@ class StudentController extends Controller
         }
 
         $student->save();
-        $student->parents()->sync($request->user_id ?? []);
+        // Only re-sync legacy parent-account links when the form explicitly posts
+        // them. Guardian contact now lives on the student record above and the edit
+        // form no longer ships a parent picker, so guard against wiping existing
+        // pivot links on every save.
+        if ($request->has('user_id')) {
+            $student->parents()->sync($request->user_id ?? []);
+        }
 
         // Audit S11 FIX: save/replace previous school history on update
         $prevNames = $request->input('prev_school_name', []);

@@ -118,18 +118,30 @@ class AccountController extends Controller
 
     public function updatePassword(Request $request)
     {
-        $minLength = max(8, min(32, (int) SiteSetting::get('password_min_length', 8)));
-
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:' . $minLength, 'confirmed'],
+            'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
         ]);
 
         $user = auth()->user();
         $user->password = Hash::make($request->password);
+        $user->must_change_password = false;
         $user->save();
 
-        return back()->with('success', 'Password changed successfully.');
+        // Session & device hardening (P2.4): sign the user out of every OTHER
+        // device, then rotate the current session id. Targets the database
+        // session driver's user_id column and excludes the current session, so
+        // the user stays logged in here. Guarded so it never errors on other
+        // session drivers.
+        if (config('session.driver') === 'database') {
+            \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        }
+        $request->session()->regenerate();
+
+        return back()->with('success', 'Password changed. You have been signed out of other devices.');
     }
 
     private function portal(): array

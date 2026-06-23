@@ -17,6 +17,8 @@ class User extends Authenticatable
 
     protected $fillable = [
         'tenant_id', 'name', 'email', 'password', 'role', 'avatar',
+        'must_change_password',
+        'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at',
         'user_type',        // 0=cms, 1=admin, 2=employee, 3=student, 4=parent, 5=accountant, 6=librarian
         'middle_name',      'last_name',
         'admission_number', 'roll_number',
@@ -27,6 +29,12 @@ class User extends Authenticatable
         'mobile_number',    'blood_group',
         'height',           'weight',           'religion',
         'occupation',       'marital_status',
+        // Guardian / parent contact — merged onto the student record so that
+        // notifications, fee reminders and report cards work without a separate
+        // parent login account (Parent → Student merge, Phase 1).
+        'father_name',      'mother_name',
+        'guardian_name',    'guardian_relation',
+        'guardian_phone',   'guardian_email',
         'current_address',  'permanent_address',
         'qualification',    'work_experience',
         'profile_pic',      'status',           'is_delete',
@@ -78,6 +86,10 @@ class User extends Authenticatable
             'date_of_joining'   => 'date',   // keep for any legacy code
             'admission_date'    => 'date',
             'password'                    => 'hashed',
+            'must_change_password'        => 'boolean',
+            'two_factor_secret'           => 'encrypted',
+            'two_factor_recovery_codes'   => 'encrypted:array',
+            'two_factor_confirmed_at'     => 'datetime',
             'canteen_enrolled'            => 'boolean',
             'permissions'                 => 'array',
             'notifications_last_read_at'  => 'datetime',
@@ -535,6 +547,9 @@ class User extends Authenticatable
     public function isTeacher(): bool     { return $this->user_type === 2; } // Backward-compatible employee alias
     public function isStudent(): bool     { return $this->user_type === 3; }
     public function isParent(): bool      { return $this->user_type === 4; }
+
+    /** True once the user has enrolled in and confirmed two-factor auth. */
+    public function hasTwoFactorEnabled(): bool { return ! is_null($this->two_factor_confirmed_at); }
     public function isCmsUser(): bool     { return $this->user_type === 0; }
 
     /**
@@ -553,6 +568,22 @@ class User extends Authenticatable
     public function routeNotificationForFcm(mixed $notification = null): ?string
     {
         return ! empty($this->fcm_token) ? $this->fcm_token : null;
+    }
+
+    /**
+     * Route mail notifications. For a student account (used by the family after
+     * the Parent → Student merge), fall back to the guardian's email when the
+     * student has no email of their own, so absence / fee alerts still reach the
+     * parent. All other roles use their own email as usual. The mail channel
+     * silently skips when this returns null.
+     */
+    public function routeNotificationForMail(mixed $notification = null): array|string|null
+    {
+        if ((int) $this->user_type === 3) {
+            return $this->email ?: ($this->guardian_email ?: null);
+        }
+
+        return $this->email ?: null;
     }
 
     public function sendPasswordResetNotification($token): void

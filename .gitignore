@@ -34,3 +34,6 @@ backup_*.sql
 .claude/
 # Debug probes / scratch scripts in storage are never committed
 /storage/*.php
+# FUSE filesystem artifacts (deleted-but-open files) — never real source
+.fuse_hidden*
+**/.fuse_hidden*

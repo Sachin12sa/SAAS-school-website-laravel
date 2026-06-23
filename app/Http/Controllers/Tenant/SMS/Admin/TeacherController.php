@@ -51,7 +51,7 @@ class TeacherController extends Controller
             'qualification'     => 'nullable|string|max:255',
             'work_experience'   => 'nullable|string|max:255',
             'status'            => 'required|in:0,1',
-            'password'          => 'required|min:6',
+            'password'          => ['required', \Illuminate\Validation\Rules\Password::defaults()],
             'profile_pic'       => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'email' => [
                 'required', 'email',

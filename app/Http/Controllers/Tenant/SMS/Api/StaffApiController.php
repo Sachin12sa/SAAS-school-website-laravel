@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\StaffResource;
 use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +34,7 @@ class StaffApiController extends Controller
 
             $query = User::select(
                         'id', 'name', 'last_name', 'email', 'mobile_number',
-                        'designation', 'department_id', 'profile_pic',
+                        'staff_role', 'department_id', 'profile_pic',
                         'joining_date', 'status', 'user_type'
                     )
                 ->where('user_type', 2)
@@ -43,35 +44,13 @@ class StaffApiController extends Controller
                       ->orWhere('last_name', 'like', "%{$q}%")
                       ->orWhere('email', 'like', "%{$q}%");
                 }))
-                ->when($designation, fn ($q2) => $q2->where('designation', $designation))
+                ->when($designation, fn ($q2) => $q2->where('staff_role', $designation))
                 ->orderByDesc('id');
 
             $staff = $query->paginate($perPage);
 
-            $items = $staff->getCollection()->map(function ($s) {
-                // Use getRawOriginal to avoid Carbon crash on '0000-00-00' dates
-                $rawDate = $s->getRawOriginal('joining_date');
-                $joinDate = ($rawDate && $rawDate !== '0000-00-00')
-                    ? substr((string) $rawDate, 0, 10)
-                    : null;
-
-                // profileUrl() is safe — falls back to default avatar if no file
-                try { $avatar = $s->profileUrl(); } catch (\Throwable $e) { $avatar = null; }
-
-                return [
-                    'id'          => $s->id,
-                    'name'        => trim($s->name . ' ' . ($s->last_name ?? '')),
-                    'email'       => $s->email,
-                    'phone'       => $s->mobile_number,
-                    'designation' => $s->designation ?? 'teacher',
-                    'join_date'   => $joinDate,
-                    'is_active'   => (bool) ($s->status == 1),
-                    'avatar'      => $avatar,
-                ];
-            });
-
             return $this->success([
-                'staff'        => $items,
+                'staff'        => StaffResource::collection($staff->getCollection()),
                 'total'        => $staff->total(),
                 'current_page' => $staff->currentPage(),
                 'last_page'    => $staff->lastPage(),

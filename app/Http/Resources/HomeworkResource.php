@@ -39,8 +39,10 @@ class HomeworkResource extends JsonResource
 
     private function fileUrl(string $path): string
     {
+        // Rule 5: file URLs must be absolute via url() (not asset()) so the mobile
+        // app resolves them correctly regardless of ASSET_URL/CDN config.
         return str_contains($path, '/')
             ? url(Storage::url($path))
-            : asset('upload/homework/' . $path);
+            : url('upload/homework/' . $path);
     }
 }

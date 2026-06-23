@@ -1682,6 +1682,16 @@ Route::middleware(['auth', 'tenant_auth'])->group(function () {
 // SMS PORTALS  (/sms/...)
 // Non-admin roles: employee, student, parent
 // ══════════════════════════════════════════════════════════════════════════════
+// --- Two-Factor Authentication management (school admin + staff) ---
+Route::middleware(['auth', 'tenant_auth', 'user_type:1,2,5,6'])
+    ->prefix('security')->name('security.')->group(function () {
+        Route::get ('two-factor',         [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'show'])   ->name('two-factor');
+        Route::post('two-factor/enable',  [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'enable']) ->name('two-factor.enable');
+        Route::post('two-factor/confirm', [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'confirm'])->name('two-factor.confirm');
+        Route::post('two-factor/cancel',  [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'cancel']) ->name('two-factor.cancel');
+        Route::post('two-factor/disable', [\App\Http\Controllers\Tenant\SMS\TwoFactorController::class, 'disable'])->name('two-factor.disable');
+    });
+
 Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_feature:sms'])->group(function () {
 
     // Legacy teacher portal (employee access)
@@ -1689,8 +1699,8 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
         fn () => require base_path('routes/sms/teacher.php')
     );
 
-    // Student portal
-    Route::prefix('student')->name('student.')->middleware('user_type:3')->group(function () {
+    // Student portal — the unified family portal (student + parent), Pro & Max only
+    Route::prefix('student')->name('student.')->middleware(['user_type:3', 'check_feature:family_portal'])->group(function () {
         require base_path('routes/sms/student.php');
 
         Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
@@ -1707,8 +1717,10 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
         });
     });
 
-    // Parent portal
-    Route::prefix('parent')->name('parent.')->middleware('user_type:4')->group(
+    // Parent portal — DEPRECATED (Parent → Student merge). Retained behind the
+    // same Pro gate until parent accounts are fully retired; new families log in
+    // with the Student ID and use the student portal above.
+    Route::prefix('parent')->name('parent.')->middleware(['user_type:4', 'check_feature:family_portal'])->group(
         fn () => require base_path('routes/sms/parent.php')
     );
 
@@ -1749,7 +1761,7 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
     });
 });
 
-Route::middleware(['auth', 'tenant_auth', 'check_feature:sms', 'check_feature:homework'])->group(function () {
+Route::middleware(['auth', 'tenant_auth', 'check_feature:sms', 'check_feature:homework', 'check_feature:family_portal'])->group(function () {
     Route::middleware('user_type:3')->group(function () {
         Route::get('student/my_homework', fn (Request $request) => app(AcademicTaskController::class)->studentIndex($request, 'homework'))->name('student.homework.index');
         Route::get('student/my_homework/submit_homework/{task}', fn (HomeworkModel $task) => app(AcademicTaskController::class)->studentSubmitForm('homework', $task))->name('student.homework.submit');

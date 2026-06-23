@@ -33,11 +33,16 @@ class LoginController extends Controller
         $password = $request->input('password');
         $remember = $request->boolean('remember');
 
-        // Resolve user — accept email address OR username
+        // Resolve user — accept email address, username, OR Student ID
+        // (admission_number). admission_number is unique per tenant, so within
+        // this initialized-tenant context it resolves to exactly one student.
+        // Username is preferred first to keep resolution deterministic when a
+        // value could theoretically exist in both namespaces.
         if (filter_var($login, FILTER_VALIDATE_EMAIL)) {
             $resolved = User::where('email', $login)->first();
         } else {
-            $resolved = User::where('username', $login)->first();
+            $resolved = User::where('username', $login)->first()
+                ?? User::where('admission_number', $login)->first();
         }
 
         $authed = false;
@@ -65,6 +70,18 @@ class LoginController extends Controller
                     ->onlyInput('email');
             }
 
+            // Parent accounts are retired (Parent → Student merge). Families now
+            // sign in with the child's Student ID and use the student portal.
+            if ((int) $authedUser->user_type === 4) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()
+                    ->withErrors(['email' => "Parent logins have moved — please sign in with your child's Student ID."])
+                    ->onlyInput('email');
+            }
+
             // Block super admin accounts from logging into school portals
             $authedEmail = Auth::user()->email;
             if ($authedEmail && Admin::where('email', $authedEmail)->exists()) {
@@ -75,6 +92,18 @@ class LoginController extends Controller
                 return back()
                     ->withErrors(['email' => 'These credentials belong to the super admin portal. Please login at the main portal.'])
                     ->onlyInput('email');
+            }
+
+            // Two-factor challenge (P2.3): credentials are correct, but don't
+            // complete login yet — park the user id in the session, log out, and
+            // send them to the second-factor step.
+            if (Auth::user()->hasTwoFactorEnabled()) {
+                $pendingId = Auth::id();
+                Auth::logout();
+                $request->session()->put('2fa.user_id', $pendingId);
+                $request->session()->put('2fa.remember', $remember);
+
+                return redirect()->route('tenant.2fa.challenge');
             }
 
             try {
