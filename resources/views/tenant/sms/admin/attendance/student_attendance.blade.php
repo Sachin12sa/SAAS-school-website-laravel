@@ -156,6 +156,16 @@
                             </button>
                         </div>
 
+                        @if (!empty($attendanceCutoff))
+                            <div class="px-4 py-2 border-bottom small text-muted d-flex align-items-center gap-2">
+                                <i class="bi bi-info-circle text-warning"></i>
+                                <span>School day starts <strong>{{ $attendanceCutoff['cutoff'] }}</strong> — arrivals after
+                                    <strong>{{ $attendanceCutoff['late_after'] }}</strong>
+                                    ({{ $attendanceCutoff['grace'] }} min grace) should be marked
+                                    <span class="text-warning fw-semibold">Late</span>.</span>
+                            </div>
+                        @endif
+
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">

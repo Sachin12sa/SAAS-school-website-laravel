@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\StudentMarkedAbsent;
 use App\Notifications\StudentAbsentNotification;
+use App\Services\Attendance\AttendancePolicy;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class NotifyParentOnAbsence implements ShouldQueue
@@ -12,6 +13,12 @@ class NotifyParentOnAbsence implements ShouldQueue
 
     public function handle(StudentMarkedAbsent $event): void
     {
+        // School Settings → Attendance → "Auto-notify parents on absence".
+        // Off by default, so a school only sends absence alerts once it opts in.
+        if (! app(AttendancePolicy::class)->notifyParentsOnAbsence()) {
+            return;
+        }
+
         $student = $event->student;
 
         // Parent → Student merge: the family signs in with the Student ID, so we

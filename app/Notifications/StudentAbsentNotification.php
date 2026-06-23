@@ -20,13 +20,22 @@ class StudentAbsentNotification extends Notification implements ShouldQueue
         public readonly ?string $remarks = null,
     ) {}
 
-    /** Channels: mail always; fcm when the parent has an FCM token (token check is in FcmChannel). */
+    /**
+     * In-app bell + push are the always-on baseline (the family sees it in the
+     * app/portal). Email/SMS are governed by School Settings → Attendance →
+     * "Notify channel" (none / email / sms / both). The master on/off toggle is
+     * enforced in NotifyParentOnAbsence, so reaching here means alerts are on.
+     */
     public function via(object $notifiable): array
     {
-        $channels = ['mail', 'fcm'];
+        $channels = ['database', 'fcm'];
 
-        // Always store in database so parents can view history in-app even without email
-        $channels[] = 'database';
+        $external = app(\App\Services\Attendance\AttendancePolicy::class)->externalChannels();
+        if (in_array('mail', $external, true)) {
+            $channels[] = 'mail';
+        }
+        // 'sms' depends on the SMS gateway (sms_gateway_* — not yet implemented),
+        // so it is intentionally not added here yet.
 
         return $channels;
     }

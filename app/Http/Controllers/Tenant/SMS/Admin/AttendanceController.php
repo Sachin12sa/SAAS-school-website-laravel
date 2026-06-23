@@ -84,6 +84,7 @@ class AttendanceController extends Controller
             'heBatches'        => $request->filled('batch_id') ? HEBatch::forProgram((int) $request->program_id) : collect(),
             'isHE'             => $isHE,
             'heEnabled'        => tenant()->hasFeature('higher_education'),
+            'attendanceCutoff' => app(\App\Services\Attendance\AttendancePolicy::class)->cutoffSummary(),
         ]);
     }
 

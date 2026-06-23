@@ -96,21 +96,35 @@ class AttendanceApiController extends Controller
             'section_id'              => ['nullable', 'integer'],
             'date'                    => ['required', 'date'],
             'attendance'              => ['required', 'array', 'min:1'],
-            'attendance.*.student_id' => ['required', 'integer'],
-            'attendance.*.type'       => ['required'],
+            'attendance.*.student_id'    => ['required', 'integer'],
+            'attendance.*.type'          => ['required'],
+            'attendance.*.check_in_time' => ['nullable', 'string'],
         ]);
 
-        $typeMap   = ['present' => 1, 'absent' => 2, 'late' => 3, 'half_day' => 4];
+        // 'auto' lets a time-aware client (mobile/biometric check-in) defer the
+        // Present-vs-Late decision to the school's cutoff + grace settings.
+        $typeMap   = ['present' => 1, 'absent' => 2, 'late' => 3, 'half_day' => 4, 'auto' => 1];
         $date      = $request->input('date');
         $classId   = $request->input('class_id');
         $sectionId = $request->input('section_id');
         $records   = $request->input('attendance');
+        $policy    = app(\App\Services\Attendance\AttendancePolicy::class);
 
         $saved = 0;
         foreach ($records as $record) {
             $type = $record['type'];
             if (! is_int($type)) {
-                $type = $typeMap[$type] ?? 1;
+                $type = $typeMap[strtolower((string) $type)] ?? 1;
+            }
+
+            // When a check-in time is supplied for a present-type mark, let the
+            // school's cutoff_time + late_threshold decide Present vs Late.
+            if (! empty($record['check_in_time']) && in_array($type, [1, 3], true)) {
+                try {
+                    $type = $policy->statusForCheckIn(\Carbon\Carbon::parse($record['check_in_time']));
+                } catch (\Throwable) {
+                    // unparseable time — keep the client-supplied type
+                }
             }
 
             StudentAttendanceModel::updateOrCreate(
