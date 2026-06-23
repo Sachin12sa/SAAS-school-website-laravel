@@ -239,8 +239,14 @@ class IdCardController extends Controller
 
         $heEnabled = tenant()->hasFeature('higher_education');
 
+        // School Settings → require_profile_photo: flag cards that would print
+        // blank because the student has no photo uploaded.
+        $missingPhotoCount = (\App\Models\SiteSetting::get('require_profile_photo', 'false') === 'true')
+            ? $getStudents->filter(fn ($s) => empty($s->profile_pic))->count()
+            : 0;
+
         return view('tenant.sms.admin.id_card.student_generate', compact(
-            'getClass', 'getSection', 'getStudents', 'templates', 'programs', 'heBatches', 'heEnabled'
+            'getClass', 'getSection', 'getStudents', 'templates', 'programs', 'heBatches', 'heEnabled', 'missingPhotoCount'
         ) + ['header_title' => 'Generate Student ID Cards']);
     }
 

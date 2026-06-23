@@ -1944,6 +1944,13 @@
     <div class="app-wrapper">
         @include('tenant.sms.layouts.header')
         <main class="app-main">
+            @php $maintenanceNotice = trim((string) \App\Models\SiteSetting::get('maintenance_notice', '')); @endphp
+            @if ($maintenanceNotice !== '')
+                <div class="alert alert-warning border-0 rounded-0 mb-0 d-flex align-items-center gap-2 px-4 py-2">
+                    <i class="bi bi-megaphone-fill"></i>
+                    <span>{{ $maintenanceNotice }}</span>
+                </div>
+            @endif
             @yield('content')
         </main>
         @include('tenant.sms.layouts.footer')

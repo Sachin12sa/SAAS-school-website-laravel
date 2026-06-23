@@ -83,6 +83,15 @@
                 </div>
 
                 @if ($getStudents->isNotEmpty())
+                    @if (($missingPhotoCount ?? 0) > 0)
+                        <div class="alert alert-warning d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span>Your school requires a profile photo, but
+                                <strong>{{ $missingPhotoCount }}</strong>
+                                of these students {{ $missingPhotoCount === 1 ? 'has' : 'have' }} none —
+                                their ID cards will print without a photo.</span>
+                        </div>
+                    @endif
                     {{-- Student list --}}
                     <form action="{{ url('admin/id_card/print') }}" method="POST" target="_blank" id="generate-form">
                         @csrf
