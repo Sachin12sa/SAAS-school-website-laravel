@@ -41,7 +41,12 @@ class TwoFactorRequiredTest extends TestCase
 
     private function require2fa(bool $on): void
     {
+        // SiteSetting::set() keys the row on tenant('id'), so it needs tenant
+        // context. End it afterwards so the test's HTTP request initializes
+        // tenancy itself (just like a real request).
+        tenancy()->initialize($this->tenant);
         SiteSetting::set('require_2fa_admin', $on ? 'true' : 'false');
+        tenancy()->end();
     }
 
     private function admin(array $overrides = []): User
