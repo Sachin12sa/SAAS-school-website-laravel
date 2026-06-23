@@ -37,6 +37,14 @@ class AppServiceProvider extends ServiceProvider
 
         // AIService — singleton so the Redis cache key is computed once per request.
         $this->app->singleton(AIService::class);
+
+        // AI action layer (Phase 1): the tool registry is the single audited
+        // chokepoint for anything the AI is allowed to do. Register tools here.
+        $this->app->singleton(\App\Services\AI\Tools\AiToolRegistry::class, function () {
+            $registry = new \App\Services\AI\Tools\AiToolRegistry();
+            $registry->register(new \App\Services\AI\Tools\GetStudentAttendanceSummaryTool());
+            return $registry;
+        });
     }
 
     public function boot(): void
