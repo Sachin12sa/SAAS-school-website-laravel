@@ -12,7 +12,9 @@ class StudentAbsentNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public string $queue = 'notifications';
+    // Untyped to stay compatible with the Queueable trait's $queue property
+    // (a typed redeclaration is a fatal composition error on PHP 8.3+).
+    public $queue = 'notifications';
 
     public function __construct(
         public readonly User    $student,
