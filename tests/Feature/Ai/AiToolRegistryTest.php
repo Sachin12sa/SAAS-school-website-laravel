@@ -37,9 +37,16 @@ class AiToolRegistryTest extends TestCase
 
         $now   = now();
         $today = now()->toDateString();
-        // Student A: one present + one absent today (distinct class_id avoids the
-        // per-day unique key) → present 1, absent 1, total 2.
-        foreach ([[0, 1], [1, 2]] as [$classId, $type]) {
+        $admin = $this->createTenantUser($this->tenant, ['user_type' => 1]);
+
+        // class_id is an FK to classes; the unique key is (tenant, student, class,
+        // date). Two real classes → one present + one absent row today, both
+        // counted by the tool (present 1, absent 1, total 2).
+        foreach ([['10', 1], ['11', 2]] as [$className, $type]) {
+            $classId = DB::table('classes')->insertGetId([
+                'tenant_id' => $this->tenant->id, 'name' => $className, 'status' => 0,
+                'is_delete' => 0, 'created_by' => $admin->id, 'created_at' => $now, 'updated_at' => $now,
+            ]);
             DB::table('student_attendances')->insert([
                 'tenant_id' => $this->tenant->id, 'student_id' => $this->studentA->id,
                 'class_id' => $classId, 'attendance_date' => $today, 'attendance_type' => $type,
