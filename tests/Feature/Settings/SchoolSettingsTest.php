@@ -48,6 +48,11 @@ class SchoolSettingsTest extends TestCase
         $response->assertDontSee('allow_parent_child_switching');
         $response->assertDontSee('require_parent_email');
         $response->assertDontSee('payslip_prefix');
+        // …and the dead/redundant config removed in the second cleanup pass.
+        $response->assertDontSee('chat_student_daily_limit');
+        $response->assertDontSee('leave_auto_notify');
+        $response->assertDontSee('default_payment_account');
+        $response->assertDontSee('default_locale');
     }
 
     public function test_settings_save_persists_values(): void

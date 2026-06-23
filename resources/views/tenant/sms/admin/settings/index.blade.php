@@ -183,9 +183,7 @@
 
             <x-account.panel title="System Defaults" icon="bi-sliders" accent="#0d9488" class="mb-4">
                     <div class="setting-grid">
-                        <x-form-input name="default_locale" label="Default Locale" :value="$v('default_locale', 'en')" />
                         <x-form-input name="timezone" label="Timezone" :value="$v('timezone', config('app.timezone'))" />
-                        <x-form-input name="date_format" label="Date Format" :value="$v('date_format', 'd M Y')" />
                         <x-form-select name="calendar_system" label="Calendar System" :selected="$v('calendar_system', 'both')"
                             :options="['ad' => 'AD Only', 'bs' => 'BS Only', 'both' => 'AD + BS']" />
                         <x-form-input name="currency_symbol" label="Currency Symbol" :value="$v('currency_symbol', 'Rs.')" />
@@ -210,26 +208,17 @@
 
             <x-account.panel title="Communication & Limits" icon="bi-chat-dots-fill" accent="#0d9488" class="mb-4">
                     <div class="setting-grid">
-                        <x-form-input name="chat_student_daily_limit" label="Student Messages / Day" type="number"
-                            :value="$v('chat_student_daily_limit', 10)" />
-                        <x-form-input name="chat_parent_daily_limit" label="Parent Messages / Day" type="number"
-                            :value="$v('chat_parent_daily_limit', 20)" />
-                        <x-form-input name="chat_employee_daily_limit" label="Staff Messages / Day" type="number"
-                            :value="$v('chat_employee_daily_limit', 100)" />
                         <x-form-input name="fee_due_reminder_days" label="Fee Reminder Days" type="number"
                             :value="$v('fee_due_reminder_days', 7)" />
                         <x-form-input name="maintenance_notice" label="Portal Notice" :value="$v('maintenance_notice')" />
-                        <x-account.setting-toggle name="leave_auto_notify" title="Leave auto notify"
-                            description="Notify staff when leave status changes." :checked="$checked('leave_auto_notify', 'true')" />
                     </div>
             </x-account.panel>
 
             <x-account.panel title="Finance Defaults" icon="bi-cash-coin" accent="#0d9488" class="mb-4">
                     <div class="setting-grid">
-                        <x-form-input name="default_payment_account" label="Default Payment Account" :value="$v('default_payment_account')" />
                         <div class="form-text">
-                            Receipt &amp; invoice number prefixes are configured under
-                            <a href="{{ url('admin/finance/config') }}">Finance → Fee Configuration</a>.
+                            Finance settings — receipt/invoice prefixes, payment accounts, taxes —
+                            are managed under <a href="{{ url('admin/finance/config') }}">Finance → Fee Configuration</a>.
                         </div>
                     </div>
             </x-account.panel>

@@ -34,9 +34,7 @@ class SchoolSettingController extends Controller
             'remove_login_background_images'    => ['nullable', 'array'],
             'remove_login_background_images.*'  => ['nullable', 'string'],
             // System Defaults
-            'default_locale'     => ['nullable', 'string', 'max:10'],
             'timezone'           => ['nullable', 'string', 'max:60'],
-            'date_format'        => ['nullable', 'string', 'max:30'],
             'calendar_system'    => ['nullable', 'in:ad,bs,both'],
             'currency_symbol'    => ['nullable', 'string', 'max:10'],
             'currency_position'  => ['nullable', 'in:before,after'],
@@ -46,15 +44,9 @@ class SchoolSettingController extends Controller
             'allow_employee_profile_edit'       => ['nullable', 'in:true,false'],
             'require_profile_photo'             => ['nullable', 'in:true,false'],
             // Communication & Limits
-            'chat_student_daily_limit'  => ['nullable', 'integer', 'min:0', 'max:9999'],
-            'chat_parent_daily_limit'   => ['nullable', 'integer', 'min:0', 'max:9999'],
-            'chat_employee_daily_limit' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'fee_due_reminder_days'     => ['nullable', 'integer', 'min:0', 'max:365'],
             'maintenance_notice'        => ['nullable', 'string', 'max:500'],
-            'leave_auto_notify'         => ['nullable', 'in:true,false'],
-            // Finance Defaults
-            'default_payment_account' => ['nullable', 'string', 'max:150'],
-            // Receipt/invoice number prefixes live in Finance → Fee Configuration (FeeConfig), not here.
+            // Finance defaults (payment account, prefixes, taxes) live in Finance → Fee Configuration (FeeConfig), not here.
             // Security & Uploads
             'password_min_length' => ['nullable', 'integer', 'min:4', 'max:64'],
             'upload_max_mb'       => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -115,7 +107,7 @@ class SchoolSettingController extends Controller
         $toggleKeys = [
             'allow_student_profile_edit', 'allow_parent_profile_edit',
             'allow_employee_profile_edit', 'require_profile_photo',
-            'leave_auto_notify', 'session_lock_enabled',
+            'session_lock_enabled',
             'attendance_notify_parents', 'require_2fa_admin',
         ];
         foreach ($toggleKeys as $key) {
