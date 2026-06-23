@@ -33,10 +33,10 @@ class AgentRunner
      *               promptTokens: int, completionTokens: int, model: string,
      *               toolsUsed: array<int,string>}
      */
-    public function run(array $messages, User $user, string $model, int $maxTokens, float $temperature = 0.5): array
+    public function run(array $messages, User $user, string $model, int $maxTokens, float $temperature = 0.5, bool $allowWrites = false): array
     {
         $provider = new GroqProvider();
-        $tools    = $this->readOnlyToolSchemas();
+        $tools    = $this->toolSchemas($allowWrites);
 
         $promptTokens = 0;
         $completionTokens = 0;
@@ -77,12 +77,27 @@ class AgentRunner
                 $args = is_array($args) ? $args : [];
                 $toolsUsed[] = $name;
 
-                $result = $this->registry->run($name, $args, $user);
+                $tool = $this->registry->get($name);
+
+                if ($tool && $tool->isWrite()) {
+                    // Writes never execute inline: with approvals on they become a
+                    // draft, otherwise they are refused (defense in depth — the
+                    // read-only bot also never advertises them).
+                    $outcome = $allowWrites
+                        ? $this->registry->propose($name, $args, $user, $args['title'] ?? null)
+                        : ['ok' => false, 'error' => 'Write actions are not permitted here.'];
+                } else {
+                    $outcome = $this->registry->run($name, $args, $user);
+                }
+
+                $content = $outcome['ok']
+                    ? ($outcome['result'] ?? ['status' => $outcome['message'] ?? 'done'])
+                    : ['error' => $outcome['error']];
 
                 $messages[] = [
                     'role'         => 'tool',
                     'tool_call_id' => $call['id'] ?? $name,
-                    'content'      => json_encode($result['ok'] ? $result['result'] : ['error' => $result['error']]),
+                    'content'      => json_encode($content),
                 ];
             }
         }
@@ -103,12 +118,15 @@ class AgentRunner
         ];
     }
 
-    /** OpenAI function-tool schemas for the registry's read-only tools only. */
-    private function readOnlyToolSchemas(): array
+    /**
+     * OpenAI function-tool schemas. Write tools are advertised only when approvals
+     * are enabled — so a write becomes a draft, never a direct mutation.
+     */
+    private function toolSchemas(bool $allowWrites): array
     {
         $schemas = [];
         foreach ($this->registry->all() as $tool) {
-            if ($tool->isWrite()) {
+            if ($tool->isWrite() && ! $allowWrites) {
                 continue;
             }
             $schemas[] = [

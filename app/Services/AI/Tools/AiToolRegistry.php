@@ -2,6 +2,7 @@
 
 namespace App\Services\AI\Tools;
 
+use App\Models\AiActionDraft;
 use App\Models\AiActionLog;
 use App\Models\User;
 
@@ -72,6 +73,97 @@ class AiToolRegistry
             $this->log($name, $args, $user, 'error', $tool->isWrite(), $e->getMessage());
             return ['ok' => false, 'error' => 'The tool failed to run.'];
         }
+    }
+
+    /**
+     * Propose a WRITE action for human approval instead of running it. Files a
+     * pending AiActionDraft after authorizing the requester — nothing mutates
+     * until an admin approves.
+     *
+     * @return array{ok: bool, draft_id?: int, message?: string, error?: string}
+     */
+    public function propose(string $name, array $args, User $user, ?string $summary = null): array
+    {
+        $tool = $this->get($name);
+        if (! $tool) {
+            $this->log($name, $args, $user, 'unknown_tool', false, 'No such tool.');
+            return ['ok' => false, 'error' => "Unknown tool: {$name}"];
+        }
+
+        if (! $tool->authorize($user, $args)) {
+            $this->log($name, $args, $user, 'denied', $tool->isWrite());
+            return ['ok' => false, 'error' => 'You are not permitted to propose this action.'];
+        }
+
+        $draft = AiActionDraft::create([
+            'tenant_id'    => tenant('id'),
+            'requested_by' => $user->id,
+            'tool'         => $name,
+            'arguments'    => $args,
+            'summary'      => $summary ?: $tool->description(),
+            'status'       => 'pending',
+        ]);
+
+        $this->log($name, $args, $user, 'proposed', $tool->isWrite());
+
+        return ['ok' => true, 'draft_id' => $draft->id, 'message' => 'Queued for admin approval.'];
+    }
+
+    /**
+     * Approve a pending draft: re-authorize the APPROVER (the accountable human),
+     * execute, audit, and record the outcome. A denied approver leaves the draft
+     * pending; an execution error marks it resolved (never re-run).
+     *
+     * @return array{ok: bool, result?: array, error?: string}
+     */
+    public function approveDraft(AiActionDraft $draft, User $approver): array
+    {
+        if (! $draft->isPending()) {
+            return ['ok' => false, 'error' => 'This action is no longer pending.'];
+        }
+
+        $tool = $this->get($draft->tool);
+        $args = $draft->arguments ?? [];
+
+        if (! $tool) {
+            return ['ok' => false, 'error' => 'That tool is no longer available.'];
+        }
+
+        if (! $tool->authorize($approver, $args)) {
+            $this->log($draft->tool, $args, $approver, 'denied', $tool->isWrite());
+            return ['ok' => false, 'error' => 'You are not permitted to approve this action.'];
+        }
+
+        try {
+            $result = $tool->execute($approver, $args);
+            $this->log($draft->tool, $args, $approver, 'success', $tool->isWrite());
+            $draft->update([
+                'status' => 'approved', 'decided_by' => $approver->id,
+                'decided_at' => now(), 'result' => $result,
+            ]);
+            return ['ok' => true, 'result' => $result];
+        } catch (\Throwable $e) {
+            $this->log($draft->tool, $args, $approver, 'error', $tool->isWrite(), $e->getMessage());
+            $draft->update([
+                'status' => 'approved', 'decided_by' => $approver->id,
+                'decided_at' => now(), 'error' => $e->getMessage(),
+            ]);
+            return ['ok' => false, 'error' => 'The action failed to run.'];
+        }
+    }
+
+    /** Reject a pending draft — nothing executes. */
+    public function rejectDraft(AiActionDraft $draft, User $approver): array
+    {
+        if (! $draft->isPending()) {
+            return ['ok' => false, 'error' => 'This action is no longer pending.'];
+        }
+
+        $draft->update([
+            'status' => 'rejected', 'decided_by' => $approver->id, 'decided_at' => now(),
+        ]);
+
+        return ['ok' => true];
     }
 
     private function log(string $tool, array $args, User $user, string $status, bool $isWrite, ?string $error = null): void

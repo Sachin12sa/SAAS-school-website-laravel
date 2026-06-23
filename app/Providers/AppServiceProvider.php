@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(\App\Services\AI\Tools\AiToolRegistry::class, function () {
             $registry = new \App\Services\AI\Tools\AiToolRegistry();
             $registry->register(new \App\Services\AI\Tools\GetStudentAttendanceSummaryTool());
+            $registry->register(new \App\Services\AI\Tools\PostNoticeTool());
             return $registry;
         });
     }
