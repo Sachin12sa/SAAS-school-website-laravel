@@ -124,9 +124,12 @@ class ShiksharaController extends Controller
         $planLimit = (int) ($plan?->ai_max_tokens ?? 500);
         $maxTokens = ((int) $user->user_type === 1) ? $planLimit : (int) max(300, $planLimit / 2);
 
-        // AgentRunner lets the model call READ-ONLY tools (authorized + audited
-        // per call via AiToolRegistry) before answering, and falls back to a
-        // plain answer when no tool is needed.
+        // AgentRunner lets the model call tools (authorized + audited per call via
+        // AiToolRegistry) before answering, falling back to a plain answer when no
+        // tool is needed. Admins (user_type 1) may also propose WRITE actions in
+        // chat — those become approval drafts, never inline mutations. Everyone
+        // else is strictly read-only.
+        $allowWrites = (int) $user->user_type === 1;
         $startNs = hrtime(true);
         $result  = app(\App\Services\AI\AgentRunner::class)->run(
             $messages,
@@ -134,6 +137,7 @@ class ShiksharaController extends Controller
             AIFeatures::DEFAULT_MODELS['groq'],
             $maxTokens,
             0.5,
+            $allowWrites,
         );
         $durationMs = (int) ((hrtime(true) - $startNs) / 1_000_000);
 
