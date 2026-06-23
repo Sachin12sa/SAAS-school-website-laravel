@@ -122,9 +122,9 @@ class MoreToolsTest extends TestCase
             'tenant_id' => $this->tenant->id, 'name' => 'Mathematics',
             'created_at' => $now, 'updated_at' => $now,
         ]);
-        $weekId = DB::table('weeks')->insertGetId([
-            'name' => 'Sunday', 'sort_order' => 1, 'created_at' => $now, 'updated_at' => $now,
-        ]);
+        // weeks is a globally-seeded lookup — use an existing day, don't insert.
+        $week   = DB::table('weeks')->orderBy('sort_order')->first();
+        $weekId = $week->id;
         DB::table('class_subject_timetables')->insert([
             'tenant_id' => $this->tenant->id, 'class_id' => $this->classId,
             'subject_id' => $subjectId, 'week_id' => $weekId,
@@ -138,6 +138,6 @@ class MoreToolsTest extends TestCase
         $this->assertTrue($out['ok']);
         $this->assertCount(1, $out['result']['periods']);
         $this->assertSame('Mathematics', $out['result']['periods'][0]['subject']);
-        $this->assertSame('Sunday', $out['result']['periods'][0]['day']);
+        $this->assertSame($week->name, $out['result']['periods'][0]['day']);
     }
 }
