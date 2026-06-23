@@ -108,8 +108,11 @@ class SchoolHealthData
         // ── Exam / academic data (basic) ───────────────────────────────────
         $examData = [];
         try {
-            // Try to get recent exam result stats if the table exists
+            // Try to get recent exam result stats if the table exists.
+            // Raw DB::table() bypasses HasTenantScope — must scope by tenant
+            // explicitly, else this averages EVERY school's marks together.
             $examStats = DB::table('student_results')
+                ->where('tenant_id', tenant('id'))
                 ->whereBetween('created_at', [$from . ' 00:00:00', $today . ' 23:59:59'])
                 ->selectRaw('
                     COUNT(*) AS total,

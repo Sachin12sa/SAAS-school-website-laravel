@@ -142,6 +142,9 @@ class ShiksharaContextBuilder
             try {
                 $classAtt = DB::table('student_attendances as sa')
                     ->join('classes as c', 'c.id', '=', 'sa.class_id')
+                    // Raw DB::table() bypasses HasTenantScope — scope by tenant
+                    // explicitly or this aggregates EVERY school's attendance.
+                    ->where('sa.tenant_id', tenant('id'))
                     ->where('sa.attendance_date', $today)
                     ->selectRaw('c.name as class_name, COUNT(*) as total,
                                  SUM(sa.attendance_type=1) AS present,
