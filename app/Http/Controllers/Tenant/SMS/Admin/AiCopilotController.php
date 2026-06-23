@@ -152,29 +152,37 @@ class AiCopilotController extends Controller
                     forceProvider: 'groq',
                 );
             }
+            $ok      = $response->success;
+            $content = $response->content;
+            $error   = $response->error;
         } else {
-            // Quick mode — always Groq, always free, always fast
-            $response = $this->aiService->chat(
-                featureKey:    AIFeatures::COPILOT,
-                messages:      $apiMessages,
-                maxTokens:     900,
-                temperature:   0.4,
-                userId:        Auth::id(),
-                forceProvider: 'groq',
+            // Quick mode is AGENTIC: the model can call read tools, and admins can
+            // propose write actions in chat (→ approval drafts). Governed by the
+            // same consent/plan/credit guard chain via AIService::chatWithTools().
+            $result = $this->aiService->chatWithTools(
+                featureKey:  AIFeatures::COPILOT,
+                messages:    $apiMessages,
+                user:        Auth::user(),
+                allowWrites: (int) (Auth::user()->user_type ?? 0) === 1,
+                maxTokens:   900,
+                temperature: 0.4,
             );
+            $ok      = $result['success'];
+            $content = $result['content'] ?? '';
+            $error   = $result['error'] ?? null;
         }
 
-        if (! $response->success) {
+        if (! $ok) {
             return response()->json([
                 'success' => false,
-                'error'   => $response->error ?? 'Something went wrong. Please try again.',
+                'error'   => $error ?? 'Something went wrong. Please try again.',
             ], 422);
         }
 
         // ── Persist turns ─────────────────────────────────────────────────────
         $conversation->setTitleFromMessage($userMsg);
         $conversation->appendTurn('user',      $userMsg,             self::MAX_TURNS);
-        $conversation->appendTurn('assistant', $response->content,   self::MAX_TURNS);
+        $conversation->appendTurn('assistant', $content,             self::MAX_TURNS);
 
         if ($modelPref !== $conversation->model_preference) {
             $conversation->model_preference = $modelPref;
@@ -184,9 +192,9 @@ class AiCopilotController extends Controller
 
         return response()->json([
             'success'   => true,
-            'reply'     => $response->content,
+            'reply'     => $content,
             'title'     => $conversation->title,
-            'followUps' => $this->generateFollowUps($response->content, $userMsg),
+            'followUps' => $this->generateFollowUps($content, $userMsg),
             'usage'     => $this->copilotSnapshot(),
         ]);
     }

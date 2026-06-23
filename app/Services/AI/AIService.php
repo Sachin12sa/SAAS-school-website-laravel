@@ -8,6 +8,7 @@ use App\Models\AiUsageLog;
 use App\Models\SiteSetting;
 use App\Models\TenantAddon;
 use App\Models\TenantFeature;
+use App\Models\User;
 use App\Services\AI\AiCreditService;
 use App\Services\AI\Prompts\PromptInterface;
 use App\Services\AI\Providers\AIProviderInterface;
@@ -146,6 +147,98 @@ class AIService
         }
 
         return $response;
+    }
+
+    /**
+     * Governed agentic chat (Phase 5a). Runs the SAME guard chain as chat()
+     * (consent → plan → monthly limits → daily credits), then drives AgentRunner
+     * so the model can call tools: read tools for everyone, plus WRITE-action
+     * proposals when $allowWrites is true (admin Copilot). Each tool call is
+     * itself authorized + audited inside AiToolRegistry, and writes never execute
+     * — they become approval drafts. The loop runs on Groq (free + tool-capable),
+     * so this works in every environment; usage + credits are logged once per turn.
+     *
+     * @return array{success: bool, content: string, error?: string|null,
+     *               promptTokens: int, completionTokens: int, model: string,
+     *               toolsUsed: array<int,string>}
+     */
+    public function chatWithTools(
+        string $featureKey,
+        array $messages,
+        ?User $user,
+        bool $allowWrites = false,
+        int $maxTokens = 900,
+        float $temperature = 0.4,
+    ): array {
+        if (! AIFeatures::isValid($featureKey)) {
+            return $this->toolAbort("Unknown AI feature: {$featureKey}");
+        }
+        if (SiteSetting::get('ai_consent_given', 'false') !== 'true') {
+            return $this->toolAbort('AI features require consent. Go to School Settings → AI to enable.');
+        }
+        if (! $this->planAllows($featureKey)) {
+            return $this->toolAbort('Your plan does not include ' . AIFeatures::label($featureKey) . '. Please upgrade.');
+        }
+        $limitCheck = $this->withinLimits($featureKey);
+        if (! $limitCheck['ok']) {
+            return $this->toolAbort($limitCheck['message']);
+        }
+        if (! $user) {
+            return $this->toolAbort('Sign in to use the assistant.');
+        }
+
+        $tenantId    = tenant('id');
+        $planSlug    = tenant('plan') ?? 'free';
+        $creditsUsed = 1;
+        $creditCheck = AiCreditService::canAfford($tenantId, $planSlug, $creditsUsed);
+        if (! $creditCheck['ok']) {
+            return $this->toolAbort($creditCheck['message']);
+        }
+
+        $model  = AIFeatures::DEFAULT_MODELS['groq'];
+        $result = app(AgentRunner::class)->run($messages, $user, $model, $maxTokens, $temperature, $allowWrites);
+
+        // Audit + counters — one record per user turn (the loop may make several
+        // provider calls, but the school is charged once).
+        try {
+            AiUsageLog::create([
+                'tenant_id'      => $tenantId,
+                'user_id'        => $user->id,
+                'feature_key'    => $featureKey,
+                'provider'       => 'groq',
+                'model'          => $result['model'] ?? $model,
+                'input_tokens'   => $result['promptTokens'] ?? 0,
+                'output_tokens'  => $result['completionTokens'] ?? 0,
+                'total_tokens'   => ($result['promptTokens'] ?? 0) + ($result['completionTokens'] ?? 0),
+                'estimated_cost' => 0.0,
+                'credits_used'   => $creditsUsed,
+                'quality_tier'   => 'standard',
+                'duration_ms'    => 0,
+                'status'         => ($result['success'] ?? false) ? 'success' : 'failed',
+                'error_message'  => $result['error'] ?? null,
+                'created_at'     => now(),
+            ]);
+        } catch (\Throwable) {}
+
+        if ($result['success'] ?? false) {
+            $this->incrementUsage(($result['promptTokens'] ?? 0) + ($result['completionTokens'] ?? 0));
+            AiCreditService::increment($tenantId, $creditsUsed);
+        }
+
+        return $result;
+    }
+
+    private function toolAbort(string $message): array
+    {
+        return [
+            'success'          => false,
+            'error'            => $message,
+            'content'          => '',
+            'promptTokens'     => 0,
+            'completionTokens' => 0,
+            'model'            => 'none',
+            'toolsUsed'        => [],
+        ];
     }
 
     /**
