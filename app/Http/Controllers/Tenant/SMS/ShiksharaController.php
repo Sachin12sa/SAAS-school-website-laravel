@@ -57,16 +57,6 @@ class ShiksharaController extends Controller
         6 => 'staff_limit',    // Librarian
     ];
 
-    // Words ignored during KB keyword matching
-    private const STOP_WORDS = [
-        'what', 'whats', 'is', 'the', 'a', 'an', 'how', 'when', 'where', 'who',
-        'why', 'does', 'do', 'are', 'can', 'i', 'my', 'our', 'your', 'in', 'of',
-        'for', 'to', 'and', 'or', 'about', 'tell', 'me', 'us', 'please', 'give',
-        'show', 'any', 'there', 'their', 'this', 'that', 'it', 'its', 'be', 'was',
-        'were', 'will', 'would', 'could', 'should', 'have', 'has', 'had', 'not',
-        'from', 'at', 'by', 'with', 'on', 'which', 'all', 'get', 'much',
-    ];
-
     public function ask(Request $request)
     {
         $request->validate([
@@ -83,8 +73,8 @@ class ShiksharaController extends Controller
         $historyKey = 'shikshara_history_' . $user->id;
         $history    = Session::get($historyKey, []);
 
-        // ── KB fast-path ──────────────────────────────────────────────────────
-        $kbEntry = $this->findKbMatch($message);
+        // ── KB fast-path (semantic-lite retrieval — Phase 6 RAG) ──────────────
+        $kbEntry = app(\App\Services\AI\KnowledgeRetriever::class)->bestMatch($message);
 
         if ($kbEntry) {
             return $this->respondFromKb($kbEntry, $message, $history, $historyKey, $user);
@@ -102,7 +92,7 @@ class ShiksharaController extends Controller
         // ── Build context + messages ──────────────────────────────────────────
         try {
             $builder      = new ShiksharaContextBuilder($user);
-            $systemPrompt = $builder->buildSystemPrompt();
+            $systemPrompt = $builder->buildSystemPrompt($message);
         } catch (\Throwable $e) {
             Log::warning('Shikshara: context build failed', [
                 'user_id' => $user->id,
@@ -260,79 +250,6 @@ class ShiksharaController extends Controller
             'messages_left'  => $messagesLeft,   // unchanged
             'messages_limit' => $limit,
         ]);
-    }
-
-    /**
-     * Find the best-matching active KB entry for this question.
-     *
-     * Strategy: keyword overlap between the user's message and each KB title.
-     * Match threshold: at least 60% of the title's significant words must
-     * appear in the user's message.
-     *
-     * This is intentionally simple (no vectors, no embeddings) — it works
-     * well for FAQ-style titles like "Fee Payment Policy" or "Attendance Rules".
-     *
-     * Returns null when no entry passes the threshold.
-     */
-    private function findKbMatch(string $message): ?AiKnowledgeEntry
-    {
-        try {
-            $entries = AiKnowledgeEntry::active()
-                ->select(['id', 'title', 'category', 'content'])
-                ->get();
-
-            if ($entries->isEmpty()) {
-                return null;
-            }
-
-            $msgWords = $this->significantWords($message);
-            if (empty($msgWords)) {
-                return null;
-            }
-
-            $best      = null;
-            $bestScore = 0.0;
-
-            foreach ($entries as $entry) {
-                $titleWords = $this->significantWords($entry->title);
-                if (empty($titleWords)) {
-                    continue;
-                }
-
-                // Score = fraction of title words found in the message
-                $overlap = count(array_intersect($msgWords, $titleWords));
-                $score   = $overlap / count($titleWords);
-
-                if ($score > $bestScore) {
-                    $bestScore = $score;
-                    $best      = $entry;
-                }
-            }
-
-            // 60% of the title's keywords must match
-            return $bestScore >= 0.60 ? $best : null;
-
-        } catch (\Throwable $e) {
-            Log::warning('Shikshara: KB match scan failed', ['error' => $e->getMessage()]);
-            return null;
-        }
-    }
-
-    /**
-     * Normalise a string into a unique array of significant lowercase words.
-     * Strips punctuation, removes stop words, and deduplicates.
-     */
-    private function significantWords(string $text): array
-    {
-        $text  = strtolower(preg_replace('/[^a-z0-9\s]/i', ' ', $text));
-        $words = preg_split('/\s+/', $text, -1, PREG_SPLIT_NO_EMPTY);
-
-        $words = array_filter(
-            $words,
-            fn ($w) => strlen($w) > 2 && ! in_array($w, self::STOP_WORDS, true)
-        );
-
-        return array_values(array_unique($words));
     }
 
     // ── Rate limiting ─────────────────────────────────────────────────────────

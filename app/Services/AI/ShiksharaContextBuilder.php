@@ -47,7 +47,7 @@ class ShiksharaContextBuilder
      * Build the full system prompt for this user's role.
      * Returns an array of messages ready for AIService::chat().
      */
-    public function buildSystemPrompt(): string
+    public function buildSystemPrompt(?string $query = null): string
     {
         $roleContext = match ((int) $this->user->user_type) {
             1       => $this->adminContext(),
@@ -57,7 +57,7 @@ class ShiksharaContextBuilder
             default => $this->genericContext(),
         };
 
-        $kbContext   = $this->knowledgeBaseContext();
+        $kbContext   = $this->knowledgeBaseContext($query);
         $roleLabel   = $this->roleLabel();
 
         return <<<PROMPT
@@ -478,17 +478,22 @@ class ShiksharaContextBuilder
      * Load all active KB entries for this tenant and format them
      * as a readable policies block for the system prompt.
      */
-    private function knowledgeBaseContext(): string
+    private function knowledgeBaseContext(?string $query = null): string
     {
         try {
             if (! class_exists(AiKnowledgeEntry::class)) {
                 return '';
             }
 
-            $entries = AiKnowledgeEntry::where('is_active', true)
-                ->orderBy('category')
-                ->orderBy('title')
-                ->get(['title', 'category', 'content']);
+            // Query-aware (Phase 6 RAG): inject only the most relevant entries
+            // (top-K) instead of dumping the whole KB — focused + scalable. Falls
+            // back to all active entries when there's no query.
+            $entries = ($query !== null && trim($query) !== '')
+                ? app(\App\Services\AI\KnowledgeRetriever::class)->topK($query, 5)
+                : AiKnowledgeEntry::where('is_active', true)
+                    ->orderBy('category')
+                    ->orderBy('title')
+                    ->get(['title', 'category', 'content']);
 
             if ($entries->isEmpty()) {
                 return '';
