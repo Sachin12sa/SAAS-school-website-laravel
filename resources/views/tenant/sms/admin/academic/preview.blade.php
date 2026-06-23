@@ -188,6 +188,14 @@
                                 ->count();
                             $noRuleCount = $students->filter(fn($s) => !$rules->has($s->class_id))->count();
                         @endphp
+                        <div class="alert {{ ($promotionMode ?? 'manual') === 'exam_based' ? 'alert-info' : 'alert-secondary' }} d-flex align-items-center gap-2 py-2 mb-3">
+                            <i class="bi bi-{{ ($promotionMode ?? 'manual') === 'exam_based' ? 'mortarboard-fill' : 'hand-index-thumb' }}"></i>
+                            @if (($promotionMode ?? 'manual') === 'exam_based')
+                                <span><strong>Exam-based promotion</strong> — results below are pre-filled from each student's exam outcome. Run <strong>Sync from Exam</strong> first so they reflect the latest marks. (Set in School Settings → Academic.)</span>
+                            @else
+                                <span><strong>Manual promotion</strong> — set each student's result yourself. Switch to exam-based in School Settings → Academic to auto-fill from exam results.</span>
+                            @endif
+                        </div>
                         <div class="row g-2 mb-3">
                             <div class="col-3">
                                 <div class="card border-0 shadow-sm text-center py-2">
@@ -290,11 +298,16 @@
                                                             $hasRule = $rule !== null;
                                                             $isFinal = $rule?->is_final_class;
                                                             $isFailed = $student->promotion_status === 'failed';
+                                                            // promotion_mode: exam_based fully follows the exam-derived
+                                                            // promotion_status (failed/conditional/left); manual only
+                                                            // pre-marks failed, leaving the rest to the admin.
                                                             $defaultResult = $isFinal
                                                                 ? 'graduated'
-                                                                : ($isFailed
-                                                                    ? 'failed'
-                                                                    : 'promoted');
+                                                                : (($promotionMode ?? 'manual') === 'exam_based'
+                                                                    ? (in_array($student->promotion_status, ['failed', 'conditional', 'left'], true)
+                                                                        ? $student->promotion_status
+                                                                        : 'promoted')
+                                                                    : ($isFailed ? 'failed' : 'promoted'));
                                                             $toClass = $isFinal
                                                                 ? null
                                                                 : ($isFailed

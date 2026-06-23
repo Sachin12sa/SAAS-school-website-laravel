@@ -11,6 +11,7 @@ use App\Models\ClassModel;
 use App\Models\ClassSectionModel;
 use App\Models\ExamModel;
 use App\Models\PromotionRuleModel;
+use App\Models\SiteSetting;
 use App\Models\StudentPromotionModel;
 use App\Models\User;
 use App\Services\PromotionEligibilityService;
@@ -235,6 +236,10 @@ class StudentPromotionController extends Controller
             'filterClassId'        => $filterClassId,
             'classPromotionStatus' => $classPromotionStatus,
             'getSessions'          => AcademicSessionModel::getAll(),
+            // School Settings → promotion_mode: 'exam_based' pre-fills each result
+            // from the exam-derived promotion_status; 'manual' (default) leaves it
+            // to the admin. Drives $defaultResult in the preview.
+            'promotionMode'        => SiteSetting::get('promotion_mode', 'manual') === 'exam_based' ? 'exam_based' : 'manual',
             'header_title'         => 'Academic Upgrade — Preview',
         ];
 
