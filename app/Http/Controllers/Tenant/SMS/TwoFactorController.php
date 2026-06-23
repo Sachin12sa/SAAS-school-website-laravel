@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\SMS;
 
 use App\Http\Controllers\Controller;
+use App\Models\SiteSetting;
 use App\Services\TwoFactorService;
 use Illuminate\Http\Request;
 
@@ -82,7 +83,16 @@ class TwoFactorController extends Controller
     {
         $request->validate(['password' => ['required', 'current_password']]);
 
-        $request->user()->forceFill([
+        $user = $request->user();
+
+        // A School Admin cannot opt out while the school mandates 2FA.
+        if ((int) $user->user_type === 1 && $this->schoolRequiresAdmin2fa()) {
+            return back()->withErrors([
+                'password' => 'Your school requires two-factor authentication for admins, so it cannot be turned off.',
+            ]);
+        }
+
+        $user->forceFill([
             'two_factor_secret'         => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at'   => null,
@@ -90,6 +100,15 @@ class TwoFactorController extends Controller
 
         return redirect()->route('security.two-factor')
             ->with('success', 'Two-factor authentication has been disabled.');
+    }
+
+    private function schoolRequiresAdmin2fa(): bool
+    {
+        try {
+            return SiteSetting::get('require_2fa_admin', 'false') === 'true';
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function issuer(): string

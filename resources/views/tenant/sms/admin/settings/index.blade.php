@@ -445,6 +445,9 @@
                     </div>
                     <x-account.setting-toggle name="require_2fa_admin" title="Require 2FA for Admin accounts"
                         description="When enabled, school admins must set up TOTP to log in." :checked="($settings['require_2fa_admin'] ?? 'false') === 'true'" />
+                    <div class="form-text mt-n2 mb-1">
+                        <a href="{{ route('security.two-factor') }}">Set up or manage your own two-factor authentication →</a>
+                    </div>
                     <div>
                         <label class="form-label fw-semibold small text-secondary">Password Minimum Length</label>
                         <input type="number" name="password_min_length" class="form-control form-control-sm"

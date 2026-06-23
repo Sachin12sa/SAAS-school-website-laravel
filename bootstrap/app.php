@@ -25,6 +25,11 @@ return Application::configure(basePath: dirname(__DIR__))
                     // resolves under tenant scope and route('*.password') builds the
                     // correct subdomain URL.
                     \App\Http\Middleware\EnsurePasswordChanged::class,
+                    // These read tenant-scoped School Settings (session_timeout_minutes,
+                    // require_2fa_admin), so they MUST run after tenancy is initialized —
+                    // not in the 'web' group, which executes before InitializeTenancyByDomain.
+                    \App\Http\Middleware\EnforceSessionTimeout::class,
+                    \App\Http\Middleware\EnsureTwoFactorWhenRequired::class,
                 ])
                 ->group(base_path('routes/tenant.php'));
 
@@ -71,8 +76,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // CSP applied to public pages only (admin uses inline scripts)
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
-        // Per-tenant idle session timeout (no-op unless session_timeout_minutes is set).
-        $middleware->appendToGroup('web', \App\Http\Middleware\EnforceSessionTimeout::class);
+        // NOTE: EnforceSessionTimeout + EnsureTwoFactorWhenRequired live on the tenant
+        // route group (see withRouting above), NOT here — they read tenant-scoped
+        // School Settings and must run after InitializeTenancyByDomain.
 
         $middleware->alias([
             'auth'           => \Illuminate\Auth\Middleware\Authenticate::class,
