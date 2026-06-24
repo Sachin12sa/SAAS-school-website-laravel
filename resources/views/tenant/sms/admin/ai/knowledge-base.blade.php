@@ -34,6 +34,31 @@
     @endif
     @endforeach
 
+    {{-- Semantic search status + one-click backfill --}}
+    @if($semanticEnabled && $entries->isNotEmpty())
+        @php $total = $entries->count(); $missing = $total - $embeddedCount; @endphp
+        <div class="alert {{ $missing ? 'alert-warning' : 'alert-success' }} d-flex align-items-center justify-content-between gap-3 py-2 mb-3 border-0 shadow-sm">
+            <div class="small mb-0">
+                <i class="bi bi-stars me-1"></i>
+                @if($missing)
+                    <strong>Semantic search:</strong> {{ $embeddedCount }} of {{ $total }} entries indexed.
+                    Index the rest so the AI matches questions by meaning — not just matching words.
+                @else
+                    <strong>Semantic search is active.</strong>
+                    All {{ $total }} entries are indexed — the AI matches questions by meaning.
+                @endif
+            </div>
+            @if($missing)
+            <form method="POST" action="{{ route('admin.ai.knowledge-base.reindex') }}" class="flex-shrink-0 mb-0">
+                @csrf
+                <button type="submit" class="btn btn-sm btn-warning">
+                    <i class="bi bi-lightning-charge me-1"></i>Index {{ $missing }} now
+                </button>
+            </form>
+            @endif
+        </div>
+    @endif
+
     <div class="row g-4">
 
         {{-- Left: Q&A Panel --}}
@@ -125,6 +150,12 @@
                                     @endif
                                     @if(!$entry->is_active)
                                     <span class="badge bg-secondary" style="font-size:10px;">Inactive</span>
+                                    @endif
+                                    @if($semanticEnabled && $entry->hasEmbedding())
+                                    <span class="badge rounded-pill bg-success bg-opacity-10 text-success border border-success border-opacity-25 fw-normal"
+                                          style="font-size:10px;" title="Indexed for semantic search">
+                                        <i class="bi bi-stars"></i>
+                                    </span>
                                     @endif
                                 </div>
                                 <p class="text-muted small mb-0 text-truncate" style="max-width: 480px;">

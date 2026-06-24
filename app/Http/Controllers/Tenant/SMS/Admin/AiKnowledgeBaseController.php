@@ -44,7 +44,45 @@ class AiKnowledgeBaseController extends Controller
 
         $categories = AiKnowledgeEntry::CATEGORIES;
 
-        return view('tenant.sms.admin.ai.knowledge-base', compact('entries', 'categories'));
+        // Semantic-search status: is it available, and how many entries are indexed?
+        $semanticEnabled = $this->embeddings->enabled();
+        $embeddedCount   = $entries->filter->hasEmbedding()->count();
+
+        return view('tenant.sms.admin.ai.knowledge-base', compact(
+            'entries', 'categories', 'semanticEnabled', 'embeddedCount'
+        ));
+    }
+
+    // ── Backfill embeddings (semantic search) ─────────────────────────────────
+
+    /**
+     * Index entries that have no embedding yet, so the AI can match questions by
+     * meaning. New/edited entries are embedded automatically on save — this is the
+     * one-click backfill for entries that pre-date the feature (no CLI needed).
+     */
+    public function reindex()
+    {
+        if (! $this->embeddings->enabled()) {
+            return back()->with('error', 'Semantic search is unavailable — the AI embedding key is not configured.');
+        }
+
+        $entries = AiKnowledgeEntry::where('tenant_id', tenant('id'))
+            ->whereNull('embedding')
+            ->get();
+
+        $done = 0;
+        foreach ($entries as $entry) {
+            if ($this->embeddings->embedEntry($entry)) {
+                $done++;
+            }
+        }
+
+        return back()->with(
+            $done > 0 ? 'success' : 'info',
+            $done > 0
+                ? "Indexed {$done} " . \Illuminate\Support\Str::plural('entry', $done) . ' for semantic search.'
+                : 'All entries are already indexed.'
+        );
     }
 
     // ── Store new entry ───────────────────────────────────────────────────────

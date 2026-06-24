@@ -1634,6 +1634,7 @@ Route::middleware(['check_feature:whatsapp_bot'])->group(function () {
 Route::middleware(['check_feature:ai_knowledge_base', 'ai.consent'])->group(function () {
     Route::get   ('ai/knowledge-base',              [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'index'])   ->name('ai.knowledge-base');
     Route::post  ('ai/knowledge-base',              [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'store'])   ->name('ai.knowledge-base.store');
+    Route::post  ('ai/knowledge-base/reindex',      [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'reindex']) ->name('ai.knowledge-base.reindex');
     Route::get   ('ai/knowledge-base/{entry}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'edit'])    ->name('ai.knowledge-base.edit');
     Route::put   ('ai/knowledge-base/{entry}',      [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'update'])  ->name('ai.knowledge-base.update');
     Route::delete('ai/knowledge-base/{entry}',      [\App\Http\Controllers\Tenant\SMS\Admin\AiKnowledgeBaseController::class, 'destroy']) ->name('ai.knowledge-base.destroy');
