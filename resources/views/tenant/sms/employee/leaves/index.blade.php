@@ -116,8 +116,8 @@
                             @forelse($leaves as $leave)
                                 <tr>
                                     <td class="ps-3 fw-semibold">{{ $leave->category?->name }}</td>
-                                    <td>{{ $leave->start_date?->format('d M Y') }}</td>
-                                    <td>{{ $leave->end_date?->format('d M Y') }}</td>
+                                    <td>@bsDate($leave->start_date, 'd M Y')</td>
+                                    <td>@bsDate($leave->end_date, 'd M Y')</td>
                                     <td>{{ $leave->days }}</td>
                                     <td>
                                         <span class="pay-badge bg-{{ ['pending' => 'warning', 'accepted' => 'success', 'rejected' => 'danger', 'cancelled' => 'secondary'][$leave->status] ?? 'secondary' }} text-white">
