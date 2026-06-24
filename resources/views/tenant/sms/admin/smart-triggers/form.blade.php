@@ -79,6 +79,7 @@
                             @foreach($types as $typeKey => $typeInfo)
                             <div class="condition-block" id="cond_{{ $typeKey }}"
                                  style="{{ old('trigger_type', $trigger->trigger_type ?? 'absence_streak') !== $typeKey ? 'display:none' : '' }}">
+                                @if(($typeInfo['condition_field'] ?? null) !== null)
                                 <label class="form-label fw-semibold">
                                     {{ $typeInfo['condition_label'] }}
                                 </label>
@@ -94,6 +95,12 @@
                                         {{ old('condition_value', $isEdit && $trigger->trigger_type === $typeKey ? $trigger->conditionValue() : $typeInfo['condition_default']) }}{{ $typeInfo['condition_unit'] }}
                                     </span>
                                 </div>
+                                @else
+                                <div class="alert alert-light border d-flex align-items-center gap-2 mb-0 py-2">
+                                    <i class="bi bi-magic"></i>
+                                    <span class="small text-muted">No threshold to set — this trigger fires automatically for every matching student.</span>
+                                </div>
+                                @endif
                             </div>
                             @endforeach
 
@@ -179,8 +186,11 @@
 
         // Sync the hidden input value from the active slider
         const slider = document.getElementById('slider_' + type);
+        const input  = document.getElementById('condition_value_input');
         if (slider) {
-            document.getElementById('condition_value_input').value = slider.value;
+            input.value = slider.value;
+        } else {
+            input.value = ''; // condition-less type (e.g. birthday) — nothing to submit
         }
     }
 

@@ -139,17 +139,34 @@ class SmartTriggerController extends Controller
         return $request->validate([
             'name'            => ['required', 'string', 'max:150'],
             'trigger_type'    => ['required', Rule::in(array_keys(SmartTrigger::TYPES))],
-            'condition_value' => ['required', 'integer', 'min:1', 'max:500'],
+            // Required only for types with a configurable condition; condition-less
+            // types (e.g. birthday) fire automatically and submit no value.
+            'condition_value' => [
+                Rule::requiredIf(fn () => $this->typeHasCondition($request->input('trigger_type'))),
+                'nullable', 'integer', 'min:1', 'max:500',
+            ],
             'message_channel' => ['required', Rule::in(['sms', 'email', 'both'])],
             'message_tone'    => ['required', Rule::in(array_keys(SmartTrigger::TONES))],
         ]);
     }
 
+    /** Does this trigger type have a configurable numeric condition? */
+    private function typeHasCondition(?string $type): bool
+    {
+        return $type !== null
+            && (SmartTrigger::TYPES[$type]['condition_field'] ?? null) !== null;
+    }
+
     private function buildConditions(array $data): array
     {
         $typeInfo = SmartTrigger::TYPES[$data['trigger_type']] ?? [];
-        $field    = $typeInfo['condition_field'] ?? 'value';
+        $field    = $typeInfo['condition_field'] ?? null;
 
-        return [$field => (int) $data['condition_value']];
+        // Condition-less type (e.g. birthday) — fires automatically, no threshold.
+        if ($field === null) {
+            return [];
+        }
+
+        return [$field => (int) ($data['condition_value'] ?? 0)];
     }
 }
