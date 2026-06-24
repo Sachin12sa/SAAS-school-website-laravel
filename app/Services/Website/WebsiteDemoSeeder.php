@@ -122,7 +122,7 @@ class WebsiteDemoSeeder
         $school = self::SCHOOL;
         $items = [
             ['title' => "Welcome to {$school}", 'description' => 'Nurturing excellence and character from Grade 1 to +2.', 'btn_text_1' => 'Apply Now', 'btn_url_1' => '/admissions', 'btn_text_2' => 'Learn More', 'btn_url_2' => '/about', 'position' => 'left'],
-            ['title' => 'Education in Human Values', 'description' => 'Where academics and character grow together.', 'btn_text_1' => 'Our Programs', 'btn_url_1' => '/programs', 'position' => 'center'],
+            ['title' => 'Education in Human Values', 'description' => 'Where academics and character grow together.', 'btn_text_1' => 'Our Programs', 'btn_url_1' => '/programs', 'position' => 'right'],
             ['title' => 'Admissions Open', 'description' => 'Join our community of learners for the new academic year.', 'btn_text_1' => 'Apply Online', 'btn_url_1' => '/admissions', 'position' => 'left'],
         ];
 
