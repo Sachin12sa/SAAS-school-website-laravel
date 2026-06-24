@@ -1,0 +1,73 @@
+<?php
+
+namespace Tests\Feature\Website;
+
+use App\Models\Faq;
+use App\Models\Page;
+use App\Models\PageHero;
+use App\Models\Testimonial;
+use App\Models\Tenant;
+use App\Services\Website\WebsiteDemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesTenants;
+use Tests\TestCase;
+
+/**
+ * "Load Demo Website" — fills the public school site with editable demo content
+ * for every page/section, idempotently.
+ */
+class WebsiteDemoSeederTest extends TestCase
+{
+    use RefreshDatabase;
+    use CreatesTenants;
+
+    private Tenant $tenant;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->tenant = $this->createTenant('alpha');
+        tenancy()->initialize($this->tenant);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->tearDownTenancy();
+        parent::tearDown();
+    }
+
+    public function test_seeds_every_section_with_demo_content(): void
+    {
+        $r = (new WebsiteDemoSeeder())->seed($this->tenant->id);
+
+        $this->assertSame(8, $r['page_heroes']);
+        $this->assertSame(3, $r['pages']);
+        $this->assertSame(6, $r['features']);
+        $this->assertSame(6, $r['faqs']);
+        $this->assertSame(3, $r['testimonials']);
+        $this->assertGreaterThan(0, $r['programs']);
+
+        // Content actually landed and uses the generic demo identity.
+        $this->assertSame('Greenfield International School', PageHero::where('page_slug', 'home')->first()->heading);
+        $this->assertStringContainsString('Our Mission', Page::where('slug', 'about')->first()->content);
+        $this->assertTrue(Page::where('slug', 'contact')->exists());
+        $this->assertSame(6, Faq::count());
+        $this->assertSame(3, Testimonial::count());
+    }
+
+    public function test_is_idempotent(): void
+    {
+        (new WebsiteDemoSeeder())->seed($this->tenant->id);
+        $second = (new WebsiteDemoSeeder())->seed($this->tenant->id);
+
+        $this->assertSame(0, $second['page_heroes']);
+        $this->assertSame(0, $second['pages']);
+        $this->assertSame(0, $second['features']);
+        $this->assertSame(0, $second['faqs']);
+        $this->assertSame(0, $second['testimonials']);
+
+        // No duplication.
+        $this->assertSame(8, PageHero::count());
+        $this->assertSame(6, Faq::count());
+    }
+}
