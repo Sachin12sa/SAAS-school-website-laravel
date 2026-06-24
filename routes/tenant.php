@@ -63,7 +63,6 @@ use App\Http\Controllers\Tenant\SMS\Admin\FinanceReportController;
 use App\Http\Controllers\Tenant\SMS\Admin\ReportsCenterController;
 use App\Http\Controllers\Tenant\SMS\Admin\BuilderStudioController;
 use App\Http\Controllers\Tenant\SMS\Admin\FormBuilderController;
-use App\Http\Controllers\Tenant\SMS\Admin\TimetablePatternBuilderController;
 use App\Http\Controllers\Tenant\SMS\Admin\WorkflowBuilderController;
 use App\Http\Controllers\Tenant\SMS\Admin\ActionCenterController;
 use App\Http\Controllers\Tenant\SMS\Admin\GlobalSearchController;
@@ -179,10 +178,10 @@ Route::delete('/form-builder/{form}', [FormBuilderController::class, 'destroy'])
 Route::get('/form-builder/{form}/preview', [FormBuilderController::class, 'preview'])->name('form-builder.preview');
 Route::post('/form-builder/{form}/submit', [FormBuilderController::class, 'submit'])->name('form-builder.submit');
 Route::get('/form-builder/{form}/submissions', [FormBuilderController::class, 'submissions'])->name('form-builder.submissions');
-Route::get('/timetable-patterns', [TimetablePatternBuilderController::class, 'index'])->name('timetable-patterns.index');
-Route::post('/timetable-patterns', [TimetablePatternBuilderController::class, 'store'])->name('timetable-patterns.store');
-Route::put('/timetable-patterns/{pattern}', [TimetablePatternBuilderController::class, 'update'])->name('timetable-patterns.update');
-Route::delete('/timetable-patterns/{pattern}', [TimetablePatternBuilderController::class, 'destroy'])->name('timetable-patterns.destroy');
+// Timetable Patterns merged into the canonical Smart Timetable (time slots) — one
+// builder, one source of truth. The old URL redirects so any stale link still lands
+// on the real time-slot setup.
+Route::get('/timetable-patterns', fn () => redirect()->route('admin.smart-timetable.setup'))->name('timetable-patterns.index');
 Route::get('/workflows', [WorkflowBuilderController::class, 'index'])->name('workflows.index');
 Route::post('/workflows', [WorkflowBuilderController::class, 'store'])->name('workflows.store');
 Route::put('/workflows/{workflow}', [WorkflowBuilderController::class, 'update'])->name('workflows.update');

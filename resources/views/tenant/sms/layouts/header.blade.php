@@ -2454,14 +2454,34 @@
                                     @endforeach
                                 </ul>
                             </li>
-                            {{-- Builders are consolidated into the plan-aware Builder Studio hub
-                                 (BuilderStudioController) — one gated entry instead of ungated
-                                 duplicate links that 403 when a feature is not in the plan. --}}
-                            <li class="nav-item">
-                                <a href="{{ route('admin.builders.index') }}" class="nav-link {{ $secBuilders || request()->routeIs('admin.builders.*') ? 'active' : '' }}">
+                            {{-- Builder Studio — a dropdown of the builders. Each item is feature-gated
+                                 (@canFeature), so nothing shows that the school's plan can't open. The
+                                 Timetable Builder points at the canonical Smart Timetable (time slots);
+                                 the old Timetable Pattern Builder is merged into it. --}}
+                            <li class="nav-item nav-section {{ $secBuilders || request()->routeIs('admin.builders.*') ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ $secBuilders || request()->routeIs('admin.builders.*') ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-tools"></i>
-                                    <p>Builder Studio</p>
+                                    <p><span class="nav-sec-title">Builder Studio</span></p>
+                                    <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item"><a href="{{ route('admin.builders.index') }}" class="nav-link {{ request()->routeIs('admin.builders.*') ? 'active' : '' }}"><i class="nav-icon bi bi-stars"></i><p>All Builders</p></a></li>
+                                    @canFeature('smart_timetable')
+                                    <li class="nav-item"><a href="{{ route('admin.smart-timetable.setup') }}" class="nav-link {{ request()->routeIs('admin.smart-timetable.*') ? 'active' : '' }}"><i class="nav-icon bi bi-clock-history"></i><p>Timetable Builder</p></a></li>
+                                    @endcanFeature
+                                    @canFeature('examination')
+                                    <li class="nav-item"><a href="{{ route('admin.examination.exam.list') }}" class="nav-link {{ request()->routeIs('admin.examination.exam.*') ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks-grid"></i><p>Exam Builder</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.report-card.templates') }}" class="nav-link {{ request()->routeIs('admin.report-card.templates*') ? 'active' : '' }}"><i class="nav-icon bi bi-file-earmark-richtext-fill"></i><p>Report Card Builder</p></a></li>
+                                    @endcanFeature
+                                    @canFeature('certificate')
+                                    <li class="nav-item"><a href="{{ route('admin.certificate.list') }}" class="nav-link {{ request()->routeIs('admin.certificate.*') || request()->routeIs('admin.id-card.*') ? 'active' : '' }}"><i class="nav-icon bi bi-grid-1x2-fill"></i><p>Document Builder</p></a></li>
+                                    @endcanFeature
+                                    @canFeature('website')
+                                    <li class="nav-item"><a href="{{ route('admin.frontend.page-section.index') }}" class="nav-link {{ request()->routeIs('admin.frontend.page-section.*') ? 'active' : '' }}"><i class="nav-icon bi bi-layout-text-window-reverse"></i><p>Website Studio</p></a></li>
+                                    @endcanFeature
+                                    <li class="nav-item"><a href="{{ route('admin.form-builder.index') }}" class="nav-link {{ request()->routeIs('admin.form-builder.*') ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks"></i><p>Form Builder</p></a></li>
+                                    <li class="nav-item"><a href="{{ route('admin.workflows.index') }}" class="nav-link {{ request()->routeIs('admin.workflows.*') ? 'active' : '' }}"><i class="nav-icon bi bi-diagram-3-fill"></i><p>Workflow Builder</p></a></li>
+                                </ul>
                             </li>
                         </ul>
                     </li>{{-- / Resources master --}}
