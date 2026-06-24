@@ -60,6 +60,7 @@ class BuilderStudioController extends Controller
                 'tone' => 'rose',
                 'actions' => [
                     ['label' => 'Templates', 'route' => 'admin.report-card.templates'],
+                    ['label' => 'Print', 'route' => 'admin.report-card.print'],
                 ],
             ],
             [
@@ -91,6 +92,32 @@ class BuilderStudioController extends Controller
                     ['label' => 'Hero', 'route' => 'admin.frontend.heroes.index'],
                     ['label' => 'Menus', 'route' => 'admin.frontend.menus.index'],
                     ['label' => 'Theme', 'route' => 'admin.frontend.setting.index'],
+                ],
+            ],
+            [
+                'group' => 'Documents',
+                'title' => 'Document Builder',
+                'description' => 'Design certificate and ID-card templates, then generate them for students and staff.',
+                'icon' => 'bi-grid-1x2-fill',
+                'route' => 'admin.certificate.list',
+                'features' => ['certificate'],
+                'tone' => 'amber',
+                'actions' => [
+                    ['label' => 'Certificates', 'route' => 'admin.certificate.list'],
+                    ['label' => 'ID Cards', 'route' => 'admin.id-card.list'],
+                ],
+            ],
+            [
+                'group' => 'Academics',
+                'title' => 'Admit Card Builder',
+                'description' => 'Design and generate exam admit cards for students by class and exam.',
+                'icon' => 'bi-card-heading',
+                'route' => 'admin.report-card.admit-card.index',
+                'features' => ['examination'],
+                'tone' => 'rose',
+                'actions' => [
+                    ['label' => 'Admit Cards', 'route' => 'admin.report-card.admit-card.index'],
+                    ['label' => 'Generate', 'route' => 'admin.report-card.admit-card.generate'],
                 ],
             ],
         ])->map(function (array $builder) use ($tenant, $user) {

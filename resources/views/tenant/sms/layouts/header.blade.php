@@ -2045,12 +2045,14 @@
                                 ['admin.reports.index', 'bi-bar-chart-line-fill', 'Reports Center'],
                                 ['admin.builders.index', 'bi-stars', 'Builder Studio'],
                             ] as [$routeName, $icon, $label])
+                                @if (Route::has($routeName))
                                 <li class="nav-item">
                                     <a href="{{ route($routeName) }}" class="nav-link {{ request()->routeIs($routeName) ? 'active' : '' }}">
                                         <i class="nav-icon bi {{ $icon }}"></i>
                                         <p>{{ $label }}</p>
                                     </a>
                                 </li>
+                                @endif
                             @endforeach
                         </ul>
                     </li>
@@ -2452,21 +2454,14 @@
                                     @endforeach
                                 </ul>
                             </li>
-                            <li class="nav-item nav-section {{ $secBuilders ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $secBuilders ? 'active' : '' }}">
+                            {{-- Builders are consolidated into the plan-aware Builder Studio hub
+                                 (BuilderStudioController) — one gated entry instead of ungated
+                                 duplicate links that 403 when a feature is not in the plan. --}}
+                            <li class="nav-item">
+                                <a href="{{ route('admin.builders.index') }}" class="nav-link {{ $secBuilders || request()->routeIs('admin.builders.*') ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-tools"></i>
-                                    <p><span class="nav-sec-title">Builders</span></p>
-                                    <i class="nav-arrow bi bi-chevron-right"></i>
+                                    <p>Builder Studio</p>
                                 </a>
-                                <ul class="nav nav-treeview">
-                                    <li class="nav-item"><a href="{{ route('admin.certificate.list') }}" class="nav-link {{ request()->routeIs('admin.certificate.*') || request()->routeIs('admin.id-card.*') ? 'active' : '' }}"><i class="nav-icon bi bi-grid-1x2-fill"></i><p>Document Builder</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.report-card.templates') }}" class="nav-link {{ request()->routeIs('admin.report-card.templates*') ? 'active' : '' }}"><i class="nav-icon bi bi-file-earmark-richtext-fill"></i><p>Report Card Builder</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.report-card.print') }}" class="nav-link {{ request()->routeIs('admin.report-card.print*') ? 'active' : '' }}"><i class="nav-icon bi bi-printer-fill"></i><p>Print Report Cards</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.report-card.admit-card.index') }}" class="nav-link {{ request()->routeIs('admin.report-card.admit-card.*') ? 'active' : '' }}"><i class="nav-icon bi bi-card-heading"></i><p>Admit Card Builder</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.form-builder.index') }}" class="nav-link {{ request()->routeIs('admin.form-builder.*') ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks"></i><p>Form Builder</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.timetable-patterns.index') }}" class="nav-link {{ request()->routeIs('admin.timetable-patterns.*') ? 'active' : '' }}"><i class="nav-icon bi bi-clock-history"></i><p>Timetable Patterns</p></a></li>
-                                    <li class="nav-item"><a href="{{ route('admin.workflows.index') }}" class="nav-link {{ request()->routeIs('admin.workflows.*') ? 'active' : '' }}"><i class="nav-icon bi bi-diagram-3-fill"></i><p>Workflow Builder</p></a></li>
-                                </ul>
                             </li>
                         </ul>
                     </li>{{-- / Resources master --}}
