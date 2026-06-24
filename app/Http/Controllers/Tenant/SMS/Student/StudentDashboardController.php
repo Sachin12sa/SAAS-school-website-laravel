@@ -28,6 +28,11 @@ class StudentDashboardController extends Controller
     public function index()
     {
         $student = Auth::user();
+
+        // Higher-Ed students have no class_id — resolve their programme enrolment so
+        // the portal shows Programme / Batch / Semester / Section instead of class.
+        [$isHE, $heEnrollment, $heCurrentLevel] = $this->resolveHigherEd($student);
+
         $attendanceCounts = StudentAttendanceModel::where('student_id', $student->id)
             ->selectRaw('attendance_type, count(*) as total')
             ->groupBy('attendance_type')
@@ -68,7 +73,36 @@ class StudentDashboardController extends Controller
             'getSubjects'       => $subjects,
             'sectionName'       => $sectionName,
             'categoryName'      => $categoryName,
+            'isHE'              => $isHE,
+            'heEnrollment'      => $heEnrollment,
+            'heCurrentLevel'    => $heCurrentLevel,
         ]);
+    }
+
+    /**
+     * Resolve a student's Higher-Ed enrolment (programme / batch / level / section).
+     * Returns [isHE, enrollment|null, currentLevel|null]. K-12 students → [false, null, null].
+     */
+    private function resolveHigherEd($student): array
+    {
+        if ($student->class_id || ! \Illuminate\Support\Facades\Schema::hasTable('program_enrollments')) {
+            return [false, null, null];
+        }
+
+        $enrollment = \App\Models\HigherEd\ProgramEnrollment::with(['program', 'batch', 'heSection', 'levelEnrollments.level'])
+            ->where('student_id', $student->id)
+            ->orderByRaw("FIELD(status, 'active') DESC")
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $enrollment) {
+            return [false, null, null];
+        }
+
+        $currentLevel = $enrollment->levelEnrollments->sortByDesc('id')->firstWhere('status', 'enrolled')
+            ?? $enrollment->levelEnrollments->sortByDesc('id')->first();
+
+        return [true, $enrollment, $currentLevel];
     }
 
     public function subjects()
@@ -400,6 +434,11 @@ class StudentDashboardController extends Controller
     {
         $classId = Auth::user()->class_id;
         $result = [];
+
+        // Higher-Ed students have no class_id → no class-based exam timetable.
+        if (! $classId) {
+            return $result;
+        }
 
         foreach (ExamScheduleModel::getExam($classId) as $exam) {
             $subjects = [];

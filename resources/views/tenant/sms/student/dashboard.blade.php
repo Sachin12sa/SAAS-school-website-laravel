@@ -169,6 +169,27 @@
                                             <i class="bi bi-building me-1"></i>{{ Auth::user()->class_name }}
                                         </span>
                                     @endif
+                                    {{-- Higher-Ed: Programme / Batch / Semester / Section --}}
+                                    @if (!empty($isHE) && $heEnrollment)
+                                        <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1" style="font-size:.7rem;">
+                                            <i class="bi bi-mortarboard me-1"></i>{{ $heEnrollment->program->name ?? 'Programme' }}
+                                        </span>
+                                        @if ($heEnrollment->batch)
+                                            <span class="badge bg-info bg-opacity-10 text-info px-2 py-1" style="font-size:.7rem;">
+                                                <i class="bi bi-people me-1"></i>{{ $heEnrollment->batch->name }}
+                                            </span>
+                                        @endif
+                                        @if ($heCurrentLevel && $heCurrentLevel->level)
+                                            <span class="badge bg-success bg-opacity-10 text-success px-2 py-1" style="font-size:.7rem;">
+                                                <i class="bi bi-bar-chart-steps me-1"></i>{{ $heCurrentLevel->level->name }}
+                                            </span>
+                                        @endif
+                                        @if ($heEnrollment->heSection)
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1" style="font-size:.7rem;">
+                                                <i class="bi bi-grid-3x3-gap me-1"></i>Section {{ $heEnrollment->heSection->name }}
+                                            </span>
+                                        @endif
+                                    @endif
                                     @if (Auth::user()->admission_number ?? false)
                                         <span
                                             class="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1 font-monospace"

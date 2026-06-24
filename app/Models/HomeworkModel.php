@@ -226,8 +226,13 @@ class HomeworkModel extends Model
      *
      * @param  array{subject_name?: string, homework_date?: string, submission_date?: string} $filters
      */
-    public static function getRecordStudent(int $class_id, int $student_id, array $filters = [], int $perPage = 20)
+    public static function getRecordStudent(?int $class_id, int $student_id, array $filters = [], int $perPage = 20)
     {
+        // Higher-Ed students have no class_id → no class-based homework.
+        if ($class_id === null) {
+            return self::whereRaw('1 = 0')->paginate($perPage);
+        }
+
         $query = self::select(
             'homeworks.*',
             'classes.name   as class_name',

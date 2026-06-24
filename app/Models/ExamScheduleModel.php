@@ -218,8 +218,13 @@ class ExamScheduleModel extends Model
     /**
      * Upcoming exams for dashboard — closest exam first, max 5.
      */
-    public static function getExamTimetableDashboard(int $class_id)
+    public static function getExamTimetableDashboard(?int $class_id)
     {
+        // Higher-Ed students have no class_id → no class-based exam schedule.
+        if ($class_id === null) {
+            return collect();
+        }
+
         if (! Schema::hasTable('exam_schedules') || ! Schema::hasTable('subjects') || ! Schema::hasTable('exams')) {
             return collect();
         }
