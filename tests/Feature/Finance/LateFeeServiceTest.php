@@ -81,7 +81,7 @@ class LateFeeServiceTest extends TestCase
         return $inv;
     }
 
-    private function run(): array
+    private function apply(): array
     {
         return app(LateFeeService::class)->applyForCurrentTenant();
     }
@@ -96,7 +96,7 @@ class LateFeeServiceTest extends TestCase
         $this->policy('flat', 100);
         $inv = $this->invoice(1000, 5);
 
-        $this->run();
+        $this->apply();
 
         $this->assertEqualsWithDelta(100.0, (float) $this->lateLine($inv)->net_amount, 0.01);
         $this->assertEqualsWithDelta(1100.0, (float) $inv->refresh()->balance, 0.01);
@@ -108,7 +108,7 @@ class LateFeeServiceTest extends TestCase
         $this->policy('percent', 10); // 10% of 1000 = 100
         $inv = $this->invoice(1000, 5);
 
-        $this->run();
+        $this->apply();
 
         $this->assertEqualsWithDelta(100.0, (float) $this->lateLine($inv)->net_amount, 0.01);
     }
@@ -118,7 +118,7 @@ class LateFeeServiceTest extends TestCase
         $this->policy('per_day', 10); // 10/day x 5 days = 50
         $inv = $this->invoice(1000, 5);
 
-        $this->run();
+        $this->apply();
 
         $this->assertEqualsWithDelta(50.0, (float) $this->lateLine($inv)->net_amount, 0.01);
     }
@@ -128,7 +128,7 @@ class LateFeeServiceTest extends TestCase
         $this->policy('flat', 100, grace: 10); // due 5 days ago, within 10-day grace
         $inv = $this->invoice(1000, 5);
 
-        $this->run();
+        $this->apply();
 
         $this->assertNull($this->lateLine($inv));
         $this->assertEqualsWithDelta(1000.0, (float) $inv->refresh()->balance, 0.01);
@@ -139,7 +139,7 @@ class LateFeeServiceTest extends TestCase
         $this->policy('per_day', 10, grace: 0, max: 200); // 10 x 100 = 1000, capped at 200
         $inv = $this->invoice(1000, 100);
 
-        $this->run();
+        $this->apply();
 
         $this->assertEqualsWithDelta(200.0, (float) $this->lateLine($inv)->net_amount, 0.01);
     }
@@ -149,8 +149,8 @@ class LateFeeServiceTest extends TestCase
         $this->policy('flat', 100);
         $inv = $this->invoice(1000, 5);
 
-        $this->run();
-        $this->run(); // second pass must NOT add another fee
+        $this->apply();
+        $this->apply(); // second pass must NOT add another fee
 
         $this->assertSame(1, InvoiceLine::where('fee_invoice_id', $inv->id)->where('line_type', 'late_fee')->count());
         $this->assertEqualsWithDelta(1100.0, (float) $inv->refresh()->balance, 0.01);
@@ -163,7 +163,7 @@ class LateFeeServiceTest extends TestCase
         SiteSetting::set('late_fee_amount', '100');
         $inv = $this->invoice(1000, 5);
 
-        $out = $this->run();
+        $out = $this->apply();
 
         $this->assertTrue($out['disabled'] ?? false);
         $this->assertNull($this->lateLine($inv));
@@ -175,7 +175,7 @@ class LateFeeServiceTest extends TestCase
         $paid   = $this->invoice(1000, 5, status: 'paid', paid: 1000);
         $future = $this->invoice(1000, -5); // due 5 days in the FUTURE
 
-        $this->run();
+        $this->apply();
 
         $this->assertNull($this->lateLine($paid));
         $this->assertNull($this->lateLine($future));
