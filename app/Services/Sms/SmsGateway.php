@@ -2,6 +2,7 @@
 
 namespace App\Services\Sms;
 
+use App\Models\SiteSetting;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -19,15 +20,51 @@ class SmsGateway
 {
     public function send(string $phone, string $message): void
     {
-        $driver = config('services.sms.driver', 'log');
+        $driver = $this->resolveDriver();
 
         match ($driver) {
             'log'     => $this->sendLog($phone, $message),
             'sparrow' => $this->sendSparrow($phone, $message),
             'aakash'  => $this->sendAakash($phone, $message),
             'http'    => $this->sendHttp($phone, $message),
-            default   => throw new RuntimeException("Unsupported SMS driver [{$driver}]."),
+            default   => $this->unsupported($driver, $phone),
         };
+    }
+
+    /**
+     * The active SMS driver. A tenant's own gateway choice (School Settings ->
+     * sms_gateway_provider) takes precedence over the platform default in
+     * config('services.sms.driver'); 'none' or unset falls back to the default.
+     */
+    private function resolveDriver(): string
+    {
+        $provider = $this->setting('sms_gateway_provider');
+
+        if ($provider !== null && $provider !== 'none') {
+            return $provider;
+        }
+
+        return (string) config('services.sms.driver', 'log');
+    }
+
+    /** Unsupported / unconfigured gateway — log and move on (SMS is best-effort, never fatal). */
+    private function unsupported(string $driver, string $phone): void
+    {
+        Log::warning("[SMS] Gateway [{$driver}] is not supported; message not sent.", ['phone' => $phone]);
+    }
+
+    /** A non-empty tenant SiteSetting, or null (safe to call outside tenant context). */
+    private function setting(string $key): ?string
+    {
+        try {
+            $value = SiteSetting::get($key, null);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $value = is_string($value) ? trim($value) : $value;
+
+        return ($value === null || $value === '') ? null : (string) $value;
     }
 
     // ── Log driver (local dev) ────────────────────────────────────────────────
@@ -44,7 +81,7 @@ class SmsGateway
     // Token: Dashboard → Tools → API
     private function sendSparrow(string $phone, string $message): void
     {
-        $token = config('services.sms.sparrow.token');
+        $token = $this->setting('sms_gateway_token') ?? config('services.sms.sparrow.token');
 
         if (! $token) {
             Log::warning('[SMS] Sparrow token not configured.');
@@ -53,7 +90,7 @@ class SmsGateway
 
         $response = Http::timeout(10)->post('https://api.sparrowsms.com/v2/sms/', [
             'token'   => $token,
-            'from'    => config('services.sms.sparrow.from', 'Shikshara'),
+            'from'    => $this->setting('sms_gateway_sender_id') ?? config('services.sms.sparrow.from', 'Shikshara'),
             'to'      => $this->nepaliNumber($phone),
             'text'    => $message,
         ]);
@@ -74,7 +111,7 @@ class SmsGateway
     // Auth token: Dashboard → API Credentials
     private function sendAakash(string $phone, string $message): void
     {
-        $authToken = config('services.sms.aakash.auth_token');
+        $authToken = $this->setting('sms_gateway_token') ?? config('services.sms.aakash.auth_token');
 
         if (! $authToken) {
             Log::warning('[SMS] Aakash auth_token not configured.');
