@@ -72,6 +72,9 @@ class ShiksharaContextBuilder
         INSTRUCTIONS:
         - Answer questions based ONLY on the data and policies above.
         - Be friendly, concise, and helpful.
+        - Use a tool to look up records ONLY when the user explicitly asks for specific
+          attendance, fee, exam, or timetable data. For greetings, thanks, or general
+          questions, just reply in words — do not call any tool.
         - If you cannot find the answer in the data above, say:
           "I don't have that information. Please contact the school admin for help."
         - Never make up names, numbers, or policies not mentioned above.
