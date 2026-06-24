@@ -485,6 +485,44 @@
                 </div>
             </x-account.panel>
 
+            <x-account.panel title="Late Fees" icon="bi-cash-stack" accent="#0d9488" class="mb-4">
+                <div class="setting-grid">
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Automatic Late Fees</label>
+                        <div class="form-check form-switch mt-1">
+                            <input type="checkbox" class="form-check-input" name="late_fee_enabled" value="true" id="late_fee_enabled"
+                                {{ ($settings['late_fee_enabled'] ?? 'false') === 'true' ? 'checked' : '' }}>
+                            <label class="form-check-label small" for="late_fee_enabled">Charge overdue invoices automatically</label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Mode</label>
+                        <select name="late_fee_mode" class="form-select form-select-sm">
+                            <option value="flat"    {{ ($settings['late_fee_mode'] ?? 'flat') === 'flat'    ? 'selected' : '' }}>Flat amount (one-time)</option>
+                            <option value="percent" {{ ($settings['late_fee_mode'] ?? '') === 'percent' ? 'selected' : '' }}>Percent of invoice</option>
+                            <option value="per_day" {{ ($settings['late_fee_mode'] ?? '') === 'per_day' ? 'selected' : '' }}>Per day overdue</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Amount / Rate</label>
+                        <input type="number" step="0.01" min="0" name="late_fee_amount" class="form-control form-control-sm"
+                            value="{{ $settings['late_fee_amount'] ?? '' }}" placeholder="e.g. 100, or 5 for 5%">
+                        <div class="form-text">Flat: amount · Percent: % of invoice · Per-day: amount × days overdue.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Grace Days</label>
+                        <input type="number" min="0" max="365" name="late_fee_grace_days" class="form-control form-control-sm"
+                            value="{{ $settings['late_fee_grace_days'] ?? '0' }}" placeholder="0">
+                        <div class="form-text">Days after the due date before a fee applies.</div>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-secondary">Maximum Cap</label>
+                        <input type="number" step="0.01" min="0" name="late_fee_max" class="form-control form-control-sm"
+                            value="{{ $settings['late_fee_max'] ?? '' }}" placeholder="0 = no cap">
+                    </div>
+                </div>
+            </x-account.panel>
+
             <div class="d-flex justify-content-end gap-2 pb-4">
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
                 <button type="submit" class="btn btn-success px-5 fw-bold">

@@ -98,6 +98,13 @@ class SchoolSettingController extends Controller
             'sms_gateway_token'            => ['nullable', 'string', 'max:500'],
             'sms_gateway_sender_id'        => ['nullable', 'string', 'max:30'],
 
+            // ── Late Fees (opt-in; applied to overdue invoices by fees:apply-late-fees) ──
+            'late_fee_enabled'             => ['nullable', 'in:true,false'],
+            'late_fee_mode'                => ['nullable', 'in:flat,percent,per_day'],
+            'late_fee_amount'              => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'late_fee_grace_days'          => ['nullable', 'integer', 'min:0', 'max:365'],
+            'late_fee_max'                 => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+
             // Audit C5 FIX: map_embed must only contain an iframe tag (Google Maps)
             // Prevents admin from injecting <script> tags via the map field
             'map_embed' => ['nullable', 'string', 'max:1000', 'regex:/^(\s*<iframe[^>]*><\/iframe>\s*)?$/i'],
@@ -109,6 +116,7 @@ class SchoolSettingController extends Controller
             'allow_employee_profile_edit', 'require_profile_photo',
             'session_lock_enabled',
             'attendance_notify_parents', 'require_2fa_admin',
+            'late_fee_enabled',
         ];
         foreach ($toggleKeys as $key) {
             if (! isset($validated[$key])) {

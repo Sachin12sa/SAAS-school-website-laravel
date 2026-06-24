@@ -121,6 +121,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Console\Commands\SendFeeReminders::class,
         \App\Console\Commands\ProactiveScanCommand::class,
         \App\Console\Commands\EmbedKnowledgeCommand::class,
+        \App\Console\Commands\ApplyLateFeesCommand::class,
         \App\Console\Commands\SeedQuizDemoData::class,
         \App\Console\Commands\PrepareQuizQuestionBankFolders::class,
         \App\Console\Commands\GenerateClassOneQuestionBank::class,

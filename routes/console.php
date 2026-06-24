@@ -20,6 +20,8 @@ Schedule::command('finance:generate-monthly-invoices')
 // Mark pending fees as overdue when their due date has passed.
 // Runs just after midnight so the list is accurate every morning.
 Schedule::command('fees:update-overdue')->dailyAt('00:15');
+// Apply opt-in late fees right after overdue status is refreshed (no-op unless a school enables it).
+Schedule::command('fees:apply-late-fees')->dailyAt('00:20');
 
 // Flag hostel gate passes where student hasn't returned by expected time.
 Schedule::call(function () {
