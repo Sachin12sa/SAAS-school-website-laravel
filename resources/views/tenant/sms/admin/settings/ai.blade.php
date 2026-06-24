@@ -147,7 +147,7 @@
         <div class="ai-card-head">
             <div class="icon-wrap"><i class="bi bi-bar-chart-fill"></i></div>
             <h6>Usage This Month</h6>
-            <span class="ms-auto small text-muted">{{ now()->format('F Y') }}</span>
+            <span class="ms-auto small text-muted">{{ bs_date(now(), 'F Y') }}</span>
         </div>
         <div class="ai-card-body">
 

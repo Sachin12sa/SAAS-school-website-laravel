@@ -67,7 +67,7 @@
                                 </div>
                                 <span class="fw-bold">Physical Measurements</span>
                                 @if($latest->examined_date)
-                                <span class="badge bg-secondary ms-auto" style="font-size:.68rem;">{{ $latest->examined_date->format('d M Y') }}</span>
+                                <span class="badge bg-secondary ms-auto" style="font-size:.68rem;">{{ bs_date($latest->examined_date, 'd M Y') }}</span>
                                 @endif
                             </div>
                             <div class="card-body">

@@ -112,11 +112,11 @@
                                                 </div>
                                             </td>
                                             <td class="small text-danger fw-semibold">
-                                                {{ \Carbon\Carbon::parse($issue->due_date)->format('d M Y') }}
+                                                {{ bs_date(\Carbon\Carbon::parse($issue->due_date), 'd M Y') }}
                                             </td>
                                             <td class="small">
                                                 @if ($issue->return_date)
-                                                    {{ \Carbon\Carbon::parse($issue->return_date)->format('d M Y') }}
+                                                    {{ bs_date(\Carbon\Carbon::parse($issue->return_date), 'd M Y') }}
                                                 @else
                                                     <span class="badge bg-danger">Not Returned</span>
                                                 @endif

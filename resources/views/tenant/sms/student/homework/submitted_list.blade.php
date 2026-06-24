@@ -216,7 +216,7 @@
                                                         <i class="bi bi-arrow-repeat me-1"></i>Resubmit
                                                     </a>
                                                     <div class="text-muted mt-1" style="font-size:.67rem;">
-                                                        Due: {{ $deadline->format('d M Y') }}
+                                                        Due: {{ bs_date($deadline, 'd M Y') }}
                                                     </div>
                                                 @else
                                                     <span class="text-muted small">

@@ -92,7 +92,7 @@ html.dark .action-tile span { color:#e2e8f0!important; }
                                 <i class="bi bi-calendar-event-fill"></i>
                             </div>
                             <div>
-                                <div class="fw-bold fs-5 text-dark lh-1">{{ now()->format('d M') }}</div>
+                                <div class="fw-bold fs-5 text-dark lh-1">{{ bs_date(now(), 'd M') }}</div>
                                 <div class="text-muted small mt-1">Today's Date</div>
                             </div>
                         </div>

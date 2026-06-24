@@ -57,7 +57,7 @@
                         @if($ps->payment_date)
                             <p class="text-muted small mb-3">
                                 <i class="bi bi-calendar-check me-1"></i>
-                                Paid: {{ \Carbon\Carbon::parse($ps->payment_date)->format('d M Y') }}
+                                Paid: {{ bs_date(\Carbon\Carbon::parse($ps->payment_date), 'd M Y') }}
                             </p>
                         @endif
                         <a href="{{ route('sms.employee.my.payslip.show', $ps->id) }}"

@@ -29,7 +29,7 @@
 
 <div class="header">
     <h2>{{ tenant('name') ?? 'School' }}</h2>
-    <p>Salary Slip for {{ \Carbon\Carbon::createFromDate($payslip->salary_year, $payslip->salary_month, 1)->format('F Y') }}</p>
+    <p>Salary Slip for {{ bs_date(\Carbon\Carbon::createFromDate($payslip->salary_year, $payslip->salary_month, 1), 'F Y') }}</p>
 </div>
 
 <div class="meta">

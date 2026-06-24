@@ -23,7 +23,7 @@
         </a>
         <div class="flex-grow-1">
             <h4 class="fw-bold mb-0">Payslip</h4>
-            <p class="text-muted small mb-0">{{ \Carbon\Carbon::createFromDate($payslip->salary_year, $payslip->salary_month, 1)->format('F Y') }}</p>
+            <p class="text-muted small mb-0">{{ bs_date(\Carbon\Carbon::createFromDate($payslip->salary_year, $payslip->salary_month, 1), 'F Y') }}</p>
         </div>
         <button onclick="window.print()" class="btn btn-sm btn-primary no-print">
             <i class="bi bi-printer me-1"></i>Print
@@ -54,7 +54,7 @@
                         <tr><td class="text-muted fw-semibold">Designation</td>
                             <td>{{ optional($payslip->employee?->designation())->first()?->name ?? '—' }}</td></tr>
                         <tr><td class="text-muted fw-semibold">Pay Period</td>
-                            <td>{{ optional($payslip->salary_from)?->format('d M') }} — {{ optional($payslip->salary_to)?->format('d M Y') }}</td></tr>
+                            <td>{{ bs_date(optional($payslip->salary_from), 'd M') }} — {{ bs_date(optional($payslip->salary_to), 'd M Y') }}</td></tr>
                     </table>
                 </div>
                 <div class="col-md-6">

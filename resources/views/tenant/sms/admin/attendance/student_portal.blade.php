@@ -208,7 +208,7 @@ html.dark input[type="month"].btn {
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header border-bottom py-3">
                     <h6 class="mb-0 fw-semibold"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Monthly Summary</h6>
-                    <div class="text-muted small">{{ \Carbon\Carbon::parse($from)->format('F Y') }}</div>
+                    <div class="text-muted small">{{ bs_date(\Carbon\Carbon::parse($from), 'F Y') }}</div>
                 </div>
                 <div class="card-body d-flex flex-column align-items-center gap-4 py-4">
 
@@ -279,7 +279,7 @@ html.dark input[type="month"].btn {
                 <div class="card-header border-bottom py-3 d-flex align-items-center gap-2 flex-wrap">
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-calendar3 text-success me-1"></i>
-                        {{ \Carbon\Carbon::parse($from)->format('F Y') }} Calendar
+                        {{ bs_date(\Carbon\Carbon::parse($from), 'F Y') }} Calendar
                     </h6>
                     {{-- Legend --}}
                     <div class="ms-auto d-flex gap-3 flex-wrap">

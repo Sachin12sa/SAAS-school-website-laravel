@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lesson Plan — {{ optional($lessonPlan->planned_date)->format('d M Y') }}</title>
+    <title>Lesson Plan — {{ bs_date(optional($lessonPlan->planned_date), 'd M Y') }}</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
         *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
@@ -63,7 +63,7 @@
             <th>Teacher</th><td>{{ $lessonPlan->teacher?->name ?? '—' }}</td>
         </tr>
         <tr>
-            <th>Date</th><td>{{ optional($lessonPlan->planned_date)->format('d M Y') }}</td>
+            <th>Date</th><td>{{ bs_date(optional($lessonPlan->planned_date), 'd M Y') }}</td>
             <th>Period / Duration</th><td>P{{ $lessonPlan->period_number }} · {{ $lessonPlan->duration_minutes }} min</td>
         </tr>
     </table>

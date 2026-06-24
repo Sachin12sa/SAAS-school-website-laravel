@@ -71,7 +71,7 @@
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
                     <h6 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff me-2 text-info"></i>Last Payslip</h6>
-                    <small class="text-muted">{{ \Carbon\Carbon::createFromDate($lastPayslip->salary_year, $lastPayslip->salary_month, 1)->format('F Y') }}</small>
+                    <small class="text-muted">{{ bs_date(\Carbon\Carbon::createFromDate($lastPayslip->salary_year, $lastPayslip->salary_month, 1), 'F Y') }}</small>
                 </div>
                 <div class="card-body">
                     <div class="row g-3 text-center">

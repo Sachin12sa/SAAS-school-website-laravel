@@ -40,7 +40,7 @@
             <div class="col-md-3 col-6"><div class="kpi">
                 <div class="kpi-label">Paid This Month</div>
                 <div class="kpi-val text-success">Rs. {{ number_format($paidThisMonth,0) }}</div>
-                <div class="kpi-sub">{{ now()->format('F Y') }}</div>
+                <div class="kpi-sub">{{ bs_date(now(), 'F Y') }}</div>
             </div></div>
             <div class="col-md-3 col-6"><div class="kpi">
                 <div class="kpi-label">Pending Payslips</div>

@@ -28,7 +28,7 @@
                                     <div class="small text-muted">Due {{ date('d M Y', strtotime($submission->submission_date)) }}</div>
                                 </td>
                                 <td>{{ $submission->subject_name }}</td>
-                                <td>{{ $submission->created_at?->format('d M Y') }}</td>
+                                <td>{{ bs_date($submission->created_at, 'd M Y') }}</td>
                                 <td>{{ $submission->marks ?? '-' }} @if($submission->max_marks)/ {{ $submission->max_marks }}@endif</td>
                                 <td><x-tasks.status-badge :status="$submission->status" /></td>
                                 <td class="small text-muted">{{ $submission->feedback ?: '-' }}</td>

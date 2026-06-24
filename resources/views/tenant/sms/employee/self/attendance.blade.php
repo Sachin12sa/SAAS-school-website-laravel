@@ -38,7 +38,7 @@
                 <div class="card-header border-bottom d-flex align-items-center justify-content-between py-3">
                     <a href="{{ route('sms.employee.my.attendance', ['year' => $previous->year, 'month' => $previous->month]) }}"
                        class="btn btn-sm btn-outline-secondary">← {{ $previous->format('M') }}</a>
-                    <h6 class="fw-bold mb-0">{{ $current->format('F Y') }}</h6>
+                    <h6 class="fw-bold mb-0">{{ bs_date($current, 'F Y') }}</h6>
                     <a href="{{ route('sms.employee.my.attendance', ['year' => $next->year, 'month' => $next->month]) }}"
                        class="btn btn-sm btn-outline-secondary">{{ $next->format('M') }} →</a>
                 </div>
