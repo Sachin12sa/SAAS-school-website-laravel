@@ -92,6 +92,9 @@ class TenantSetup extends Command
         // Seed recommended Smart Triggers — active and fully editable.
         \App\Models\SmartTrigger::createDefaults($tenant->id);
 
+        // Seed recommended (general, all-staff) leave categories.
+        \App\Models\StaffLeaveCategory::createDefaults($tenant->id);
+
         tenancy()->end();
 
         $this->info('');

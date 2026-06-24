@@ -685,6 +685,7 @@ Route::middleware('check_feature:human_resource')->group(function () {
         ->name('payroll.advances.status');
     Route::get('payroll/leave-categories', [StaffPayrollController::class, 'leaveCategories'])->name('payroll.leave-categories');
     Route::post('payroll/leave-categories', [StaffPayrollController::class, 'storeLeaveCategory'])->name('payroll.leave-categories.store');
+    Route::post('payroll/leave-categories/load-defaults', [StaffPayrollController::class, 'loadDefaultLeaveCategories'])->name('payroll.leave-categories.load-defaults');
     Route::get('payroll/leaves', [StaffPayrollController::class, 'leaveApplications'])->name('payroll.leaves');
     Route::post('payroll/leaves', [StaffPayrollController::class, 'storeLeaveApplication'])->name('payroll.leaves.store');
     Route::patch('payroll/leaves/{leave}/status', [StaffPayrollController::class, 'updateLeaveStatus'])->name('payroll.leaves.status');

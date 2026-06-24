@@ -297,12 +297,27 @@ class StaffPayrollController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:120',
-            'designation_id' => 'required|exists:designations,id',
+            'designation_id' => 'nullable|exists:designations,id',
             'days' => 'required|integer|min:0|max:366',
         ]);
-        $designation = Designation::findOrFail($data['designation_id']);
-        StaffLeaveCategory::create($data + ['role' => $designation->name]);
+        // No designation = a general category that applies to ALL staff.
+        $role = $data['designation_id']
+            ? Designation::findOrFail($data['designation_id'])->name
+            : 'All Staff';
+        StaffLeaveCategory::create($data + ['role' => $role, 'status' => true]);
         return back()->with('success', 'Leave category saved.');
+    }
+
+    public function loadDefaultLeaveCategories()
+    {
+        $count = StaffLeaveCategory::createDefaults((string) tenant('id'));
+
+        return back()->with(
+            $count > 0 ? 'success' : 'info',
+            $count > 0
+                ? "Added {$count} recommended leave categor(ies) for all staff — edit the day allowance or scope any to a designation."
+                : 'The recommended leave categories are already set up.'
+        );
     }
 
     public function leaveApplications()
