@@ -68,12 +68,20 @@
 
 @section('content')
 <div class="cms-dashboard">
+    <x-alert />
     <div class="cms-hero">
         <div>
             <h3>Frontend CMS Dashboard</h3>
             <p>{{ $settings['cms_title'] ?? tenant('name') }} website content, publishing health, media, and page setup.</p>
         </div>
-        <a href="{{ route('admin.frontend.setting.index') }}" class="btn btn-danger"><i class="fas fa-gear me-1"></i>Settings</a>
+        <div class="d-flex gap-2 flex-wrap">
+            <form method="POST" action="{{ route('admin.frontend.load-demo') }}" class="m-0"
+                  onsubmit="return confirm('Load demo content into every website section? Your existing content is kept — this only fills empty sections, and everything stays editable.');">
+                @csrf
+                <button type="submit" class="btn btn-success"><i class="fas fa-wand-magic-sparkles me-1"></i>Load Demo Website</button>
+            </form>
+            <a href="{{ route('admin.frontend.setting.index') }}" class="btn btn-danger"><i class="fas fa-gear me-1"></i>Settings</a>
+        </div>
     </div>
 
     <div class="cms-stats">

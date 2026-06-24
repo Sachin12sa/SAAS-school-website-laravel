@@ -1460,6 +1460,7 @@ Route::middleware('check_feature:transport')->prefix('transport')->name('transpo
 Route::prefix('frontend')->name('frontend.')->middleware('check_feature:website')->group(function () {
 
     Route::get('/', [FrontendDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/load-demo', [FrontendDashboardController::class, 'loadDemo'])->name('load-demo');
 
     // ── Academics Programs (dynamic) ────────────────────────────────────────
     Route::post('programs/restore-defaults', [\App\Http\Controllers\Tenant\Admin\Frontend\FrontendProgramController::class, 'restoreDefaults'])->name('programs.restore-defaults');

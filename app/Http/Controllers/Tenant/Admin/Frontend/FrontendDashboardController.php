@@ -17,6 +17,7 @@ use App\Models\Page;
 use App\Models\PageHero;
 use App\Models\SiteSetting;
 use App\Models\Testimonial;
+use App\Services\Website\WebsiteDemoSeeder;
 
 class FrontendDashboardController extends Controller
 {
@@ -89,5 +90,22 @@ class FrontendDashboardController extends Controller
             'recentNews',
             'recentGalleries'
         ));
+    }
+
+    /**
+     * One-click: fill the public website with editable demo content for every
+     * section (idempotent — safe to re-run, never overwrites existing content).
+     */
+    public function loadDemo(WebsiteDemoSeeder $seeder)
+    {
+        $result = $seeder->seed((string) tenant('id'));
+        $total  = array_sum($result);
+
+        return back()->with(
+            $total > 0 ? 'success' : 'info',
+            $total > 0
+                ? "Demo website loaded — {$total} item(s) added across pages, heroes, programs, features, FAQs, testimonials and menu. Everything is editable; replace it with your school's real content anytime."
+                : 'Demo website content is already loaded — nothing new to add.'
+        );
     }
 }

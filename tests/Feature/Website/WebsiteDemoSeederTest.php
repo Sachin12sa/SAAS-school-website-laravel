@@ -7,6 +7,8 @@ use App\Models\Page;
 use App\Models\PageHero;
 use App\Models\Testimonial;
 use App\Models\Tenant;
+use App\Models\TenantFeature;
+use App\Models\User;
 use App\Services\Website\WebsiteDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesTenants;
@@ -69,5 +71,18 @@ class WebsiteDemoSeederTest extends TestCase
         // No duplication.
         $this->assertSame(8, PageHero::count());
         $this->assertSame(6, Faq::count());
+    }
+
+    public function test_load_demo_button_seeds_over_http(): void
+    {
+        $admin = $this->createTenantUser($this->tenant, ['user_type' => 1]);
+        TenantFeature::create(['tenant_id' => $this->tenant->id, 'feature' => 'website', 'expires_at' => null]);
+        tenancy()->end();
+
+        $this->actingAs($admin)
+            ->post($this->tenantUrl($this->tenant, '/admin/frontend/load-demo'))
+            ->assertRedirect();
+
+        $this->assertSame(8, PageHero::withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->count());
     }
 }

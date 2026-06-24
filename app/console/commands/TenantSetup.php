@@ -95,6 +95,9 @@ class TenantSetup extends Command
         // Seed recommended (general, all-staff) leave categories.
         \App\Models\StaffLeaveCategory::createDefaults($tenant->id);
 
+        // Seed a complete, editable demo public website (every section).
+        (new \App\Services\Website\WebsiteDemoSeeder())->seed($tenant->id);
+
         tenancy()->end();
 
         $this->info('');
