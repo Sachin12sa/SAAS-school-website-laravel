@@ -64,6 +64,25 @@ class AgentRunner
             $resp = $provider->chatWithTools($messages, $model, $maxTokens, $temperature, $tools);
 
             if (! ($resp['ok'] ?? false)) {
+                // The provider rejected the tool-enabled turn — most often because the
+                // model emitted tool arguments its schema validator refused (e.g. a
+                // string where an integer was declared, or a malformed call on a plain
+                // greeting). Never surface that to the user: retry once WITHOUT tools so
+                // they still get a normal answer.
+                if (! empty($tools)) {
+                    $plain = $provider->chatWithTools($messages, $model, $maxTokens, $temperature, []);
+                    if ($plain['ok'] ?? false) {
+                        return [
+                            'success'          => true,
+                            'content'          => (string) ($plain['message']['content'] ?? ''),
+                            'promptTokens'     => $promptTokens + (int) ($plain['promptTokens'] ?? 0),
+                            'completionTokens' => $completionTokens + (int) ($plain['completionTokens'] ?? 0),
+                            'model'            => $plain['model'] ?? $usedModel,
+                            'toolsUsed'        => $toolsUsed,
+                        ];
+                    }
+                }
+
                 return $this->fail($resp['error'] ?? 'AI request failed', $promptTokens, $completionTokens, $usedModel, $toolsUsed);
             }
 

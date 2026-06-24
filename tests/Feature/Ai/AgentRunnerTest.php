@@ -107,4 +107,50 @@ class AgentRunnerTest extends TestCase
         $this->assertSame('The library closes at 5 PM.', $result['content']);
         $this->assertSame([], $result['toolsUsed']);
     }
+
+    /**
+     * If the provider REJECTS the tool-enabled turn (e.g. Groq's strict validator
+     * refuses the model's tool arguments), the user must still get a normal answer
+     * — not a raw "tool call validation failed" error. AgentRunner retries once
+     * without tools.
+     */
+    public function test_agent_recovers_with_a_plain_answer_when_a_tool_call_is_rejected(): void
+    {
+        Http::fake([
+            'api.groq.com/*' => Http::sequence()
+                // Turn 1 (tools advertised): provider rejects the model's tool call.
+                ->push([
+                    'error' => ['message' => 'tool call validation failed: parameters for tool '
+                        . 'get_student_attendance_summary did not match schema: errors: '
+                        . '[`/student_id`: expected integer, but got string]'],
+                ], 400)
+                // Retry WITHOUT tools: a normal friendly answer comes back.
+                ->push($this->groqMessage([
+                    'role'    => 'assistant',
+                    'content' => 'Hi! How can I help you today?',
+                ], 'stop'), 200),
+        ]);
+
+        $messages = [
+            ['role' => 'system', 'content' => 'You are a school assistant.'],
+            ['role' => 'user',   'content' => 'hey'],
+        ];
+
+        $result = app(AgentRunner::class)->run($messages, $this->student, 'llama-test', 500);
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('Hi! How can I help you today?', $result['content']);
+        $this->assertSame(2, Http::recorded()->count()); // rejected turn + no-tools retry
+    }
+
+    /** Id params accept string OR integer so strict validators don't reject the model. */
+    public function test_id_params_accept_string_or_integer(): void
+    {
+        $this->assertSame(['integer', 'string'],
+            (new \App\Services\AI\Tools\GetStudentAttendanceSummaryTool())->parameters()['properties']['student_id']['type']);
+        $this->assertSame(['integer', 'string'],
+            (new \App\Services\AI\Tools\GetStudentFeeStatusTool())->parameters()['properties']['student_id']['type']);
+        $this->assertSame(['integer', 'string'],
+            (new \App\Services\AI\Tools\GetClassTimetableTool())->parameters()['properties']['class_id']['type']);
+    }
 }

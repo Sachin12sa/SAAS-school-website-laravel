@@ -29,7 +29,9 @@ class GetStudentFeeStatusTool implements AiTool
             'type'       => 'object',
             'properties' => [
                 'student_id' => [
-                    'type'        => 'integer',
+                    // string|integer: LLMs emit ids as strings and strict provider
+                    // validators reject the mismatch; execute() coerces with (int).
+                    'type'        => ['integer', 'string'],
                     'description' => 'Target student id. Required for admins, teachers and parents; omit as a student to use your own.',
                 ],
             ],
