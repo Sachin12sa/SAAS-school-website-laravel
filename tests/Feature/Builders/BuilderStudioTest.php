@@ -70,4 +70,18 @@ class BuilderStudioTest extends TestCase
             ->assertOk()
             ->assertSee('Builder Studio');
     }
+
+    public function test_document_builder_appears_for_id_cards_only_schools(): void
+    {
+        $this->grant('id_cards'); // ID Cards enabled, Certificates NOT
+        tenancy()->end();
+
+        // Widened gate (certificate OR id_cards) — it must still surface, and its
+        // primary "Open" points at the id-card route the school can actually reach.
+        $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, '/admin/builders'))
+            ->assertOk()
+            ->assertSee('Document Builder')
+            ->assertSee('id_card/list');
+    }
 }

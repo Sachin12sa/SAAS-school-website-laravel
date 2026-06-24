@@ -12,6 +12,12 @@ class BuilderStudioController extends Controller
         $tenant = tenant();
         $user = auth()->user();
 
+        // Document Builder spans two independent plan features (certificate / id_cards).
+        // Point its primary "Open" at whichever the plan actually has, so it never 403s.
+        $documentBuilderRoute = ($tenant && $tenant->hasFeature('certificate'))
+            ? 'admin.certificate.list'
+            : 'admin.id-card.list';
+
         $builders = collect([
             [
                 'group' => 'Operations',
@@ -99,12 +105,12 @@ class BuilderStudioController extends Controller
                 'title' => 'Document Builder',
                 'description' => 'Design certificate and ID-card templates, then generate them for students and staff.',
                 'icon' => 'bi-grid-1x2-fill',
-                'route' => 'admin.certificate.list',
-                'features' => ['certificate'],
+                'route' => $documentBuilderRoute,
+                'features' => ['certificate', 'id_cards'],
                 'tone' => 'amber',
                 'actions' => [
-                    ['label' => 'Certificates', 'route' => 'admin.certificate.list'],
-                    ['label' => 'ID Cards', 'route' => 'admin.id-card.list'],
+                    ['label' => 'Certificates', 'route' => 'admin.certificate.list', 'feature' => 'certificate'],
+                    ['label' => 'ID Cards', 'route' => 'admin.id-card.list', 'feature' => 'id_cards'],
                 ],
             ],
             [
@@ -127,7 +133,8 @@ class BuilderStudioController extends Controller
             $routeExists = Route::has($builder['route']);
 
             $builder['actions'] = collect($builder['actions'] ?? [])
-                ->filter(fn ($action) => Route::has($action['route']))
+                ->filter(fn ($action) => Route::has($action['route'])
+                    && (empty($action['feature']) || ! $tenant || $tenant->hasFeature($action['feature'])))
                 ->map(fn ($action) => array_merge($action, ['url' => route($action['route'])]))
                 ->values();
 
