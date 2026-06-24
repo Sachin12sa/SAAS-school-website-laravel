@@ -99,7 +99,8 @@ class AiAdminPagesRenderTest extends TestCase
     public function test_website_content_generator_page_renders(): void
     {
         SiteSetting::set('ai_consent_given', 'true'); // ai.consent middleware
-        $this->grant('ai_website_content');
+        $this->grant('website');           // frontend group gate (check_feature:website)
+        $this->grant('ai_website_content'); // the AI feature itself
         tenancy()->end();
 
         $this->actingAs($this->admin)
