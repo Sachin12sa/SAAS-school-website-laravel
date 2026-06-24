@@ -183,7 +183,7 @@ class WebsiteDemoSeeder
             Event::create([
                 'tenant_id' => $tenantId, 'title' => $item['title'], 'slug' => $slug, 'description' => $item['description'],
                 'venue' => $item['venue'], 'start_date' => now()->addDays($item['days']), 'end_date' => now()->addDays($item['days']),
-                'status' => 'published', 'is_featured' => false,
+                'status' => 'upcoming', 'is_featured' => false,
             ]);
             $created++;
         }
