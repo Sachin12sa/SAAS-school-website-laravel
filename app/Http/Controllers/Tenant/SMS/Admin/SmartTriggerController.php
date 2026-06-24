@@ -72,6 +72,22 @@ class SmartTriggerController extends Controller
             ->with('success', 'Smart Trigger created. It will evaluate tonight at 07:00.');
     }
 
+    // ── Load recommended starter triggers ───────────────────────────────────────
+
+    public function loadDefaults()
+    {
+        $count = SmartTrigger::createDefaults((string) tenant('id'), Auth::id());
+
+        return redirect()
+            ->route('admin.smart-triggers.index')
+            ->with(
+                $count > 0 ? 'success' : 'info',
+                $count > 0
+                    ? "Added {$count} recommended trigger(s) — active and fully editable. Tweak thresholds, tone or channel, or turn any off."
+                    : 'The recommended triggers are already set up.'
+            );
+    }
+
     // ── Edit form ─────────────────────────────────────────────────────────────
 
     public function edit(SmartTrigger $trigger)

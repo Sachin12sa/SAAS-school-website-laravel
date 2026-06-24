@@ -1656,6 +1656,7 @@ Route::middleware('check_feature:smart_triggers')->group(function () {
     Route::get   ('smart-triggers',                [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'index'])   ->name('smart-triggers.index');
     Route::get   ('smart-triggers/create',         [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'create'])  ->name('smart-triggers.create');
     Route::post  ('smart-triggers',                [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'store'])   ->name('smart-triggers.store');
+    Route::post  ('smart-triggers/load-defaults',  [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'loadDefaults']) ->name('smart-triggers.load-defaults');
     Route::get   ('smart-triggers/{trigger}/edit', [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'edit'])    ->name('smart-triggers.edit');
     Route::put   ('smart-triggers/{trigger}',      [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'update'])  ->name('smart-triggers.update');
     Route::delete('smart-triggers/{trigger}',      [\App\Http\Controllers\Tenant\SMS\Admin\SmartTriggerController::class, 'destroy']) ->name('smart-triggers.destroy');

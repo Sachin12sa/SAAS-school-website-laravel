@@ -31,6 +31,12 @@
                 <i class="bi bi-inbox-fill me-1"></i>AI Inbox
             </a>
             @endif
+            <form method="POST" action="{{ route('admin.smart-triggers.load-defaults') }}" class="m-0">
+                @csrf
+                <button type="submit" class="btn btn-outline-primary" title="Add the recommended starter triggers (editable)">
+                    <i class="bi bi-stars me-1"></i>Load Recommended
+                </button>
+            </form>
             <a href="{{ route('admin.smart-triggers.create') }}" class="btn btn-primary">
                 <i class="bi bi-plus-lg me-1"></i>New Trigger
             </a>
@@ -54,12 +60,21 @@
             <div class="mb-3" style="font-size:3rem;">⚡</div>
             <h5 class="fw-bold mb-1">No Smart Triggers yet</h5>
             <p class="text-muted mb-4">
-                Create your first rule and the system will automatically draft messages<br>
-                to parents when conditions are met — no manual checking needed.
+                Load a set of <strong>recommended triggers</strong> to start instantly — absence,
+                fees, low attendance, exam results, birthdays and library.<br>
+                Everything is fully editable: change thresholds, tone, channel, or turn any off.
             </p>
-            <a href="{{ route('admin.smart-triggers.create') }}" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>Create First Trigger
-            </a>
+            <div class="d-flex gap-2 justify-content-center">
+                <form method="POST" action="{{ route('admin.smart-triggers.load-defaults') }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-stars me-1"></i>Load Recommended Triggers
+                    </button>
+                </form>
+                <a href="{{ route('admin.smart-triggers.create') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-plus-lg me-1"></i>Create Your Own
+                </a>
+            </div>
         </div>
     </div>
     @else

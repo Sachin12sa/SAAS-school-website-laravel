@@ -118,6 +118,58 @@ class SmartTrigger extends Model
         'both'  => 'SMS + Email',
     ];
 
+    /**
+     * Recommended starter triggers — sensible, general defaults a school can load
+     * with one click and then edit/disable/delete freely. One per trigger type,
+     * with the type's natural default threshold.
+     */
+    public const DEFAULTS = [
+        ['name' => 'Absence Follow-up',       'trigger_type' => 'absence_streak',       'value' => 3,    'message_channel' => 'sms',   'message_tone' => 'gentle'],
+        ['name' => 'Fee Payment Reminder',    'trigger_type' => 'fee_overdue',          'value' => 7,    'message_channel' => 'sms',   'message_tone' => 'formal'],
+        ['name' => 'Low Attendance Notice',   'trigger_type' => 'attendance_low',       'value' => 75,   'message_channel' => 'sms',   'message_tone' => 'gentle'],
+        ['name' => 'Exam Performance Alert',  'trigger_type' => 'exam_below_threshold', 'value' => 40,   'message_channel' => 'email', 'message_tone' => 'gentle'],
+        ['name' => 'Birthday Wishes',         'trigger_type' => 'birthday',             'value' => null, 'message_channel' => 'sms',   'message_tone' => 'gentle'],
+        ['name' => 'Library Return Reminder', 'trigger_type' => 'library_overdue',      'value' => 7,    'message_channel' => 'sms',   'message_tone' => 'gentle'],
+    ];
+
+    /**
+     * Idempotently create the recommended starter triggers for a tenant (active,
+     * fully editable). Skips any whose name already exists. Returns the count created.
+     * Safe in or out of tenant context (scopes + stamps tenant_id explicitly).
+     */
+    public static function createDefaults(string $tenantId, ?int $userId = null): int
+    {
+        $created = 0;
+
+        foreach (self::DEFAULTS as $d) {
+            $exists = static::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->where('name', $d['name'])
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            $field = self::TYPES[$d['trigger_type']]['condition_field'] ?? null;
+
+            static::create([
+                'tenant_id'       => $tenantId,
+                'name'            => $d['name'],
+                'trigger_type'    => $d['trigger_type'],
+                'conditions'      => $field === null ? [] : [$field => (int) $d['value']],
+                'message_channel' => $d['message_channel'],
+                'message_tone'    => $d['message_tone'],
+                'is_active'       => true,
+                'created_by'      => $userId,
+            ]);
+
+            $created++;
+        }
+
+        return $created;
+    }
+
     // ── Relationships ─────────────────────────────────────────────────────────
 
     public function drafts()
