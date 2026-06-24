@@ -74,4 +74,25 @@ class CalendarSystemTest extends TestCase
         SiteSetting::set('calendar_system', 'nonsense');
         $this->assertSame('bs', NepaliCalendar::displaySystem());
     }
+
+    public function test_month_year_and_day_month_formats(): void
+    {
+        // A.D. mode — exact Gregorian month / day-month tokens.
+        SiteSetting::set('calendar_system', 'ad');
+        $this->assertSame('June 2024', NepaliCalendar::display($this->ad, 'F Y'));
+        $this->assertSame('Jun 2024',  NepaliCalendar::display($this->ad, 'M Y'));
+        $this->assertSame('23 Jun',    NepaliCalendar::display($this->ad, 'd M'));
+
+        // B.S. mode (default) — must render as month-year / day-month, NOT fall
+        // back to a full Y-m-d date (the bug these formats previously hit).
+        SiteSetting::set('calendar_system', 'bs');
+        foreach (['F Y', 'M Y'] as $fmt) {
+            $out = NepaliCalendar::display($this->ad, $fmt);
+            $this->assertMatchesRegularExpression('/^\D+ \d{4}$/', $out, "$fmt should be 'Month Year'");
+            $this->assertStringNotContainsString('-', $out);
+        }
+        $dm = NepaliCalendar::display($this->ad, 'd M');
+        $this->assertMatchesRegularExpression('/^\d{1,2} \D+$/', $dm); // "9 Ashadh"
+        $this->assertStringNotContainsString('-', $dm);
+    }
 }
