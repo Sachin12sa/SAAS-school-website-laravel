@@ -142,7 +142,7 @@
         <div>Reviewed By (Coordinator)</div>
         <div>Head of Institution</div>
     </div>
-    <div class="foot">Printed: {{ now()->format('d M Y, h:i A') }}</div>
+    <div class="foot">Printed: {{ bs_datetime(now(), 'd M Y') }}</div>
 </div>
 
 <script>window.addEventListener('load', () => { if (new URLSearchParams(location.search).get('auto') === '1') window.print(); });</script>

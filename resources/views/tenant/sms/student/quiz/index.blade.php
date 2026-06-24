@@ -103,7 +103,7 @@
                 <tbody>
                     @forelse($attempts as $attempt)
                         <tr>
-                            <td>{{ $attempt->created_at?->format('d M Y, h:i A') }}</td>
+                            <td>{{ bs_datetime($attempt->created_at, 'd M Y') }}</td>
                             <td>{{ $attempt->question_count }}</td>
                             <td>{{ $attempt->score }} / {{ $attempt->max_score }}</td>
                             <td>{{ $attempt->accuracy }}%</td>

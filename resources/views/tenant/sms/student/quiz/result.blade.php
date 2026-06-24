@@ -7,7 +7,7 @@
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h4 class="mb-1 fw-semibold text-dark">Quiz Result</h4>
-                <div class="text-muted small">Completed {{ $attempt->ended_at?->format('d M Y, h:i A') }}</div>
+                <div class="text-muted small">Completed {{ bs_datetime($attempt->ended_at, 'd M Y') }}</div>
             </div>
             <div class="d-flex gap-3">
                 <div class="text-center">
