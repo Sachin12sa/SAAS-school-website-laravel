@@ -300,11 +300,19 @@ class StaffPayrollController extends Controller
             'designation_id' => 'nullable|exists:designations,id',
             'days' => 'required|integer|min:0|max:366',
         ]);
-        // No designation = a general category that applies to ALL staff.
-        $role = $data['designation_id']
-            ? Designation::findOrFail($data['designation_id'])->name
-            : 'All Staff';
-        StaffLeaveCategory::create($data + ['role' => $role, 'status' => true]);
+        // Blank / absent designation = a general category that applies to ALL staff.
+        // Normalise '' to null so the employee form's whereNull('designation_id') matches.
+        $designationId = ($data['designation_id'] ?? null) ?: null;
+        $role = $designationId ? Designation::findOrFail($designationId)->name : 'All Staff';
+
+        StaffLeaveCategory::create([
+            'name'           => $data['name'],
+            'designation_id' => $designationId,
+            'days'           => $data['days'],
+            'role'           => $role,
+            'status'         => true,
+        ]);
+
         return back()->with('success', 'Leave category saved.');
     }
 
