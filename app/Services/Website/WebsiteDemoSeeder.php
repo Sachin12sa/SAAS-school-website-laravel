@@ -2,14 +2,24 @@
 
 namespace App\Services\Website;
 
+use App\Http\Controllers\Tenant\Admin\Frontend\FrontendHomepageBlockController;
 use App\Models\CmsFeature;
+use App\Models\CmsGallery;
+use App\Models\CmsGalleryCategory;
 use App\Models\CmsMenu;
 use App\Models\CmsPartner;
 use App\Models\CmsProgram;
+use App\Models\CmsService;
+use App\Models\CmsSlider;
+use App\Models\Event;
 use App\Models\Faq;
+use App\Models\NewsPost;
 use App\Models\Page;
+use App\Models\PageBlock;
 use App\Models\PageHero;
 use App\Models\Testimonial;
+use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * One-click demo content for the tenant's PUBLIC school website.
@@ -42,13 +52,168 @@ class WebsiteDemoSeeder
         return [
             'page_heroes'  => $this->heroes($tenantId),
             'pages'        => $this->pages($tenantId),
+            'home_blocks'  => $this->homeBlocks($tenantId),
             'features'     => $this->features($tenantId),
+            'services'     => $this->services($tenantId),
+            'sliders'      => $this->sliders($tenantId),
             'faqs'         => $this->faqs($tenantId),
             'testimonials' => $this->testimonials($tenantId),
+            'news'         => $this->news($tenantId),
+            'events'       => $this->events($tenantId),
+            'galleries'    => $this->galleries($tenantId),
             'programs'     => CmsProgram::seedDefaults($tenantId),
             'partners'     => CmsPartner::seedDefaults($tenantId),
             'menu'         => $this->menu($tenantId),
         ];
+    }
+
+    // ── Homepage body blocks (reuses the template's default block set) ──────────
+    private function homeBlocks(string $tenantId): int
+    {
+        $template = tenant('website_template') ?: 'template_1';
+        $created  = 0;
+
+        foreach (FrontendHomepageBlockController::defaultBlocks($template) as $block) {
+            $exists = PageBlock::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)->whereNull('page_id')
+                ->where('template_key', $template)->where('type', $block['type'])->exists();
+            if ($exists) {
+                continue;
+            }
+            PageBlock::create(array_merge($block, [
+                'tenant_id'    => $tenantId,
+                'page_id'      => null,
+                'template_key' => $template,
+                'sort_order'   => $block['order'] ?? 0,
+            ]));
+            $created++;
+        }
+
+        return $created;
+    }
+
+    // ── Services ────────────────────────────────────────────────────────────────
+    private function services(string $tenantId): int
+    {
+        $items = [
+            ['title' => 'Admissions', 'icon' => 'bi-pencil-square', 'description' => 'A simple, transparent admissions process with guidance at every step.'],
+            ['title' => 'Quality Academics', 'icon' => 'bi-mortarboard-fill', 'description' => 'A strong, balanced curriculum from Grade 1 to +2, taught by experienced faculty.'],
+            ['title' => 'Library & Labs', 'icon' => 'bi-book-half', 'description' => 'A well-stocked library and modern science and computer laboratories.'],
+            ['title' => 'Transportation', 'icon' => 'bi-bus-front-fill', 'description' => 'Safe, GPS-tracked school buses covering major routes across the city.'],
+            ['title' => 'Boarding', 'icon' => 'bi-house-heart-fill', 'description' => 'A caring residential facility with nutritious meals and supervised study.'],
+            ['title' => 'Sports & Arts', 'icon' => 'bi-trophy-fill', 'description' => 'Sports, music, art, and clubs that nurture talent and teamwork.'],
+        ];
+
+        $created = 0;
+        foreach ($items as $i => $item) {
+            if (CmsService::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('title', $item['title'])->exists()) {
+                continue;
+            }
+            CmsService::create($item + ['tenant_id' => $tenantId, 'sort_order' => $i + 1]);
+            $created++;
+        }
+
+        return $created;
+    }
+
+    // ── Homepage sliders (text only — no images) ────────────────────────────────
+    private function sliders(string $tenantId): int
+    {
+        $school = self::SCHOOL;
+        $items = [
+            ['title' => "Welcome to {$school}", 'description' => 'Nurturing excellence and character from Grade 1 to +2.', 'btn_text_1' => 'Apply Now', 'btn_url_1' => '/admissions', 'btn_text_2' => 'Learn More', 'btn_url_2' => '/about', 'position' => 'left'],
+            ['title' => 'Education in Human Values', 'description' => 'Where academics and character grow together.', 'btn_text_1' => 'Our Programs', 'btn_url_1' => '/programs', 'position' => 'center'],
+            ['title' => 'Admissions Open', 'description' => 'Join our community of learners for the new academic year.', 'btn_text_1' => 'Apply Online', 'btn_url_1' => '/admissions', 'position' => 'left'],
+        ];
+
+        $created = 0;
+        foreach ($items as $i => $item) {
+            if (CmsSlider::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('title', $item['title'])->exists()) {
+                continue;
+            }
+            CmsSlider::create($item + ['tenant_id' => $tenantId, 'photo' => null, 'is_active' => true, 'sort_order' => $i + 1]);
+            $created++;
+        }
+
+        return $created;
+    }
+
+    // ── News posts ────────────────────────────────────────────────────────────
+    private function news(string $tenantId): int
+    {
+        $authorId = User::withoutGlobalScopes()->where('tenant_id', $tenantId)->value('id');
+        $items = [
+            ['title' => 'Annual Sports Day Celebrated with Great Enthusiasm', 'excerpt' => 'Students, teachers, and parents came together for a day of energy, teamwork, and sportsmanship.', 'body' => '<p>Our Annual Sports Day was a resounding success, with students competing in athletics, team games, and house events. Congratulations to all participants and winning houses for their spirit and discipline.</p>'],
+            ['title' => 'Students Shine at the Inter-School Science Exhibition', 'excerpt' => 'Young innovators showcased creative projects and won several awards.', 'body' => '<p>Our students presented impressive science projects at the inter-school exhibition, earning praise from judges and bringing home multiple awards. We are proud of their curiosity and hard work.</p>'],
+            ['title' => 'Admissions Now Open for the New Academic Year', 'excerpt' => 'Applications are now being accepted for Grade 1 to +2.', 'body' => '<p>We are pleased to announce that admissions are open for the new academic year. Families are warmly invited to visit the campus, meet our teachers, and apply online through our Admissions page.</p>'],
+        ];
+
+        $created = 0;
+        foreach ($items as $i => $item) {
+            $slug = Str::slug($item['title']);
+            if (NewsPost::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('slug', $slug)->exists()) {
+                continue;
+            }
+            NewsPost::create([
+                'tenant_id' => $tenantId, 'author_id' => $authorId, 'title' => $item['title'], 'slug' => $slug,
+                'excerpt' => $item['excerpt'], 'body' => $item['body'], 'status' => 'published', 'is_featured' => $i === 0,
+                'show_on_website' => true, 'published_at' => now()->subDays($i * 3 + 1), 'news_date' => now()->subDays($i * 3 + 1)->toDateString(),
+            ]);
+            $created++;
+        }
+
+        return $created;
+    }
+
+    // ── Events ──────────────────────────────────────────────────────────────────
+    private function events(string $tenantId): int
+    {
+        $items = [
+            ['title' => 'Annual Function & Prize Distribution', 'venue' => 'School Auditorium', 'days' => 14, 'description' => 'A celebration of the year\'s achievements with performances and prize distribution.'],
+            ['title' => 'Parent-Teacher Meeting', 'venue' => 'School Premises', 'days' => 21, 'description' => 'An opportunity for parents to discuss their child\'s progress with teachers.'],
+            ['title' => 'Inter-House Sports Week', 'venue' => 'School Grounds', 'days' => 30, 'description' => 'A week of friendly competition across athletics and team sports.'],
+        ];
+
+        $created = 0;
+        foreach ($items as $item) {
+            $slug = Str::slug($item['title']);
+            if (Event::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('slug', $slug)->exists()) {
+                continue;
+            }
+            Event::create([
+                'tenant_id' => $tenantId, 'title' => $item['title'], 'slug' => $slug, 'description' => $item['description'],
+                'venue' => $item['venue'], 'start_date' => now()->addDays($item['days']), 'end_date' => now()->addDays($item['days']),
+                'status' => 'published', 'is_featured' => false,
+            ]);
+            $created++;
+        }
+
+        return $created;
+    }
+
+    // ── Gallery albums (titles only — no images) ────────────────────────────────
+    private function galleries(string $tenantId): int
+    {
+        $catId = CmsGalleryCategory::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('name', 'School Events')->value('id');
+        if (! $catId) {
+            $catId = CmsGalleryCategory::create(['tenant_id' => $tenantId, 'name' => 'School Events', 'sort_order' => 1])->id;
+        }
+
+        $albums = ['Annual Function', 'Sports Day', 'Science Exhibition', 'Cultural Program'];
+        $created = 0;
+        foreach ($albums as $i => $title) {
+            if (CmsGallery::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('title', $title)->exists()) {
+                continue;
+            }
+            CmsGallery::create([
+                'tenant_id' => $tenantId, 'category_id' => $catId, 'title' => $title,
+                'description' => "Photos from our {$title} celebration.", 'thumb_image' => null,
+                'show_on_website' => true, 'main_gallery' => $i === 0, 'sort_order' => $i + 1,
+            ]);
+            $created++;
+        }
+
+        return $created;
     }
 
     // ── Page heroes (home / about / contact / programs / admissions / news / events / testimonials) ──

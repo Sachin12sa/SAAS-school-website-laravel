@@ -30,6 +30,7 @@ class WebsiteDemoSeederTest extends TestCase
         parent::setUp();
         $this->tenant = $this->createTenant('alpha');
         tenancy()->initialize($this->tenant);
+        $this->createTenantUser($this->tenant, ['user_type' => 1]); // news author
     }
 
     protected function tearDown(): void
@@ -45,8 +46,14 @@ class WebsiteDemoSeederTest extends TestCase
         $this->assertSame(8, $r['page_heroes']);
         $this->assertSame(3, $r['pages']);
         $this->assertSame(6, $r['features']);
+        $this->assertSame(6, $r['services']);
+        $this->assertSame(3, $r['sliders']);
         $this->assertSame(6, $r['faqs']);
         $this->assertSame(3, $r['testimonials']);
+        $this->assertSame(3, $r['news']);
+        $this->assertSame(3, $r['events']);
+        $this->assertSame(4, $r['galleries']);
+        $this->assertGreaterThan(0, $r['home_blocks']);
         $this->assertGreaterThan(0, $r['programs']);
 
         // Content actually landed and uses the generic demo identity.
@@ -65,8 +72,14 @@ class WebsiteDemoSeederTest extends TestCase
         $this->assertSame(0, $second['page_heroes']);
         $this->assertSame(0, $second['pages']);
         $this->assertSame(0, $second['features']);
+        $this->assertSame(0, $second['services']);
+        $this->assertSame(0, $second['sliders']);
         $this->assertSame(0, $second['faqs']);
         $this->assertSame(0, $second['testimonials']);
+        $this->assertSame(0, $second['news']);
+        $this->assertSame(0, $second['events']);
+        $this->assertSame(0, $second['galleries']);
+        $this->assertSame(0, $second['home_blocks']);
 
         // No duplication.
         $this->assertSame(8, PageHero::count());
