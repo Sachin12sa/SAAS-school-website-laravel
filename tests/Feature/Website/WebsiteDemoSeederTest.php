@@ -44,7 +44,7 @@ class WebsiteDemoSeederTest extends TestCase
         $r = (new WebsiteDemoSeeder())->seed($this->tenant->id);
 
         $this->assertSame(11, $r['page_heroes']);
-        $this->assertSame(7, $r['pages']);
+        $this->assertSame(6, $r['pages']);
         $this->assertGreaterThan(0, $r['page_blocks']);
         $this->assertSame(4, $r['teachers']);
         $this->assertSame(6, $r['features']);

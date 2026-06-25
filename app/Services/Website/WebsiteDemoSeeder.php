@@ -401,12 +401,6 @@ class WebsiteDemoSeeder
                     "<li><strong>Office Hours:</strong> Sunday–Friday, 9:00 AM – 4:00 PM</li></ul>",
             ],
             [
-                'slug' => 'programs', 'title' => 'Academic Programs', 'is_visible' => true,
-                'meta_title' => "Academic Programs — {$school}",
-                'meta_description' => "Explore our programmes from Primary to +2 at {$school}.",
-                'content' => "<p>From the early years to +2, our programmes build strong foundations, deepen subject mastery, and prepare every student for higher study and life. Explore the stages below.</p>",
-            ],
-            [
                 'slug' => 'boarding', 'title' => 'Boarding', 'is_visible' => true,
                 'meta_title' => "Boarding — {$school}",
                 'meta_description' => 'Safe, supervised boarding with structured study and pastoral care.',
@@ -555,18 +549,6 @@ class WebsiteDemoSeeder
         $template = tenant('website_template') ?: 'template_1';
 
         $byPage = [
-            'programs' => [
-                ['type' => 'cards', 'title' => 'Programmes that grow with the child', 'subtitle' => 'Academic Pathways', 'extra' => ['items' => [
-                    ['title' => 'Foundation Years', 'badge' => 'Grades 1–5', 'description' => 'Literacy, numeracy, curiosity, and joyful routines in a caring environment.'],
-                    ['title' => 'Middle Years', 'badge' => 'Grades 6–8', 'description' => 'Inquiry, projects, clubs, and growing confidence and independence.'],
-                    ['title' => 'Senior Years', 'badge' => 'Grades 9–10 & +2', 'description' => 'Exam readiness, leadership, and clear pathways to higher study.'],
-                ]]],
-                ['type' => 'comparison', 'title' => 'More than subjects', 'subtitle' => 'Whole-Child Development', 'content' => '<p>Academic systems, student support, arts, sports, and parent communication reinforce one another.</p>', 'extra' => ['items' => [
-                    ['title' => 'Learning', 'basic' => 'Curriculum', 'premium' => 'Curriculum, assessment & mentoring'],
-                    ['title' => 'Care', 'basic' => 'Attendance', 'premium' => 'Attendance, wellbeing & guidance'],
-                    ['title' => 'Growth', 'basic' => 'Activities', 'premium' => 'Activities, leadership & service'],
-                ], 'columns' => ['Area', 'Standard', self::SHORT.' Advantage']]],
-            ],
             'boarding' => [
                 ['type' => 'cards', 'title' => 'Residential life with care', 'subtitle' => 'Boarding', 'extra' => ['items' => [
                     ['title' => 'Safe Homes', 'description' => 'Wardens, routines, health checks, and secure, comfortable spaces.'],

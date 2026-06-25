@@ -65,6 +65,10 @@ Route::middleware('website.published')->group(function () {
     Route::get('/academics',                       [\App\Http\Controllers\Tenant\ProgramController::class, 'landing'])->name('academics.landing');
     Route::get('/academics/{slug}',                [\App\Http\Controllers\Tenant\ProgramController::class, 'show'])->name('academics.program');
     Route::get('/academics/{slug}/{tab}',          [\App\Http\Controllers\Tenant\ProgramController::class, 'show'])->name('academics.program.tab');
+    // "/programs" is the same page as "/academics" — one canonical Programs page.
+    // (Explicit route, so it wins over the "/{slug}" catch-all below.)
+    Route::get('/programs',                        [\App\Http\Controllers\Tenant\ProgramController::class, 'landing'])->name('programs.landing');
+    Route::get('/programs/{slug}',                 [\App\Http\Controllers\Tenant\ProgramController::class, 'show'])->name('programs.program');
     Route::get('/contact',       [ContactController::class,     'show']) ->name('contact');
     // Audit C2 FIX: rate limit public forms — prevents spam flood attacks
     Route::post('/contact',      [ContactController::class,     'store'])->middleware('throttle:contact-form')->name('contact.store');
