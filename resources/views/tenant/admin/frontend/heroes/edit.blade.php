@@ -70,6 +70,85 @@
 }
 .hero-breadcrumb a { color:var(--fe-accent);text-decoration:none; }
 .hero-breadcrumb a:hover { text-decoration:underline; }
+
+/* ── Live hero preview ───────────────────────────────────────── */
+.hpv-wrap { margin-bottom:18px; }
+.hpv-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px; }
+.hpv-head .hpv-title { font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--fe-text-d);display:flex;align-items:center;gap:6px; }
+.hpv-head .hpv-title i { color:var(--fe-accent); }
+.hpv-replay { font-size:11px;font-weight:600;color:var(--fe-accent);background:none;border:1px solid var(--fe-border);border-radius:16px;padding:4px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px; }
+.hpv { position:relative;overflow:hidden;border-radius:12px;border:1px solid var(--fe-border);min-height:230px;display:flex;align-items:center;padding:30px 28px; }
+.hpv-inner { position:relative;z-index:3;max-width:560px;width:100%; }
+.hpv[data-align="center"] { justify-content:center;text-align:center; }
+.hpv[data-align="center"] .hpv-inner { margin:0 auto; }
+.hpv-badge { display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:20px;margin-bottom:12px; }
+.hpv-h1 { font-size:30px;line-height:1.12;font-weight:800;margin:0 0 10px; }
+.hpv-sub { font-size:13px;line-height:1.6;margin:0 0 16px;opacity:.82; }
+.hpv-actions { display:flex;gap:10px;flex-wrap:wrap; }
+.hpv[data-align="center"] .hpv-actions { justify-content:center; }
+.hpv-btn { font-size:12px;font-weight:700;padding:9px 16px;border-radius:9px;text-decoration:none;display:inline-flex;align-items:center;gap:5px;cursor:default; }
+.hpv-btn-2 { font-size:12px;font-weight:600;padding:9px 16px;border-radius:9px;border:1px solid;text-decoration:none;cursor:default; }
+.hpv-stats { display:flex;gap:22px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12); }
+.hpv[data-align="center"] .hpv-stats { justify-content:center; }
+.hpv-stats .v { display:block;font-size:18px;font-weight:800; }
+.hpv-stats .l { display:block;font-size:9px;text-transform:uppercase;letter-spacing:.08em;opacity:.5;margin-top:2px; }
+.hpv-bg { position:absolute;inset:0;z-index:0;background-size:cover;background-position:center; }
+
+/* T1 editorial skin */
+.hpv-t1 { background:linear-gradient(135deg,#060e1c 0%,#0d2545 55%,rgba(200,146,42,.10) 100%);color:#fff; }
+.hpv-t1 .hpv-h1 { color:#fff;font-family:Georgia,'Times New Roman',serif; }
+.hpv-t1 .hpv-sub { color:rgba(255,255,255,.7); }
+.hpv-t1 .hpv-btn { background:#c8922a;color:#0d2545; }
+.hpv-t1 .hpv-btn-2 { border-color:rgba(255,255,255,.3);color:#fff; }
+.hpv-t1 .hpv-badge.bw { background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#fff; }
+.hpv-t1 .hpv-badge.bg { background:rgba(200,146,42,.16);border:1px solid rgba(200,146,42,.4);color:#e8c765; }
+.hpv-rings { position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;border:46px solid rgba(200,146,42,.06);pointer-events:none;z-index:1; }
+.hpv-rings.off { display:none; }
+@keyframes hpv-fade { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+@keyframes hpv-rise { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:none} }
+@keyframes hpv-kb { from{transform:scale(1.1)} to{transform:scale(1)} }
+@keyframes hpv-sheen { 0%{transform:translateX(-120%)} 60%,100%{transform:translateX(120%)} }
+.hpv-anim-fade .hpv-inner { animation:hpv-fade .8s cubic-bezier(.22,.61,.36,1) both; }
+.hpv-anim-rise .hpv-inner > * { opacity:0;animation:hpv-rise .7s cubic-bezier(.22,.61,.36,1) both; }
+.hpv-anim-rise .hpv-inner > *:nth-child(1){animation-delay:.05s}
+.hpv-anim-rise .hpv-inner > *:nth-child(2){animation-delay:.16s}
+.hpv-anim-rise .hpv-inner > *:nth-child(3){animation-delay:.27s}
+.hpv-anim-rise .hpv-inner > *:nth-child(4){animation-delay:.38s}
+.hpv-anim-rise .hpv-inner > *:nth-child(5){animation-delay:.49s}
+.hpv-anim-kenburns .hpv-bg { animation:hpv-kb 12s ease-out both; }
+.hpv-anim-sheen .hpv-inner { animation:hpv-fade .8s ease both; }
+.hpv-anim-sheen::after { content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(200,146,42,.22) 50%,transparent 65%);transform:translateX(-120%);animation:hpv-sheen 2.4s ease-in-out .25s both; }
+
+/* T2 Aurora skin */
+.hpv-t2 { background:radial-gradient(circle at 50% 40%, #141a33, #090b16 70%);color:#eef; }
+.hpv-t2 .hpv-h1 { color:#f7f3ff;font-family:Georgia,'Times New Roman',serif; }
+.hpv-t2 .hpv-sub { color:rgba(231,232,255,.72); }
+.hpv-t2 .hpv-badge { background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.3);color:#7df0ff; }
+.hpv-t2 .hpv-btn { background:linear-gradient(90deg,#22d3ee,#a855f7);color:#06121f; }
+.hpv-t2 .hpv-btn-2 { border-color:rgba(231,232,255,.28);color:#e9e8ff; }
+.hpv-scene { position:absolute;inset:0;z-index:0; }
+.hpv-scene-aurora .hpv-scene { background:radial-gradient(60% 60% at 50% 35%, rgba(34,211,238,.22), transparent 70%), radial-gradient(50% 50% at 70% 62%, rgba(168,85,247,.18), transparent 70%); }
+.hpv-scene-stellar .hpv-scene { background-image:radial-gradient(1.5px 1.5px at 20% 30%,#22d3ee,transparent),radial-gradient(1px 1px at 72% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 64% 68%,#34d399,transparent);background-size:240px 240px,300px 300px,260px 260px; }
+.hpv-scene-image .hpv-scene { background:linear-gradient(135deg,rgba(9,11,22,.6),rgba(40,40,90,.35),rgba(9,11,22,.75)); }
+.hpv-scene-glass .hpv-inner { border:1px solid rgba(34,211,238,.24);border-radius:18px;background:linear-gradient(145deg,rgba(40,30,90,.5),rgba(34,211,238,.05));padding:22px; }
+.hpv-orbits { position:absolute;inset:0;z-index:1;pointer-events:none;display:none; }
+.hpv-orbits.on { display:block; }
+.hpv-orbits span { position:absolute;top:50%;left:50%;border-radius:50%;transform:translate(-50%,-50%);border:1px solid rgba(34,211,238,.18); }
+.hpv-orbits span:nth-child(1){width:140px;height:140px}
+.hpv-orbits span:nth-child(2){width:240px;height:240px;border-color:rgba(168,85,247,.14)}
+.hpv-orbits span:nth-child(3){width:340px;height:340px;border-color:rgba(34,211,238,.08)}
+@keyframes hpv-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+@keyframes hpv-pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+@keyframes hpv-spin { to{transform:translate(-50%,-50%) rotate(360deg)} }
+@keyframes hpv-zoom { from{transform:scale(1)} to{transform:scale(1.12)} }
+.hpv-mot-reveal .hpv-inner { animation:hpv-fade .8s ease both; }
+.hpv-mot-float .hpv-inner { animation:hpv-float 6s ease-in-out infinite; }
+.hpv-mot-pulse .hpv-badge,.hpv-mot-pulse .hpv-btn { animation:hpv-pulse 2.6s ease-in-out infinite; }
+.hpv-mot-zoom .hpv-scene,.hpv-mot-zoom .hpv-bg { animation:hpv-zoom 10s ease-in-out infinite alternate; }
+.hpv-mot-orbit .hpv-orbits span { animation:hpv-spin 16s linear infinite; }
+.hpv-mot-drift .hpv-scene { animation:hpv-float 12s ease-in-out infinite; }
+.hpv-mot-still .hpv-inner,.hpv-mot-still .hpv-scene,.hpv-mot-still .hpv-orbits span { animation:none; }
+@media (prefers-reduced-motion: reduce) { .hpv *,.hpv::after { animation:none !important; } }
 </style>
 @endsection
 @section('title', 'Edit Hero — ' . $hero->page_label)
@@ -100,6 +179,59 @@
           enctype="multipart/form-data"
           id="heroForm">
         @csrf @method('PUT')
+
+        {{-- ── Live preview (updates as you type; matches the active template) ── --}}
+        @php
+            $pvAlign  = $hero->text_align ?: 'center';
+            $pvBgUrl  = $hero->bg_image_path ? url('storage/'.$hero->bg_image_path) : '';
+            $pvBgStyle = $pvBgUrl ? "background-image:url('".$pvBgUrl."');opacity:".$hero->safe_opacity : 'display:none';
+            $t1set = ['none','fade','rise','kenburns','sheen'];
+            $t2set = ['reveal','float','drift','pulse','zoom','shimmer','parallax','orbit','still'];
+            $pvAnim   = in_array($hero->animation_style, $t1set, true) ? $hero->animation_style : 'fade';
+            $pvScene  = $hero->template_style ?: 'aurora';
+            $pvMotion = in_array($hero->animation_style, $t2set, true) ? $hero->animation_style : 'reveal';
+        @endphp
+        <div class="hpv-wrap">
+            <div class="hpv-head">
+                <span class="hpv-title"><i class="fas fa-eye"></i> Live Preview — {{ $templateLabel }}</span>
+                <button type="button" class="hpv-replay" id="hpvReplay"><i class="fas fa-rotate"></i> Replay animation</button>
+            </div>
+            @if($template === 'template_1')
+                <div class="hpv hpv-t1 hpv-anim-{{ $pvAnim }}" id="heroPreview" data-align="{{ $pvAlign }}">
+                    <div class="hpv-bg" id="hpvBg" style="{{ $pvBgStyle }}"></div>
+                    <div class="hpv-rings {{ $hero->show_rings ? '' : 'off' }}" id="hpvRings"></div>
+                    <div class="hpv-inner">
+                        <span class="hpv-badge {{ ($hero->badge_style ?: 'white') === 'gold' ? 'bg' : 'bw' }}" id="hpvBadge" style="{{ $hero->badge_text ? '' : 'display:none' }}">{{ $hero->badge_text }}</span>
+                        <h2 class="hpv-h1" id="hpvHeading">{{ $hero->heading ?: 'Your school heading' }}</h2>
+                        <p class="hpv-sub" id="hpvSub" style="{{ $hero->subheading ? '' : 'display:none' }}">{{ $hero->subheading }}</p>
+                        <div class="hpv-actions">
+                            <a class="hpv-btn" id="hpvBtnP" style="{{ $hero->primary_button_text ? '' : 'display:none' }}">{{ $hero->primary_button_text }} <span>&rarr;</span></a>
+                            <a class="hpv-btn-2" id="hpvBtnS" style="{{ $hero->secondary_button_text ? '' : 'display:none' }}">{{ $hero->secondary_button_text }}</a>
+                        </div>
+                        <div class="hpv-stats" id="hpvStats" style="{{ !empty($hero->stats) ? '' : 'display:none' }}">
+                            @foreach(($hero->stats ?? []) as $s)
+                                <div><span class="v">{{ $s['value'] ?? '' }}</span><span class="l">{{ $s['label'] ?? '' }}</span></div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            @else
+                <div class="hpv hpv-t2 hpv-scene-{{ $pvScene }} hpv-mot-{{ $pvMotion }}" id="heroPreview" data-align="{{ $pvAlign }}">
+                    <div class="hpv-scene"></div>
+                    <div class="hpv-bg" id="hpvBg" style="{{ $pvBgStyle }}"></div>
+                    <div class="hpv-orbits {{ in_array($hero->template_style, ['orbital','stellar'], true) ? 'on' : '' }}" id="hpvOrbits"><span></span><span></span><span></span></div>
+                    <div class="hpv-inner">
+                        <span class="hpv-badge" id="hpvBadge" style="{{ $hero->badge_text ? '' : 'display:none' }}">{{ $hero->badge_text }}</span>
+                        <h2 class="hpv-h1" id="hpvHeading">{{ $hero->heading ?: 'Where wisdom awakens' }}</h2>
+                        <p class="hpv-sub" id="hpvSub" style="{{ $hero->subheading ? '' : 'display:none' }}">{{ $hero->subheading }}</p>
+                        <div class="hpv-actions">
+                            <a class="hpv-btn" id="hpvBtnP" style="{{ $hero->primary_button_text ? '' : 'display:none' }}">{{ $hero->primary_button_text }} <span>&rarr;</span></a>
+                            <a class="hpv-btn-2" id="hpvBtnS" style="{{ $hero->secondary_button_text ? '' : 'display:none' }}">{{ $hero->secondary_button_text }}</a>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </div>
 
         <div style="display:grid;grid-template-columns:1fr 340px;gap:18px;align-items:start;">
 
@@ -560,5 +692,104 @@ document.querySelectorAll('.toggle-switch').forEach(function(sw) {
         chk.dispatchEvent(new Event('change'));
     });
 });
+
+// ── Live hero preview ────────────────────────────────────────
+(function () {
+    var pv = document.getElementById('heroPreview');
+    if (!pv) return;
+    var tmpl = '{{ $template }}';
+
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+    function setText(id, text, placeholder) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        var t = (text || '').trim();
+        if (id === 'hpvBtnP') {
+            el.textContent = t + ' ';
+            var s = document.createElement('span'); s.innerHTML = '&rarr;'; el.appendChild(s);
+        } else {
+            el.textContent = t || placeholder || '';
+        }
+        if (id !== 'hpvHeading') el.style.display = t ? '' : 'none';
+    }
+
+    function bind(name, fn) {
+        var el = document.querySelector('[name="' + name + '"]');
+        if (el) el.addEventListener('input', function () { fn(el.value); });
+    }
+
+    bind('heading', function (v) { setText('hpvHeading', v, pv.classList.contains('hpv-t2') ? 'Where wisdom awakens' : 'Your school heading'); });
+    bind('subheading', function (v) { setText('hpvSub', v); });
+    bind('badge_text', function (v) { setText('hpvBadge', v); });
+    bind('primary_button_text', function (v) { setText('hpvBtnP', v); });
+    bind('secondary_button_text', function (v) { setText('hpvBtnS', v); });
+
+    document.querySelectorAll('[name="text_align"]').forEach(function (r) {
+        r.addEventListener('change', function () { if (r.checked) pv.setAttribute('data-align', r.value); });
+    });
+
+    var opR = document.getElementById('opacityRange');
+    if (opR) opR.addEventListener('input', function () { var bg = document.getElementById('hpvBg'); if (bg && bg.style.display !== 'none') bg.style.opacity = opR.value; });
+
+    var fileIn = document.querySelector('input[name="bg_image"]');
+    if (fileIn) fileIn.addEventListener('change', function () {
+        var f = fileIn.files && fileIn.files[0]; if (!f) return;
+        var bg = document.getElementById('hpvBg'); if (!bg) return;
+        bg.style.display = ''; bg.style.backgroundImage = "url('" + URL.createObjectURL(f) + "')";
+        bg.style.opacity = opR ? opR.value : 0.3;
+    });
+
+    function swapClass(prefix, value) {
+        pv.className = pv.className.split(' ').filter(function (c) { return c.indexOf(prefix) !== 0; }).join(' ');
+        pv.classList.add(prefix + value);
+    }
+    function replay() {
+        var anims = Array.prototype.filter.call(pv.classList, function (c) { return c.indexOf('hpv-anim-') === 0 || c.indexOf('hpv-mot-') === 0; });
+        anims.forEach(function (c) { pv.classList.remove(c); });
+        void pv.offsetWidth;
+        anims.forEach(function (c) { pv.classList.add(c); });
+    }
+
+    if (tmpl === 'template_1') {
+        document.querySelectorAll('[name="badge_style"]').forEach(function (r) {
+            r.addEventListener('change', function () {
+                if (!r.checked) return;
+                var b = document.getElementById('hpvBadge');
+                if (b) { b.classList.toggle('bg', r.value === 'gold'); b.classList.toggle('bw', r.value !== 'gold'); }
+            });
+        });
+        var ringChk = document.querySelector('input[name="show_rings"][type="checkbox"]');
+        if (ringChk) ringChk.addEventListener('change', function () { var rg = document.getElementById('hpvRings'); if (rg) rg.classList.toggle('off', !ringChk.checked); });
+
+        var animSel = document.querySelector('select[name="animation_style"]');
+        if (animSel) animSel.addEventListener('change', function () { swapClass('hpv-anim-', animSel.value); replay(); });
+
+        function syncStats() {
+            var box = document.getElementById('hpvStats'); if (!box) return;
+            box.innerHTML = ''; var any = false;
+            document.querySelectorAll('#statsContainer .stat-row').forEach(function (row) {
+                var v = row.querySelector('input[name*="[value]"]'), l = row.querySelector('input[name*="[label]"]');
+                if (v && v.value.trim()) { any = true; var d = document.createElement('div'); d.innerHTML = '<span class="v">' + esc(v.value) + '</span><span class="l">' + esc(l ? l.value : '') + '</span>'; box.appendChild(d); }
+            });
+            box.style.display = any ? '' : 'none';
+        }
+        document.addEventListener('input', function (e) { if (e.target && e.target.name && e.target.name.indexOf('stats[') === 0) syncStats(); });
+        var sc = document.getElementById('statsContainer');
+        if (sc && window.MutationObserver) new MutationObserver(syncStats).observe(sc, { childList: true });
+    } else {
+        var sceneSel = document.querySelector('select[name="template_style"]');
+        if (sceneSel) sceneSel.addEventListener('change', function () {
+            swapClass('hpv-scene-', sceneSel.value);
+            var orb = document.getElementById('hpvOrbits'); if (orb) orb.classList.toggle('on', sceneSel.value === 'orbital' || sceneSel.value === 'stellar');
+            replay();
+        });
+        var motSel = document.querySelector('select[name="animation_style"]');
+        if (motSel) motSel.addEventListener('change', function () { swapClass('hpv-mot-', motSel.value); replay(); });
+    }
+
+    var rb = document.getElementById('hpvReplay');
+    if (rb) rb.addEventListener('click', replay);
+})();
 </script>
 @endsection
