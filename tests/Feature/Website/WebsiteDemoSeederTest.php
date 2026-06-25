@@ -43,8 +43,10 @@ class WebsiteDemoSeederTest extends TestCase
     {
         $r = (new WebsiteDemoSeeder())->seed($this->tenant->id);
 
-        $this->assertSame(8, $r['page_heroes']);
-        $this->assertSame(3, $r['pages']);
+        $this->assertSame(11, $r['page_heroes']);
+        $this->assertSame(7, $r['pages']);
+        $this->assertGreaterThan(0, $r['page_blocks']);
+        $this->assertSame(4, $r['teachers']);
         $this->assertSame(6, $r['features']);
         $this->assertSame(6, $r['services']);
         $this->assertSame(3, $r['sliders']);
@@ -80,9 +82,11 @@ class WebsiteDemoSeederTest extends TestCase
         $this->assertSame(0, $second['events']);
         $this->assertSame(0, $second['galleries']);
         $this->assertSame(0, $second['home_blocks']);
+        $this->assertSame(0, $second['page_blocks']);
+        $this->assertSame(0, $second['teachers']);
 
         // No duplication.
-        $this->assertSame(8, PageHero::count());
+        $this->assertSame(11, PageHero::count());
         $this->assertSame(6, Faq::count());
     }
 
@@ -96,6 +100,6 @@ class WebsiteDemoSeederTest extends TestCase
             ->post($this->tenantUrl($this->tenant, '/admin/frontend/load-demo'))
             ->assertRedirect();
 
-        $this->assertSame(8, PageHero::withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->count());
+        $this->assertSame(11, PageHero::withoutGlobalScopes()->where('tenant_id', $this->tenant->id)->count());
     }
 }

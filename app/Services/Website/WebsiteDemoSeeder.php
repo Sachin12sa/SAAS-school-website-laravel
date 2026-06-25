@@ -17,6 +17,7 @@ use App\Models\NewsPost;
 use App\Models\Page;
 use App\Models\PageBlock;
 use App\Models\PageHero;
+use App\Models\TeacherWebsite;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -52,12 +53,14 @@ class WebsiteDemoSeeder
         return [
             'page_heroes'  => $this->heroes($tenantId),
             'pages'        => $this->pages($tenantId),
+            'page_blocks'  => $this->pageContentBlocks($tenantId),
             'home_blocks'  => $this->homeBlocks($tenantId),
             'features'     => $this->features($tenantId),
             'services'     => $this->services($tenantId),
             'sliders'      => $this->sliders($tenantId),
             'faqs'         => $this->faqs($tenantId),
             'testimonials' => $this->testimonials($tenantId),
+            'teachers'     => $this->teachers($tenantId),
             'news'         => $this->news($tenantId),
             'events'       => $this->events($tenantId),
             'galleries'    => $this->galleries($tenantId),
@@ -304,6 +307,32 @@ class WebsiteDemoSeeder
                 'meta_title' => "Testimonials — {$school}",
                 'meta_description' => 'Read testimonials from parents, students, and alumni.',
             ],
+            [
+                'page_slug' => 'boarding', 'page_label' => 'Boarding Hero',
+                'badge_text' => 'Residential Life', 'heading' => 'Boarding Life',
+                'subheading' => 'A safe, caring home away from home — with structured study, nutritious meals, and round-the-clock supervision.',
+                'primary_button_text' => 'Enquire About Boarding', 'primary_button_url' => '/admissions',
+                'badge_style' => 'gold', 'min_height' => '62vh', 'text_align' => 'center', 'show_rings' => true,
+                'meta_title' => "Boarding — {$school}",
+                'meta_description' => 'Safe, supervised boarding with structured study, nutritious meals, and pastoral care.',
+            ],
+            [
+                'page_slug' => 'transportation', 'page_label' => 'Transportation Hero',
+                'badge_text' => 'Safe Transport', 'heading' => 'Transportation',
+                'subheading' => 'Reliable, GPS-tracked school buses on routes across the city, with trained staff and real-time parent updates.',
+                'badge_style' => 'gold', 'min_height' => '62vh', 'text_align' => 'center', 'show_rings' => true,
+                'meta_title' => "Transportation — {$school}",
+                'meta_description' => 'Safe, GPS-tracked school transport on routes across the city.',
+            ],
+            [
+                'page_slug' => 'campus-life', 'page_label' => 'Campus Life Hero',
+                'badge_text' => 'Campus Life', 'heading' => "Life at {$short}",
+                'subheading' => 'Clubs, culture, celebrations, and care — a school life families can picture and students love.',
+                'primary_button_text' => 'See Our Programs', 'primary_button_url' => '/programs',
+                'badge_style' => 'gold', 'min_height' => '62vh', 'text_align' => 'center', 'show_rings' => true,
+                'meta_title' => "Campus Life — {$school}",
+                'meta_description' => 'Clubs, culture, celebrations, and student wellbeing at our school.',
+            ],
         ];
 
         $created = 0;
@@ -351,7 +380,14 @@ class WebsiteDemoSeeder
                     "<li><strong>Right Conduct</strong> — discipline, responsibility, and respect.</li>".
                     "<li><strong>Peace</strong> — calm focus and self-confidence.</li>".
                     "<li><strong>Love</strong> — compassion and care for one another.</li>".
-                    "<li><strong>Non-Violence</strong> — kindness towards people and the environment.</li></ul>",
+                    "<li><strong>Non-Violence</strong> — kindness towards people and the environment.</li></ul>".
+                    "<h2>Why Families Choose Us</h2>".
+                    "<ul><li>Experienced, caring teachers who know every child by name.</li>".
+                    "<li>A balanced focus on academics, character, sports, and the arts.</li>".
+                    "<li>Modern classrooms, science and computer labs, and a rich library.</li>".
+                    "<li>Safe transport, supervised boarding, and open communication with parents.</li></ul>".
+                    "<h2>A Message from the Principal</h2>".
+                    "<p>“At {$school}, we believe every child carries a unique light. Our role is to nurture that light with knowledge, discipline, and compassion — so our students leave us confident, capable, and kind. We warmly invite your family to be part of our journey.”</p>",
             ],
             [
                 'slug' => 'contact', 'title' => 'Contact Us', 'is_visible' => true,
@@ -363,6 +399,30 @@ class WebsiteDemoSeeder
                     "<li><strong>Phone:</strong> +977-1-4000000</li>".
                     "<li><strong>Email:</strong> info@greenfield.edu.np</li>".
                     "<li><strong>Office Hours:</strong> Sunday–Friday, 9:00 AM – 4:00 PM</li></ul>",
+            ],
+            [
+                'slug' => 'programs', 'title' => 'Academic Programs', 'is_visible' => true,
+                'meta_title' => "Academic Programs — {$school}",
+                'meta_description' => "Explore our programmes from Primary to +2 at {$school}.",
+                'content' => "<p>From the early years to +2, our programmes build strong foundations, deepen subject mastery, and prepare every student for higher study and life. Explore the stages below.</p>",
+            ],
+            [
+                'slug' => 'boarding', 'title' => 'Boarding', 'is_visible' => true,
+                'meta_title' => "Boarding — {$school}",
+                'meta_description' => 'Safe, supervised boarding with structured study and pastoral care.',
+                'content' => "<p>Our boarding facility offers a safe, structured, and caring home away from home — with supervised study, nutritious meals, recreation, and round-the-clock pastoral care.</p>",
+            ],
+            [
+                'slug' => 'transportation', 'title' => 'Transportation', 'is_visible' => true,
+                'meta_title' => "Transportation — {$school}",
+                'meta_description' => 'Safe, GPS-tracked school transport on routes across the city.',
+                'content' => "<p>We operate safe, GPS-tracked school buses on routes across the city, with trained staff and real-time updates so every journey is secure and reliable.</p>",
+            ],
+            [
+                'slug' => 'campus-life', 'title' => 'Campus Life', 'is_visible' => true,
+                'meta_title' => "Campus Life — {$school}",
+                'meta_description' => "Clubs, culture, celebrations, and student wellbeing at {$school}.",
+                'content' => "<p>Beyond the classroom, life at {$school} is full of clubs, sports, music, art, celebrations, and care — helping every student find their passion and belong.</p>",
             ],
         ];
 
@@ -464,5 +524,105 @@ class WebsiteDemoSeeder
         CmsMenu::seedDefaults($tenantId);
 
         return CmsMenu::withoutGlobalScopes()->where('tenant_id', $tenantId)->count() - $before;
+    }
+
+    // ── Website teachers (text only — no photos) ────────────────────────────────
+    private function teachers(string $tenantId): int
+    {
+        $items = [
+            ['name' => 'Dr. Maya Sharma', 'designation' => 'Principal', 'department' => 'Leadership', 'bio' => 'Guides school culture with academic rigour and compassionate clarity.'],
+            ['name' => 'Arjun Koirala', 'designation' => 'STEM Lead', 'department' => 'Science & Maths', 'bio' => 'Builds inquiry-led classrooms where concepts become confidence.'],
+            ['name' => 'Nisha Rai', 'designation' => 'Wellbeing Coordinator', 'department' => 'Student Care', 'bio' => 'Connects pastoral support, communication, and family trust.'],
+            ['name' => 'Sanjay Gurung', 'designation' => 'Arts Mentor', 'department' => 'Creative Arts', 'bio' => 'Helps students express themselves with imagination and discipline.'],
+        ];
+
+        $created = 0;
+        foreach ($items as $i => $item) {
+            if (TeacherWebsite::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('name', $item['name'])->exists()) {
+                continue;
+            }
+            TeacherWebsite::create($item + ['tenant_id' => $tenantId, 'is_featured' => true, 'sort_order' => $i + 1]);
+            $created++;
+        }
+
+        return $created;
+    }
+
+    // ── Per-page content blocks (programs / boarding / transportation / campus-life) ──
+    // Reuses the page-builder layout types both templates render. Keyed by page + type.
+    private function pageContentBlocks(string $tenantId): int
+    {
+        $template = tenant('website_template') ?: 'template_1';
+
+        $byPage = [
+            'programs' => [
+                ['type' => 'cards', 'title' => 'Programmes that grow with the child', 'subtitle' => 'Academic Pathways', 'extra' => ['items' => [
+                    ['title' => 'Foundation Years', 'badge' => 'Grades 1–5', 'description' => 'Literacy, numeracy, curiosity, and joyful routines in a caring environment.'],
+                    ['title' => 'Middle Years', 'badge' => 'Grades 6–8', 'description' => 'Inquiry, projects, clubs, and growing confidence and independence.'],
+                    ['title' => 'Senior Years', 'badge' => 'Grades 9–10 & +2', 'description' => 'Exam readiness, leadership, and clear pathways to higher study.'],
+                ]]],
+                ['type' => 'comparison', 'title' => 'More than subjects', 'subtitle' => 'Whole-Child Development', 'content' => '<p>Academic systems, student support, arts, sports, and parent communication reinforce one another.</p>', 'extra' => ['items' => [
+                    ['title' => 'Learning', 'basic' => 'Curriculum', 'premium' => 'Curriculum, assessment & mentoring'],
+                    ['title' => 'Care', 'basic' => 'Attendance', 'premium' => 'Attendance, wellbeing & guidance'],
+                    ['title' => 'Growth', 'basic' => 'Activities', 'premium' => 'Activities, leadership & service'],
+                ], 'columns' => ['Area', 'Standard', self::SHORT.' Advantage']]],
+            ],
+            'boarding' => [
+                ['type' => 'cards', 'title' => 'Residential life with care', 'subtitle' => 'Boarding', 'extra' => ['items' => [
+                    ['title' => 'Safe Homes', 'description' => 'Wardens, routines, health checks, and secure, comfortable spaces.'],
+                    ['title' => 'Study Support', 'description' => 'Supervised preparation and academic mentoring every evening.'],
+                    ['title' => 'Balanced Living', 'description' => 'Nutritious meals, recreation, rest, and a real sense of belonging.'],
+                ]]],
+            ],
+            'transportation' => [
+                ['type' => 'routes', 'title' => 'Transport parents can trust', 'subtitle' => 'Routes', 'extra' => ['items' => [
+                    ['title' => 'North Route', 'area' => 'City Centre', 'time' => '7:10 AM', 'description' => 'Main-road pickup points with a trained bus assistant.'],
+                    ['title' => 'East Route', 'area' => 'Riverside', 'time' => '7:25 AM', 'description' => 'Residential pickup points and door-to-stop care.'],
+                    ['title' => 'South Route', 'area' => 'Lakeside', 'time' => '7:35 AM', 'description' => 'Dedicated assistant and real-time parent updates.'],
+                ]]],
+                ['type' => 'steps', 'title' => 'How transport works', 'subtitle' => 'Safety Flow', 'extra' => ['items' => [
+                    ['title' => 'Register', 'description' => 'Choose a route during admission.'],
+                    ['title' => 'Track', 'description' => 'Transport records are managed centrally by the school.'],
+                    ['title' => 'Arrive', 'description' => 'Students travel with predictable, monitored care.'],
+                ]]],
+            ],
+            'campus-life' => [
+                ['type' => 'cards', 'title' => 'Life beyond the timetable', 'subtitle' => 'Campus Life', 'extra' => ['items' => [
+                    ['title' => 'Clubs', 'description' => 'Music, robotics, debate, service, and arts for every interest.'],
+                    ['title' => 'Celebrations', 'description' => 'Assemblies, festivals, showcases, and exhibitions through the year.'],
+                    ['title' => 'Wellbeing', 'description' => 'Counselling, mentoring, and a strong student voice.'],
+                ]]],
+                ['type' => 'timeline', 'title' => 'A day with rhythm', 'subtitle' => 'Daily Experience', 'extra' => ['items' => [
+                    ['year' => '8:00 AM', 'title' => 'Arrival', 'text' => 'Warm welcome and attendance.'],
+                    ['year' => '10:30 AM', 'title' => 'Discovery', 'text' => 'Lessons, labs, and collaboration.'],
+                    ['year' => '3:30 PM', 'title' => 'Enrichment', 'text' => 'Sports, clubs, and reflection.'],
+                ]]],
+            ],
+        ];
+
+        $created = 0;
+        foreach ($byPage as $slug => $blocks) {
+            $pageId = Page::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('slug', $slug)->value('id');
+            if (! $pageId) {
+                continue;
+            }
+            foreach ($blocks as $i => $b) {
+                $exists = PageBlock::withoutGlobalScopes()->where('tenant_id', $tenantId)
+                    ->where('page_id', $pageId)->where('type', $b['type'])->exists();
+                if ($exists) {
+                    continue;
+                }
+                PageBlock::create([
+                    'tenant_id' => $tenantId, 'page_id' => $pageId, 'template_key' => $template,
+                    'type' => $b['type'], 'title' => $b['title'] ?? null, 'subtitle' => $b['subtitle'] ?? null,
+                    'content' => $b['content'] ?? null, 'extra' => $b['extra'] ?? null,
+                    'settings' => ['background' => $i % 2 ? 'cream' : 'white', 'accent' => '#C9A227'],
+                    'order' => $i + 1, 'sort_order' => $i + 1, 'is_visible' => true,
+                ]);
+                $created++;
+            }
+        }
+
+        return $created;
     }
 }
