@@ -195,7 +195,11 @@
                 <form method="POST" action="{{ route('admin.frontend.sliders.update', $slide) }}" enctype="multipart/form-data" style="border:1px solid var(--fe-border);border-radius:10px;padding:14px;margin-bottom:10px;">
                     @csrf @method('PUT')
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                        <strong style="color:var(--fe-text);">Slide {{ $loop->iteration + 1 }}</strong>
+                        <strong style="color:var(--fe-text);">Slide {{ $loop->iteration + 1 }}
+                            @unless($slide->hasContent())
+                                <span style="font-size:11px;font-weight:700;color:var(--fe-warning);margin-left:8px;"><i class="fas fa-triangle-exclamation"></i> Empty — add a heading or photo or it won't show</span>
+                            @endunless
+                        </strong>
                         <span style="font-size:12px;color:var(--fe-text-d);">order {{ $slide->sort_order }}</span>
                     </div>
                     <div class="form-row-label"><label>Heading</label><input class="form-control" name="title" value="{{ $slide->title }}" placeholder="Welcome to our school"></div>
