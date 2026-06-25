@@ -90,7 +90,12 @@ class FrontendProgramController extends Controller
             'timetable' => ['nullable', 'string', 'max:3000'],
             'subjects'      => ['nullable', 'string', 'max:2000'],
             'co_curricular_intro' => ['nullable', 'string', 'max:2000'],
-            'co_curricular_activities' => ['nullable', 'string', 'max:2000'],
+            // Co-curricular is a repeatable card list: title + description + an image each.
+            'cocur' => ['nullable', 'array'],
+            'cocur.*.title' => ['nullable', 'string', 'max:120'],
+            'cocur.*.description' => ['nullable', 'string', 'max:300'],
+            'cocur.*.existing_image' => ['nullable', 'string', 'max:255'],
+            'cocur.*.image' => ['nullable', 'image', 'max:4096'],
             'sports' => ['nullable', 'string', 'max:1500'],
             'music' => ['nullable', 'string', 'max:1500'],
             'sections' => ['nullable', 'array'],
@@ -129,7 +134,7 @@ class FrontendProgramController extends Controller
         $content['timetable'] = $this->pairs($request->input('timetable'), 'session', 'focus');
         $content['subjects'] = $this->lines($request->input('subjects'));
         $content['co_curricular_intro'] = $data['co_curricular_intro'] ?? null;
-        $content['co_curricular_activities'] = $this->lines($request->input('co_curricular_activities'));
+        $content['co_curricular_activities'] = $this->cocurItems($request, $program);
         $content['sports'] = $this->lines($request->input('sports'));
         $content['music'] = $this->lines($request->input('music'));
         $content['custom_sections'] = $this->customSections($request->input('sections', []));
@@ -205,5 +210,48 @@ class FrontendProgramController extends Controller
             ->sortBy('sort_order')
             ->values()
             ->all();
+    }
+
+    /**
+     * Co-curricular cards: each item has a title, description and its own image.
+     * Keeps the existing image unless a new one is uploaded; drops empty rows and
+     * deletes images of removed/replaced rows.
+     *
+     * @return array<int,array{title:string,description:string,image:?string}>
+     */
+    private function cocurItems(Request $request, CmsProgram $program): array
+    {
+        $kept = [];
+        $items = [];
+
+        foreach ((array) $request->input('cocur', []) as $i => $row) {
+            $title = trim((string) ($row['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+
+            $image = ($row['existing_image'] ?? null) ?: null;
+            if ($request->hasFile("cocur.{$i}.image")) {
+                if ($image) {
+                    Storage::disk('public')->delete($image);
+                }
+                $image = $request->file("cocur.{$i}.image")->store('tenant/programs/cocur', 'public');
+            }
+
+            if ($image) {
+                $kept[] = $image;
+            }
+            $items[] = ['title' => $title, 'description' => trim((string) ($row['description'] ?? '')), 'image' => $image];
+        }
+
+        // Delete images of co-curricular items that were removed entirely.
+        foreach ((array) ($program->content['co_curricular_activities'] ?? []) as $old) {
+            $oldImage = is_array($old) ? ($old['image'] ?? null) : null;
+            if ($oldImage && ! in_array($oldImage, $kept, true)) {
+                Storage::disk('public')->delete($oldImage);
+            }
+        }
+
+        return $items;
     }
 }

@@ -26,6 +26,10 @@
     $timetableText = collect($content['timetable'] ?? [])->map(fn ($row) => ($row['session'] ?? '').' | '.($row['focus'] ?? ''))->implode("\n");
     $customSections = collect(old('sections', $content['custom_sections'] ?? []))->values();
     $sectionTabs = \App\Models\CmsProgram::TABS;
+    // Co-curricular items: normalise legacy string lists into {title,description,image} cards.
+    $coItems = collect($content['co_curricular_activities'] ?? [])
+        ->map(fn ($a) => is_array($a) ? $a : ['title' => $a, 'description' => '', 'image' => null])
+        ->values();
 @endphp
 <div class="page-wrap">
     <div class="page-header">
@@ -119,8 +123,36 @@
                 <textarea name="co_curricular_intro" class="form-control" rows="3" placeholder="Overview shown on the Co-Curricular tab.">{{ old('co_curricular_intro', $content['co_curricular_intro'] ?? '') }}</textarea>
             </div>
             <div class="form-row-label">
-                <label>Activities <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
-                <textarea name="co_curricular_activities" class="form-control" rows="5" placeholder="Sports&#10;Music&#10;Arts & Creativity">{{ old('co_curricular_activities', implode("\n", $content['co_curricular_activities'] ?? [])) }}</textarea>
+                <label>Activities <span style="color:var(--fe-text-d);font-weight:400;">(each is a card with its own image — add, edit, or remove)</span></label>
+                <div id="cocur-builder">
+                    @foreach($coItems as $index => $item)
+                        <div class="section-row" data-cocur-row>
+                            <div class="section-row-head">
+                                <span class="section-row-title">Activity {{ $index + 1 }}</span>
+                                <button type="button" class="section-remove" data-remove-cocur><i class="fas fa-trash"></i> Remove</button>
+                            </div>
+                            <div class="prog-grid">
+                                <div class="form-row-label">
+                                    <label>Title</label>
+                                    <input type="text" name="cocur[{{ $index }}][title]" class="form-control" value="{{ $item['title'] ?? '' }}" placeholder="e.g. Sports">
+                                </div>
+                                <div class="form-row-label">
+                                    <label>Short Description</label>
+                                    <input type="text" name="cocur[{{ $index }}][description]" class="form-control" value="{{ $item['description'] ?? '' }}" placeholder="Optional one-line description">
+                                </div>
+                            </div>
+                            <div class="form-row-label">
+                                <label>Image</label>
+                                <input type="hidden" name="cocur[{{ $index }}][existing_image]" value="{{ $item['image'] ?? '' }}">
+                                <input type="file" name="cocur[{{ $index }}][image]" class="form-control" accept="image/*" data-optimize-image>
+                                @if(!empty($item['image']))
+                                    <img src="{{ url('storage/'.$item['image']) }}" class="cover-prev" style="margin-top:8px;" alt="{{ $item['title'] ?? '' }}">
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                <button type="button" class="section-add" data-add-cocur style="margin-top:10px;"><i class="fas fa-plus"></i> Add Activity</button>
             </div>
             <div class="prog-grid">
                 <div class="form-row-label">
@@ -272,30 +304,51 @@
         </label>
     </div>
 </template>
+
+<template id="cocur-template">
+    <div class="section-row" data-cocur-row>
+        <div class="section-row-head">
+            <span class="section-row-title">New Activity</span>
+            <button type="button" class="section-remove" data-remove-cocur><i class="fas fa-trash"></i> Remove</button>
+        </div>
+        <div class="prog-grid">
+            <div class="form-row-label">
+                <label>Title</label>
+                <input type="text" name="cocur[__INDEX__][title]" class="form-control" placeholder="e.g. Sports">
+            </div>
+            <div class="form-row-label">
+                <label>Short Description</label>
+                <input type="text" name="cocur[__INDEX__][description]" class="form-control" placeholder="Optional one-line description">
+            </div>
+        </div>
+        <div class="form-row-label">
+            <label>Image</label>
+            <input type="hidden" name="cocur[__INDEX__][existing_image]" value="">
+            <input type="file" name="cocur[__INDEX__][image]" class="form-control" accept="image/*" data-optimize-image>
+        </div>
+    </div>
+</template>
 @endsection
 
 @section('script')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const holder = document.getElementById('program-section-builder');
-    const template = document.getElementById('program-section-template');
-    const addButton = document.querySelector('[data-add-program-section]');
-    let nextIndex = holder ? holder.querySelectorAll('[data-section-row]').length : 0;
+    function repeatable(holderId, templateId, addSelector, rowSelector, removeSelector) {
+        const holder = document.getElementById(holderId);
+        if (!holder) return;
 
-    function bindRemove(row) {
-        const button = row.querySelector('[data-remove-section]');
-        if (button) {
-            button.addEventListener('click', function () {
-                row.remove();
-            });
+        function bindRemove(row) {
+            const button = row.querySelector(removeSelector);
+            if (button) button.addEventListener('click', function () { row.remove(); });
         }
-    }
 
-    if (holder) {
-        holder.querySelectorAll('[data-section-row]').forEach(bindRemove);
-    }
+        holder.querySelectorAll(rowSelector).forEach(bindRemove);
 
-    if (addButton && holder && template) {
+        const template = document.getElementById(templateId);
+        const addButton = document.querySelector(addSelector);
+        if (!template || !addButton) return;
+        let nextIndex = holder.querySelectorAll(rowSelector).length;
+
         addButton.addEventListener('click', function () {
             const html = template.innerHTML.replaceAll('__INDEX__', String(nextIndex++));
             const wrap = document.createElement('div');
@@ -305,6 +358,9 @@ document.addEventListener('DOMContentLoaded', function () {
             bindRemove(row);
         });
     }
+
+    repeatable('program-section-builder', 'program-section-template', '[data-add-program-section]', '[data-section-row]', '[data-remove-section]');
+    repeatable('cocur-builder', 'cocur-template', '[data-add-cocur]', '[data-cocur-row]', '[data-remove-cocur]');
 });
 </script>
 @endsection

@@ -160,7 +160,23 @@
         <p class="sec-intro">{{ $coIntro }}</p>
         <div class="grid-cards" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px">
             @foreach ($coActivities as $i => $c)
-                <div class="ph {{ $i%2?'alt':'' }}" style="min-height:130px"><i class="bi bi-stars"></i>{{ $c }}</div>
+                @php
+                    $cTitle = is_array($c) ? ($c['title'] ?? '') : $c;
+                    $cDesc  = is_array($c) ? ($c['description'] ?? '') : '';
+                    $cImg   = is_array($c) ? ($c['image'] ?? null) : null;
+                @endphp
+                @if($cImg)
+                    <div style="position:relative;min-height:150px;border-radius:14px;overflow:hidden;display:flex;align-items:flex-end;background:var(--navy)">
+                        <img src="{{ url('storage/'.$cImg) }}" alt="{{ $cTitle }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85">
+                        <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(7,23,46,.9),rgba(7,23,46,.1))"></div>
+                        <div style="position:relative;padding:16px;z-index:1;color:#fff">
+                            <strong style="display:block;font-size:15px">{{ $cTitle }}</strong>
+                            @if($cDesc)<span style="font-size:12px;opacity:.85">{{ $cDesc }}</span>@endif
+                        </div>
+                    </div>
+                @else
+                    <div class="ph {{ $i%2?'alt':'' }}" style="min-height:130px"><i class="bi bi-stars"></i>{{ $cTitle }}</div>
+                @endif
             @endforeach
         </div>
     </div></section>
