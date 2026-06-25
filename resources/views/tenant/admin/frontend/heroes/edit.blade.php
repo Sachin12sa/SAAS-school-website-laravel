@@ -697,7 +697,6 @@ document.querySelectorAll('.toggle-switch').forEach(function(sw) {
 (function () {
     var pv = document.getElementById('heroPreview');
     if (!pv) return;
-    var tmpl = '{{ $template }}';
 
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
@@ -751,7 +750,7 @@ document.querySelectorAll('.toggle-switch').forEach(function(sw) {
         anims.forEach(function (c) { pv.classList.add(c); });
     }
 
-    if (tmpl === 'template_1') {
+    @if($template === 'template_1')
         document.querySelectorAll('[name="badge_style"]').forEach(function (r) {
             r.addEventListener('change', function () {
                 if (!r.checked) return;
@@ -777,7 +776,7 @@ document.querySelectorAll('.toggle-switch').forEach(function(sw) {
         document.addEventListener('input', function (e) { if (e.target && e.target.name && e.target.name.indexOf('stats[') === 0) syncStats(); });
         var sc = document.getElementById('statsContainer');
         if (sc && window.MutationObserver) new MutationObserver(syncStats).observe(sc, { childList: true });
-    } else {
+    @else
         var sceneSel = document.querySelector('select[name="template_style"]');
         if (sceneSel) sceneSel.addEventListener('change', function () {
             swapClass('hpv-scene-', sceneSel.value);
@@ -786,7 +785,7 @@ document.querySelectorAll('.toggle-switch').forEach(function(sw) {
         });
         var motSel = document.querySelector('select[name="animation_style"]');
         if (motSel) motSel.addEventListener('change', function () { swapClass('hpv-mot-', motSel.value); replay(); });
-    }
+    @endif
 
     var rb = document.getElementById('hpvReplay');
     if (rb) rb.addEventListener('click', replay);
