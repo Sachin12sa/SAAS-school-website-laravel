@@ -65,6 +65,27 @@ class AcademicsHeroTest extends TestCase
         $this->get($this->tenantUrl($tenant, '/programs'))->assertOk()->assertSee('Programs Hub');
     }
 
+    public function test_empty_slide_does_not_blank_the_hero(): void
+    {
+        $tenant = $this->liveTenant('ac4');
+        tenancy()->initialize($tenant);
+        PageHero::create([
+            'tenant_id' => $tenant->id, 'page_slug' => 'programs', 'page_label' => 'Programs Hero',
+            'heading' => 'Academics At Saint', 'is_active' => true,
+        ]);
+        // An unfinished slide (no heading) must be ignored, not override the main hero.
+        CmsSlider::create([
+            'tenant_id' => $tenant->id, 'page_slug' => 'programs', 'title' => '',
+            'position' => 'left', 'is_active' => true, 'sort_order' => 1,
+        ]);
+        tenancy()->end();
+
+        $res = $this->get($this->tenantUrl($tenant, '/academics'));
+        $res->assertOk();
+        $res->assertSee('Academics At Saint');          // the main hero still shows
+        $res->assertDontSee('id="hero-slider"', false); // no carousel from an empty slide
+    }
+
     public function test_academics_shows_carousel_when_programs_hero_has_slides(): void
     {
         $tenant = $this->liveTenant('ac3');
