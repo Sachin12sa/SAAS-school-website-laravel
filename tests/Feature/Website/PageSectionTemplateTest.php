@@ -48,7 +48,7 @@ class PageSectionTemplateTest extends TestCase
 
         $res->assertOk();
         $res->assertSee('Template 1 — Editorial', false);
-        $res->assertSee('js-bg-select', false);              // Background control present
+        $res->assertSee('form-control js-bg-select', false); // Background control present
         $res->assertDontSee('styles sections automatically');
     }
 
@@ -61,6 +61,6 @@ class PageSectionTemplateTest extends TestCase
         $res->assertOk();
         $res->assertSee('Template 2 — Aurora', false);
         $res->assertSee('styles sections automatically');    // Aurora note
-        $res->assertDontSee('js-bg-select', false);          // Background control hidden
+        $res->assertDontSee('form-control js-bg-select', false); // Background control hidden
     }
 }
