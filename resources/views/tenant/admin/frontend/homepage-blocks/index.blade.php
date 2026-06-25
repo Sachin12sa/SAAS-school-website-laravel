@@ -78,6 +78,80 @@ window.homepageLayoutGuides = @json($layoutGuides);
         <div class="alert alert-danger">{{ $errors->first() }}</div>
     @endif
 
+    {{-- ── Hero Slides — the very top of the homepage ──────────────────────── --}}
+    <div class="hb-card open" style="margin-bottom:14px;">
+        <div class="hb-head">
+            <div class="hb-icon" style="background:rgba(200,146,42,.14);color:#c8922a;"><i class="bi bi-images"></i></div>
+            <div>
+                <div class="hb-name">Hero Slides</div>
+                <div class="hb-note">
+                    @if($template === 'template_2')
+                        Template 2 opens with a single immersive hero — manage it in the Hero editor.
+                    @else
+                        The top of your homepage. Add 1–5 slides; with 2 or more they auto-rotate as a carousel. Only slides you add appear.
+                    @endif
+                </div>
+            </div>
+            <span class="hb-pill">{{ $template === 'template_2' ? 'Single hero' : $sliders->count().' slide'.($sliders->count() === 1 ? '' : 's') }}</span>
+            <button class="hb-toggle" type="button" onclick="this.closest('.hb-card').classList.toggle('open')"><i class="bi bi-chevron-down"></i></button>
+        </div>
+        <div class="hb-body">
+            @if($template === 'template_2')
+                <p class="hb-muted" style="margin-bottom:12px;">Template 2’s homepage opens with one cinematic Aurora hero rather than a slider. Edit its heading, scene, and motion in the Hero editor.</p>
+                <a href="{{ route('admin.frontend.heroes.index') }}" class="btn btn-primary"><i class="bi bi-badge-hd"></i> Open Hero Editor</a>
+            @else
+                @forelse($sliders as $slide)
+                    <form method="POST" action="{{ route('admin.frontend.sliders.update', $slide) }}" enctype="multipart/form-data" style="border:1px solid var(--fe-border);border-radius:10px;padding:14px;margin-bottom:10px;">
+                        @csrf @method('PUT')
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                            <strong style="color:var(--fe-text);">Slide {{ $loop->iteration }}</strong>
+                            <span class="hb-muted">order {{ $slide->sort_order }}</span>
+                        </div>
+                        <div class="hb-grid">
+                            <div style="grid-column:1/-1"><label class="form-label">Heading</label><input class="form-control" name="title" value="{{ $slide->title }}" placeholder="Welcome to our school"></div>
+                            <div style="grid-column:1/-1"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2" placeholder="Short supporting line">{{ $slide->description }}</textarea></div>
+                            <div><label class="form-label">Button 1 Text</label><input class="form-control" name="btn_text_1" value="{{ $slide->btn_text_1 }}" placeholder="Apply Now"></div>
+                            <div><label class="form-label">Button 1 URL</label><input class="form-control" name="btn_url_1" value="{{ $slide->btn_url_1 }}" placeholder="/admissions"></div>
+                            <div><label class="form-label">Button 2 Text</label><input class="form-control" name="btn_text_2" value="{{ $slide->btn_text_2 }}" placeholder="Learn More"></div>
+                            <div><label class="form-label">Button 2 URL</label><input class="form-control" name="btn_url_2" value="{{ $slide->btn_url_2 }}" placeholder="/about"></div>
+                            <div><label class="form-label">Text Position</label><select class="form-control" name="position"><option value="left" @selected($slide->position === 'left')>Left</option><option value="right" @selected($slide->position === 'right')>Right</option></select></div>
+                            <div><label class="form-label">Background Photo (optional)</label><input class="form-control" type="file" name="photo" accept="image/*" data-optimize-image>
+                                @if($slide->photo)<div class="mt-1"><img src="{{ url('storage/'.$slide->photo) }}" style="max-height:46px;border-radius:5px;"></div>@endif
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
+                            <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i> Save Slide</button>
+                        </div>
+                    </form>
+                    <form method="POST" action="{{ route('admin.frontend.sliders.destroy', $slide) }}" onsubmit="return confirm('Delete this hero slide?')" style="margin:-4px 0 16px;">
+                        @csrf @method('DELETE')
+                        <button class="btn btn-outline btn-sm" type="submit"><i class="bi bi-trash"></i> Delete Slide</button>
+                    </form>
+                @empty
+                    <p class="hb-muted" style="margin-bottom:12px;">No hero slides yet. Add your first slide below — it becomes the top of your homepage.</p>
+                @endforelse
+
+                <div style="border:1px dashed var(--fe-border);border-radius:10px;padding:14px;">
+                    <strong style="color:var(--fe-text);display:block;margin-bottom:10px;"><i class="bi bi-plus-circle"></i> Add a hero slide</strong>
+                    <form method="POST" action="{{ route('admin.frontend.sliders.store') }}" enctype="multipart/form-data">
+                        @csrf
+                        <div class="hb-grid">
+                            <div style="grid-column:1/-1"><label class="form-label">Heading</label><input class="form-control" name="title" placeholder="Admissions open for the new year"></div>
+                            <div style="grid-column:1/-1"><label class="form-label">Description</label><textarea class="form-control" name="description" rows="2" placeholder="Short supporting line"></textarea></div>
+                            <div><label class="form-label">Button 1 Text</label><input class="form-control" name="btn_text_1" placeholder="Apply Now"></div>
+                            <div><label class="form-label">Button 1 URL</label><input class="form-control" name="btn_url_1" placeholder="/admissions"></div>
+                            <div><label class="form-label">Button 2 Text</label><input class="form-control" name="btn_text_2" placeholder="Learn More"></div>
+                            <div><label class="form-label">Button 2 URL</label><input class="form-control" name="btn_url_2" placeholder="/about"></div>
+                            <div><label class="form-label">Text Position</label><select class="form-control" name="position"><option value="left">Left</option><option value="right">Right</option></select></div>
+                            <div><label class="form-label">Background Photo (optional)</label><input class="form-control" type="file" name="photo" accept="image/*" data-optimize-image></div>
+                        </div>
+                        <div style="margin-top:12px;"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-plus-circle"></i> Add Slide</button></div>
+                    </form>
+                </div>
+            @endif
+        </div>
+    </div>
+
     <div class="hb-card hb-add open">
         <div class="hb-head">
             <div class="hb-icon"><i class="bi bi-plus-circle"></i></div>

@@ -28,6 +28,7 @@ class FrontendSliderController extends Controller
         ]);
 
         $data['tenant_id'] = tenant('id');
+        $data['sort_order'] = (int) CmsSlider::max('sort_order') + 1;
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('cms/sliders', 'public');
@@ -35,8 +36,7 @@ class FrontendSliderController extends Controller
 
         CmsSlider::create($data);
 
-        return redirect()->route('admin.frontend.sliders.index')
-                         ->with('success', 'Slider added successfully.');
+        return back()->with('success', 'Hero slide added.');
     }
 
     public function edit(CmsSlider $slider)
@@ -64,14 +64,13 @@ class FrontendSliderController extends Controller
 
         $slider->update($data);
 
-        return redirect()->route('admin.frontend.sliders.index')
-                         ->with('success', 'Slider updated.');
+        return back()->with('success', 'Hero slide updated.');
     }
 
     public function destroy(CmsSlider $slider)
     {
         $slider->delete();
-        return redirect()->route('admin.frontend.sliders.index')
-                         ->with('success', 'Slider deleted.');
+
+        return back()->with('success', 'Hero slide deleted.');
     }
 }
