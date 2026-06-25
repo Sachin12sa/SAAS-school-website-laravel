@@ -72,9 +72,9 @@ class HeroEditorTemplateTest extends TestCase
         // Live preview renders the editorial (Template 1) skin.
         $res->assertSee('id="heroPreview"', false);
         $res->assertSee('hpv-t1', false);
-        // Template 1 has its OWN hero animation set (editorial), e.g. Ken Burns.
+        // Template 1 has its OWN hero animation set (editorial), e.g. Underline.
         $res->assertSee('name="animation_style"', false);
-        $res->assertSee('value="kenburns"', false);
+        $res->assertSee('value="underline"', false);
         // The Aurora scene picker and Aurora-only motions belong to Template 2.
         $res->assertDontSee('name="template_style"', false);
         $res->assertDontSee('value="orbit"', false);
@@ -95,7 +95,7 @@ class HeroEditorTemplateTest extends TestCase
         $res->assertSee('hpv-t2', false);
         $res->assertSee('hpv-scene-aurora', false);
         // Template 1 controls (incl. its editorial-only motions) are hidden on Template 2.
-        $res->assertDontSee('value="kenburns"', false);
+        $res->assertDontSee('value="underline"', false);
         $res->assertDontSee('name="stats[', false);
         $res->assertDontSee('Show decorative rings');
         $res->assertDontSee('name="badge_style"', false);

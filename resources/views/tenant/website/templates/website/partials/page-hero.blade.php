@@ -26,7 +26,7 @@
     $isCenter   = $align === 'center';
     // Template 1 hero entrance animation (per-hero; editorial, distinct from Template 2's
     // Aurora motion). Unknown/empty values fall back to a gentle fade so T1 always animates.
-    $t1anims = ['none', 'fade', 'rise', 'kenburns', 'sheen'];
+    $t1anims = ['none', 'fade', 'rise', 'zoom', 'underline'];
     $anim    = in_array($hero?->animation_style, $t1anims, true) ? $hero->animation_style : 'fade';
 @endphp
 
@@ -36,35 +36,42 @@
 @once
 @push('styles')
 <style>
-/* Template 1 hero — editorial entrance animations (distinct from Template 2's Aurora motion). */
-@keyframes t1hero-fade { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
-@keyframes t1hero-rise { from { opacity:0; transform:translateY(26px); } to { opacity:1; transform:none; } }
-@keyframes t1hero-kenburns { from { transform:scale(1.08); } to { transform:scale(1); } }
-@keyframes t1hero-sheen { 0% { transform:translateX(-120%); } 60%,100% { transform:translateX(120%); } }
+/* Template 1 hero — calm, school-appropriate entrance motion (one plays on load). */
+@keyframes t1hero-fade { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:none; } }
+@keyframes t1hero-rise { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:none; } }
+@keyframes t1hero-zoom { from { transform:scale(1.09); } to { transform:scale(1); } }
+@keyframes t1hero-underline { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 
-.t1hero-anim-fade .t1hero-stack { animation:t1hero-fade .9s cubic-bezier(.22,.61,.36,1) both; }
+/* Fade Up — the whole hero settles gently into place. */
+.t1hero-anim-fade .t1hero-stack { animation:t1hero-fade 1s cubic-bezier(.22,.61,.36,1) both; }
 
-.t1hero-anim-rise .t1hero-stack > * { opacity:0; animation:t1hero-rise .8s cubic-bezier(.22,.61,.36,1) both; }
-.t1hero-anim-rise .t1hero-stack > *:nth-child(1){ animation-delay:.05s; }
-.t1hero-anim-rise .t1hero-stack > *:nth-child(2){ animation-delay:.18s; }
-.t1hero-anim-rise .t1hero-stack > *:nth-child(3){ animation-delay:.31s; }
-.t1hero-anim-rise .t1hero-stack > *:nth-child(4){ animation-delay:.44s; }
-.t1hero-anim-rise .t1hero-stack > *:nth-child(5){ animation-delay:.57s; }
+/* Rise — each line rises in sequence (dignified, editorial). */
+.t1hero-anim-rise .t1hero-stack > * { opacity:0; animation:t1hero-rise .85s cubic-bezier(.22,.61,.36,1) both; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(1){ animation-delay:.06s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(2){ animation-delay:.2s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(3){ animation-delay:.34s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(4){ animation-delay:.48s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(5){ animation-delay:.62s; }
 
-.t1hero-anim-kenburns .t1hero-bg { animation:t1hero-kenburns 14s ease-out both; transform-origin:center; }
+/* Slow Zoom — a calm cinematic push on the background photo. */
+.t1hero-anim-zoom .t1hero-stack { animation:t1hero-fade 1s cubic-bezier(.22,.61,.36,1) both; }
+.t1hero-anim-zoom .t1hero-bg { animation:t1hero-zoom 16s ease-out both; transform-origin:center; }
 
-.t1hero-anim-sheen .t1hero-stack { animation:t1hero-fade .9s cubic-bezier(.22,.61,.36,1) both; }
-.t1hero-anim-sheen::after {
-    content:""; position:absolute; inset:0; pointer-events:none; z-index:5;
-    background:linear-gradient(110deg, transparent 35%, rgba(200,146,42,.18) 50%, transparent 65%);
-    transform:translateX(-120%); animation:t1hero-sheen 2.6s ease-in-out .3s both;
+/* Underline — the heading gets an animated accent rule (academic, formal). */
+.t1hero-anim-underline .t1hero-stack { animation:t1hero-fade 1s cubic-bezier(.22,.61,.36,1) both; }
+.t1hero-anim-underline h1 { position:relative; display:inline-block; }
+.t1hero-anim-underline h1::after {
+    content:""; position:absolute; left:0; right:0; bottom:-12px; height:3px; border-radius:2px;
+    background:rgba(200,146,42,.95);
+    transform:scaleX(0); transform-origin:left;
+    animation:t1hero-underline .9s .55s cubic-bezier(.22,.61,.36,1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .t1hero[class*="t1hero-anim-"] .t1hero-stack,
     .t1hero[class*="t1hero-anim-"] .t1hero-stack > *,
-    .t1hero-anim-kenburns .t1hero-bg { animation:none !important; opacity:1 !important; transform:none !important; }
-    .t1hero-anim-sheen::after { display:none; }
+    .t1hero-anim-zoom .t1hero-bg { animation:none !important; opacity:1 !important; transform:none !important; }
+    .t1hero-anim-underline h1::after { animation:none !important; transform:scaleX(1); }
 }
 </style>
 @endpush

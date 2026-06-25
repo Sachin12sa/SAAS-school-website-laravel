@@ -106,8 +106,8 @@
 .hpv-rings.off { display:none; }
 @keyframes hpv-fade { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
 @keyframes hpv-rise { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:none} }
-@keyframes hpv-kb { from{transform:scale(1.1)} to{transform:scale(1)} }
-@keyframes hpv-sheen { 0%{transform:translateX(-120%)} 60%,100%{transform:translateX(120%)} }
+@keyframes hpv-zoom { from{transform:scale(1.1)} to{transform:scale(1)} }
+@keyframes hpv-underline { from{transform:scaleX(0)} to{transform:scaleX(1)} }
 .hpv-anim-fade .hpv-inner { animation:hpv-fade .8s cubic-bezier(.22,.61,.36,1) both; }
 .hpv-anim-rise .hpv-inner > * { opacity:0;animation:hpv-rise .7s cubic-bezier(.22,.61,.36,1) both; }
 .hpv-anim-rise .hpv-inner > *:nth-child(1){animation-delay:.05s}
@@ -115,9 +115,11 @@
 .hpv-anim-rise .hpv-inner > *:nth-child(3){animation-delay:.27s}
 .hpv-anim-rise .hpv-inner > *:nth-child(4){animation-delay:.38s}
 .hpv-anim-rise .hpv-inner > *:nth-child(5){animation-delay:.49s}
-.hpv-anim-kenburns .hpv-bg { animation:hpv-kb 12s ease-out both; }
-.hpv-anim-sheen .hpv-inner { animation:hpv-fade .8s ease both; }
-.hpv-anim-sheen::after { content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(200,146,42,.22) 50%,transparent 65%);transform:translateX(-120%);animation:hpv-sheen 2.4s ease-in-out .25s both; }
+.hpv-anim-zoom .hpv-inner { animation:hpv-fade .8s ease both; }
+.hpv-anim-zoom .hpv-bg { animation:hpv-zoom 12s ease-out both; }
+.hpv-anim-underline .hpv-inner { animation:hpv-fade .8s ease both; }
+.hpv-anim-underline .hpv-h1 { position:relative;display:inline-block; }
+.hpv-anim-underline .hpv-h1::after { content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:rgba(200,146,42,.95);transform:scaleX(0);transform-origin:left;animation:hpv-underline .8s .5s cubic-bezier(.22,.61,.36,1) forwards; }
 
 /* T2 Aurora skin */
 .hpv-t2 { background:radial-gradient(circle at 50% 40%, #141a33, #090b16 70%);color:#eef; }
@@ -256,7 +258,7 @@
             $pvAlign  = $hero->text_align ?: 'center';
             $pvBgUrl  = $hero->bg_image_path ? url('storage/'.$hero->bg_image_path) : '';
             $pvBgStyle = $pvBgUrl ? "background-image:url('".$pvBgUrl."');opacity:".$hero->safe_opacity : 'display:none';
-            $t1set = ['none','fade','rise','kenburns','sheen'];
+            $t1set = ['none','fade','rise','zoom','underline'];
             $t2set = ['reveal','float','drift','pulse','zoom','shimmer','parallax','orbit','still'];
             $pvAnim   = in_array($hero->animation_style, $t1set, true) ? $hero->animation_style : 'fade';
             $pvScene  = $hero->template_style ?: 'aurora';
@@ -568,9 +570,9 @@
                             <select name="animation_style" class="form-control">
                                 @foreach([
                                     'fade' => 'Soft Fade — gentle fade-up (default)',
-                                    'rise' => 'Staggered Rise — elements rise in sequence',
-                                    'kenburns' => 'Ken Burns — slow background image zoom',
-                                    'sheen' => 'Gold Sheen — light sweep across the hero',
+                                    'rise' => 'Staggered Rise — lines rise in sequence',
+                                    'zoom' => 'Slow Zoom — calm cinematic on the photo',
+                                    'underline' => 'Underline — accent rule under the heading',
                                     'none' => 'Static — no motion',
                                 ] as $val => $lbl)
                                     <option value="{{ $val }}" {{ old('animation_style', $hero->animation_style ?: 'fade') === $val ? 'selected' : '' }}>

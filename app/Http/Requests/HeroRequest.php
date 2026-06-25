@@ -29,7 +29,7 @@ class HeroRequest extends FormRequest
             'badge_style'            => ['nullable', 'in:white,gold'],
             'template_style'          => ['nullable', 'in:aurora,glass,orbital,stellar,image'],
             // Union of both templates' motion sets: Template 2 (Aurora) + Template 1 (editorial).
-            'animation_style'         => ['nullable', 'in:reveal,float,drift,pulse,still,zoom,shimmer,parallax,orbit,fade,rise,kenburns,sheen,none'],
+            'animation_style'         => ['nullable', 'in:reveal,float,drift,pulse,still,zoom,shimmer,parallax,orbit,fade,rise,underline,kenburns,sheen,none'],
             'min_height'             => ['required', 'string', 'max:20'],
             'text_align'             => ['required', 'in:center,left'],
             'show_rings'             => ['nullable', 'boolean'],
