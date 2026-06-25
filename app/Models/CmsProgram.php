@@ -105,8 +105,10 @@ class CmsProgram extends Model
             if (static::where('tenant_id', $tenantId)->where('slug', $data['slug'])->exists()) {
                 continue;
             }
-            // Seed editable co-curricular cards so the demo content is real (not a view fallback).
+            // Seed editable cards so the demo content is real (not a view fallback).
             $data['content']['co_curricular_activities'] = self::CO_CURRICULAR;
+            $data['content']['sports'] = self::SPORTS;
+            $data['content']['music'] = self::MUSIC;
             static::create(array_merge($data, ['tenant_id' => $tenantId, 'sort_order' => $i + 1]));
             $created++;
         }
@@ -129,6 +131,21 @@ class CmsProgram extends Model
         ['title' => 'Clubs & Houses', 'description' => 'Debate, science, eco, and house activities.', 'image' => null],
         ['title' => 'Leadership', 'description' => 'Student council, prefects, and responsibility.', 'image' => null],
         ['title' => 'Community Service', 'description' => 'Social work and giving back to the community.', 'image' => null],
+    ];
+
+    private const SPORTS = [
+        ['title' => 'Football', 'description' => '', 'image' => null],
+        ['title' => 'Basketball', 'description' => '', 'image' => null],
+        ['title' => 'Athletics', 'description' => '', 'image' => null],
+        ['title' => 'Table Tennis', 'description' => '', 'image' => null],
+        ['title' => 'Indoor Games', 'description' => '', 'image' => null],
+    ];
+
+    private const MUSIC = [
+        ['title' => 'Vocal Music', 'description' => '', 'image' => null],
+        ['title' => 'Instrumental Practice', 'description' => '', 'image' => null],
+        ['title' => 'School Performances', 'description' => '', 'image' => null],
+        ['title' => 'Cultural Programs', 'description' => '', 'image' => null],
     ];
 
     private const DEFAULTS = [

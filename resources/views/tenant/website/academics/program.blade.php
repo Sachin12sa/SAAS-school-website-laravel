@@ -142,7 +142,11 @@
             <h3 class="sec-title" style="font-size:24px;margin:48px 0 18px">Subjects</h3>
             <div class="acc">
                 @foreach ($subjects as $s)
-                    <details><summary>{{ $s }} <span class="pl">+</span></summary><div class="ac-body">Taught with structured lessons, practice, and assessment appropriate to {{ $program->name }}.</div></details>
+                    @php $sT = is_array($s) ? ($s['title'] ?? '') : $s; $sD = is_array($s) ? ($s['description'] ?? '') : ''; $sI = is_array($s) ? ($s['image'] ?? null) : null; @endphp
+                    <details><summary>{{ $sT }} <span class="pl">+</span></summary><div class="ac-body">
+                        @if($sI)<img src="{{ url('storage/'.$sI) }}" alt="{{ $sT }}" style="max-height:120px;border-radius:8px;margin-bottom:8px">@endif
+                        {{ $sD ?: 'Taught with structured lessons, practice, and assessment appropriate to '.$program->name.'.' }}
+                    </div></details>
                 @endforeach
             </div>
         @endif
@@ -181,8 +185,34 @@
         </div>
     </div></section>
     <section class="sec sec-snow"><div class="wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:30px">
-        <div><h3 class="sec-title" style="font-size:22px">Sports</h3><ul style="margin-top:14px;color:var(--muted);columns:2;list-style:none">@foreach ($sports as $s)<li style="padding:6px 0"><i class="bi bi-dot" style="color:var(--maroon)"></i>{{ $s }}</li>@endforeach</ul></div>
-        <div><h3 class="sec-title" style="font-size:22px">Music</h3><ul style="margin-top:14px;color:var(--muted);columns:2;list-style:none">@foreach ($music as $s)<li style="padding:6px 0"><i class="bi bi-dot" style="color:var(--maroon)"></i>{{ $s }}</li>@endforeach</ul></div>
+        @php
+            $cardRow = function ($s) {
+                $t = is_array($s) ? ($s['title'] ?? '') : $s;
+                $d = is_array($s) ? ($s['description'] ?? '') : '';
+                $im = is_array($s) ? ($s['image'] ?? null) : null;
+                return compact('t', 'd', 'im');
+            };
+        @endphp
+        <div><h3 class="sec-title" style="font-size:22px">Sports</h3>
+            <div style="margin-top:14px;display:grid;gap:10px">
+                @foreach ($sports as $s)@php $r = $cardRow($s); @endphp
+                    <div style="display:flex;align-items:center;gap:12px">
+                        @if($r['im'])<img src="{{ url('storage/'.$r['im']) }}" alt="{{ $r['t'] }}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0">@else<i class="bi bi-dot" style="color:var(--maroon)"></i>@endif
+                        <div><strong>{{ $r['t'] }}</strong>@if($r['d'])<div style="font-size:13px;color:var(--muted)">{{ $r['d'] }}</div>@endif</div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+        <div><h3 class="sec-title" style="font-size:22px">Music</h3>
+            <div style="margin-top:14px;display:grid;gap:10px">
+                @foreach ($music as $s)@php $r = $cardRow($s); @endphp
+                    <div style="display:flex;align-items:center;gap:12px">
+                        @if($r['im'])<img src="{{ url('storage/'.$r['im']) }}" alt="{{ $r['t'] }}" style="width:54px;height:54px;object-fit:cover;border-radius:10px;flex-shrink:0">@else<i class="bi bi-dot" style="color:var(--maroon)"></i>@endif
+                        <div><strong>{{ $r['t'] }}</strong>@if($r['d'])<div style="font-size:13px;color:var(--muted)">{{ $r['d'] }}</div>@endif</div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
     </div></section>
     @if(($partners['co_curricular'] ?? collect())->isNotEmpty())
         <section class="sec"><div class="wrap center"><div class="eyebrow">Partner</div><h2 class="sec-title" style="margin-top:8px">Co-Curricular Partner</h2>

@@ -66,6 +66,35 @@ class ProgramCocurTest extends TestCase
         tenancy()->end();
     }
 
+    public function test_subjects_sports_and_music_also_save_as_cards(): void
+    {
+        $tenant = $this->createTenant('cc3');
+        tenancy()->initialize($tenant);
+        $admin = $this->createTenantUser($tenant, ['user_type' => 1]);
+        TenantFeature::create(['tenant_id' => $tenant->id, 'feature' => 'website', 'expires_at' => null]);
+        $program = CmsProgram::create([
+            'tenant_id' => $tenant->id, 'name' => 'Primary', 'slug' => 'primary', 'level_group' => 'school',
+        ]);
+        tenancy()->end();
+
+        $this->actingAs($admin)
+            ->put($this->tenantUrl($tenant, "/admin/frontend/programs/{$program->id}"), [
+                'name' => 'Primary', 'level_group' => 'school',
+                'subjects' => [['title' => 'English', 'description' => 'Reading and writing']],
+                'sports'   => [['title' => 'Football']],
+                'music'    => [['title' => 'Choir']],
+            ])
+            ->assertRedirect();
+
+        tenancy()->initialize($tenant);
+        $content = CmsProgram::find($program->id)->content;
+        $this->assertSame('English', $content['subjects'][0]['title']);
+        $this->assertSame('Reading and writing', $content['subjects'][0]['description']);
+        $this->assertSame('Football', $content['sports'][0]['title']);
+        $this->assertSame('Choir', $content['music'][0]['title']);
+        tenancy()->end();
+    }
+
     public function test_seeded_programs_have_editable_co_curricular_cards(): void
     {
         $tenant = $this->createTenant('cc2');

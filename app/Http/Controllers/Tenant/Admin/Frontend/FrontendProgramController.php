@@ -88,16 +88,29 @@ class FrontendProgramController extends Controller
             'academics_intro' => ['nullable', 'string', 'max:2000'],
             'academic_structure' => ['nullable', 'string', 'max:3000'],
             'timetable' => ['nullable', 'string', 'max:3000'],
-            'subjects'      => ['nullable', 'string', 'max:2000'],
             'co_curricular_intro' => ['nullable', 'string', 'max:2000'],
-            // Co-curricular is a repeatable card list: title + description + an image each.
+            // Subjects, co-curricular, sports and music are repeatable card lists:
+            // each item is a title + description + its own image.
+            'subjects' => ['nullable', 'array'],
+            'subjects.*.title' => ['nullable', 'string', 'max:120'],
+            'subjects.*.description' => ['nullable', 'string', 'max:300'],
+            'subjects.*.existing_image' => ['nullable', 'string', 'max:255'],
+            'subjects.*.image' => ['nullable', 'image', 'max:4096'],
             'cocur' => ['nullable', 'array'],
             'cocur.*.title' => ['nullable', 'string', 'max:120'],
             'cocur.*.description' => ['nullable', 'string', 'max:300'],
             'cocur.*.existing_image' => ['nullable', 'string', 'max:255'],
             'cocur.*.image' => ['nullable', 'image', 'max:4096'],
-            'sports' => ['nullable', 'string', 'max:1500'],
-            'music' => ['nullable', 'string', 'max:1500'],
+            'sports' => ['nullable', 'array'],
+            'sports.*.title' => ['nullable', 'string', 'max:120'],
+            'sports.*.description' => ['nullable', 'string', 'max:300'],
+            'sports.*.existing_image' => ['nullable', 'string', 'max:255'],
+            'sports.*.image' => ['nullable', 'image', 'max:4096'],
+            'music' => ['nullable', 'array'],
+            'music.*.title' => ['nullable', 'string', 'max:120'],
+            'music.*.description' => ['nullable', 'string', 'max:300'],
+            'music.*.existing_image' => ['nullable', 'string', 'max:255'],
+            'music.*.image' => ['nullable', 'image', 'max:4096'],
             'sections' => ['nullable', 'array'],
             'sections.*.tab' => ['nullable', Rule::in(array_keys(CmsProgram::TABS))],
             'sections.*.title' => ['nullable', 'string', 'max:180'],
@@ -132,11 +145,11 @@ class FrontendProgramController extends Controller
         $content['academics_intro'] = $data['academics_intro'] ?? null;
         $content['academic_structure'] = $this->pairs($request->input('academic_structure'), 'title', 'description');
         $content['timetable'] = $this->pairs($request->input('timetable'), 'session', 'focus');
-        $content['subjects'] = $this->lines($request->input('subjects'));
+        $content['subjects'] = $this->cardItems($request, $program, 'subjects', 'subjects');
         $content['co_curricular_intro'] = $data['co_curricular_intro'] ?? null;
-        $content['co_curricular_activities'] = $this->cocurItems($request, $program);
-        $content['sports'] = $this->lines($request->input('sports'));
-        $content['music'] = $this->lines($request->input('music'));
+        $content['co_curricular_activities'] = $this->cardItems($request, $program, 'cocur', 'co_curricular_activities');
+        $content['sports'] = $this->cardItems($request, $program, 'sports', 'sports');
+        $content['music'] = $this->cardItems($request, $program, 'music', 'music');
         $content['custom_sections'] = $this->customSections($request->input('sections', []));
         $content = array_filter($content, fn ($value) => filled($value));
         $program->content = $content ?: null;
@@ -213,29 +226,31 @@ class FrontendProgramController extends Controller
     }
 
     /**
-     * Co-curricular cards: each item has a title, description and its own image.
-     * Keeps the existing image unless a new one is uploaded; drops empty rows and
-     * deletes images of removed/replaced rows.
+     * Repeatable image cards (subjects, co-curricular, sports, music): each item has
+     * a title, description and its own image. Keeps the existing image unless a new one
+     * is uploaded; drops empty rows and deletes images of removed/replaced rows.
      *
+     * @param  string  $field   the request field name (e.g. 'cocur', 'subjects')
+     * @param  string  $oldKey  the stored content key (e.g. 'co_curricular_activities')
      * @return array<int,array{title:string,description:string,image:?string}>
      */
-    private function cocurItems(Request $request, CmsProgram $program): array
+    private function cardItems(Request $request, CmsProgram $program, string $field, string $oldKey): array
     {
         $kept = [];
         $items = [];
 
-        foreach ((array) $request->input('cocur', []) as $i => $row) {
+        foreach ((array) $request->input($field, []) as $i => $row) {
             $title = trim((string) ($row['title'] ?? ''));
             if ($title === '') {
                 continue;
             }
 
             $image = ($row['existing_image'] ?? null) ?: null;
-            if ($request->hasFile("cocur.{$i}.image")) {
+            if ($request->hasFile("{$field}.{$i}.image")) {
                 if ($image) {
                     Storage::disk('public')->delete($image);
                 }
-                $image = $request->file("cocur.{$i}.image")->store('tenant/programs/cocur', 'public');
+                $image = $request->file("{$field}.{$i}.image")->store('tenant/programs/cards', 'public');
             }
 
             if ($image) {
@@ -244,8 +259,8 @@ class FrontendProgramController extends Controller
             $items[] = ['title' => $title, 'description' => trim((string) ($row['description'] ?? '')), 'image' => $image];
         }
 
-        // Delete images of co-curricular items that were removed entirely.
-        foreach ((array) ($program->content['co_curricular_activities'] ?? []) as $old) {
+        // Delete images of items that were removed entirely.
+        foreach ((array) ($program->content[$oldKey] ?? []) as $old) {
             $oldImage = is_array($old) ? ($old['image'] ?? null) : null;
             if ($oldImage && ! in_array($oldImage, $kept, true)) {
                 Storage::disk('public')->delete($oldImage);

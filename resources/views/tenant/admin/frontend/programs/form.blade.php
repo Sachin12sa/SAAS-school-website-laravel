@@ -26,10 +26,6 @@
     $timetableText = collect($content['timetable'] ?? [])->map(fn ($row) => ($row['session'] ?? '').' | '.($row['focus'] ?? ''))->implode("\n");
     $customSections = collect(old('sections', $content['custom_sections'] ?? []))->values();
     $sectionTabs = \App\Models\CmsProgram::TABS;
-    // Co-curricular items: normalise legacy string lists into {title,description,image} cards.
-    $coItems = collect($content['co_curricular_activities'] ?? [])
-        ->map(fn ($a) => is_array($a) ? $a : ['title' => $a, 'description' => '', 'image' => null])
-        ->values();
 @endphp
 <div class="page-wrap">
     <div class="page-header">
@@ -110,10 +106,7 @@
                 <label>Period Timetable <span style="color:var(--fe-text-d);font-weight:400;">(one per line: Session | Focus)</span></label>
                 <textarea name="timetable" class="form-control" rows="5" placeholder="Morning Assembly | Reflection and announcements&#10;Period 1 | Structured learning">{{ old('timetable', $timetableText) }}</textarea>
             </div>
-            <div class="form-row-label">
-                <label>Subjects <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
-                <textarea name="subjects" class="form-control" rows="5" placeholder="English&#10;Mathematics&#10;Science">{{ old('subjects', implode("\n", $content['subjects'] ?? [])) }}</textarea>
-            </div>
+            @include('tenant.admin.frontend.programs._card_builder', ['field' => 'subjects', 'label' => 'Subjects', 'singular' => 'Subject', 'placeholder' => 'e.g. English', 'items' => $content['subjects'] ?? []])
         </div>
 
         <div class="prog-card">
@@ -122,48 +115,9 @@
                 <label>Co-Curricular Intro</label>
                 <textarea name="co_curricular_intro" class="form-control" rows="3" placeholder="Overview shown on the Co-Curricular tab.">{{ old('co_curricular_intro', $content['co_curricular_intro'] ?? '') }}</textarea>
             </div>
-            <div class="form-row-label">
-                <label>Activities <span style="color:var(--fe-text-d);font-weight:400;">(each is a card with its own image — add, edit, or remove)</span></label>
-                <div id="cocur-builder">
-                    @foreach($coItems as $index => $item)
-                        <div class="section-row" data-cocur-row>
-                            <div class="section-row-head">
-                                <span class="section-row-title">Activity {{ $index + 1 }}</span>
-                                <button type="button" class="section-remove" data-remove-cocur><i class="fas fa-trash"></i> Remove</button>
-                            </div>
-                            <div class="prog-grid">
-                                <div class="form-row-label">
-                                    <label>Title</label>
-                                    <input type="text" name="cocur[{{ $index }}][title]" class="form-control" value="{{ $item['title'] ?? '' }}" placeholder="e.g. Sports">
-                                </div>
-                                <div class="form-row-label">
-                                    <label>Short Description</label>
-                                    <input type="text" name="cocur[{{ $index }}][description]" class="form-control" value="{{ $item['description'] ?? '' }}" placeholder="Optional one-line description">
-                                </div>
-                            </div>
-                            <div class="form-row-label">
-                                <label>Image</label>
-                                <input type="hidden" name="cocur[{{ $index }}][existing_image]" value="{{ $item['image'] ?? '' }}">
-                                <input type="file" name="cocur[{{ $index }}][image]" class="form-control" accept="image/*" data-optimize-image>
-                                @if(!empty($item['image']))
-                                    <img src="{{ url('storage/'.$item['image']) }}" class="cover-prev" style="margin-top:8px;" alt="{{ $item['title'] ?? '' }}">
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-                <button type="button" class="section-add" data-add-cocur style="margin-top:10px;"><i class="fas fa-plus"></i> Add Activity</button>
-            </div>
-            <div class="prog-grid">
-                <div class="form-row-label">
-                    <label>Sports <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
-                    <textarea name="sports" class="form-control" rows="5" placeholder="Football&#10;Basketball&#10;Athletics">{{ old('sports', implode("\n", $content['sports'] ?? [])) }}</textarea>
-                </div>
-                <div class="form-row-label">
-                    <label>Music <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
-                    <textarea name="music" class="form-control" rows="5" placeholder="Vocal Music&#10;Instrumental Practice&#10;School Performances">{{ old('music', implode("\n", $content['music'] ?? [])) }}</textarea>
-                </div>
-            </div>
+            @include('tenant.admin.frontend.programs._card_builder', ['field' => 'cocur', 'label' => 'Activities', 'singular' => 'Activity', 'placeholder' => 'e.g. Sports', 'items' => $content['co_curricular_activities'] ?? []])
+            @include('tenant.admin.frontend.programs._card_builder', ['field' => 'sports', 'label' => 'Sports', 'singular' => 'Sport', 'placeholder' => 'e.g. Football', 'items' => $content['sports'] ?? []])
+            @include('tenant.admin.frontend.programs._card_builder', ['field' => 'music', 'label' => 'Music', 'singular' => 'Music Activity', 'placeholder' => 'e.g. Vocal Music', 'items' => $content['music'] ?? []])
         </div>
 
         <div class="prog-card">
@@ -304,30 +258,6 @@
         </label>
     </div>
 </template>
-
-<template id="cocur-template">
-    <div class="section-row" data-cocur-row>
-        <div class="section-row-head">
-            <span class="section-row-title">New Activity</span>
-            <button type="button" class="section-remove" data-remove-cocur><i class="fas fa-trash"></i> Remove</button>
-        </div>
-        <div class="prog-grid">
-            <div class="form-row-label">
-                <label>Title</label>
-                <input type="text" name="cocur[__INDEX__][title]" class="form-control" placeholder="e.g. Sports">
-            </div>
-            <div class="form-row-label">
-                <label>Short Description</label>
-                <input type="text" name="cocur[__INDEX__][description]" class="form-control" placeholder="Optional one-line description">
-            </div>
-        </div>
-        <div class="form-row-label">
-            <label>Image</label>
-            <input type="hidden" name="cocur[__INDEX__][existing_image]" value="">
-            <input type="file" name="cocur[__INDEX__][image]" class="form-control" accept="image/*" data-optimize-image>
-        </div>
-    </div>
-</template>
 @endsection
 
 @section('script')
@@ -360,7 +290,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     repeatable('program-section-builder', 'program-section-template', '[data-add-program-section]', '[data-section-row]', '[data-remove-section]');
-    repeatable('cocur-builder', 'cocur-template', '[data-add-cocur]', '[data-cocur-row]', '[data-remove-cocur]');
+    // Image-card builders (subjects, co-curricular, sports, music) all share one pattern.
+    document.querySelectorAll('[data-add-card]').forEach(function (btn) {
+        const field = btn.getAttribute('data-add-card');
+        repeatable(field + '-builder', field + '-template', '[data-add-card="' + field + '"]', '[data-card-row]', '[data-remove-card]');
+    });
 });
 </script>
 @endsection
