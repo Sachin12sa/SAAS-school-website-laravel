@@ -86,6 +86,17 @@ class AcademicsHeroTest extends TestCase
         $res->assertDontSee('id="hero-slider"', false); // no carousel from an empty slide
     }
 
+    public function test_academics_is_dark_on_template_2(): void
+    {
+        $tenant = $this->liveTenant('ac5');
+        $tenant->forceFill(['website_template' => 'template_2'])->save();
+
+        $res = $this->get($this->tenantUrl($tenant, '/academics'));
+        $res->assertOk();
+        $res->assertSee('#0a0e1a', false);          // dark Aurora academics background
+        $res->assertDontSee('--white: #fff', false); // not the light editorial palette
+    }
+
     public function test_academics_shows_carousel_when_programs_hero_has_slides(): void
     {
         $tenant = $this->liveTenant('ac3');

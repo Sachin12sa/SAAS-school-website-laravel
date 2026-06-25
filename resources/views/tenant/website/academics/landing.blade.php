@@ -12,13 +12,13 @@
     .hero p{max-width:600px;color:rgba(255,255,255,.74);font-size:16px;margin:18px 0 30px}
     .two-col{display:grid;grid-template-columns:1.05fr .95fr;gap:46px;align-items:center}
     .grid-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-    .scard{background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(7,26,47,.04)}
+    .scard{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(7,26,47,.04)}
     .scard .ic{width:46px;height:46px;border-radius:12px;background:var(--soft);color:var(--maroon);display:grid;place-items:center;font-size:20px;margin-bottom:14px}
     .scard h3{font-size:16px;font-weight:800}.scard p{font-size:13.5px;color:var(--muted);margin-top:6px}
-    .grp-label{font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--navy);margin:34px 0 18px;display:flex;align-items:center;gap:12px}
+    .grp-label{font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);margin:34px 0 18px;display:flex;align-items:center;gap:12px}
     .grp-label::after{content:'';flex:1;height:1px;background:var(--border)}
     .prog-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-    .pcard{background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+    .pcard{background:var(--white);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
     .pcard:hover{transform:translateY(-4px);box-shadow:0 22px 44px -22px rgba(7,26,47,.35)}
     .pcard .top{height:150px}
     .pcard .body{padding:20px 22px 24px;display:flex;flex-direction:column;flex:1}
@@ -26,7 +26,7 @@
     .pcard h3{font-size:21px;font-weight:900}
     .pcard p{font-size:14px;color:var(--muted);margin:10px 0 18px;flex:1}
     .partners{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
-    .pncard{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center}
+    .pncard{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center}
     .pncard .logo{height:64px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--muted);font-weight:800;font-size:13px;margin-bottom:14px}
     .pncard h4{font-size:16px;font-weight:800}.pncard p{font-size:13px;color:var(--muted);margin-top:6px}
     .life-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}

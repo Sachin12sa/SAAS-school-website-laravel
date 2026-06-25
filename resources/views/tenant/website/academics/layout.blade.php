@@ -1,5 +1,6 @@
 @php
-    $baseLayout = \App\Support\WebsiteTemplate::key() === 'template_2'
+    $isPlus = \App\Support\WebsiteTemplate::key() === 'template_2';
+    $baseLayout = $isPlus
         ? 'tenant.website.templates.website2.layout'
         : 'tenant.website.templates.website.layouts.app';
 
@@ -9,6 +10,21 @@
     $surface = $settings['surface_color'] ?? '#F7F9FC';
     $text = $settings['text_color'] ?? $primary;
     $muted = $settings['text_secondary_color'] ?? '#526173';
+
+    // Academics palette — dark for Template 2 (Aurora) so it matches the cinematic
+    // dark site; light editorial palette for Template 1.
+    $acNavy   = $isPlus ? '#0b1020' : $primary;
+    $acNavy2  = $isPlus ? '#070a14' : "color-mix(in srgb, {$primary}, black 14%)";
+    $acInk    = $isPlus ? '#e9e8ff' : $text;
+    $acMaroon = $isPlus ? '#22d3ee' : "color-mix(in srgb, {$accent}, black 26%)";
+    $acRed    = $isPlus ? '#22d3ee' : $accent;
+    $acRed2   = $isPlus ? '#a855f7' : $secondary;
+    $acWhite  = $isPlus ? '#0f1426' : '#fff';
+    $acSnow   = $isPlus ? '#0b1020' : $surface;
+    $acSoft   = $isPlus ? '#161d33' : "color-mix(in srgb, {$surface}, {$primary} 6%)";
+    $acBorder = $isPlus ? 'rgba(233,232,255,.12)' : "color-mix(in srgb, {$primary}, transparent 84%)";
+    $acMuted  = $isPlus ? 'rgba(233,232,255,.6)' : $muted;
+    $acBg     = $isPlus ? '#0a0e1a' : '#fff';
 @endphp
 
 @extends($baseLayout)
@@ -17,18 +33,18 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
     <style>
         .academics-page {
-            --navy: {{ $primary }};
-            --navy-2: color-mix(in srgb, {{ $primary }}, black 14%);
-            --ink: {{ $text }};
-            --maroon: color-mix(in srgb, {{ $accent }}, black 26%);
-            --red: {{ $accent }};
-            --red-2: {{ $secondary }};
-            --white: #fff;
-            --snow: {{ $surface }};
-            --soft: color-mix(in srgb, {{ $surface }}, {{ $primary }} 6%);
-            --border: color-mix(in srgb, {{ $primary }}, transparent 84%);
-            --muted: {{ $muted }};
-            background: var(--white);
+            --navy: {{ $acNavy }};
+            --navy-2: {{ $acNavy2 }};
+            --ink: {{ $acInk }};
+            --maroon: {{ $acMaroon }};
+            --red: {{ $acRed }};
+            --red-2: {{ $acRed2 }};
+            --white: {{ $acWhite }};
+            --snow: {{ $acSnow }};
+            --soft: {{ $acSoft }};
+            --border: {{ $acBorder }};
+            --muted: {{ $acMuted }};
+            background: {{ $acBg }};
             color: var(--ink);
             font-family: var(--font-body, inherit);
             line-height: 1.6;

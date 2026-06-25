@@ -7,20 +7,20 @@
     .phero h1{font-size:clamp(34px,6vw,64px);font-weight:900;text-transform:uppercase;color:#fff}
     .phero .badge{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:14px;padding:6px 16px;border-radius:999px;margin-top:14px}
     /* tab nav */
-    .ptabs{position:sticky;top:66px;z-index:30;background:#fff;border-bottom:1px solid var(--border)}
+    .ptabs{position:sticky;top:66px;z-index:30;background:var(--white);border-bottom:1px solid var(--border)}
     .ptabs .wrap{display:flex;align-items:center;gap:6px;height:60px;overflow-x:auto}
-    .ptabs .navbtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);display:grid;place-items:center;color:var(--navy);flex-shrink:0}
+    .ptabs .navbtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);display:grid;place-items:center;color:var(--ink);flex-shrink:0}
     .ptabs .navbtn:hover{border-color:var(--maroon);color:var(--maroon)}
     .ptabs .tab{flex-shrink:0;padding:9px 16px;border-radius:10px;font-weight:800;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);border:1px solid transparent;white-space:nowrap}
-    .ptabs .tab:hover{color:var(--navy);background:var(--snow)}
+    .ptabs .tab:hover{color:var(--ink);background:var(--snow)}
     .ptabs .tab.active{background:var(--maroon);color:#fff}
     .ptabs .spacer{flex:1}
     .feat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-    .feat{background:#fff;border:1px solid var(--border);border-radius:13px;padding:18px;text-align:center}
+    .feat{background:var(--white);border:1px solid var(--border);border-radius:13px;padding:18px;text-align:center}
     .feat .ic{width:42px;height:42px;border-radius:11px;background:var(--soft);color:var(--maroon);display:grid;place-items:center;margin:0 auto 10px;font-size:18px}
     .feat h4{font-size:14px;font-weight:800}
     .struct-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-    .struct{background:#fff;border:1px solid var(--border);border-radius:13px;padding:20px}
+    .struct{background:var(--white);border:1px solid var(--border);border-radius:13px;padding:20px}
     .struct .n{font-size:13px;font-weight:900;color:var(--maroon)}.struct h4{font-size:16px;font-weight:800;margin:6px 0 4px}.struct p{font-size:13px;color:var(--muted)}
     .tt{width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:14px}
     .tt th{background:var(--navy);color:#fff;text-align:left;padding:12px 16px;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
@@ -29,7 +29,7 @@
     .tt td:first-child{font-weight:700}
     .acc{border:1px solid var(--border);border-radius:12px;overflow:hidden}
     .acc details{border-top:1px solid var(--border)}.acc details:first-child{border-top:none}
-    .acc summary{padding:15px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;color:var(--navy)}
+    .acc summary{padding:15px 18px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;color:var(--ink)}
     .acc summary::-webkit-details-marker{display:none}
     .acc summary .pl{color:var(--maroon);font-size:20px;transition:transform .2s}
     .acc details[open] summary .pl{transform:rotate(45deg)}
@@ -38,7 +38,7 @@
     .gal{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
     .gal img{width:100%;height:100%;object-fit:cover}
     .vid-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-    .vid{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+    .vid{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden}
     .vid .scr{position:relative;aspect-ratio:16/9}
     .vid .play{position:absolute;inset:0;display:grid;place-items:center}
     .vid .play span{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;color:var(--maroon);font-size:24px}
@@ -153,7 +153,7 @@
         @if(($partners['academic'] ?? collect())->isNotEmpty())
             <h3 class="sec-title" style="font-size:24px;margin:48px 0 18px">Academic &amp; Innovation Partners</h3>
             <div class="partners" style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px">
-                @foreach ($partners['academic'] as $pn)<div class="pncard" style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center"><div class="logo" style="height:56px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--muted);font-weight:800;font-size:13px;margin-bottom:12px">{{ $pn->name }}</div><h4 style="font-size:15px;font-weight:800">{{ $pn->name }}</h4><p style="font-size:12.5px;color:var(--muted);margin-top:5px">{{ $pn->description }}</p></div>@endforeach
+                @foreach ($partners['academic'] as $pn)<div class="pncard" style="background:var(--white);border:1px solid var(--border);border-radius:14px;padding:20px;text-align:center"><div class="logo" style="height:56px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--muted);font-weight:800;font-size:13px;margin-bottom:12px">{{ $pn->name }}</div><h4 style="font-size:15px;font-weight:800">{{ $pn->name }}</h4><p style="font-size:12.5px;color:var(--muted);margin-top:5px">{{ $pn->description }}</p></div>@endforeach
             </div>
         @endif
     </div></section>
