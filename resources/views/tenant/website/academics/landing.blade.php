@@ -1,5 +1,5 @@
 @extends('tenant.website.academics.layout')
-@section('title', 'Academics')
+@section('title', $hero?->meta_title ?: 'Academics')
 
 @section('page-style')
     .hero{position:relative;background:radial-gradient(900px 500px at 80% -10%,rgba(139,21,56,.45),transparent 60%),linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;padding:96px 0 104px;overflow:hidden}
@@ -38,17 +38,27 @@
 @endsection
 
 @section('academics-content')
-    {{-- 1. HERO --}}
+    {{-- 1. HERO — the editable "programs" Page Hero (or its slide carousel) --}}
+    @if(!empty($heroSlides) && $heroSlides->isNotEmpty())
+        @include('tenant.website.templates.website.blocks.slider', ['sliders' => $heroSlides])
+    @else
     <section class="hero">
         <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>
-        <div class="wrap">
-            <div class="eyebrow" style="color:#fff;opacity:.7">{{ $school['name'] }}</div>
-            <h1>Academics</h1>
-            <div class="sub">Learning pathways from Primary Level to +2 College</div>
+        @if($hero?->bgImageUrl())
+            <div style="position:absolute;inset:0;z-index:0;background:url('{{ $hero->bgImageUrl() }}') center/cover;opacity:{{ $hero->safe_opacity }}"></div>
+        @endif
+        <div class="wrap" style="position:relative;z-index:1">
+            <div class="eyebrow" style="color:#fff;opacity:.7">{{ $hero?->badge_text ?: $school['name'] }}</div>
+            <h1>{{ $hero?->heading ?: 'Academics' }}</h1>
+            <div class="sub">{{ $hero?->subheading ?: 'Learning pathways from Primary Level to +2 College' }}</div>
             <p>At {{ $school['name'] }}, learning is designed to build strong academic foundations, confidence, creativity, discipline, leadership, and readiness for the future.</p>
-            <a href="#programs" class="btn btn-red">Explore Programs <i class="bi bi-arrow-right"></i></a>
+            <a href="{{ $hero?->primary_button_url ?: '#programs' }}" class="btn btn-red">{{ $hero?->primary_button_text ?: 'Explore Programs' }} <i class="bi bi-arrow-right"></i></a>
+            @if($hero?->secondary_button_text)
+                <a href="{{ $hero->secondary_button_url ?: '#' }}" class="btn btn-ghost" style="margin-left:10px">{{ $hero->secondary_button_text }}</a>
+            @endif
         </div>
     </section>
+    @endif
 
     {{-- 2. WELCOME --}}
     <section class="sec"><div class="wrap two-col">

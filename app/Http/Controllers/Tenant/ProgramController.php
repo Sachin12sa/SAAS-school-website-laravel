@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Models\CmsPartner;
 use App\Models\CmsProgram;
+use App\Models\CmsSlider;
+use App\Models\PageHero;
 use App\Models\SiteSetting;
 
 /**
@@ -25,6 +27,9 @@ class ProgramController extends Controller
             'schoolPrograms' => $programs->where('level_group', 'school')->values(),
             'collegePrograms' => $programs->where('level_group', 'college')->values(),
             'partners'     => $partners,
+            // The Academics/Programs hero is the editable "programs" Page Hero (and its slides).
+            'hero'         => PageHero::forPage('programs'),
+            'heroSlides'   => CmsSlider::forPage('programs')->active()->ordered()->get(),
         ]);
     }
 

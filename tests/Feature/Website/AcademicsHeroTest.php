@@ -1,0 +1,86 @@
+<?php
+
+namespace Tests\Feature\Website;
+
+use App\Models\CmsSlider;
+use App\Models\PageHero;
+use App\Models\SiteSetting;
+use App\Models\Tenant;
+use App\Models\TenantFeature;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesTenants;
+use Tests\TestCase;
+
+/**
+ * The public Academics / Programs landing (/academics and /programs) is driven by
+ * the editable "programs" Page Hero — and renders its slide carousel when it has slides.
+ */
+class AcademicsHeroTest extends TestCase
+{
+    use RefreshDatabase;
+    use CreatesTenants;
+
+    protected function tearDown(): void
+    {
+        $this->tearDownTenancy();
+        parent::tearDown();
+    }
+
+    private function liveTenant(string $sub): Tenant
+    {
+        $tenant = $this->createTenant($sub);
+        tenancy()->initialize($tenant);
+        TenantFeature::create(['tenant_id' => $tenant->id, 'feature' => 'website', 'expires_at' => null]);
+        SiteSetting::set('cms_frontend', 'enabled'); // publish the public site
+        tenancy()->end();
+
+        return $tenant;
+    }
+
+    public function test_academics_hero_uses_editable_programs_page_hero(): void
+    {
+        $tenant = $this->liveTenant('ac1');
+        tenancy()->initialize($tenant);
+        PageHero::create([
+            'tenant_id' => $tenant->id, 'page_slug' => 'programs',
+            'heading' => 'Our Custom Academics', 'subheading' => 'A custom academics tagline',
+            'badge_text' => 'Learn With Us', 'is_active' => true,
+        ]);
+        tenancy()->end();
+
+        $res = $this->get($this->tenantUrl($tenant, '/academics'));
+        $res->assertOk();
+        $res->assertSee('Our Custom Academics');
+        $res->assertSee('A custom academics tagline');
+        $res->assertSee('Learn With Us');
+    }
+
+    public function test_programs_url_renders_the_same_editable_hero(): void
+    {
+        $tenant = $this->liveTenant('ac2');
+        tenancy()->initialize($tenant);
+        PageHero::create(['tenant_id' => $tenant->id, 'page_slug' => 'programs', 'heading' => 'Programs Hub', 'is_active' => true]);
+        tenancy()->end();
+
+        $this->get($this->tenantUrl($tenant, '/programs'))->assertOk()->assertSee('Programs Hub');
+    }
+
+    public function test_academics_shows_carousel_when_programs_hero_has_slides(): void
+    {
+        $tenant = $this->liveTenant('ac3');
+        tenancy()->initialize($tenant);
+        foreach (['Slide One', 'Slide Two'] as $i => $t) {
+            CmsSlider::create([
+                'tenant_id' => $tenant->id, 'page_slug' => 'programs', 'title' => $t,
+                'position' => 'left', 'is_active' => true, 'sort_order' => $i + 1,
+            ]);
+        }
+        tenancy()->end();
+
+        $res = $this->get($this->tenantUrl($tenant, '/academics'));
+        $res->assertOk();
+        $res->assertSee('Slide One');
+        $res->assertSee('Slide Two');
+        $res->assertSee('hero-slider', false); // the slider carousel container
+    }
+}
