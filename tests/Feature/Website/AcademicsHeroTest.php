@@ -114,5 +114,7 @@ class AcademicsHeroTest extends TestCase
         $res->assertSee('Slide One');
         $res->assertSee('Slide Two');
         $res->assertSee('hero-slider', false); // the slider carousel container
+        $res->assertSee('startAuto', false);   // DIAG: the carousel JS is actually emitted
+        $res->assertSee('id="slider-track"', false); // DIAG: track present
     }
 }
