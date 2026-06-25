@@ -59,7 +59,7 @@ class HeroSlidesAdminTest extends TestCase
         $res = $this->actingAs($admin)->get($this->tenantUrl($tenant, "/admin/frontend/heroes/{$hero->id}/edit"));
 
         $res->assertOk();
-        $res->assertSee('Hero Slides');
+        $res->assertSee('More Slides');
         $res->assertSee('Add a slide to this page');
         $res->assertSee('name="page_slug" value="about"', false); // slides are scoped to THIS page
     }
