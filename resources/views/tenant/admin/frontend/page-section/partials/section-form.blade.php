@@ -6,6 +6,9 @@
     $layoutExamples = $layoutExamples ?? [];
     $brandColors  = $brandColors ?? ['accent' => '#C9A227', 'primary' => '#0D1B2E', 'surface' => '#F8F5F0'];
     $currentType  = old('type', $block?->type ?? 'text');
+    // Template 2 (Aurora) styles sections automatically and ignores the manual
+    // background/colour settings — only Template 1 honours them.
+    $sfTemplate = tenant('website_template') ?: 'template_1';
 
     $layoutIcons = [
         'text'          => 'bi-file-text',
@@ -160,6 +163,7 @@ details.sf-advanced[open] summary::before { content:'▼ '; }
             <i class="bi bi-chevron-down sf-chevron"></i>
         </div>
         <div class="sf-panel-body">
+            @if($sfTemplate === 'template_1')
             <div class="sf-row">
                 <div class="sf-field">
                     <label>Background</label>
@@ -220,6 +224,15 @@ details.sf-advanced[open] summary::before { content:'▼ '; }
                     </select>
                 </div>
             </div>
+            @else
+            <div style="display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border:1px solid var(--fe-border);border-radius:8px;background:rgba(34,211,238,.06);">
+                <i class="bi bi-stars" style="color:#22d3ee;font-size:16px;margin-top:1px;"></i>
+                <div style="font-size:12px;color:var(--fe-text-m);line-height:1.6;">
+                    <strong style="color:var(--fe-text);">Template 2 styles sections automatically.</strong>
+                    Your Aurora theme controls section backgrounds, colours, glass effects, and spacing, so manual colour settings aren’t needed here. Adjust your palette in <em>Website Settings &rarr; Aurora Style</em>.
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 </div>

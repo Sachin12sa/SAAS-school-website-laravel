@@ -61,6 +61,13 @@
                 <div class="builder-kicker">Dynamic Page Content</div>
                 <h2 class="builder-title">{{ $page->title }}</h2>
                 <div class="builder-live">Changes appear live on <strong style="color:var(--fe-warning);">/{{ $page->slug === 'home' ? '' : $page->slug }}</strong></div>
+                @php $psTemplate = tenant('website_template') ?: 'template_1'; @endphp
+                <div style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;font-weight:700;padding:5px 11px;border-radius:20px;
+                            background:{{ $psTemplate === 'template_2' ? 'rgba(34,211,238,.12)' : 'rgba(200,146,42,.14)' }};
+                            color:{{ $psTemplate === 'template_2' ? '#22d3ee' : 'var(--fe-warning)' }};">
+                    <i class="bi {{ $psTemplate === 'template_2' ? 'bi-stars' : 'bi-mortarboard-fill' }}"></i>
+                    {{ $psTemplate === 'template_2' ? 'Template 2 — Aurora' : 'Template 1 — Editorial' }} · sections render in this style
+                </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <a href="{{ route('admin.frontend.heroes.edit', $hero) }}" class="btn btn-outline"><i class="bi bi-badge-hd"></i> Edit Hero</a>
