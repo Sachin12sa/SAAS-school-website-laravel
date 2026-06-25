@@ -3,6 +3,7 @@
 namespace Tests\Feature\Website;
 
 use App\Models\CmsSlider;
+use App\Models\Page;
 use App\Models\PageHero;
 use App\Models\SiteSetting;
 use App\Models\Tenant;
@@ -113,8 +114,42 @@ class AcademicsHeroTest extends TestCase
         $res->assertOk();
         $res->assertSee('Slide One');
         $res->assertSee('Slide Two');
-        $res->assertSee('hero-slider', false); // the slider carousel container
-        $res->assertSee('startAuto', false);   // DIAG: the carousel JS is actually emitted
-        $res->assertSee('id="slider-track"', false); // DIAG: track present
+        $res->assertSee('hero-slider', false);       // the slider carousel container
+        $res->assertSee('id="slider-track"', false); // track present
+        $res->assertSee('startAuto', false);         // the carousel JS is actually emitted
+    }
+
+    public function test_sub_page_carousel_works_through_the_hero_partial(): void
+    {
+        // /about renders via PageController -> page.blade.php -> page-hero partial.
+        // This is the path the user saw "not working" — verify the carousel + JS render.
+        $tenant = $this->liveTenant('ac6');
+        tenancy()->initialize($tenant);
+        Page::create(['tenant_id' => $tenant->id, 'slug' => 'about', 'title' => 'About', 'is_visible' => true]);
+        PageHero::create([
+            'tenant_id' => $tenant->id, 'page_slug' => 'about', 'page_label' => 'About Hero',
+            'heading' => 'About Our School', 'is_active' => true,
+        ]);
+        foreach (['First Slide', 'Second Slide'] as $i => $t) {
+            CmsSlider::create([
+                'tenant_id' => $tenant->id, 'page_slug' => 'about', 'title' => $t,
+                'position' => 'left', 'is_active' => true, 'sort_order' => $i + 1,
+            ]);
+        }
+        // A slide with only a photo/description (no heading) must still show now.
+        CmsSlider::create([
+            'tenant_id' => $tenant->id, 'page_slug' => 'about', 'description' => 'Caption only slide',
+            'position' => 'left', 'is_active' => true, 'sort_order' => 3,
+        ]);
+        tenancy()->end();
+
+        $res = $this->get($this->tenantUrl($tenant, '/about'));
+        $res->assertOk();
+        $res->assertSee('About Our School');         // main hero = Slide 1
+        $res->assertSee('First Slide');
+        $res->assertSee('Second Slide');
+        $res->assertSee('Caption only slide');       // photo/description-only slide shows
+        $res->assertSee('id="slider-track"', false);
+        $res->assertSee('startAuto', false);         // carousel JS emitted on the partial path
     }
 }

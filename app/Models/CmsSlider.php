@@ -33,4 +33,11 @@ class CmsSlider extends Model
     public function scopeActive($q) { return $q->where('is_active', true); }
 
     public function scopeOrdered($q) { return $q->orderBy('sort_order')->orderByDesc('id'); }
+
+    /** A slide is worth showing if it has any content (not a blank, half-added row). */
+    public function hasContent(): bool
+    {
+        return filled($this->title) || filled($this->description) || filled($this->photo)
+            || filled($this->btn_text_1) || filled($this->btn_text_2);
+    }
 }

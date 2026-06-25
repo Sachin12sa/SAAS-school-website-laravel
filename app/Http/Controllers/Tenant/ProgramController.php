@@ -25,7 +25,7 @@ class ProgramController extends Controller
         // slides follow as a carousel. Empty slides are ignored (so they never blank it).
         $hero = PageHero::forPage('programs');
         $extraSlides = CmsSlider::forPage('programs')->active()->ordered()->get()
-            ->filter(fn ($s) => filled($s->title))->values();
+            ->filter(fn ($s) => $s->hasContent())->values();
         $lead = $hero ? collect([(object) [
             'title'       => $hero->heading,
             'description' => $hero->subheading,

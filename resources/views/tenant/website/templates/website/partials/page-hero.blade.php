@@ -83,7 +83,7 @@
     // ignored, so an unfinished slide never blanks the page. One slide → static hero.
     $extraSlides = ($hero && $hero->page_slug)
         ? \App\Models\CmsSlider::forPage($hero->page_slug)->active()->ordered()->get()
-            ->filter(fn ($s) => filled($s->title))->values()
+            ->filter(fn ($s) => $s->hasContent())->values()
         : collect();
 
     $heroSlides = $extraSlides->isNotEmpty()
