@@ -21,15 +21,30 @@ class ProgramController extends Controller
         $partners = CmsPartner::published()->ordered()->get()->groupBy('category');
         $settings = $this->settings();
 
+        // Unified hero: the editable "programs" Page Hero is slide 1; non-empty extra
+        // slides follow as a carousel. Empty slides are ignored (so they never blank it).
+        $hero = PageHero::forPage('programs');
+        $extraSlides = CmsSlider::forPage('programs')->active()->ordered()->get()
+            ->filter(fn ($s) => filled($s->title))->values();
+        $lead = $hero ? collect([(object) [
+            'title'       => $hero->heading,
+            'description' => $hero->subheading,
+            'btn_text_1'  => $hero->primary_button_text,
+            'btn_url_1'   => $hero->primary_button_url ?: '#',
+            'btn_text_2'  => $hero->secondary_button_text,
+            'btn_url_2'   => $hero->secondary_button_url ?: '#',
+            'photo'       => $hero->bg_image_path,
+        ]]) : collect();
+        $heroSlides = $extraSlides->isNotEmpty() ? $lead->merge($extraSlides) : collect();
+
         return view('tenant.website.academics.landing', [
             'school'       => $this->school(),
             'settings'     => $settings,
             'schoolPrograms' => $programs->where('level_group', 'school')->values(),
             'collegePrograms' => $programs->where('level_group', 'college')->values(),
             'partners'     => $partners,
-            // The Academics/Programs hero is the editable "programs" Page Hero (and its slides).
-            'hero'         => PageHero::forPage('programs'),
-            'heroSlides'   => CmsSlider::forPage('programs')->active()->ordered()->get(),
+            'hero'         => $hero,
+            'heroSlides'   => $heroSlides,
         ]);
     }
 

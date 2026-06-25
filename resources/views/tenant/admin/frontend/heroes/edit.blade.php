@@ -183,7 +183,7 @@
                 <div>
                     <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--fe-text);"><i class="fas fa-images" style="color:var(--fe-warning);margin-right:6px;"></i>Hero Slides</h3>
                     <p style="margin:4px 0 0;font-size:12px;color:var(--fe-text-d);max-width:640px;">
-                        Optional. Add 1–5 slides and this page shows a rotating carousel instead of the single hero below. Leave empty to use the single hero.
+                        Your main hero (the form below) is always <strong>Slide 1</strong>. Add extra slides here to turn it into a rotating carousel. Empty slides are ignored, and a single slide shows no arrows.
                     </p>
                 </div>
                 <span style="padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;background:var(--fe-warning-s);color:var(--fe-warning);">{{ $slides->count() }} slide{{ $slides->count() === 1 ? '' : 's' }}</span>
@@ -193,7 +193,7 @@
                 <form method="POST" action="{{ route('admin.frontend.sliders.update', $slide) }}" enctype="multipart/form-data" style="border:1px solid var(--fe-border);border-radius:10px;padding:14px;margin-bottom:10px;">
                     @csrf @method('PUT')
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                        <strong style="color:var(--fe-text);">Slide {{ $loop->iteration }}</strong>
+                        <strong style="color:var(--fe-text);">Slide {{ $loop->iteration + 1 }}</strong>
                         <span style="font-size:12px;color:var(--fe-text-d);">order {{ $slide->sort_order }}</span>
                     </div>
                     <div class="form-row-label"><label>Heading</label><input class="form-control" name="title" value="{{ $slide->title }}" placeholder="Welcome to our school"></div>
@@ -215,7 +215,7 @@
                     <button class="btn btn-outline" type="submit"><i class="fas fa-trash"></i> Delete Slide</button>
                 </form>
             @empty
-                <p style="font-size:12px;color:var(--fe-text-d);margin-bottom:12px;">No slides yet — this page uses the single hero below. Add a slide to turn it into a carousel.</p>
+                <p style="font-size:12px;color:var(--fe-text-d);margin-bottom:12px;">No extra slides yet — this page shows just the main hero. Add a slide to turn it into a carousel (the main hero stays as Slide 1).</p>
             @endforelse
 
             <div style="border:1px dashed var(--fe-border);border-radius:10px;padding:14px;">

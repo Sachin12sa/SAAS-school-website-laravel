@@ -71,10 +71,24 @@
 @endonce
 
 @php
-    // Per-page hero slides: if this page hero has active slides, render the rotating
-    // carousel instead of the single hero. (The home page handles this in home.blade.php.)
-    $heroSlides = ($hero && $hero->page_slug)
+    // Unified hero: the single (main) hero IS slide 1. If this page has extra slides
+    // (each with a heading), render ONE carousel led by the main hero. Empty slides are
+    // ignored, so an unfinished slide never blanks the page. One slide → static hero.
+    $extraSlides = ($hero && $hero->page_slug)
         ? \App\Models\CmsSlider::forPage($hero->page_slug)->active()->ordered()->get()
+            ->filter(fn ($s) => filled($s->title))->values()
+        : collect();
+
+    $heroSlides = $extraSlides->isNotEmpty()
+        ? collect([(object) [
+            'title'       => $heading,
+            'description' => $subheading,
+            'btn_text_1'  => $btnPText,
+            'btn_url_1'   => $btnPUrl,
+            'btn_text_2'  => $btnSText,
+            'btn_url_2'   => $btnSUrl,
+            'photo'       => $hero?->bg_image_path,
+        ]])->merge($extraSlides)
         : collect();
 @endphp
 

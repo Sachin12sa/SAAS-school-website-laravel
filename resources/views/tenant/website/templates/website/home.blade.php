@@ -13,14 +13,14 @@
 
 @section('content')
 
-    {{-- ── HERO: Sliders → PageHero → welcome_message fallback ──────────── --}}
-    @if ($sliders->count())
-        @include('tenant.website.templates.website.blocks.slider', ['sliders' => $sliders])
-    @elseif ($homeHero)
+    {{-- ── HERO: the editable main hero (which becomes slide 1 of its own carousel) ── --}}
+    @if ($homeHero)
         @include('tenant.website.templates.website.partials.page-hero', [
             'hero'     => $homeHero,
             'fallback' => ['heading' => $wm['title'] ?? '', 'subheading' => $wm['subtitle'] ?? ''],
         ])
+    @elseif ($sliders->count())
+        @include('tenant.website.templates.website.blocks.slider', ['sliders' => $sliders])
     @else
         @include('tenant.website.templates.website.blocks.hero', [
             'settings' => $settings,
