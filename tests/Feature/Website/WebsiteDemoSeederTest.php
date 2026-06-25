@@ -66,6 +66,24 @@ class WebsiteDemoSeederTest extends TestCase
         $this->assertSame(3, Testimonial::count());
     }
 
+    public function test_seeds_public_nav_with_demo_pages(): void
+    {
+        // Run twice — the nav must include the demo pages and never duplicate them.
+        (new WebsiteDemoSeeder())->seed($this->tenant->id);
+        (new WebsiteDemoSeeder())->seed($this->tenant->id);
+
+        $menu = \App\Models\Menu::withoutGlobalScopes()
+            ->where('tenant_id', $this->tenant->id)->where('location', 'header')->first();
+        $this->assertNotNull($menu, 'A header menu (the nav source) should exist.');
+
+        $urls = \App\Models\MenuItem::withoutGlobalScopes()->where('menu_id', $menu->id)->pluck('url');
+
+        foreach (['/programs', '/campus-life', '/boarding', '/transportation', '/admissions'] as $url) {
+            $this->assertContains($url, $urls->all(), "The public nav should link to {$url}.");
+            $this->assertSame(1, $urls->filter(fn ($u) => $u === $url)->count(), "{$url} must not be duplicated.");
+        }
+    }
+
     public function test_is_idempotent(): void
     {
         (new WebsiteDemoSeeder())->seed($this->tenant->id);

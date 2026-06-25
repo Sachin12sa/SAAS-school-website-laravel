@@ -13,6 +13,8 @@ use App\Models\CmsService;
 use App\Models\CmsSlider;
 use App\Models\Event;
 use App\Models\Faq;
+use App\Models\Menu;
+use App\Models\MenuItem;
 use App\Models\NewsPost;
 use App\Models\Page;
 use App\Models\PageBlock;
@@ -512,12 +514,61 @@ class WebsiteDemoSeeder
         return $created;
     }
 
+    // ── Public navigation (the Menu/MenuItem the template nav actually reads) ───
+    // The public nav (TenantComposer → Menu, location=header) is driven by Menu/MenuItem,
+    // NOT CmsMenu — so seed THAT, with links to the pages this seeder creates, in a clean
+    // order. Matched by URL: missing items are created; existing ones are re-sorted so the
+    // demo nav reads correctly. Returns the number of menu items created.
     private function menu(string $tenantId): int
     {
-        $before = CmsMenu::withoutGlobalScopes()->where('tenant_id', $tenantId)->count();
+        // Keep CmsMenu defaults too (some admin screens still reference them) — harmless.
         CmsMenu::seedDefaults($tenantId);
 
-        return CmsMenu::withoutGlobalScopes()->where('tenant_id', $tenantId)->count() - $before;
+        $menu = Menu::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)->where('location', 'header')->first()
+            ?? Menu::create(['tenant_id' => $tenantId, 'name' => 'Main Menu', 'location' => 'header', 'is_active' => true]);
+
+        $items = [
+            ['title' => 'Home',           'url' => '/'],
+            ['title' => 'About',          'url' => '/about'],
+            ['title' => 'Programs',       'url' => '/programs'],
+            ['title' => 'Life at School', 'url' => '/campus-life'],
+            ['title' => 'Boarding',       'url' => '/boarding'],
+            ['title' => 'Transportation', 'url' => '/transportation'],
+            ['title' => 'Admissions',     'url' => '/admissions'],
+            ['title' => 'Gallery',        'url' => '/gallery'],
+            ['title' => 'News',           'url' => '/news'],
+            ['title' => 'Events',         'url' => '/events'],
+            ['title' => 'Teachers',       'url' => '/teachers'],
+            ['title' => 'Contact',        'url' => '/contact'],
+        ];
+
+        $created = 0;
+        foreach ($items as $i => $it) {
+            $existing = MenuItem::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)->where('menu_id', $menu->id)
+                ->where('url', $it['url'])->first();
+
+            if ($existing) {
+                $existing->update(['sort_order' => $i + 1, 'is_visible' => true]);
+                continue;
+            }
+
+            MenuItem::create([
+                'tenant_id'    => $tenantId,
+                'menu_id'      => $menu->id,
+                'title'        => $it['title'],
+                'url'          => $it['url'],
+                'target'       => '_self',
+                'parent_id'    => null,
+                'sort_order'   => $i + 1,
+                'is_visible'   => true,
+                'template_key' => 'all',
+            ]);
+            $created++;
+        }
+
+        return $created;
     }
 
     // ── Website teachers (text only — no photos) ────────────────────────────────
