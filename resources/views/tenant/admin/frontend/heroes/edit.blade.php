@@ -176,16 +176,24 @@
         <div class="alert-success">{{ session('success') }}</div>
     @endif
 
-    {{-- ── Hero Slides for THIS page — Template 1 carousel (T2 uses a single hero) ── --}}
+    <p style="font-size:12px;color:var(--fe-text-d);margin:0 0 12px;">
+        <i class="fas fa-layer-group" style="color:var(--fe-warning);"></i>
+        This hero is a slider. <strong>Slide 1</strong> is the main hero below; add more slides under it to make it a rotating carousel.
+    </p>
+
+    {{-- The main hero (Slide 1) renders first via order:-1; "More slides" sit under it. --}}
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+    {{-- ── More slides (Slide 2, 3, …) — Template 1 carousel (T2 uses a single hero) ── --}}
     @if($template === 'template_1')
     @php $hsGrid = 'display:grid;grid-template-columns:1fr 1fr;gap:12px;'; @endphp
     <div class="card" style="margin-bottom:14px;">
         <div class="card-body">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
                 <div>
-                    <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--fe-text);"><i class="fas fa-images" style="color:var(--fe-warning);margin-right:6px;"></i>Hero Slides</h3>
+                    <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--fe-text);"><i class="fas fa-images" style="color:var(--fe-warning);margin-right:6px;"></i>More Slides</h3>
                     <p style="margin:4px 0 0;font-size:12px;color:var(--fe-text-d);max-width:640px;">
-                        Your main hero (the form below) is always <strong>Slide 1</strong>. Add extra slides here to turn it into a rotating carousel. Empty slides are ignored, and a single slide shows no arrows.
+                        Your main hero (the form above) is <strong>Slide 1</strong>. Add slides here to make it a rotating carousel. Empty slides are ignored, and a single slide shows no arrows.
                     </p>
                 </div>
                 <span style="padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;background:var(--fe-warning-s);color:var(--fe-warning);">{{ $slides->count() }} slide{{ $slides->count() === 1 ? '' : 's' }}</span>
@@ -254,7 +262,7 @@
     <form method="POST"
           action="{{ route('admin.frontend.heroes.update', $hero) }}"
           enctype="multipart/form-data"
-          id="heroForm">
+          id="heroForm" style="order:-1;">
         @csrf @method('PUT')
 
         {{-- ── Live preview (updates as you type; matches the active template) ── --}}
@@ -697,6 +705,8 @@
 
         </div>{{-- /grid --}}
     </form>
+
+    </div>{{-- /hero-slider wrapper (Slide 1 + more slides) --}}
 </div>
 @endsection
 
