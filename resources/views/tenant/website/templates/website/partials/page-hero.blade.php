@@ -70,6 +70,17 @@
 @endpush
 @endonce
 
+@php
+    // Per-page hero slides: if this page hero has active slides, render the rotating
+    // carousel instead of the single hero. (The home page handles this in home.blade.php.)
+    $heroSlides = ($hero && $hero->page_slug)
+        ? \App\Models\CmsSlider::forPage($hero->page_slug)->active()->ordered()->get()
+        : collect();
+@endphp
+
+@if($heroSlides->isNotEmpty())
+    @include('tenant.website.templates.website.blocks.slider', ['sliders' => $heroSlides])
+@else
 <section class="t1hero t1hero-anim-{{ $anim }} relative bg-navy overflow-hidden flex items-center"
          style="min-height:{{ $minH }};">
 
@@ -177,3 +188,4 @@
         </div>
     </div>
 </section>
+@endif

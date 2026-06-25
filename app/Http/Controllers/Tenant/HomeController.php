@@ -45,7 +45,7 @@ class HomeController extends Controller
 
         // CMS content blocks from the admin
         $homeHero  = PageHero::forPage('home');
-        $sliders   = CmsSlider::where('is_active', true)->orderBy('sort_order')->get();
+        $sliders   = CmsSlider::forPage('home')->active()->ordered()->get();
         $features  = CmsFeature::orderBy('sort_order')->take(6)->get();
         $faqs      = Faq::visible()->take(12)->get();
         $galleries = CmsGallery::with('images')

@@ -21,17 +21,20 @@ class FrontendHeroController extends Controller
                           ->get();
 
         $template = tenant('website_template') ?: 'template_1';
-        $sliders  = CmsSlider::orderBy('sort_order')->orderByDesc('id')->get();
+        $slideCounts = CmsSlider::query()
+            ->selectRaw('page_slug, COUNT(*) as total')
+            ->groupBy('page_slug')->pluck('total', 'page_slug');
 
-        return view('tenant.admin.frontend.heroes.index', compact('heroes', 'sliders', 'template'));
+        return view('tenant.admin.frontend.heroes.index', compact('heroes', 'slideCounts', 'template'));
     }
 
     public function edit(PageHero $hero): View
     {
         $template      = tenant('website_template') ?: 'template_1';
         $templateLabel = $template === 'template_2' ? 'Template 2 — Premium Plus Aurora' : 'Template 1 — Premium School';
+        $slides        = CmsSlider::forPage($hero->page_slug)->ordered()->get();
 
-        return view('tenant.admin.frontend.heroes.edit', compact('hero', 'template', 'templateLabel'));
+        return view('tenant.admin.frontend.heroes.edit', compact('hero', 'template', 'templateLabel', 'slides'));
     }
 
     public function update(HeroRequest $request, PageHero $hero): RedirectResponse

@@ -17,6 +17,7 @@ class FrontendSliderController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
+            'page_slug'   => 'nullable|string|max:120',
             'title'       => 'nullable|string|max:255',
             'btn_text_1'  => 'nullable|string|max:100',
             'btn_url_1'   => 'nullable|string|max:255',
@@ -28,7 +29,8 @@ class FrontendSliderController extends Controller
         ]);
 
         $data['tenant_id'] = tenant('id');
-        $data['sort_order'] = (int) CmsSlider::max('sort_order') + 1;
+        $data['page_slug'] = $data['page_slug'] ?: 'home';
+        $data['sort_order'] = (int) CmsSlider::forPage($data['page_slug'])->max('sort_order') + 1;
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('cms/sliders', 'public');

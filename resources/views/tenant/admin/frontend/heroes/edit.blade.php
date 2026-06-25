@@ -174,6 +174,77 @@
         <div class="alert-success">{{ session('success') }}</div>
     @endif
 
+    {{-- ── Hero Slides for THIS page — Template 1 carousel (T2 uses a single hero) ── --}}
+    @if($template === 'template_1')
+    @php $hsGrid = 'display:grid;grid-template-columns:1fr 1fr;gap:12px;'; @endphp
+    <div class="card" style="margin-bottom:14px;">
+        <div class="card-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                <div>
+                    <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--fe-text);"><i class="fas fa-images" style="color:var(--fe-warning);margin-right:6px;"></i>Hero Slides</h3>
+                    <p style="margin:4px 0 0;font-size:12px;color:var(--fe-text-d);max-width:640px;">
+                        Optional. Add 1–5 slides and this page shows a rotating carousel instead of the single hero below. Leave empty to use the single hero.
+                    </p>
+                </div>
+                <span style="padding:4px 11px;border-radius:20px;font-size:11px;font-weight:700;background:var(--fe-warning-s);color:var(--fe-warning);">{{ $slides->count() }} slide{{ $slides->count() === 1 ? '' : 's' }}</span>
+            </div>
+
+            @forelse($slides as $slide)
+                <form method="POST" action="{{ route('admin.frontend.sliders.update', $slide) }}" enctype="multipart/form-data" style="border:1px solid var(--fe-border);border-radius:10px;padding:14px;margin-bottom:10px;">
+                    @csrf @method('PUT')
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <strong style="color:var(--fe-text);">Slide {{ $loop->iteration }}</strong>
+                        <span style="font-size:12px;color:var(--fe-text-d);">order {{ $slide->sort_order }}</span>
+                    </div>
+                    <div class="form-row-label"><label>Heading</label><input class="form-control" name="title" value="{{ $slide->title }}" placeholder="Welcome to our school"></div>
+                    <div class="form-row-label"><label>Description</label><textarea class="form-control" name="description" rows="2">{{ $slide->description }}</textarea></div>
+                    <div style="{{ $hsGrid }}">
+                        <div class="form-row-label"><label>Button 1 Text</label><input class="form-control" name="btn_text_1" value="{{ $slide->btn_text_1 }}" placeholder="Apply Now"></div>
+                        <div class="form-row-label"><label>Button 1 URL</label><input class="form-control" name="btn_url_1" value="{{ $slide->btn_url_1 }}" placeholder="/admissions"></div>
+                        <div class="form-row-label"><label>Button 2 Text</label><input class="form-control" name="btn_text_2" value="{{ $slide->btn_text_2 }}" placeholder="Learn More"></div>
+                        <div class="form-row-label"><label>Button 2 URL</label><input class="form-control" name="btn_url_2" value="{{ $slide->btn_url_2 }}" placeholder="/about"></div>
+                        <div class="form-row-label"><label>Text Position</label><select class="form-control" name="position"><option value="left" @selected($slide->position === 'left')>Left</option><option value="right" @selected($slide->position === 'right')>Right</option></select></div>
+                        <div class="form-row-label"><label>Background Photo (optional)</label><input class="form-control" type="file" name="photo" accept="image/*" data-optimize-image>
+                            @if($slide->photo)<div style="margin-top:6px;"><img src="{{ url('storage/'.$slide->photo) }}" style="max-height:46px;border-radius:5px;"></div>@endif
+                        </div>
+                    </div>
+                    <button class="btn btn-save" type="submit" style="margin-top:6px;"><i class="fas fa-circle-check btn-icon"></i> Save Slide</button>
+                </form>
+                <form method="POST" action="{{ route('admin.frontend.sliders.destroy', $slide) }}" onsubmit="return confirm('Delete this slide?')" style="margin:-4px 0 16px;">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-outline" type="submit"><i class="fas fa-trash"></i> Delete Slide</button>
+                </form>
+            @empty
+                <p style="font-size:12px;color:var(--fe-text-d);margin-bottom:12px;">No slides yet — this page uses the single hero below. Add a slide to turn it into a carousel.</p>
+            @endforelse
+
+            <div style="border:1px dashed var(--fe-border);border-radius:10px;padding:14px;">
+                <strong style="color:var(--fe-text);display:block;margin-bottom:10px;"><i class="fas fa-plus-circle"></i> Add a slide to this page</strong>
+                <form method="POST" action="{{ route('admin.frontend.sliders.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="page_slug" value="{{ $hero->page_slug }}">
+                    <div class="form-row-label"><label>Heading</label><input class="form-control" name="title" placeholder="Welcome to our school"></div>
+                    <div class="form-row-label"><label>Description</label><textarea class="form-control" name="description" rows="2"></textarea></div>
+                    <div style="{{ $hsGrid }}">
+                        <div class="form-row-label"><label>Button 1 Text</label><input class="form-control" name="btn_text_1" placeholder="Apply Now"></div>
+                        <div class="form-row-label"><label>Button 1 URL</label><input class="form-control" name="btn_url_1" placeholder="/admissions"></div>
+                        <div class="form-row-label"><label>Button 2 Text</label><input class="form-control" name="btn_text_2" placeholder="Learn More"></div>
+                        <div class="form-row-label"><label>Button 2 URL</label><input class="form-control" name="btn_url_2" placeholder="/about"></div>
+                        <div class="form-row-label"><label>Text Position</label><select class="form-control" name="position"><option value="left">Left</option><option value="right">Right</option></select></div>
+                        <div class="form-row-label"><label>Background Photo (optional)</label><input class="form-control" type="file" name="photo" accept="image/*" data-optimize-image></div>
+                    </div>
+                    <button class="btn btn-save" type="submit" style="margin-top:6px;"><i class="fas fa-plus-circle btn-icon"></i> Add Slide</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    @else
+    <div class="card" style="margin-bottom:14px;"><div class="card-body">
+        <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--fe-text);"><i class="fas fa-images" style="color:var(--fe-warning);margin-right:6px;"></i>Hero Slides</h3>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--fe-text-d);">Template 2 uses a single immersive hero per page (no slider carousel). Edit the single hero below; multi-slide heroes are a Template 1 feature.</p>
+    </div></div>
+    @endif
+
     <form method="POST"
           action="{{ route('admin.frontend.heroes.update', $hero) }}"
           enctype="multipart/form-data"
