@@ -24,7 +24,10 @@ class FrontendHeroController extends Controller
 
     public function edit(PageHero $hero): View
     {
-        return view('tenant.admin.frontend.heroes.edit', compact('hero'));
+        $template      = tenant('website_template') ?: 'template_1';
+        $templateLabel = $template === 'template_2' ? 'Template 2 — Premium Plus Aurora' : 'Template 1 — Premium School';
+
+        return view('tenant.admin.frontend.heroes.edit', compact('hero', 'template', 'templateLabel'));
     }
 
     public function update(HeroRequest $request, PageHero $hero): RedirectResponse
@@ -41,9 +44,12 @@ class FrontendHeroController extends Controller
         }
         unset($data['bg_image']);
 
-        // Checkboxes
-        $data['show_rings'] = $request->boolean('show_rings');
-        $data['is_active']  = $request->boolean('is_active');
+        // Checkboxes. show_rings is a Template-1-only control, so only touch it
+        // when the field was actually rendered (keeps the value on Template 2).
+        $data['is_active'] = $request->boolean('is_active');
+        if ($request->has('show_rings')) {
+            $data['show_rings'] = $request->boolean('show_rings');
+        }
 
         // Clamp opacity
         if (isset($data['bg_image_opacity'])) {
@@ -51,14 +57,14 @@ class FrontendHeroController extends Controller
             $data['bg_image_opacity'] = max(0.0, min(1.0, $op > 1 ? $op / 100 : $op));
         }
 
-        // Strip empty stat rows
-        if (! empty($data['stats'])) {
+        // Stats are Template-1 only. Strip empty rows when submitted; never wipe
+        // the saved stats when the field is hidden (Template 2).
+        if ($request->has('stats')) {
             $data['stats'] = array_values(
-                array_filter($data['stats'], fn ($s) => filled($s['value'] ?? null))
-            );
-        }
-        if (empty($data['stats'])) {
-            $data['stats'] = null;
+                array_filter((array) $data['stats'], fn ($s) => filled($s['value'] ?? null))
+            ) ?: null;
+        } else {
+            unset($data['stats']);
         }
 
         $hero->update($data);

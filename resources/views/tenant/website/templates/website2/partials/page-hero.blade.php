@@ -7,6 +7,10 @@
     $align = $hero?->text_align ?: 'center';
     $height = $hero?->min_height ?: '56vh';
     $image = $hero?->bgImageUrl();
+    $btnPText = $hero?->primary_button_text;
+    $btnPUrl  = $hero?->primary_button_url ?: '#';
+    $btnSText = $hero?->secondary_button_text;
+    $btnSUrl  = $hero?->secondary_button_url ?: '#';
 @endphp
 
 <section class="plus-hero plus-subhero plus-hero-scene-{{ $scene }} plus-hero-motion-{{ $motion }} plus-hero-align-{{ $align }}" style="min-height:{{ $height }}">
@@ -24,6 +28,16 @@
         <h1>{!! str_replace(['<em>', '</em>'], ['<em class="plus-gradient">', '</em>'], e($title)) !!}</h1>
         @if($subtitle)
             <p class="plus-copy" style="max-width:760px;margin-inline:auto">{{ $subtitle }}</p>
+        @endif
+        @if($btnPText || $btnSText)
+            <div class="plus-actions reveal" style="justify-content:{{ $align === 'left' ? 'flex-start' : 'center' }}">
+                @if($btnPText)
+                    <a class="plus-btn" href="{{ $btnPUrl }}">{{ $btnPText }} →</a>
+                @endif
+                @if($btnSText)
+                    <a class="plus-btn-secondary" href="{{ $btnSUrl }}">{{ $btnSText }}</a>
+                @endif
+            </div>
         @endif
     </div>
 </section>

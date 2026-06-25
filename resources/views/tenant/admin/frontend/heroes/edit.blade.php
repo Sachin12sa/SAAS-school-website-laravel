@@ -217,7 +217,8 @@
                             </div>
                         </div>
 
-                        {{-- Overlay Style --}}
+                        {{-- Overlay Style — Template 1 only (Template 2 derives its overlay from the scene) --}}
+                        @if($template === 'template_1')
                         <div class="form-row-label">
                             <label>Overlay Style</label>
                             <div class="radio-group">
@@ -230,10 +231,12 @@
                                 @endforeach
                             </div>
                         </div>
+                        @endif
                     </div>
                 </div>
 
-                {{-- Stats Strip --}}
+                {{-- Stats Strip — Template 1 only (Template 2's hero has no stats strip) --}}
+                @if($template === 'template_1')
                 <div class="card" style="margin-top:14px;">
                     <div class="card-body">
                         <div class="hero-section-title"><i class="fas fa-chart-bar"></i> Stats Strip
@@ -271,6 +274,7 @@
                         </button>
                     </div>
                 </div>
+                @endif
 
                 {{-- SEO --}}
                 <div class="card" style="margin-top:14px;">
@@ -326,8 +330,21 @@
                 <div class="card" style="margin-top:12px;">
                     <div class="card-body">
                         <div class="hero-section-title" style="margin-top:0;"><i class="fas fa-palette"></i> Appearance</div>
-                        <p style="font-size:12px;color:var(--fe-text-m);line-height:1.65;margin:0 0 16px;">Choose the visual personality for this page. Template 2 uses the scene and motion choices directly; uploading a background image lets the same hero become photo-led when a school needs it.</p>
+                        <div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:5px 11px;border-radius:20px;margin-bottom:10px;
+                                    background:{{ $template === 'template_2' ? 'rgba(34,211,238,.12)' : 'rgba(200,146,42,.14)' }};
+                                    color:{{ $template === 'template_2' ? '#22d3ee' : 'var(--fe-accent)' }};">
+                            <i class="fas {{ $template === 'template_2' ? 'fa-wand-magic-sparkles' : 'fa-graduation-cap' }}"></i>
+                            {{ $templateLabel }}
+                        </div>
+                        <p style="font-size:12px;color:var(--fe-text-m);line-height:1.65;margin:0 0 16px;">
+                            @if($template === 'template_2')
+                                These controls match <strong>Template 2</strong>’s cinematic Aurora hero — choose a scene and motion and they render live. Stats, decorative rings, and badge styles belong to Template 1, so they’re hidden here.
+                            @else
+                                These controls match <strong>Template 1</strong>’s editorial hero — badge style, overlay, stats, and decorative rings. The animated scene and motion options belong to Template 2, so they’re hidden here.
+                            @endif
+                        </p>
 
+                        @if($template === 'template_1')
                         <div class="form-row-label">
                             <label>Badge Style</label>
                             <div class="radio-group">
@@ -340,9 +357,11 @@
                                 @endforeach
                             </div>
                         </div>
+                        @endif
 
+                        @if($template === 'template_2')
                         <div class="form-row-label">
-                            <label>Template 2 Hero Scene</label>
+                            <label>Hero Scene</label>
                             <select name="template_style" class="form-control">
                                 @foreach([
                                     'aurora' => 'Aurora Glow — soft premium gradient',
@@ -357,7 +376,7 @@
                                 @endforeach
                             </select>
                             <div style="font-size:11px;color:var(--fe-text-d);margin-top:4px;">
-                                Used by Template 2 pages. Template 1 keeps its current hero design.
+                                The animated background style for this page’s hero.
                             </div>
                         </div>
 
@@ -381,6 +400,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @endif
 
                         <div class="form-row-label">
                             <label>Text Alignment</label>
@@ -406,6 +426,7 @@
                             </select>
                         </div>
 
+                        @if($template === 'template_1')
                         <div class="form-row-label" style="margin-bottom:0;">
                             <label class="toggle-switch" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
                                 <input type="hidden" name="show_rings" value="0">
@@ -419,6 +440,7 @@
                                 Subtle circle decorations in the top-right corner of the hero
                             </div>
                         </div>
+                        @endif
                     </div>
                 </div>
 
@@ -429,7 +451,12 @@
                             <div style="font-weight:700;margin-bottom:6px;">💡 Tips</div>
                             <div>• Opacity <strong>0.20–0.35</strong> looks best for dark hero backgrounds</div>
                             <div>• Leave badge blank to hide the pill entirely</div>
-                            <div>• Stats only show if at least one is added with a value</div>
+                            @if($template === 'template_2')
+                                <div>• <strong>Scene</strong> sets the animated background; <strong>animation</strong> sets the motion</div>
+                                <div>• <strong>Orbital</strong> and <strong>Stellar</strong> scenes show moving rings</div>
+                            @else
+                                <div>• Stats only show if at least one is added with a value</div>
+                            @endif
                             <div>• Visit your public website after saving to see changes</div>
                         </div>
                     </div>
@@ -453,7 +480,8 @@ function previewBgImage(input) {
     prev.style.display = 'block';
 }
 
-// Stats
+@if($template === 'template_1')
+// Stats (Template 1 only)
 var statIndex = {{ count($stats) }};
 var maxStats  = 6;
 
@@ -494,6 +522,7 @@ function updateStatCount() {
     document.getElementById('statCount').textContent = '(' + rows + '/' + maxStats + ')';
     btn.style.display = rows >= maxStats ? 'none' : 'flex';
 }
+@endif
 
 // Toggle fix: the real checkbox is type=checkbox but display:none, driven by toggle-switch visual
 // For is_active, we already wired it above via onchange.

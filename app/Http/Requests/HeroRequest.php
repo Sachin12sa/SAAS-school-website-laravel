@@ -23,8 +23,10 @@ class HeroRequest extends FormRequest
             'secondary_button_url'   => ['nullable', 'string', 'max:255'],
             'bg_image'               => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'bg_image_opacity'       => ['required', 'numeric', 'min:0', 'max:1'],
-            'bg_overlay_style'       => ['required', 'in:dark,light,gold'],
-            'badge_style'            => ['required', 'in:white,gold'],
+            // Template 1 only — the editor hides these on Template 2, so a missing
+            // value must not fail validation (the saved value is simply kept).
+            'bg_overlay_style'       => ['nullable', 'in:dark,light,gold'],
+            'badge_style'            => ['nullable', 'in:white,gold'],
             'template_style'          => ['nullable', 'in:aurora,glass,orbital,stellar,image'],
             'animation_style'         => ['nullable', 'in:reveal,float,drift,pulse,still,zoom,shimmer,parallax,orbit'],
             'min_height'             => ['required', 'string', 'max:20'],
