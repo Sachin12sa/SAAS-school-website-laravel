@@ -42,7 +42,7 @@ class AcademicsHeroTest extends TestCase
         $tenant = $this->liveTenant('ac1');
         tenancy()->initialize($tenant);
         PageHero::create([
-            'tenant_id' => $tenant->id, 'page_slug' => 'programs',
+            'tenant_id' => $tenant->id, 'page_slug' => 'programs', 'page_label' => 'Programs Hero',
             'heading' => 'Our Custom Academics', 'subheading' => 'A custom academics tagline',
             'badge_text' => 'Learn With Us', 'is_active' => true,
         ]);
@@ -59,7 +59,7 @@ class AcademicsHeroTest extends TestCase
     {
         $tenant = $this->liveTenant('ac2');
         tenancy()->initialize($tenant);
-        PageHero::create(['tenant_id' => $tenant->id, 'page_slug' => 'programs', 'heading' => 'Programs Hub', 'is_active' => true]);
+        PageHero::create(['tenant_id' => $tenant->id, 'page_slug' => 'programs', 'page_label' => 'Programs Hero', 'heading' => 'Programs Hub', 'is_active' => true]);
         tenancy()->end();
 
         $this->get($this->tenantUrl($tenant, '/programs'))->assertOk()->assertSee('Programs Hub');
