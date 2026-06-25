@@ -24,18 +24,59 @@
     $metaTitle  = $hero?->meta_title  ?? '';
     $metaDesc   = $hero?->meta_description ?? '';
     $isCenter   = $align === 'center';
+    // Template 1 hero entrance animation (per-hero; editorial, distinct from Template 2's
+    // Aurora motion). Unknown/empty values fall back to a gentle fade so T1 always animates.
+    $t1anims = ['none', 'fade', 'rise', 'kenburns', 'sheen'];
+    $anim    = in_array($hero?->animation_style, $t1anims, true) ? $hero->animation_style : 'fade';
 @endphp
 
 @if($metaTitle)  @section('title', $metaTitle)               @endif
 @if($metaDesc)   @section('meta_description', $metaDesc)     @endif
 
-<section class="relative bg-navy overflow-hidden flex items-center"
+@once
+@push('styles')
+<style>
+/* Template 1 hero — editorial entrance animations (distinct from Template 2's Aurora motion). */
+@keyframes t1hero-fade { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+@keyframes t1hero-rise { from { opacity:0; transform:translateY(26px); } to { opacity:1; transform:none; } }
+@keyframes t1hero-kenburns { from { transform:scale(1.08); } to { transform:scale(1); } }
+@keyframes t1hero-sheen { 0% { transform:translateX(-120%); } 60%,100% { transform:translateX(120%); } }
+
+.t1hero-anim-fade .t1hero-stack { animation:t1hero-fade .9s cubic-bezier(.22,.61,.36,1) both; }
+
+.t1hero-anim-rise .t1hero-stack > * { opacity:0; animation:t1hero-rise .8s cubic-bezier(.22,.61,.36,1) both; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(1){ animation-delay:.05s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(2){ animation-delay:.18s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(3){ animation-delay:.31s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(4){ animation-delay:.44s; }
+.t1hero-anim-rise .t1hero-stack > *:nth-child(5){ animation-delay:.57s; }
+
+.t1hero-anim-kenburns .t1hero-bg { animation:t1hero-kenburns 14s ease-out both; transform-origin:center; }
+
+.t1hero-anim-sheen .t1hero-stack { animation:t1hero-fade .9s cubic-bezier(.22,.61,.36,1) both; }
+.t1hero-anim-sheen::after {
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:5;
+    background:linear-gradient(110deg, transparent 35%, rgba(200,146,42,.18) 50%, transparent 65%);
+    transform:translateX(-120%); animation:t1hero-sheen 2.6s ease-in-out .3s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .t1hero[class*="t1hero-anim-"] .t1hero-stack,
+    .t1hero[class*="t1hero-anim-"] .t1hero-stack > *,
+    .t1hero-anim-kenburns .t1hero-bg { animation:none !important; opacity:1 !important; transform:none !important; }
+    .t1hero-anim-sheen::after { display:none; }
+}
+</style>
+@endpush
+@endonce
+
+<section class="t1hero t1hero-anim-{{ $anim }} relative bg-navy overflow-hidden flex items-center"
          style="min-height:{{ $minH }};">
 
     {{-- Background image --}}
     @if($bgUrl)
         <div class="absolute inset-0">
-            <img src="{{ $bgUrl }}" alt="" class="w-full h-full object-cover"
+            <img src="{{ $bgUrl }}" alt="" class="t1hero-bg w-full h-full object-cover"
                  style="opacity:{{ $opacity }};" loading="eager">
         </div>
     @endif
@@ -64,7 +105,7 @@
          style="background:linear-gradient(to top,rgba(13,37,69,.4),transparent)"></div>
 
     <div class="relative max-w-7xl mx-auto px-6 py-20 w-full {{ $isCenter ? 'text-center' : '' }}">
-        <div class="{{ $isCenter ? 'max-w-3xl mx-auto' : 'max-w-2xl' }}">
+        <div class="t1hero-stack {{ $isCenter ? 'max-w-3xl mx-auto' : 'max-w-2xl' }}">
 
             {{-- Badge --}}
             @if($badge)

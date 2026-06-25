@@ -3,7 +3,8 @@
     $subtitle = $hero?->subheading ?: ($subtitle ?? '');
     $badge = $hero?->badge_text ?: ($badge ?? 'Premium Plus');
     $scene = $hero?->template_style ?: 'aurora';
-    $motion = $hero?->animation_style ?: 'reveal';
+    $t2motions = ['reveal', 'float', 'drift', 'pulse', 'zoom', 'shimmer', 'parallax', 'orbit', 'still'];
+    $motion = in_array($hero?->animation_style, $t2motions, true) ? $hero->animation_style : 'reveal';
     $align = $hero?->text_align ?: 'center';
     $height = $hero?->min_height ?: '56vh';
     $image = $hero?->bgImageUrl();

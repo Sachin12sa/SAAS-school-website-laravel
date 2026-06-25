@@ -69,9 +69,12 @@ class HeroEditorTemplateTest extends TestCase
         $res->assertSee('Stats Strip');
         $res->assertSee('Show decorative rings');
         $res->assertSee('name="badge_style"', false);
-        // Template 2 scene/motion pickers are hidden on Template 1.
+        // Template 1 has its OWN hero animation set (editorial), e.g. Ken Burns.
+        $res->assertSee('name="animation_style"', false);
+        $res->assertSee('value="kenburns"', false);
+        // The Aurora scene picker and Aurora-only motions belong to Template 2.
         $res->assertDontSee('name="template_style"', false);
-        $res->assertDontSee('name="animation_style"', false);
+        $res->assertDontSee('value="orbit"', false);
     }
 
     public function test_template_2_editor_shows_only_template_2_controls(): void
@@ -84,7 +87,9 @@ class HeroEditorTemplateTest extends TestCase
         $res->assertOk();
         $res->assertSee('name="template_style"', false);  // Hero Scene
         $res->assertSee('name="animation_style"', false); // Hero Animation
-        // Template 1 controls are hidden on Template 2.
+        $res->assertSee('value="orbit"', false);          // Aurora-only motion
+        // Template 1 controls (incl. its editorial-only motions) are hidden on Template 2.
+        $res->assertDontSee('value="kenburns"', false);
         $res->assertDontSee('name="stats[', false);
         $res->assertDontSee('Show decorative rings');
         $res->assertDontSee('name="badge_style"', false);

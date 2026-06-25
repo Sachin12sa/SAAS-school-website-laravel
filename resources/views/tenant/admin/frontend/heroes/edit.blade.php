@@ -359,6 +359,28 @@
                         </div>
                         @endif
 
+                        @if($template === 'template_1')
+                        <div class="form-row-label">
+                            <label>Hero Animation</label>
+                            <select name="animation_style" class="form-control">
+                                @foreach([
+                                    'fade' => 'Soft Fade — gentle fade-up (default)',
+                                    'rise' => 'Staggered Rise — elements rise in sequence',
+                                    'kenburns' => 'Ken Burns — slow background image zoom',
+                                    'sheen' => 'Gold Sheen — light sweep across the hero',
+                                    'none' => 'Static — no motion',
+                                ] as $val => $lbl)
+                                    <option value="{{ $val }}" {{ old('animation_style', $hero->animation_style ?: 'fade') === $val ? 'selected' : '' }}>
+                                        {{ $lbl }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div style="font-size:11px;color:var(--fe-text-d);margin-top:4px;">
+                                The editorial entrance motion for this page’s hero.
+                            </div>
+                        </div>
+                        @endif
+
                         @if($template === 'template_2')
                         <div class="form-row-label">
                             <label>Hero Scene</label>
