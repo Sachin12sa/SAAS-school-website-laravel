@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant\Admin\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\HeroRequest;
+use App\Models\CmsSlider;
 use App\Models\PageHero;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,10 @@ class FrontendHeroController extends Controller
         $heroes = PageHero::orderByRaw("FIELD(page_slug,'home','about','contact','admissions','news','events','teachers','gallery','faq')")
                           ->get();
 
-        return view('tenant.admin.frontend.heroes.index', compact('heroes'));
+        $template = tenant('website_template') ?: 'template_1';
+        $sliders  = CmsSlider::orderBy('sort_order')->orderByDesc('id')->get();
+
+        return view('tenant.admin.frontend.heroes.index', compact('heroes', 'sliders', 'template'));
     }
 
     public function edit(PageHero $hero): View

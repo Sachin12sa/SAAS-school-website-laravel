@@ -2,16 +2,16 @@
 @section('style')
 @include('tenant.admin.frontend.layouts._styles')
 <style>
-    .prog-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--fe-border,#e6eaf0);border-radius:12px;overflow:hidden}
-    .prog-table th{text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8a94a6;background:#f7f9fc;border-bottom:1px solid #e6eaf0}
-    .prog-table td{padding:13px 14px;border-bottom:1px solid #eef1f5;vertical-align:middle;font-size:14px}
+    .prog-table{width:100%;border-collapse:collapse;background:var(--fe-card);border:1px solid var(--fe-border);border-radius:12px;overflow:hidden}
+    .prog-table th{text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--fe-text-d);background:var(--fe-input-bg);border-bottom:1px solid var(--fe-border)}
+    .prog-table td{padding:13px 14px;border-bottom:1px solid var(--fe-border);vertical-align:middle;font-size:14px;color:var(--fe-text)}
     .prog-table tr:last-child td{border-bottom:none}
     .prog-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
     .pb-school{background:#e7f0ff;color:#1d4ed8}.pb-college{background:#fdecef;color:#8B1538}
     .pb-on{background:#e7f7ef;color:#0f7b4f}.pb-off{background:#f1f3f7;color:#7a8699}
     .prog-act{display:inline-flex;gap:6px}
-    .prog-act a,.prog-act button{border:1px solid #d8dee8;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:#334;text-decoration:none}
-    .prog-act a:hover{border-color:#1d4ed8;color:#1d4ed8}.prog-act .del:hover{border-color:#ef233c;color:#ef233c}
+    .prog-act a,.prog-act button{border:1px solid var(--fe-border);background:var(--fe-input-bg);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--fe-text);text-decoration:none}
+    .prog-act a:hover{border-color:var(--fe-primary);color:var(--fe-primary)}.prog-act .del:hover{border-color:var(--fe-danger);color:var(--fe-danger)}
 </style>
 @endsection
 @section('title', 'Programs')
@@ -22,7 +22,7 @@
         <span class="page-title"><i class="fas fa-graduation-cap" style="color:var(--red);margin-right:6px;"></i>Academics Programs</span>
         <div style="display:flex;gap:8px;">
             <form method="POST" action="{{ route('admin.frontend.programs.restore-defaults') }}" class="m-0">@csrf
-                <button type="submit" class="btn btn-light" style="border:1px solid #d8dee8;border-radius:10px;padding:9px 14px;font-weight:600;">
+                <button type="submit" class="btn btn-light" style="border:1px solid var(--fe-border);border-radius:10px;padding:9px 14px;font-weight:600;color:var(--fe-text);">
                     <i class="fas fa-rotate-left"></i> Restore defaults
                 </button>
             </form>
@@ -33,9 +33,9 @@
     </div>
 
     @if(session('success'))<div class="alert-success">{{ session('success') }}</div>@endif
-    @if(session('error'))<div class="alert-danger" style="background:#fdecef;color:#8B1538;padding:12px 16px;border-radius:10px;margin-bottom:14px;">{{ session('error') }}</div>@endif
+    @if(session('error'))<div class="alert-danger" style="background:var(--fe-danger-s);color:var(--fe-danger);padding:12px 16px;border-radius:10px;margin-bottom:14px;">{{ session('error') }}</div>@endif
 
-    <p class="settings-panel-note" style="display:block;margin:0 0 16px;color:#8a94a6;font-size:13px;">
+    <p class="settings-panel-note" style="display:block;margin:0 0 16px;color:var(--fe-text-d);font-size:13px;">
         These programs power your public <strong>Academics</strong> section, the home-page program cards, and the program Gallery / Video tabs. Edit freely — changes appear on the website instantly.
     </p>
 
@@ -46,10 +46,10 @@
         <tbody>
             @forelse($programs as $i => $program)
                 <tr>
-                    <td style="color:#8a94a6;">{{ $i + 1 }}</td>
+                    <td style="color:var(--fe-text-d);">{{ $i + 1 }}</td>
                     <td>
-                        <div style="font-weight:700;color:#071A2F;">{{ $program->name }}</div>
-                        @if($program->badge)<div style="font-size:12px;color:#8a94a6;">{{ $program->badge }} · /{{ $program->slug }}</div>@endif
+                        <div style="font-weight:700;color:var(--fe-text);">{{ $program->name }}</div>
+                        @if($program->badge)<div style="font-size:12px;color:var(--fe-text-d);">{{ $program->badge }} · /{{ $program->slug }}</div>@endif
                     </td>
                     <td><span class="prog-badge {{ $program->level_group === 'college' ? 'pb-college' : 'pb-school' }}">{{ ucfirst($program->level_group) }}</span></td>
                     <td>{{ $program->galleries_count }}</td>
@@ -66,7 +66,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" style="text-align:center;padding:40px;color:#8a94a6;">
+                <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--fe-text-d);">
                     No programs yet. Click <strong>Restore defaults</strong> to add the standard programs, or <strong>Add Program</strong>.
                 </td></tr>
             @endforelse

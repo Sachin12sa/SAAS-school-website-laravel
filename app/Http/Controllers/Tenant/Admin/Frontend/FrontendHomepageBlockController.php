@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Tenant\Admin\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\CmsSlider;
 use App\Models\PageBlock;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +36,6 @@ class FrontendHomepageBlockController extends Controller
             'layoutExamples' => $this->layoutExamplesForTemplate($template),
             'template' => $template,
             'templateLabel' => $this->templateLabel($template),
-            'sliders' => CmsSlider::orderBy('sort_order')->orderByDesc('id')->get(),
         ]);
     }
 

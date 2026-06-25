@@ -2,18 +2,18 @@
 @section('style')
 @include('tenant.admin.frontend.layouts._styles')
 <style>
-    .prog-card{background:#fff;border:1px solid #e6eaf0;border-radius:14px;padding:22px 24px;margin-bottom:18px}
-    .prog-card h3{font-size:15px;font-weight:800;color:#071A2F;margin:0 0 16px}
+    .prog-card{background:var(--fe-card);border:1px solid var(--fe-border);border-radius:14px;padding:22px 24px;margin-bottom:18px}
+    .prog-card h3{font-size:15px;font-weight:800;color:var(--fe-text);margin:0 0 16px}
     .prog-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
     @media(max-width:760px){.prog-grid{grid-template-columns:1fr}}
-    .prog-check{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #e6eaf0;border-radius:10px;background:#f7f9fc}
+    .prog-check{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--fe-border);border-radius:10px;background:var(--fe-input-bg)}
     .prog-check input{width:18px;height:18px}
-    .cover-prev{width:90px;height:90px;border-radius:10px;object-fit:cover;border:1px solid #e6eaf0}
-    .section-row{border:1px solid #e6eaf0;border-radius:14px;padding:16px;background:#fbfcfe;margin-top:14px}
+    .cover-prev{width:90px;height:90px;border-radius:10px;object-fit:cover;border:1px solid var(--fe-border)}
+    .section-row{border:1px solid var(--fe-border);border-radius:14px;padding:16px;background:var(--fe-input-bg);margin-top:14px}
     .section-row-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-    .section-row-title{font-size:13px;font-weight:800;color:#071A2F}
-    .section-remove{border:1px solid #f3c5cc;background:#fff;color:#8B1538;border-radius:9px;padding:8px 11px;font-weight:700;cursor:pointer}
-    .section-add{border:1px solid #0ea5c5;background:#e6f9fd;color:#05718a;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer}
+    .section-row-title{font-size:13px;font-weight:800;color:var(--fe-text)}
+    .section-remove{border:1px solid var(--fe-danger);background:var(--fe-danger-s);color:var(--fe-danger);border-radius:9px;padding:8px 11px;font-weight:700;cursor:pointer}
+    .section-add{border:1px solid var(--fe-primary);background:var(--fe-primary-s);color:var(--fe-primary);border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer}
 </style>
 @endsection
 @section('title', $program->exists ? 'Edit Program' : 'Add Program')
@@ -33,7 +33,7 @@
     </div>
 
     @if($errors->any())
-        <div class="alert-danger" style="background:#fdecef;color:#8B1538;padding:12px 16px;border-radius:10px;margin-bottom:14px;">
+        <div class="alert-danger" style="background:var(--fe-danger-s);color:var(--fe-danger);padding:12px 16px;border-radius:10px;margin-bottom:14px;">
             <strong>Please fix:</strong>
             <ul style="margin:6px 0 0 18px;">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
         </div>
@@ -68,7 +68,7 @@
                 </div>
             </div>
             <div class="form-row-label">
-                <label>Summary <span style="color:#8a94a6;font-weight:400;">(shown on the program card)</span></label>
+                <label>Summary <span style="color:var(--fe-text-d);font-weight:400;">(shown on the program card)</span></label>
                 <textarea name="summary" class="form-control" rows="2" placeholder="A short description of this program.">{{ old('summary', $program->summary) }}</textarea>
             </div>
             <div class="prog-grid">
@@ -91,7 +91,7 @@
                 <textarea name="welcome_intro" class="form-control" rows="3" placeholder="Overview shown on the program's Welcome page.">{{ old('welcome_intro', $program->welcome_intro) }}</textarea>
             </div>
             <div class="form-row-label">
-                <label>Program Highlights <span style="color:#8a94a6;font-weight:400;">(one per line)</span></label>
+                <label>Program Highlights <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
                 <textarea name="feature_cards" class="form-control" rows="4" placeholder="Caring Guidance&#10;Strong Foundation&#10;Practical Learning">{{ old('feature_cards', implode("\n", $content['feature_cards'] ?? [])) }}</textarea>
             </div>
             <div class="form-row-label">
@@ -99,15 +99,15 @@
                 <textarea name="academics_intro" class="form-control" rows="3" placeholder="Overview shown on the Academics tab.">{{ old('academics_intro', $content['academics_intro'] ?? '') }}</textarea>
             </div>
             <div class="form-row-label">
-                <label>Academic Structure <span style="color:#8a94a6;font-weight:400;">(one per line: Title | Description)</span></label>
+                <label>Academic Structure <span style="color:var(--fe-text-d);font-weight:400;">(one per line: Title | Description)</span></label>
                 <textarea name="academic_structure" class="form-control" rows="5" placeholder="Core Curriculum | Structured subject teaching aligned to the level.&#10;Guided Practice | Daily practice with teacher support.">{{ old('academic_structure', $structureText) }}</textarea>
             </div>
             <div class="form-row-label">
-                <label>Period Timetable <span style="color:#8a94a6;font-weight:400;">(one per line: Session | Focus)</span></label>
+                <label>Period Timetable <span style="color:var(--fe-text-d);font-weight:400;">(one per line: Session | Focus)</span></label>
                 <textarea name="timetable" class="form-control" rows="5" placeholder="Morning Assembly | Reflection and announcements&#10;Period 1 | Structured learning">{{ old('timetable', $timetableText) }}</textarea>
             </div>
             <div class="form-row-label">
-                <label>Subjects <span style="color:#8a94a6;font-weight:400;">(one per line)</span></label>
+                <label>Subjects <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
                 <textarea name="subjects" class="form-control" rows="5" placeholder="English&#10;Mathematics&#10;Science">{{ old('subjects', implode("\n", $content['subjects'] ?? [])) }}</textarea>
             </div>
         </div>
@@ -119,16 +119,16 @@
                 <textarea name="co_curricular_intro" class="form-control" rows="3" placeholder="Overview shown on the Co-Curricular tab.">{{ old('co_curricular_intro', $content['co_curricular_intro'] ?? '') }}</textarea>
             </div>
             <div class="form-row-label">
-                <label>Activities <span style="color:#8a94a6;font-weight:400;">(one per line)</span></label>
+                <label>Activities <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
                 <textarea name="co_curricular_activities" class="form-control" rows="5" placeholder="Sports&#10;Music&#10;Arts & Creativity">{{ old('co_curricular_activities', implode("\n", $content['co_curricular_activities'] ?? [])) }}</textarea>
             </div>
             <div class="prog-grid">
                 <div class="form-row-label">
-                    <label>Sports <span style="color:#8a94a6;font-weight:400;">(one per line)</span></label>
+                    <label>Sports <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
                     <textarea name="sports" class="form-control" rows="5" placeholder="Football&#10;Basketball&#10;Athletics">{{ old('sports', implode("\n", $content['sports'] ?? [])) }}</textarea>
                 </div>
                 <div class="form-row-label">
-                    <label>Music <span style="color:#8a94a6;font-weight:400;">(one per line)</span></label>
+                    <label>Music <span style="color:var(--fe-text-d);font-weight:400;">(one per line)</span></label>
                     <textarea name="music" class="form-control" rows="5" placeholder="Vocal Music&#10;Instrumental Practice&#10;School Performances">{{ old('music', implode("\n", $content['music'] ?? [])) }}</textarea>
                 </div>
             </div>
@@ -138,7 +138,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
                 <div>
                     <h3 style="margin-bottom:4px;">Custom Page Sections</h3>
-                    <div style="color:#8a94a6;font-size:13px;">Add extra editable sections to any program tab and switch each section visible or hidden.</div>
+                    <div style="color:var(--fe-text-d);font-size:13px;">Add extra editable sections to any program tab and switch each section visible or hidden.</div>
                 </div>
                 <button type="button" class="section-add" data-add-program-section><i class="fas fa-plus"></i> Add Section</button>
             </div>
@@ -191,7 +191,7 @@
                         <label class="prog-check" style="margin-top:10px;">
                             <input type="hidden" name="sections[{{ $index }}][is_visible]" value="0">
                             <input type="checkbox" name="sections[{{ $index }}][is_visible]" value="1" {{ ($section['is_visible'] ?? true) ? 'checked' : '' }}>
-                            <span><strong>Visible</strong><br><span style="font-size:12px;color:#8a94a6;">Uncheck to keep this section saved but hidden from the website.</span></span>
+                            <span><strong>Visible</strong><br><span style="font-size:12px;color:var(--fe-text-d);">Uncheck to keep this section saved but hidden from the website.</span></span>
                         </label>
                     </div>
                 @endforeach
@@ -203,11 +203,11 @@
             <div class="prog-grid">
                 <label class="prog-check">
                     <input type="checkbox" name="is_published" value="1" {{ old('is_published', $program->is_published ?? true) ? 'checked' : '' }}>
-                    <span><strong>Published</strong><br><span style="font-size:12px;color:#8a94a6;">Show this program on the public website.</span></span>
+                    <span><strong>Published</strong><br><span style="font-size:12px;color:var(--fe-text-d);">Show this program on the public website.</span></span>
                 </label>
                 <label class="prog-check">
                     <input type="checkbox" name="show_on_home" value="1" {{ old('show_on_home', $program->show_on_home ?? true) ? 'checked' : '' }}>
-                    <span><strong>Show on Home</strong><br><span style="font-size:12px;color:#8a94a6;">Include in the home-page programs section.</span></span>
+                    <span><strong>Show on Home</strong><br><span style="font-size:12px;color:var(--fe-text-d);">Include in the home-page programs section.</span></span>
                 </label>
             </div>
         </div>
@@ -216,7 +216,7 @@
             <button type="submit" class="btn" style="background:var(--red,#ef233c);color:#fff;border-radius:10px;padding:11px 22px;font-weight:700;border:none;cursor:pointer;">
                 <i class="fas fa-check"></i> {{ $editing ? 'Update Program' : 'Create Program' }}
             </button>
-            <a href="{{ route('admin.frontend.programs.index') }}" class="btn" style="border:1px solid #d8dee8;border-radius:10px;padding:11px 22px;font-weight:600;text-decoration:none;color:#334;">Cancel</a>
+            <a href="{{ route('admin.frontend.programs.index') }}" class="btn" style="border:1px solid var(--fe-border);border-radius:10px;padding:11px 22px;font-weight:600;text-decoration:none;color:var(--fe-text);">Cancel</a>
         </div>
     </form>
 </div>
@@ -268,7 +268,7 @@
         <label class="prog-check" style="margin-top:10px;">
             <input type="hidden" name="sections[__INDEX__][is_visible]" value="0">
             <input type="checkbox" name="sections[__INDEX__][is_visible]" value="1" checked>
-            <span><strong>Visible</strong><br><span style="font-size:12px;color:#8a94a6;">Uncheck to keep this section saved but hidden from the website.</span></span>
+            <span><strong>Visible</strong><br><span style="font-size:12px;color:var(--fe-text-d);">Uncheck to keep this section saved but hidden from the website.</span></span>
         </label>
     </div>
 </template>
