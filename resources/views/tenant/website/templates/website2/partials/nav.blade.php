@@ -49,8 +49,16 @@
             ->merge($menuItems);
     }
 
-    // "School App" is replaced by the Login button.
-    $menuItems = $menuItems->reject(fn ($item) => str_contains(strtolower((string) ($item->title ?? $item->label ?? '')), 'school app'))->values();
+    // "School App" is replaced by the Login button; collapse duplicate labels.
+    $seenTitles = [];
+    $menuItems = $menuItems->reject(function ($item) use (&$seenTitles) {
+        $t = strtolower(trim((string) ($item->title ?? $item->label ?? '')));
+        if ($t === '' || str_contains($t, 'school app') || isset($seenTitles[$t])) {
+            return true;
+        }
+        $seenTitles[$t] = true;
+        return false;
+    })->values();
 
     $primaryItems = $menuItems->take(7);
     $secondaryItems = $menuItems->slice(7);
@@ -82,24 +90,19 @@
             : request()->is($path) || request()->is($path . '/*');
     };
 
-    // Essential public links — shown only if the menu doesn't already include them.
-    $navUrls = collect();
-    foreach ($menuItems as $mi) {
-        $navUrls->push(rtrim((string) $itemUrl($mi), '/'));
-        foreach ($itemChildren($mi) as $mc) { $navUrls->push(rtrim((string) $itemUrl($mc), '/')); }
-    }
+    // Essential public links — shown only if that label isn't already in the menu.
     $essentialLinks = collect([
         ['Gallery', route('gallery.index')],
         ['News',    route('news.index')],
         ['Events',  route('events.index')],
         ['Contact', route('contact')],
-    ])->reject(fn ($l) => $navUrls->contains(rtrim($l[1], '/')))->values();
+    ])->reject(fn ($l) => isset($seenTitles[strtolower($l[0])]))->values();
 @endphp
 <header class="plus-nav plus-nav-{{ $navStyle }} plus-nav-{{ $navDensity }}">
     <div class="plus-nav-inner">
         <a class="plus-brand" href="{{ route('tenant.home') }}">
             <span class="plus-logo-mark">
-                @if($logo)<img src="{{ url('storage/'.$logo) }}" alt="{{ $schoolName }}">@else ✧ @endif
+                @if($logo)<img src="{{ url('storage/'.$logo) }}" alt="{{ $schoolName }}">@else <span style="font:600 22px/1 var(--font-display)">{{ strtoupper(substr($schoolName ?? 'S', 0, 1)) }}</span>@endif
             </span>
             <span>
                 <span class="plus-brand-title">{{ $schoolName }}</span>
@@ -139,9 +142,13 @@
             @endforeach
         </nav>
 
-        <a class="plus-btn-secondary" href="{{ route('tenant.login') }}" style="padding:11px 22px;font-size:14px">Login</a>
-        <a class="plus-apply" href="{{ $applyUrl }}">{{ $applyLabel }}</a>
-        <button class="plus-mobile-toggle" type="button" data-plus-menu-toggle>Menu</button>
+        <div class="plus-nav-actions">
+            <a class="plus-btn-secondary plus-nav-login" href="{{ route('tenant.login') }}">Login</a>
+            <a class="plus-apply" href="{{ $applyUrl }}">{{ $applyLabel }}</a>
+            <button class="plus-mobile-toggle" type="button" data-plus-menu-toggle aria-label="Open menu" aria-expanded="false">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+        </div>
     </div>
     @if($secondaryItems->isNotEmpty())
         <nav class="plus-submenu-row" aria-label="More pages">
