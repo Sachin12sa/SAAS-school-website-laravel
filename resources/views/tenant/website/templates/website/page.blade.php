@@ -12,28 +12,31 @@
         ],
     ])
 
-    {{-- Page blocks --}}
-    @if($page->visibleBlocks->count())
-        @foreach($page->visibleBlocks as $block)
-            @include('tenant.website.templates.website.blocks.page-section-block', [
-                'block' => $block,
-                'settings' => $settings,
-                'faqs' => $faqs ?? collect(),
-                'testimonials' => $testimonials ?? collect(),
-                'galleries' => $galleries ?? collect(),
-                'news' => $news ?? collect(),
-                'events' => $events ?? collect(),
-                'teachers' => $teachers ?? collect(),
-            ])
-        @endforeach
-    @elseif(!empty($page->body))
-        {{-- Fallback: render page body as HTML --}}
+    {{-- Page body (rich text), then any page-builder sections. --}}
+    @php $hasPageContent = $page->visibleBlocks->count() || filled($page->content); @endphp
+
+    @if(filled($page->content))
         <div class="max-w-4xl mx-auto px-6 py-14">
-            <div class="prose prose-lg max-w-none text-gray-700 leading-relaxed [&>h2]:font-display [&>h2]:text-2xl [&>h2]:text-navy [&>h2]:font-bold [&>h2]:mt-8 [&>h2]:mb-4 [&>p]:mb-5">
-                {!! $page->body !!}
+            <div class="prose prose-lg max-w-none text-gray-700 leading-relaxed [&>h2]:font-display [&>h2]:text-2xl [&>h2]:text-navy [&>h2]:font-bold [&>h2]:mt-8 [&>h2]:mb-4 [&>p]:mb-5 [&>ul]:list-disc [&>ul]:pl-6 [&>ul]:mb-5 [&>li]:mb-2">
+                {!! $page->content !!}
             </div>
         </div>
-    @else
+    @endif
+
+    @foreach($page->visibleBlocks as $block)
+        @include('tenant.website.templates.website.blocks.page-section-block', [
+            'block' => $block,
+            'settings' => $settings,
+            'faqs' => $faqs ?? collect(),
+            'testimonials' => $testimonials ?? collect(),
+            'galleries' => $galleries ?? collect(),
+            'news' => $news ?? collect(),
+            'events' => $events ?? collect(),
+            'teachers' => $teachers ?? collect(),
+        ])
+    @endforeach
+
+    @unless($hasPageContent)
         <div class="max-w-4xl mx-auto px-6 py-20 text-center">
             <div class="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-5">
                 <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75"
@@ -48,6 +51,6 @@
             <p class="font-display text-xl text-gray-600 font-semibold">{{ $page->title }}</p>
             <p class="text-sm mt-2 text-gray-400">This page is being updated. Check back soon.</p>
         </div>
-    @endif
+    @endunless
 
 @endsection

@@ -119,6 +119,25 @@ class AcademicsHeroTest extends TestCase
         $res->assertSee('startAuto', false);         // the carousel JS is actually emitted
     }
 
+    public function test_page_body_renders_on_template_1(): void
+    {
+        // Bug: page.blade.php read $page->body (no such column) instead of $page->content,
+        // so content pages showed "This page is being updated".
+        $tenant = $this->liveTenant('ac7');
+        tenancy()->initialize($tenant);
+        Page::create([
+            'tenant_id' => $tenant->id, 'slug' => 'about', 'title' => 'About', 'is_visible' => true,
+            'content' => '<h2>Our Story</h2><p>Founded in 2000 with a clear mission.</p>',
+        ]);
+        tenancy()->end();
+
+        $res = $this->get($this->tenantUrl($tenant, '/about'));
+        $res->assertOk();
+        $res->assertSee('Our Story');
+        $res->assertSee('Founded in 2000');
+        $res->assertDontSee('This page is being updated');
+    }
+
     public function test_sub_page_carousel_works_through_the_hero_partial(): void
     {
         // /about renders via PageController -> page.blade.php -> page-hero partial.

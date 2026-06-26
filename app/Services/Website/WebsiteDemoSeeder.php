@@ -600,6 +600,22 @@ class WebsiteDemoSeeder
         $template = tenant('website_template') ?: 'template_1';
 
         $byPage = [
+            'about' => [
+                ['type' => 'cards', 'title' => 'What makes us different', 'subtitle' => 'Why families choose us', 'extra' => ['items' => [
+                    ['title' => 'Academic Excellence', 'description' => 'A strong, balanced curriculum and experienced teachers from Grade 1 to +2.'],
+                    ['title' => 'Character & Values', 'description' => 'Human values woven into daily learning — honesty, discipline, and care.'],
+                    ['title' => 'Modern Campus', 'description' => 'Well-equipped science and computer labs, a rich library, and safe classrooms.'],
+                    ['title' => 'Caring Community', 'description' => 'Mentoring, open communication, and a warm, supportive environment.'],
+                ]]],
+            ],
+            'contact' => [
+                ['type' => 'cards', 'title' => 'Reach the right team', 'subtitle' => 'We are here to help', 'extra' => ['items' => [
+                    ['title' => 'Admissions', 'description' => 'Enquiries, applications, and school visits.'],
+                    ['title' => 'Transport', 'description' => 'Routes, stops, and bus schedules.'],
+                    ['title' => 'Accounts', 'description' => 'Fees, receipts, and billing questions.'],
+                    ['title' => 'School Office', 'description' => 'General questions, records, and certificates.'],
+                ]]],
+            ],
             'boarding' => [
                 ['type' => 'cards', 'title' => 'Residential life with care', 'subtitle' => 'Boarding', 'extra' => ['items' => [
                     ['title' => 'Safe Homes', 'description' => 'Wardens, routines, health checks, and secure, comfortable spaces.'],
