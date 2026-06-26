@@ -78,6 +78,7 @@ class FrontendSettingController extends Controller
             'display_font'       => ['nullable', 'in:cormorant,playfair,lora,merriweather'],
             'body_font'          => ['nullable', 'in:jakarta,dm-sans,inter,outfit'],
             'nav_style'          => ['nullable', 'in:solid,glass,two-tier'],
+            'nav_variant'        => ['nullable', 'in:classic,centered,modern'],
             'hero_style'         => ['nullable', 'in:centered,left,split'],
             'animation_style'    => ['nullable', 'in:none,elegant,float,reveal'],
             'particle_style'     => ['nullable', 'in:none,stars,geometric,bubbles'],

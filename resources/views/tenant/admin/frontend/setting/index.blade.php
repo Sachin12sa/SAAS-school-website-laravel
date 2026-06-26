@@ -479,6 +479,7 @@
 
                             @php
                                 $selects = [
+                                    ['nav_variant', 'Navbar Design', ['classic' => 'Classic — two-tier with sub-bar', 'centered' => 'Centered — links with sub-labels', 'modern' => 'Modern — clean pill bar']],
                                     ['display_font', 'Heading Font', ['cormorant' => 'Cormorant Garamond', 'playfair' => 'Playfair Display', 'lora' => 'Lora', 'merriweather' => 'Merriweather']],
                                     ['body_font', 'Body Font', ['jakarta' => 'Plus Jakarta Sans', 'dm-sans' => 'DM Sans', 'inter' => 'Inter', 'outfit' => 'Outfit']],
                                     ['nav_style', 'Navigation Style', ['two-tier' => 'Two-tier school style', 'solid' => 'Solid compact', 'glass' => 'Glass overlay']],
