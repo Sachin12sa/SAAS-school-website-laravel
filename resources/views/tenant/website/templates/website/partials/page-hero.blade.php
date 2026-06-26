@@ -100,7 +100,7 @@
 @endphp
 
 @if($heroSlides->isNotEmpty())
-    @include('tenant.website.templates.website.blocks.slider', ['sliders' => $heroSlides])
+    @include('tenant.website.templates.website.blocks.slider', ['sliders' => $heroSlides, 'minHeight' => $minH])
 @else
 <section class="t1hero t1hero-anim-{{ $anim }} relative bg-navy overflow-hidden flex items-center"
          style="min-height:{{ $minH }};">

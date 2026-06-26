@@ -40,7 +40,7 @@
 @section('academics-content')
     {{-- 1. HERO — the editable "programs" Page Hero (or its slide carousel) --}}
     @if(!empty($heroSlides) && $heroSlides->isNotEmpty())
-        @include('tenant.website.templates.website.blocks.slider', ['sliders' => $heroSlides])
+        @include('tenant.website.templates.website.blocks.slider', ['sliders' => $heroSlides, 'minHeight' => $hero?->min_height ?: '68vh'])
     @else
     <section class="hero">
         <span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span>

@@ -2,10 +2,10 @@
     Hero Slider Block
     Expects: $sliders — collection of CmsSlider (is_active=true, ordered)
 --}}
-@php $sliders = $sliders ?? collect([]); @endphp
+@php $sliders = $sliders ?? collect([]); $minHeight = $minHeight ?? '620px'; @endphp
 @if ($sliders->isEmpty()) @php return; @endphp @endif
 
-<section class="relative bg-navy overflow-hidden" id="hero-slider" style="min-height:620px;">
+<section class="relative bg-navy overflow-hidden" id="hero-slider" style="min-height:{{ $minHeight }};">
 
     {{-- Slides container --}}
     <div id="slider-track" class="flex h-full transition-transform duration-700"
@@ -17,7 +17,7 @@
             $hasPhoto  = (bool) $photoUrl;
         @endphp
         <div class="slider-slide relative flex-shrink-0 w-full overflow-hidden"
-             style="min-height:620px;">
+             style="min-height:{{ $minHeight }};">
 
             {{-- Background photo --}}
             @if ($hasPhoto)
@@ -42,7 +42,7 @@
                  style="background:linear-gradient(to top,rgba(13,37,69,.55),transparent)"></div>
 
             {{-- Content --}}
-            <div class="relative max-w-7xl mx-auto px-6 flex items-center h-full" style="min-height:620px;">
+            <div class="relative max-w-7xl mx-auto px-6 flex items-center h-full" style="min-height:{{ $minHeight }};">
                 <div class="max-w-2xl py-28">
                     @if ($idx === 0)
                         <div class="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full
