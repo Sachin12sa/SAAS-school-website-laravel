@@ -52,9 +52,15 @@
                             {{ $hero->heading ?: '—' }}
                         </td>
                         <td>
-                            @php $sc = (int) ($slideCounts[$hero->page_slug] ?? 0); @endphp
-                            @if($sc > 0)
-                                <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--fe-warning-s);color:var(--fe-warning);">{{ $sc }} slide{{ $sc === 1 ? '' : 's' }}</span>
+                            @php
+                                $st = $slideStats[$hero->page_slug] ?? ['shown' => 0, 'empty' => 0];
+                                $shown = (int) $st['shown']; $empty = (int) $st['empty'];
+                            @endphp
+                            @if($shown > 0)
+                                <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:600;background:var(--fe-warning-s);color:var(--fe-warning);">{{ $shown }} slide{{ $shown === 1 ? '' : 's' }}</span>
+                                @if($empty > 0)<span style="font-size:10px;color:var(--fe-danger);margin-left:4px;">+{{ $empty }} empty</span>@endif
+                            @elseif($empty > 0)
+                                <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:var(--fe-danger-s);color:var(--fe-danger);" title="These slides have no content, so they don't appear on the site. Open the hero and add a heading or photo to each."><i class="fas fa-triangle-exclamation"></i> {{ $empty }} empty</span>
                             @else
                                 <span style="font-size:11px;color:var(--fe-text-d);">Single</span>
                             @endif

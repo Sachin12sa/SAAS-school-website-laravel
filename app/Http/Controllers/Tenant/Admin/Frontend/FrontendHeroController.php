@@ -21,11 +21,15 @@ class FrontendHeroController extends Controller
                           ->get();
 
         $template = tenant('website_template') ?: 'template_1';
-        $slideCounts = CmsSlider::query()
-            ->selectRaw('page_slug, COUNT(*) as total')
-            ->groupBy('page_slug')->pluck('total', 'page_slug');
 
-        return view('tenant.admin.frontend.heroes.index', compact('heroes', 'slideCounts', 'template'));
+        // Per page: how many slides will actually render (have content) vs. are blank.
+        // A blank slide is counted by neither, so the list never claims a slide that won't show.
+        $slideStats = CmsSlider::get()->groupBy('page_slug')->map(fn ($g) => [
+            'shown' => $g->filter->hasContent()->count(),
+            'empty' => $g->reject->hasContent()->count(),
+        ]);
+
+        return view('tenant.admin.frontend.heroes.index', compact('heroes', 'slideStats', 'template'));
     }
 
     public function edit(PageHero $hero): View
