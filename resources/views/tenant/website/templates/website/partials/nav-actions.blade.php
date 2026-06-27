@@ -17,17 +17,19 @@
         </div>
     </div>
 
+    @if($portalLinks->isNotEmpty())
     <div class="relative nav-dropdown">
         <button class="px-3 py-2 rounded-lg text-sm font-medium hover:bg-gold-pale transition-colors flex items-center gap-1.5" style="color:var(--c-nav-text)" aria-haspopup="true">
             <i class="bi bi-person-circle"></i>Portal
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div class="nav-dropdown-panel absolute top-full right-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
-            <a href="{{ route('admit-card') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors"><i class="bi bi-card-heading text-gold"></i>Admit Card</a>
-            <a href="{{ route('exam-results') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors"><i class="bi bi-clipboard2-check text-gold"></i>Exam Results</a>
-            <a href="{{ route('certificates') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors"><i class="bi bi-award text-gold"></i>Certificates</a>
+            @foreach($portalLinks as [$label, $href, $key, $icon])
+                <a href="{{ $href }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors"><i class="bi {{ $icon }} text-gold"></i>{{ $label }}</a>
+            @endforeach
         </div>
     </div>
+    @endif
 
     <a href="{{ route('tenant.login') }}" class="ml-1 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-navy text-white text-sm font-semibold transition-all duration-150 hover:bg-navy/90 active:scale-[0.97]"><i class="bi bi-box-arrow-in-right"></i>Login</a>
 

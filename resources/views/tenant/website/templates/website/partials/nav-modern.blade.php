@@ -16,24 +16,27 @@
         </a>
 
         <div class="hidden lg:flex items-center gap-0.5 rounded-full p-1.5" style="background:color-mix(in srgb,var(--c-nav-text),transparent 92%)">
-            @foreach($inlineLinks as $item)
-                @php $active = rtrim($currentUrl, '/') === rtrim($item->url, '/'); @endphp
+            @foreach($primaryNav as $item)
+                @php $active = $item->url === route('tenant.home') ? request()->routeIs('tenant.home') : $curPath === $pathOf($item->url); @endphp
                 @if($item->children->isEmpty())
                     <a href="{{ $item->url }}" target="{{ $item->target }}" class="px-4 py-2 rounded-full text-sm font-medium transition-colors {{ $active ? 'bg-navy text-white' : 'hover:bg-black/5' }}" @style(['color:var(--c-nav-text)' => !$active])>{{ $item->title }}</a>
                 @else
                     <div class="relative nav-dropdown">
-                        <button class="px-4 py-2 rounded-full text-sm font-medium flex items-center gap-1 hover:bg-black/5 transition-colors" style="color:var(--c-nav-text)" aria-haspopup="true">{{ $item->title }}<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
-                        <div class="nav-dropdown-panel absolute top-full left-0 mt-3 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
+                        <button class="px-4 py-2 rounded-full text-sm font-medium flex items-center gap-1 transition-colors {{ $active ? 'bg-navy text-white' : 'hover:bg-black/5' }}" @style(['color:var(--c-nav-text)' => !$active]) aria-haspopup="true">{{ $item->title }}<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
+                        <div class="nav-dropdown-panel absolute top-full left-0 mt-3 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5 z-50">
                             @foreach($item->children as $child)<a href="{{ $child->url }}" target="{{ $child->target }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">{{ $child->title }}</a>@endforeach
                         </div>
                     </div>
                 @endif
             @endforeach
-            @if($moreLinks->count())
+            @if($utilityNav->isNotEmpty())
                 <div class="relative nav-dropdown">
                     <button class="px-4 py-2 rounded-full text-sm font-medium flex items-center gap-1 hover:bg-black/5 transition-colors" style="color:var(--c-nav-text)" aria-haspopup="true">More<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></button>
-                    <div class="nav-dropdown-panel absolute top-full right-0 mt-3 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
-                        @foreach($moreLinks as $item)<a href="{{ $item->url }}" target="{{ $item->target }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">{{ $item->title }}</a>@endforeach
+                    <div class="nav-dropdown-panel absolute top-full right-0 mt-3 w-56 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5 z-50">
+                        @foreach($utilityNav as $item)
+                            <a href="{{ $item->url }}" target="{{ $item->target }}" class="block px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">{{ $item->title }}</a>
+                            @foreach($item->children as $child)<a href="{{ $child->url }}" target="{{ $child->target }}" class="block px-7 py-2 text-xs text-gray-500 hover:text-navy hover:bg-gold-pale transition-colors">{{ $child->title }}</a>@endforeach
+                        @endforeach
                     </div>
                 </div>
             @endif

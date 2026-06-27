@@ -41,64 +41,37 @@
             </div>
         </a>
 
-        {{-- Desktop nav --}}
+        {{-- Desktop nav (primary links, in menu order) --}}
         <div class="hidden lg:flex items-center gap-0.5">
-            <a href="{{ route('tenant.home') }}"
-               class="{{ $navLinkClass }} {{ request()->routeIs('tenant.home') ? $navActive : $navInactive }}">
-                Home
-            </a>
-            @if ($primaryItems->count())
-                @foreach ($primaryItems as $item)
-                    @if ($item->children->isEmpty())
-                        <a href="{{ $item->url }}" target="{{ $item->target }}"
-                           class="{{ $navLinkClass }} {{ $currentUrl === $item->url ? $navActive : $navInactive }}">
-                            {{ $item->title }}
-                        </a>
-                    @else
-                        <div class="relative nav-dropdown">
-                            <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
-                                    aria-haspopup="true" aria-expanded="false">
-                                {{ $item->title }}
-                                <svg class="w-3.5 h-3.5 transition-transform duration-200 group-hover:rotate-180"
-                                     fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                    <polyline points="6 9 12 15 18 9"/>
-                                </svg>
-                            </button>
-                            <div class="nav-dropdown-panel absolute top-full left-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
-                                @foreach ($item->children as $child)
-                                    <a href="{{ $child->url }}" target="{{ $child->target }}"
-                                       class="block px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors first:rounded-t-xl last:rounded-b-xl">
-                                        {{ $child->title }}
-                                    </a>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-                @endforeach
-            @else
-                {{-- Fallback nav links --}}
-                @foreach ([
-                    ['About',    'about'],
-                    ['News',     'news.index'],
-                    ['Events',   'events.index'],
-                    ['Teachers', 'teachers.index'],
-                    ['Gallery',  'gallery.index'],
-                    ['Testimonials', 'testimonials.index'],
-                    ['Contact',  'contact'],
-                ] as [$label, $routeName])
-                    <a href="{{ route($routeName) }}"
-                       class="{{ $navLinkClass }} {{ request()->routeIs(rtrim($routeName, '.index') . '*') ? $navActive : $navInactive }}">
-                        {{ $label }}
+            @foreach ($primaryNav as $item)
+                @php $active = $item->url === route('tenant.home') ? request()->routeIs('tenant.home') : $curPath === $pathOf($item->url); @endphp
+                @if ($item->children->isEmpty())
+                    <a href="{{ $item->url }}" target="{{ $item->target }}"
+                       class="{{ $navLinkClass }} {{ $active ? $navActive : $navInactive }}">
+                        {{ $item->title }}
                     </a>
-                @endforeach
-            @endif
-
-            {{-- Essential public links (Gallery, News, Events, Contact) --}}
-            @foreach ($essentialLinks as [$label, $href])
-                <a href="{{ $href }}" class="{{ $navLinkClass }} {{ rtrim($currentUrl,'/') === rtrim($href,'/') ? $navActive : $navInactive }}">{{ $label }}</a>
+                @else
+                    <div class="relative nav-dropdown">
+                        <button class="{{ $navLinkClass }} {{ $active ? $navActive : $navInactive }} flex items-center gap-1.5"
+                                aria-haspopup="true" aria-expanded="false">
+                            {{ $item->title }}
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </button>
+                        <div class="nav-dropdown-panel absolute top-full left-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
+                            @foreach ($item->children as $child)
+                                <a href="{{ $child->url }}" target="{{ $child->target }}"
+                                   class="block px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors first:rounded-t-xl last:rounded-b-xl">
+                                    {{ $child->title }}
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             @endforeach
 
-            {{-- Calendar dropdown in navbar --}}
+            {{-- Calendar dropdown --}}
             <div class="relative nav-dropdown">
                 <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
                         aria-haspopup="true" aria-expanded="false">
@@ -125,28 +98,26 @@
                 </div>
             </div>
 
-            {{-- Student portal links --}}
-            <div class="relative nav-dropdown">
-                <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
-                        aria-haspopup="true">
-                    <i class="bi bi-person-circle"></i>
-                    Portal
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <polyline points="6 9 12 15 18 9"/>
-                    </svg>
-                </button>
-                <div class="nav-dropdown-panel absolute top-full right-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
-                    <a href="{{ route('admit-card') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
-                        <i class="bi bi-card-heading text-gold"></i>Admit Card
-                    </a>
-                    <a href="{{ route('exam-results') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
-                        <i class="bi bi-clipboard2-check text-gold"></i>Exam Results
-                    </a>
-                    <a href="{{ route('certificates') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
-                        <i class="bi bi-award text-gold"></i>Certificates
-                    </a>
+            {{-- Student portal links (only the sections kept enabled in Settings) --}}
+            @if ($portalLinks->isNotEmpty())
+                <div class="relative nav-dropdown">
+                    <button class="{{ $navLinkClass }} {{ $navInactive }} flex items-center gap-1.5"
+                            aria-haspopup="true">
+                        <i class="bi bi-person-circle"></i>
+                        Portal
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+                    <div class="nav-dropdown-panel absolute top-full right-0 mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100/80 py-1.5">
+                        @foreach ($portalLinks as [$label, $href, $key, $icon])
+                            <a href="{{ $href }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:text-navy hover:bg-gold-pale transition-colors">
+                                <i class="bi {{ $icon }} text-gold"></i>{{ $label }}
+                            </a>
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
 
             <a href="{{ route('tenant.login') }}"
                class="ml-2 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-navy text-white text-sm font-semibold
@@ -154,7 +125,7 @@
                 <i class="bi bi-box-arrow-in-right"></i>Login
             </a>
 
-            @if (!empty($settings['admission_open']) && $settings['admission_open'] === 'true')
+            @if ($admissionsOpen)
                 <a href="{{ route('admissions') }}"
                    class="ml-2 px-5 py-2.5 rounded-lg bg-gold hover:bg-gold-light text-navy text-sm font-semibold
                           transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(200,146,42,.4)]
@@ -176,10 +147,11 @@
     </div>
     </div>
 
-    @if($secondaryItems->count())
+    {{-- Navy sub-bar: the remaining (utility) links --}}
+    @if($utilityNav->isNotEmpty())
         <div class="hidden lg:block bg-navy border-t border-white/10">
             <div class="w-full px-5 lg:px-10 xl:px-14 h-[58px] flex items-center gap-2">
-                @foreach($secondaryItems as $item)
+                @foreach($utilityNav as $item)
                     @if($item->children->isEmpty())
                         <a href="{{ $item->url }}" target="{{ $item->target }}"
                            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white/70 hover:text-white hover:bg-white/10 transition-colors">
