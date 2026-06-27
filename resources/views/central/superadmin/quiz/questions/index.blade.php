@@ -65,6 +65,12 @@
             style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Curriculum</a>
         <a href="{{ route('superadmin.quiz.questions.review') }}" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
             style="border:1px solid rgba(0,212,160,.35);color:#00d4a0;text-decoration:none">Review Queue</a>
+        <form method="POST" action="{{ route('superadmin.quiz.questions.publish-all') }}" class="inline-block"
+            onsubmit="return confirm('Publish ALL unpublished (draft/review) questions now? They become live to students.');">
+            @csrf
+            <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
+                style="border:1px solid rgba(0,212,160,.55);background:rgba(0,212,160,.14);color:#00d4a0">Publish All</button>
+        </form>
         <a href="{{ route('superadmin.quiz.questions.activity') }}" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
             style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Activity</a>
         <a href="{{ route('superadmin.quiz.questions.import') }}" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"

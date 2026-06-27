@@ -5,6 +5,8 @@ namespace App\Services\Quiz;
 use App\Models\Quiz\QuizChapter;
 use App\Models\Quiz\QuizQuestion;
 use App\Models\Quiz\SchoolQuizSubject;
+use App\Models\Quiz\StudentQuizSubject;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -74,6 +76,39 @@ class QuizSubjectCatalogService
                 'code'       => $this->code($id),
                 'category'   => $this->categoryOf($id),
             ]);
+    }
+
+    /** OPTIONAL subjects this school offers for the grade — the choices a student can tick. */
+    public function selectableOptionals(?int $grade = null): Collection
+    {
+        return $this->options($grade)->filter(fn ($subject) => $subject->category === 'optional')->values();
+    }
+
+    /** The optional subject ids a student has personally selected. */
+    public function studentOptionalIds(User $student): Collection
+    {
+        if (! Schema::hasTable('student_quiz_subjects')) {
+            return collect();
+        }
+
+        return StudentQuizSubject::where('student_id', $student->id)
+            ->pluck('subject_id')->map(fn ($id) => (int) $id)->values();
+    }
+
+    /** Subjects to show a STUDENT: core + local + only the optionals they chose. */
+    public function optionsForStudent(User $student, ?int $grade = null): Collection
+    {
+        $chosen = $this->studentOptionalIds($student);
+
+        return $this->options($grade)
+            ->filter(fn ($subject) => $subject->category !== 'optional' || $chosen->contains($subject->id))
+            ->values();
+    }
+
+    /** Subject ids a student's quiz should draw from when "All subjects" is picked. */
+    public function studentSubjectIds(User $student, ?int $grade = null): Collection
+    {
+        return $this->optionsForStudent($student, $grade)->pluck('id')->map(fn ($id) => (int) $id)->values();
     }
 
     /** Subject ids (with master-bank questions) for a grade, grouped by category — for the admin setup UI. */

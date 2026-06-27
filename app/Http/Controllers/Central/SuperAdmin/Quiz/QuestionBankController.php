@@ -334,6 +334,43 @@ class QuestionBankController extends Controller
         return back()->with('success', 'Question review action saved.');
     }
 
+    public function publishAll(Request $request)
+    {
+        $data = $request->validate([
+            'from_status' => ['nullable', Rule::in(['draft', 'review', 'archived'])],
+            'class_id' => ['nullable', 'integer', 'between:1,13'],
+            'subject_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $query = QuizQuestion::withoutGlobalScope('tenant')
+            ->where('status', '!=', 'published')
+            ->when($data['from_status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($data['class_id'] ?? null, fn ($q, $class) => $q->where('class_id', $class))
+            ->when($data['subject_id'] ?? null, fn ($q, $subject) => $q->where('subject_id', $subject));
+
+        $count = (clone $query)->count();
+
+        if ($count === 0) {
+            return back()->with('success', 'No unpublished questions matched — nothing to publish.');
+        }
+
+        $query->update([
+            'status' => 'published',
+            'approved_by' => Auth::id(),
+            'approved_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->logQuestionEvent('question.publish_all', [
+            'count' => $count,
+            'from_status' => $data['from_status'] ?? 'any',
+            'class_id' => $data['class_id'] ?? null,
+            'subject_id' => $data['subject_id'] ?? null,
+        ]);
+
+        return back()->with('success', number_format($count) . ' questions published.');
+    }
+
     public function bulkAction(Request $request)
     {
         $data = $request->validate([

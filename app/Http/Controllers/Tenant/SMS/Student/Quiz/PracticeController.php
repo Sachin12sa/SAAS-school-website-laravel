@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Tenant\SMS\Student\Quiz;
 use App\Http\Controllers\Controller;
 use App\Models\Quiz\QuizAttempt;
 use App\Models\Quiz\QuizAttemptAnswer;
+use App\Models\Quiz\StudentQuizSubject;
 use App\Services\Quiz\QuestionSelectionService;
+use App\Services\Quiz\QuizAccessService;
 use App\Services\Quiz\QuizAttemptService;
 use App\Services\Quiz\QuizGradeService;
 use App\Services\Quiz\QuizRuleService;
@@ -22,7 +24,10 @@ class PracticeController extends Controller
     {
         $student = $request->user();
         $quizGrade = $grades->normalizeStudent($student);
-        $subjects = $subjectsCatalog->options((int) $quizGrade);
+        // Show core + local + only the optional subjects this student personally takes.
+        $subjects = $subjectsCatalog->optionsForStudent($student, (int) $quizGrade);
+        $selectableOptionals = $subjectsCatalog->selectableOptionals((int) $quizGrade);
+        $chosenOptionalIds = $subjectsCatalog->studentOptionalIds($student)->all();
         $profiles = collect();
 
         if ($subjects->isNotEmpty()) {
@@ -39,7 +44,7 @@ class PracticeController extends Controller
             ->limit(10)
             ->get();
 
-        return view('tenant.sms.student.quiz.index', compact('subjects', 'profiles', 'allSubjectProfile', 'attempts', 'quizGrade'));
+        return view('tenant.sms.student.quiz.index', compact('subjects', 'profiles', 'allSubjectProfile', 'attempts', 'quizGrade', 'selectableOptionals', 'chosenOptionalIds'));
     }
 
     public function start(
@@ -48,7 +53,9 @@ class PracticeController extends Controller
         StudentSkillService $skills,
         QuestionSelectionService $selector,
         QuizAttemptService $attempts,
-        QuizGradeService $grades
+        QuizGradeService $grades,
+        QuizAccessService $access,
+        QuizSubjectCatalogService $subjectsCatalog
     ) {
         $student = $request->user();
 
@@ -59,7 +66,11 @@ class PracticeController extends Controller
         ]);
 
         $quizGrade = $grades->normalizeStudent($student);
-        abort_if(! $quizGrade, 422, 'Your school class must map to Grade 1-10 before starting quiz practice.');
+        if (! $quizGrade || ! $access->studentEligible($student)) {
+            return back()->withErrors([
+                'grade' => 'Quiz practice is not available for your class. It is offered to Grade 1-10 students your school has enabled.',
+            ]);
+        }
 
         $template = $rules->template(QuizRuleService::MODE_PRACTICE, (int) $data['question_count']);
         $attempts->assertAttemptLimit($student, $template);
@@ -68,10 +79,34 @@ class PracticeController extends Controller
         $difficulty = $data['difficulty'] ?? 'adaptive';
         $profile = $skills->profile($student, $subjectId);
         $questionRules = $rules->rulesForDifficulty($template, (int) $profile->skill_rating, $difficulty);
-        $questions = $selector->selectForRules($student, $quizGrade, $subjectId, $questionRules);
+        // For "All subjects", only draw from the subjects this student actually studies.
+        $allowedSubjectIds = $subjectId ? null : $subjectsCatalog->studentSubjectIds($student, $quizGrade)->all();
+        $questions = $selector->selectForRules($student, $quizGrade, $subjectId, $questionRules, $allowedSubjectIds);
         $attempt = $attempts->create($student, $template, $questions, null, $subjectId, $quizGrade);
 
         return redirect()->route('sms.student.quiz.practice.show', $attempt);
+    }
+
+    public function saveSubjects(Request $request, QuizSubjectCatalogService $subjectsCatalog, QuizGradeService $grades)
+    {
+        $student = $request->user();
+        $quizGrade = $grades->normalizeStudent($student);
+
+        $data = $request->validate([
+            'subjects' => ['array'],
+            'subjects.*' => ['integer'],
+        ]);
+
+        // Only allow optionals the school actually offers for this grade.
+        $allowed = $subjectsCatalog->selectableOptionals((int) $quizGrade)->pluck('id')->map(fn ($id) => (int) $id);
+        $chosen = collect($data['subjects'] ?? [])->map(fn ($id) => (int) $id)->filter(fn ($id) => $allowed->contains($id))->unique();
+
+        StudentQuizSubject::where('student_id', $student->id)->delete();
+        foreach ($chosen as $subjectId) {
+            StudentQuizSubject::create(['student_id' => $student->id, 'subject_id' => $subjectId]);
+        }
+
+        return back()->with('success', 'Your optional subjects were saved.');
     }
 
     public function show(Request $request, QuizAttempt $attempt, QuizAttemptService $attempts)

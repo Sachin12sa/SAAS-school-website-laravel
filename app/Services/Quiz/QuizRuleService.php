@@ -13,20 +13,18 @@ class QuizRuleService
 
     public function template(string $mode, ?int $questionCount = null): QuizTemplate
     {
-        $query = QuizTemplate::withoutGlobalScope('tenant')
-            ->where(function ($query) {
-                $query->whereNull('tenant_id')->orWhere('tenant_id', tenant('id'));
-            })
-            ->where('mode', $mode)
-            ->where('is_active', true);
-
+        $base = QuizTemplate::withoutGlobalScope('tenant')->where('mode', $mode);
         if ($questionCount) {
-            $query->where('question_count', $questionCount);
+            $base->where('question_count', $questionCount);
         }
 
-        $template = $query->orderBy('id')->first();
+        // A school's own template (a tenant override) takes precedence over the global
+        // default — and if it exists but is switched off, that mode/size is blocked
+        // (we do NOT silently fall back to the global one).
+        $template = (clone $base)->where('tenant_id', tenant('id'))->orderBy('id')->first()
+            ?? (clone $base)->whereNull('tenant_id')->orderBy('id')->first();
 
-        if (! $template) {
+        if (! $template || ! $template->is_active) {
             throw ValidationException::withMessages([
                 'mode' => 'No active quiz template is configured for this mode and size.',
             ]);

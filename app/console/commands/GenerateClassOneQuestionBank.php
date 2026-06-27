@@ -12,6 +12,7 @@ class GenerateClassOneQuestionBank extends Command
         {--class=1 : Primary class number to generate, currently 1-3}
         {--base=storage/app/quiz-question-bank-nepal-cdc : Question-bank folder base}
         {--per-subject=1000 : Questions to generate per subject}
+        {--image-ratio=0.8 : Share of questions (0-1) that should carry a picture}
         {--image-base-url=http://localhost:8000/quiz-question-images/CLASS_SLUG : Public URL prefix for generated image assets}
         {--subject-ids=Nepali:55,English:54,Mathematics:1,Hamro Serofero:153,Mother Tongue or Local Subject:94 : Subject ID map as Subject:ID pairs}
         {--force : Overwrite generated CSV files}';
@@ -39,7 +40,19 @@ class GenerateClassOneQuestionBank extends Command
         'status',
         'question_image_url',
         'question_image_alt',
+        'category',
     ];
+
+    /** Subjects that are local/school-specific rather than CDC-core. */
+    private array $localSubjects = ['Mother Tongue or Local Subject', 'Local Curriculum'];
+
+    /** Share of questions (for Classes 1-3) that should carry a picture. */
+    private float $imageRatio = 0.8;
+
+    /** Devanagari consonants, vowels and numerals for letter-card image questions. */
+    private array $nepConsonants = ['क', 'ख', 'ग', 'घ', 'ङ', 'च', 'छ', 'ज', 'झ', 'ञ', 'ट', 'ठ', 'ड', 'ढ', 'ण', 'त', 'थ', 'द', 'ध', 'न', 'प', 'फ', 'ब', 'भ', 'म', 'य', 'र', 'ल', 'व', 'श', 'ष', 'स', 'ह'];
+    private array $nepVowels = ['अ', 'आ', 'इ', 'ई', 'उ', 'ऊ', 'ए', 'ऐ', 'ओ', 'औ'];
+    private array $nepDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९', '१०', '११', '१२', '१३', '१४', '१५', '१६', '१७', '१८', '१९', '२०'];
 
     private array $subjects = [
         'Nepali',
@@ -55,12 +68,16 @@ class GenerateClassOneQuestionBank extends Command
         $classSlug = 'class-' . str_pad((string) $classNumber, 2, '0', STR_PAD_LEFT);
         $base = $this->resolveBasePath((string) $this->option('base'));
         $classFolder = $base . DIRECTORY_SEPARATOR . $classSlug;
-        $perSubject = max(1000, min(2500, (int) $this->option('per-subject')));
+        $perSubject = max(200, min(3000, (int) $this->option('per-subject')));
         $subjectIds = $this->parseSubjectIds((string) $this->option('subject-ids'));
         $imageBaseUrl = rtrim(str_replace(['{class}', 'CLASS_SLUG'], $classSlug, (string) $this->option('image-base-url')), '/');
+        $this->imageRatio = max(0.0, min(1.0, (float) $this->option('image-ratio')));
 
         File::ensureDirectoryExists($classFolder);
         $this->writeImageAssets($classSlug);
+
+        $totalWritten = 0;
+        $totalImages = 0;
 
         $difficultyCounts = $this->allocate(
             $perSubject,
@@ -70,6 +87,12 @@ class GenerateClassOneQuestionBank extends Command
 
         $targets = [];
         foreach ($this->subjects as $subject) {
+            // De-duplicate GLOBALLY per subject across difficulties so the CSV row count
+            // equals the distinct question count (no cross-difficulty repeats).
+            $seen = [];
+            $chapterIds = [];
+            $topicIds = [];
+
             foreach ($difficultyCounts as $difficulty => $count) {
                 $folder = $classFolder . DIRECTORY_SEPARATOR . $this->difficultyFolderName((int) $difficulty);
                 File::ensureDirectoryExists($folder);
@@ -80,15 +103,21 @@ class GenerateClassOneQuestionBank extends Command
                     continue;
                 }
 
-                $this->writeSubjectDifficultyCsv(
+                $stat = $this->writeSubjectDifficultyCsv(
                     $path,
                     $classNumber,
                     $subject,
                     $subjectIds[$subject] ?? '',
                     (int) $difficulty,
                     (int) $count,
-                    $imageBaseUrl
+                    $imageBaseUrl,
+                    $seen,
+                    $chapterIds,
+                    $topicIds
                 );
+
+                $totalWritten += $stat['written'];
+                $totalImages += $stat['with_image'];
 
                 $targets[] = [
                     'class' => $classNumber,
@@ -96,6 +125,8 @@ class GenerateClassOneQuestionBank extends Command
                     'subject_id' => $subjectIds[$subject] ?? '',
                     'difficulty' => (int) $difficulty,
                     'target_count' => (int) $count,
+                    'actual_count' => $stat['written'],
+                    'with_image' => $stat['with_image'],
                     'csv_file' => Str::after($path, base_path() . DIRECTORY_SEPARATOR),
                 ];
             }
@@ -106,11 +137,14 @@ class GenerateClassOneQuestionBank extends Command
         $this->writeSummary($classFolder, $classNumber, $perSubject, $subjectIds, $classSlug);
         $this->writeResearchNotes($classFolder, $classNumber);
 
+        $imagePct = $totalWritten > 0 ? round(100 * $totalImages / $totalWritten) : 0;
+
         $this->info("Class {$classNumber} generated question bank is ready.");
         $this->line('Folder: ' . $classFolder);
         $this->line('Subjects: ' . count($this->subjects));
-        $this->line('Questions per subject: ' . number_format($perSubject));
-        $this->line("Total Class {$classNumber} questions: " . number_format($perSubject * count($this->subjects)));
+        $this->line('Target per subject: ' . number_format($perSubject));
+        $this->line("Total UNIQUE Class {$classNumber} questions: " . number_format($totalWritten));
+        $this->line("Image questions: " . number_format($totalImages) . " ({$imagePct}%)");
         $this->line('Image assets: public/quiz-question-images/' . $classSlug);
 
         return self::SUCCESS;
@@ -202,21 +236,64 @@ class GenerateClassOneQuestionBank extends Command
         int|string $subjectId,
         int $difficulty,
         int $count,
-        string $imageBaseUrl
-    ): void {
+        string $imageBaseUrl,
+        array &$seen,
+        array &$chapterIds,
+        array &$topicIds
+    ): array {
         $handle = fopen($path, 'w');
         fputcsv($handle, $this->headers);
 
-        for ($i = 1; $i <= $count; $i++) {
+        $category = in_array($subject, $this->localSubjects, true) ? 'local' : 'core';
+        $imageTarget = (int) round($this->imageRatio * $count);
+
+        $written = 0;
+        $withImage = 0;
+        $i = 0;
+        $attempts = 0;
+        $maxAttempts = max(4000, $count * 80);
+
+        // Collect UNIQUE questions. While the picture quota is unmet we prefer
+        // image questions, then fall back to any unique question for the rest.
+        while ($written < $count && $attempts < $maxAttempts) {
+            $attempts++;
+            $i++;
+
+            $needImage = $withImage < $imageTarget;
             $question = $this->makeQuestion($subject, $classNumber, $difficulty, $i);
-            $image = $question['image'] ? $this->imageMeta($question['image'], $imageBaseUrl) : ['', ''];
+            $hasImage = ! empty($question['image']);
+
+            if ($needImage && ! $hasImage && $attempts < $maxAttempts - $count * 6) {
+                continue; // keep hunting for image questions to hit the 80% quota
+            }
+
+            // Picture questions share a prompt ("How many apples?") but differ by the
+            // image + answer, so the image is part of the identity, not just the text.
+            $qText = trim((string) $question['question']);
+            if ($qText === '') {
+                continue;
+            }
+            $key = mb_strtolower($qText) . '|' . (string) ($question['image'] ?? '') . '|' . $question['answer'];
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+
+            if (! isset($chapterIds[$question['chapter']])) {
+                $chapterIds[$question['chapter']] = count($chapterIds) + 1;
+            }
+            if (! isset($topicIds[$question['topic']])) {
+                $topicIds[$question['topic']] = count($topicIds) + 1;
+            }
+
+            $image = $hasImage ? $this->imageMeta($question['image'], $imageBaseUrl) : ['', ''];
 
             fputcsv($handle, [
                 $classNumber,
                 $subjectId,
-                '',
+                $chapterIds[$question['chapter']],
                 $question['chapter'],
-                '',
+                $topicIds[$question['topic']],
                 $question['topic'],
                 $difficulty,
                 $question['question'],
@@ -232,10 +309,18 @@ class GenerateClassOneQuestionBank extends Command
                 'review',
                 $image[0],
                 $image[1],
+                $category,
             ]);
+
+            $written++;
+            if ($hasImage) {
+                $withImage++;
+            }
         }
 
         fclose($handle);
+
+        return ['written' => $written, 'with_image' => $withImage, 'target' => $count];
     }
 
     private function makeQuestion(string $subject, int $classNumber, int $difficulty, int $i): array
@@ -269,388 +354,260 @@ class GenerateClassOneQuestionBank extends Command
 
     private function mathQuestion(int $classNumber, int $difficulty, int $i): array
     {
-        $max = [1 => 30, 2 => 100, 3 => 1000][$classNumber] ?? 100;
-        $n = (($i * 7 + $difficulty * 3) % $max) + 1;
-        $m = (($i * 5 + $difficulty) % max(9, (int) floor($max / 5))) + 1;
-        $small = (($i + $difficulty) % 10) + 1;
+        $objects = array_keys($this->countingObjects());
+        $maxCount = [1 => 50, 2 => 60, 3 => 60][$classNumber] ?? 60;
+
+        // Decouple picture parameters from template selection: $k advances once per
+        // full template cycle, so each template sees a fresh object/count/phrasing
+        // (otherwise object = $i%8 stays locked to the template at $i%8).
+        $k = intdiv($i, 8);
+        $object = $objects[$k % count($objects)];
+        $plural = $object . 's';
+
+        // Counting band scales with difficulty (per-file dedup keeps the picture quota
+        // satisfiable in every difficulty while harder bands reach larger numbers).
+        $step = max(2, intdiv($maxCount, 10));
+        $lo = max(1, ($difficulty - 1) * $step + 1);
+        $hi = min($maxCount, $difficulty * $step + 5);
+        $range = max(1, $hi - $lo + 1);
+        $n = $lo + ($k % $range);
+        $numHi = max($lo, min(20, $hi));
+        $numRange = max(1, $numHi - $lo + 1);
+        $numRecog = $lo + (($k + 2) % $numRange);
+
         $shapeSet = ['circle', 'square', 'triangle', 'rectangle'];
-        $shape = $shapeSet[$i % count($shapeSet)];
-        $money = (($i * 5) % 95) + 5;
-        $hour = (($i + $difficulty) % 12) + 1;
+        $shape = $shapeSet[$k % count($shapeSet)];
+        $a = $lo + (($k + intdiv($range, 2)) % $range);
+        $b = 2 + (($k + 1) % (4 + $difficulty * 2));
+        $money = (($k * 7 + $difficulty) % 91) + 5;
+
+        // Picture addition (a+b) and picture comparison (top vs bottom) — small numbers.
+        $addObject = $objects[($k + 2) % count($objects)];
+        $oa = 1 + ($k % 6);
+        $ob = 1 + (($k + 3) % 6);
+        $cmpObject = $objects[($k + 5) % count($objects)];
+        $ca = 3 + ($k % 5);
+        $cb = 1 + (($k + 1) % 3);
+        $countPhrase = [
+            'How many ' . $plural . ' are in the picture?',
+            'Count the ' . $plural . '. How many are there?',
+            'Look at the picture and count the ' . $plural . '. How many?',
+            'Look at the picture. What is the total number of ' . $plural . '?',
+        ][$k % 4];
 
         $templates = [
-            fn () => $this->mcq(
-                'Mathematics',
-                'Counting and Numbers',
-                'Counting objects',
-                'How many apples are shown in the picture?',
-                (string) min(20, max(1, $small + ($classNumber - 1) * 3)),
-                [(string) max(1, $small - 1), (string) ($small + 1), (string) ($small + 2)],
-                'Counting each apple gives the total.',
-                'Count each object one by one.',
-                'en',
-                'count-apples-' . min(20, max(1, $small + ($classNumber - 1) * 3))
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Counting and Numbers',
-                'Number order',
-                'What number comes just after ' . $n . '?',
-                (string) ($n + 1),
-                [(string) max(1, $n - 1), (string) $n, (string) ($n + 2)],
-                ($n + 1) . ' comes after ' . $n . '.',
-                'Say the numbers in order.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Place Value',
-                'Tens and ones',
-                'In the number ' . min(99, $n) . ', which digit is in the tens place?',
-                (string) intdiv(min(99, $n), 10),
-                [(string) (min(99, $n) % 10), (string) (($n + 1) % 10), (string) (($n + 2) % 10)],
-                'The tens digit is the digit before the ones digit.',
-                'Look at the digit on the left.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Basic Operations',
-                'Addition',
-                "{$n} + {$m} = ?",
-                (string) ($n + $m),
-                [(string) ($n + $m - 1), (string) ($n + $m + 1), (string) max(0, $n - $m)],
-                "Adding {$n} and {$m} gives " . ($n + $m) . '.',
-                'Use fingers or counters.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Basic Operations',
-                'Subtraction',
-                ($n + $m) . " - {$m} = ?",
-                (string) $n,
-                [(string) max(0, $n - 1), (string) ($n + 1), (string) ($n + $m)],
-                "Taking away {$m} from " . ($n + $m) . " leaves {$n}.",
-                'Cross out the objects you take away.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Basic Operations',
-                'Multiplication as repeated addition',
-                "{$small} + {$small} + {$small} = ?",
-                (string) ($small * 3),
-                [(string) ($small * 2), (string) ($small + 3), (string) ($small * 4)],
-                'Adding the same number three times is repeated addition.',
-                'Count the same group three times.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Shapes and Patterns',
-                'Shape names',
-                'Which shape is shown in the picture?',
-                ucfirst($shape),
+            // IMAGE — counting (object x count x phrasing): the high-variety backbone.
+            fn () => $this->mcq('Mathematics', 'Counting and Numbers', 'Counting objects',
+                $countPhrase, (string) $n,
+                [(string) max(1, $n - 1), (string) ($n + 1), (string) ($n + 2)],
+                'Counting each ' . $object . ' one by one gives ' . $n . '.',
+                'Touch each ' . $object . ' as you count.', 'en',
+                'count-' . $object . '-' . $n),
+            // IMAGE — number recognition card.
+            fn () => $this->mcq('Mathematics', 'Counting and Numbers', 'Number recognition',
+                'Which number is shown on the card?', (string) $numRecog,
+                [(string) (($numRecog + 1) % 21), (string) (($numRecog + 4) % 21), (string) (($numRecog + 9) % 21)],
+                'The card shows the number ' . $numRecog . '.',
+                'Read the number on the card.', 'en',
+                'number-' . $numRecog),
+            // IMAGE — shape names.
+            fn () => $this->mcq('Mathematics', 'Shapes and Patterns', 'Shape names',
+                'Which shape is shown in the picture?', ucfirst($shape),
                 array_values(array_diff(array_map('ucfirst', $shapeSet), [ucfirst($shape)])),
-                'The picture shows a ' . $shape . '.',
-                'Look at the sides and corners.',
-                'en',
-                'shape-' . $shape
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Measurement, Time and Money',
-                'Nepali money',
-                "If a pencil costs Rs. {$money} and an eraser costs Rs. {$m}, how much do they cost together?",
-                (string) ($money + $m),
-                [(string) ($money + $m - 1), (string) ($money + $m + 2), (string) max(1, $money - $m)],
-                'Add both prices to find the total cost.',
-                'Add rupees like normal numbers.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Measurement, Time and Money',
-                'Clock time',
-                "If the clock shows {$hour}:00, what hour is it?",
-                (string) $hour . " o'clock",
-                [(string) (($hour % 12) + 1) . " o'clock", (string) max(1, $hour - 1) . " o'clock", 'Half past ' . $hour],
-                "The hour hand points to {$hour}.",
-                'Look at the hour hand first.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'Mathematics',
-                'Comparison and Measurement',
-                'Greater and smaller',
-                'Which number is greater?',
-                (string) max($n, $m),
-                [(string) min($n, $m), (string) max(1, min($n, $m) - 1), (string) (max($n, $m) - 1)],
-                max($n, $m) . ' is greater.',
-                'The greater number has more value.',
-                'en'
-            ),
+                'The picture shows a ' . $shape . '.', 'Look at the sides and corners.', 'en',
+                'shape-' . $shape),
+            // IMAGE — counting, "how many in all" phrasing on the same picture pool.
+            fn () => $this->mcq('Mathematics', 'Counting and Numbers', 'How many in all',
+                'There are some ' . $plural . ' in the picture. How many ' . $plural . ' are there in all?',
+                (string) $n, [(string) ($n + 1), (string) max(1, $n - 2), (string) ($n + 3)],
+                'Count the whole group to get ' . $n . '.', 'Count every ' . $object . '.', 'en',
+                'count-' . $object . '-' . $n),
+            // TEXT — addition.
+            fn () => $this->mcq('Mathematics', 'Basic Operations', 'Addition',
+                "{$a} + {$b} = ?", (string) ($a + $b),
+                [(string) ($a + $b - 1), (string) ($a + $b + 1), (string) max(0, $a - $b)],
+                'Adding ' . $a . ' and ' . $b . ' gives ' . ($a + $b) . '.', 'Count on from ' . $a . '.', 'en'),
+            // TEXT — subtraction.
+            fn () => $this->mcq('Mathematics', 'Basic Operations', 'Subtraction',
+                ($a + $b) . " - {$b} = ?", (string) $a,
+                [(string) max(0, $a - 1), (string) ($a + 1), (string) ($a + $b)],
+                'Taking away ' . $b . ' from ' . ($a + $b) . ' leaves ' . $a . '.', 'Count back from ' . ($a + $b) . '.', 'en'),
+            // TEXT — number after.
+            fn () => $this->mcq('Mathematics', 'Counting and Numbers', 'Number order',
+                'What number comes just after ' . $n . '?', (string) ($n + 1),
+                [(string) max(0, $n - 1), (string) $n, (string) ($n + 2)],
+                ($n + 1) . ' comes just after ' . $n . '.', 'Say the numbers in order.', 'en'),
+            // TEXT — money (more for the harder bands).
+            fn () => $this->mcq('Mathematics', 'Measurement, Time and Money', 'Nepali money',
+                "A pencil costs Rs. {$money} and an eraser costs Rs. {$b}. How much do they cost together?",
+                (string) ($money + $b), [(string) ($money + $b - 1), (string) ($money + $b + 2), (string) max(1, $money - $b)],
+                'Add both prices to find the total.', 'Add the rupees together.', 'en'),
+            // IMAGE — picture addition.
+            fn () => $this->mcq('Mathematics', 'Basic Operations', 'Picture addition',
+                "There are {$oa} {$addObject}s and {$ob} {$addObject}s in the picture. How many {$addObject}s in all?",
+                (string) ($oa + $ob), [(string) ($oa + $ob + 1), (string) max(1, $oa + $ob - 1), (string) ($oa + $ob + 2)],
+                "{$oa} + {$ob} = " . ($oa + $ob) . '.', 'Count both groups together.', 'en',
+                "add-{$addObject}-{$oa}-{$ob}"),
+            // IMAGE — picture comparison (how many more).
+            fn () => $this->mcq('Mathematics', 'Comparison and Measurement', 'How many more',
+                "The top row has {$ca} {$cmpObject}s and the bottom row has {$cb} {$cmpObject}s. How many more are in the top row?",
+                (string) ($ca - $cb), [(string) ($ca - $cb + 1), (string) ($ca - $cb + 2), (string) max(0, $ca - $cb - 1)],
+                "{$ca} − {$cb} = " . ($ca - $cb) . '.', 'Compare the two rows.', 'en',
+                "compare-{$cmpObject}-{$ca}-{$cb}"),
         ];
 
-        return $templates[($i + $difficulty) % count($templates)]();
+        return $templates[$i % count($templates)]();
     }
 
     private function englishQuestion(int $classNumber, int $difficulty, int $i): array
     {
+        $k = intdiv($i, 9);
+
+        // Letter cards A-Z (image = letter-<lowercase>.svg).
+        $lIdx = $k % 26;
+        $letter = chr(65 + $lIdx);
+        $letterNext = chr(65 + (($lIdx + 1) % 26));
+        $letterWrong = [chr(65 + (($lIdx + 5) % 26)), chr(65 + (($lIdx + 12) % 26)), chr(65 + (($lIdx + 19) % 26))];
+
+        // Picture words mapped to existing icon assets.
         $words = [
-            ['apple', 'A', 'fruit', 'count-apples-3'],
-            ['book', 'B', 'thing', 'book'],
-            ['cat', 'C', 'animal', 'cat'],
-            ['dog', 'D', 'animal', 'dog'],
-            ['fish', 'F', 'animal', 'fish'],
-            ['sun', 'S', 'thing', 'sun'],
-            ['tree', 'T', 'plant', 'tree'],
-            ['ball', 'B', 'toy', 'ball'],
+            ['apple', 'count-apples-5'], ['book', 'book'], ['cat', 'cat'], ['dog', 'dog'], ['fish', 'fish'],
+            ['sun', 'sun'], ['tree', 'tree'], ['ball', 'ball'], ['house', 'house'], ['cow', 'cow'],
+            ['eye', 'eye'], ['doctor', 'doctor'], ['teacher', 'teacher'], ['farmer', 'farmer'],
         ];
-        $item = $words[$i % count($words)];
-        $colors = ['red', 'blue', 'green', 'yellow'];
-        $color = $colors[$i % count($colors)];
-        $verbs = ['run', 'read', 'jump', 'write', 'sing', 'play'];
-        $verb = $verbs[$i % count($verbs)];
+        $wCount = count($words);
+        $w = $words[$k % $wCount];
+        $wordWrong = [$words[($k + 1) % $wCount][0], $words[($k + 3) % $wCount][0], $words[($k + 5) % $wCount][0]];
+        $firstLetter = strtoupper($w[0][0]);
+        $firstWrong = [chr(65 + ((ord($firstLetter) - 65 + 4) % 26)), chr(65 + ((ord($firstLetter) - 65 + 9) % 26)), chr(65 + ((ord($firstLetter) - 65 + 15) % 26))];
+
+        $colors = ['red', 'blue', 'green', 'yellow', 'black', 'white', 'orange', 'pink'];
+        $color = $colors[$k % count($colors)];
+        $verbs = ['run', 'read', 'jump', 'write', 'sing', 'play', 'walk', 'eat', 'draw', 'dance'];
+        $verb = $verbs[$k % count($verbs)];
         $pronouns = ['I', 'He', 'She', 'We', 'They'];
-        $pronoun = $pronouns[$i % count($pronouns)];
-        $readerNames = ['Mina', 'Raju', 'Sita', 'Pemba', 'Gita', 'Aarav'];
-        $readerName = $readerNames[$i % count($readerNames)];
-        $readerObject = $words[($i + 2) % count($words)];
-        $sentence = $pronoun . ' can ' . $verb . '.';
-        $animalPlaces = ['home yard', 'school picture card', 'story book', 'village path', 'farm picture', 'animal chart'];
-        $animalPlace = $animalPlaces[$i % count($animalPlaces)];
-        $actionSituations = ['morning exercise', 'class activity', 'play time', 'reading time', 'music lesson', 'writing practice'];
-        $actionSituation = $actionSituations[$i % count($actionSituations)];
+        $pronoun = $pronouns[$k % count($pronouns)];
+        $vowelStart = in_array($firstLetter, ['A', 'E', 'I', 'O', 'U'], true);
 
         $templates = [
-            fn () => $this->mcq(
-                'English',
-                'Letters and Sounds',
-                'Beginning sounds',
-                'Which letter does "' . $item[0] . '" start with?',
-                $item[1],
-                ['M', 'P', 'R'],
-                ucfirst($item[0]) . ' starts with ' . $item[1] . '.',
-                'Listen to the first sound.',
-                'en',
-                $item[3]
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Words and Vocabulary',
-                'Picture words',
-                'Which word matches the picture of a ' . $item[2] . '?',
-                $item[0],
-                ['cup', 'kite', 'pen'],
-                'The picture shows a ' . $item[0] . '.',
-                'Look carefully at the picture.',
-                'en',
-                $item[3]
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Grammar Basics',
-                'Articles',
-                'Which phrase correctly names one ' . $item[0] . '?',
-                in_array($item[1], ['A'], true) ? 'an ' . $item[0] : 'a ' . $item[0],
-                ['the are ' . $item[0], 'is ' . $item[0], 'am ' . $item[0]],
-                'We use a or an before one thing.',
-                'Use "an" before a vowel sound.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Colors and Describing',
-                'Color words',
-                'Which option is the color word "' . $color . '"?',
-                $color,
-                ['run', 'sit', 'book'],
-                ucfirst($color) . ' is a color word.',
-                'Think of the colors you see.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Words and Vocabulary',
-                'Meaning words',
-                'Which word names an animal in the ' . $animalPlace . '?',
-                $item[2] === 'animal' ? $item[0] : 'dog',
-                ['red', 'book', 'run'],
-                'Animal words name living animals.',
-                'Think about living animals.',
-                'en',
-                $item[2] === 'animal' ? $item[3] : 'dog'
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Grammar Basics',
-                'Action words',
-                'Which word shows an action during ' . $actionSituation . '?',
-                $verb,
-                ['blue', 'table', 'Nepal'],
-                ucfirst($verb) . ' tells an action.',
-                'An action word tells what someone does.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Grammar Basics',
-                'Pronouns',
-                'Choose the pronoun in this sentence: "' . $pronoun . ' can read."',
-                $pronoun,
-                ['read', 'can', 'sentence'],
-                $pronoun . ' is used instead of a name.',
-                'A pronoun can replace a name.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Sentences',
-                'Simple sentences',
-                'Which is the complete sentence using "' . $verb . '"?',
-                $sentence,
+            // IMAGE — letter recognition card.
+            fn () => $this->mcq('English', 'Letters and Sounds', 'Letter recognition',
+                'Which letter is shown on the card?', $letter, $letterWrong,
+                'The card shows the letter ' . $letter . '.', 'Read the big letter.', 'en', 'letter-' . strtolower($letter)),
+            // IMAGE — picture word.
+            fn () => $this->mcq('English', 'Words and Vocabulary', 'Picture words',
+                'Which word matches the picture?', $w[0], $wordWrong,
+                'The picture shows a ' . $w[0] . '.', 'Look carefully at the picture.', 'en', $w[1]),
+            // IMAGE — beginning sound from a picture.
+            fn () => $this->mcq('English', 'Letters and Sounds', 'Beginning sounds',
+                'Which letter does the word in the picture start with?', $firstLetter, $firstWrong,
+                ucfirst($w[0]) . ' starts with ' . $firstLetter . '.', 'Say the first sound.', 'en', $w[1]),
+            // IMAGE — letter order on a card.
+            fn () => $this->mcq('English', 'Letters and Sounds', 'Letter order',
+                'Which letter comes right after the letter on the card?', $letterNext, $letterWrong,
+                $letterNext . ' comes after ' . $letter . '.', 'Say the alphabet in order.', 'en', 'letter-' . strtolower($letter)),
+            // TEXT — articles.
+            fn () => $this->mcq('English', 'Grammar Basics', 'Articles',
+                'Which is correct for one ' . $w[0] . '?', ($vowelStart ? 'an ' : 'a ') . $w[0],
+                [($vowelStart ? 'a ' : 'an ') . $w[0], 'the are ' . $w[0], 'is ' . $w[0]],
+                'Use "an" before a vowel sound, otherwise "a".', 'Listen to the first sound.', 'en'),
+            // TEXT — colour words.
+            fn () => $this->mcq('English', 'Colours and Describing', 'Colour words',
+                'Which one is a colour word?', $color, [$verb, 'book', 'run'],
+                ucfirst($color) . ' is a colour word.', 'Think of colours you see.', 'en'),
+            // TEXT — action words.
+            fn () => $this->mcq('English', 'Grammar Basics', 'Action words',
+                'Which word is an action word (verb)?', $verb, [$color, 'table', 'Nepal'],
+                ucfirst($verb) . ' tells an action.', 'An action word tells what someone does.', 'en'),
+            // TEXT — pronouns.
+            fn () => $this->mcq('English', 'Grammar Basics', 'Pronouns',
+                'Choose the pronoun in: "' . $pronoun . ' can ' . $verb . '."', $pronoun, [$verb, 'can', 'word'],
+                $pronoun . ' is used instead of a name.', 'A pronoun can replace a name.', 'en'),
+            // TEXT — simple sentence order.
+            fn () => $this->mcq('English', 'Sentences', 'Simple sentences',
+                'Which is the correct sentence?', $pronoun . ' can ' . $verb . '.',
                 [ucfirst($verb) . ' can ' . $pronoun . '.', 'Can ' . $verb . ' ' . $pronoun . '.', $pronoun . ' ' . $verb . ' can.'],
-                'A sentence has words in a clear order.',
-                'Read each option aloud.',
-                'en'
-            ),
-            fn () => $this->mcq(
-                'English',
-                'Reading Comprehension',
-                'Short text',
-                'Read: "' . $readerName . ' has a ' . $color . ' ' . $readerObject[0] . '." What does ' . $readerName . ' have?',
-                'a ' . $color . ' ' . $readerObject[0],
-                ['a blue book', 'a green tree', 'a small cat'],
-                'The sentence says ' . $readerName . ' has a ' . $color . ' ' . $readerObject[0] . '.',
-                'Find the thing named in the sentence.',
-                'en',
-                $readerObject[3]
-            ),
+                'A sentence puts words in a clear order.', 'Read each option aloud.', 'en'),
         ];
 
-        return $templates[($i + $difficulty) % count($templates)]();
+        return $templates[$i % count($templates)]();
     }
 
     private function nepaliQuestion(int $classNumber, int $difficulty, int $i): array
     {
-        $letters = ['क', 'ख', 'ग', 'घ', 'च', 'छ', 'ज', 'ट', 'ड', 'त', 'न', 'प', 'म', 'य', 'र', 'ल'];
-        $vowels = ['अ', 'आ', 'इ', 'ई', 'उ', 'ऊ', 'ए', 'ऐ', 'ओ', 'औ'];
-        $words = [
-            ['आमा', 'आ', 'family'],
-            ['घर', 'घ', 'house'],
-            ['माछा', 'म', 'fish'],
-            ['किताब', 'क', 'book'],
-            ['घाम', 'घ', 'sun'],
-            ['रुख', 'र', 'tree'],
+        $k = intdiv($i, 9);
+        $cCount = count($this->nepConsonants);
+        $vCount = count($this->nepVowels);
+        $dCount = count($this->nepDigits);
+
+        $cIdx = $k % $cCount;
+        $cons = $this->nepConsonants[$cIdx];
+        $consNext = $this->nepConsonants[($cIdx + 1) % $cCount];
+        $consWrong = [$this->nepConsonants[($cIdx + 5) % $cCount], $this->nepConsonants[($cIdx + 11) % $cCount], $this->nepConsonants[($cIdx + 17) % $cCount]];
+
+        $vIdx = $k % $vCount;
+        $vowel = $this->nepVowels[$vIdx];
+        $vowelWrong = [$this->nepVowels[($vIdx + 2) % $vCount], $this->nepVowels[($vIdx + 4) % $vCount], $this->nepVowels[($vIdx + 6) % $vCount]];
+
+        $dIdx = $k % $dCount;
+        $digit = $this->nepDigits[$dIdx];
+        $digitWrong = [$this->nepDigits[($dIdx + 3) % $dCount], $this->nepDigits[($dIdx + 7) % $dCount], $this->nepDigits[($dIdx + 11) % $dCount]];
+
+        // Nepali picture words mapped to existing icon assets.
+        $picWords = [
+            ['माछा', 'fish'], ['घर', 'house'], ['रुख', 'tree'], ['घाम', 'sun'], ['किताब', 'book'],
+            ['बिरालो', 'cat'], ['कुकुर', 'dog'], ['बल', 'ball'], ['डाक्टर', 'doctor'], ['विद्यालय', 'school'],
+            ['गाई', 'cow'], ['आँखा', 'eye'],
         ];
-        $word = $words[$i % count($words)];
-        $letter = $letters[$i % count($letters)];
-        $next = $letters[($i + 1) % count($letters)];
-        $vowel = $vowels[$i % count($vowels)];
+        $pCount = count($picWords);
+        $pw = $picWords[$k % $pCount];
+        $pwWrong = [$picWords[($k + 1) % $pCount][0], $picWords[($k + 2) % $pCount][0], $picWords[($k + 4) % $pCount][0]];
+
         $sentences = [
-            ['राम विद्यालय जान्छ।', 'विद्यालय', 'राम विद्यालय जान्छु।', ['राम विद्यालय जान्छु', 'राम विद्यालय जान्छु,', 'राम विद्यालय जान्छु?']],
-            ['सीता किताब पढ्छिन्।', 'किताब', 'सीता किताब पढ्छिन्।', ['सीता किताब पढ्छिन्', 'सीता किताब पढ्छिन्,', 'सीता किताब पढ्छिन्?']],
-            ['मिना पानी पिउँछिन्।', 'पानी', 'मिना पानी पिउँछिन्।', ['मिना पानी पिउँछिन्', 'मिना पानी पिउँछिन्,', 'मिना पानी पिउँछिन्?']],
-            ['गाई घाँस खान्छ।', 'घाँस', 'गाई घाँस खान्छ।', ['गाई घाँस खान्छ', 'गाई घाँस खान्छ,', 'गाई घाँस खान्छ?']],
-            ['बालक खेल्छ।', 'बालक', 'बालक खेल्छ।', ['बालक खेल्छ', 'बालक खेल्छ,', 'बालक खेल्छ?']],
-            ['आमा खाना पकाउनुहुन्छ।', 'खाना', 'आमा खाना पकाउनुहुन्छ।', ['आमा खाना पकाउनुहुन्छ', 'आमा खाना पकाउनुहुन्छ,', 'आमा खाना पकाउनुहुन्छ?']],
+            ['राम विद्यालय जान्छ।', 'विद्यालय'], ['सीता किताब पढ्छिन्।', 'किताब'], ['मिना पानी पिउँछिन्।', 'पानी'],
+            ['गाई घाँस खान्छ।', 'घाँस'], ['बालक खेल्छ।', 'बालक'], ['आमा खाना पकाउनुहुन्छ।', 'खाना'],
+            ['हामी विद्यालय जान्छौं।', 'विद्यालय'], ['चरा आकाशमा उड्छ।', 'चरा'], ['फूल बगैंचामा फुल्छ।', 'फूल'],
         ];
-        $sentenceData = $sentences[$i % count($sentences)];
-        $sentence = $sentenceData[0];
-        $sentenceAnswer = $sentenceData[1];
-        $matraWords = [
-            ['कि', 'ि', 'इ-कार'],
-            ['का', 'ा', 'आ-कार'],
-            ['कु', 'ु', 'उ-कार'],
-            ['के', 'े', 'ए-कार'],
-            ['को', 'ो', 'ओ-कार'],
-        ];
-        $matra = $matraWords[$i % count($matraWords)];
+        $sn = $sentences[$k % count($sentences)];
+        $matraWords = [['कि', 'ि', 'इ-कार'], ['का', 'ा', 'आ-कार'], ['कु', 'ु', 'उ-कार'], ['के', 'े', 'ए-कार'], ['को', 'ो', 'ओ-कार']];
+        $matra = $matraWords[$k % count($matraWords)];
 
         $templates = [
-            fn () => $this->mcq(
-                'Nepali',
-                'अक्षर चिनारी',
-                'व्यञ्जन अक्षर',
-                "'{$letter}' कुन प्रकारको अक्षर हो?",
-                'व्यञ्जन',
-                ['स्वर', 'अङ्क', 'शब्द'],
-                "'{$letter}' व्यञ्जन अक्षर हो।",
-                'क, ख, ग जस्ता अक्षर व्यञ्जन हुन्।',
-                'ne'
-            ),
-            fn () => $this->mcq(
-                'Nepali',
-                'अक्षर चिनारी',
-                'स्वर अक्षर',
-                "'{$vowel}' कुन प्रकारको अक्षर हो?",
-                'स्वर',
-                ['व्यञ्जन', 'अङ्क', 'वाक्य'],
-                "'{$vowel}' स्वर अक्षर हो।",
-                'अ, आ, इ जस्ता अक्षर स्वर हुन्।',
-                'ne'
-            ),
-            fn () => $this->mcq(
-                'Nepali',
-                'मात्रा र शब्द',
-                'मात्रा चिनारी',
-                "'{$matra[0]}' मा कुन मात्रा लागेको छ?",
-                $matra[1],
-                ['ा', 'ु', 'े'],
-                "'{$matra[0]}' मा {$matra[2]} मात्रा लागेको छ।",
-                'अक्षरमा जोडिएको चिन्ह हेर।',
-                'ne'
-            ),
-            fn () => $this->mcq(
-                'Nepali',
-                'शब्द चिनारी',
-                'पहिलो अक्षर',
-                "'{$word[0]}' शब्द कुन अक्षरबाट सुरु हुन्छ?",
-                $word[1],
-                ['न', 'प', 'ल'],
-                "'{$word[0]}' शब्द {$word[1]} बाट सुरु हुन्छ।",
-                'शब्दको पहिलो आवाज सुन।',
-                'ne',
-                $word[2]
-            ),
-            fn () => $this->mcq(
-                'Nepali',
-                'वाक्य अभ्यास',
-                'वाक्य बुझाइ',
-                "वाक्य पढ: '{$sentence}' यस वाक्यमा मुख्य शब्द कुन हो?",
-                $sentenceAnswer,
-                ['ढोका', 'कापी', 'बाटो'],
-                "वाक्यमा {$sentenceAnswer} शब्द आएको छ।",
-                'वाक्य ध्यान दिएर पढ।',
-                'ne'
-            ),
-            fn () => $this->mcq(
-                'Nepali',
-                'विराम चिन्ह',
-                'पूर्णविराम',
-                "'{$sentenceData[2]}' वाक्यको सही अन्त्य कुन हो?",
-                $sentenceData[2],
-                $sentenceData[3],
-                'सामान्य वाक्यको अन्त्यमा पूर्णविराम लाग्छ।',
-                'वाक्यको अन्तिम चिन्ह हेर।',
-                'ne'
-            ),
-            fn () => $this->mcq(
-                'Nepali',
-                'अक्षर क्रम',
-                'पछि आउने अक्षर',
-                "'{$letter}' पछि कुन अक्षर आउँछ?",
-                $next,
-                [$letter, 'अ', 'म'],
-                "अक्षर क्रममा {$letter} पछि {$next} आउँछ।",
-                'अक्षरहरू क्रमसँग भन।',
-                'ne'
-            ),
+            // IMAGE — consonant recognition card.
+            fn () => $this->mcq('Nepali', 'अक्षर चिनारी', 'व्यञ्जन पहिचान',
+                'तलको कार्डमा देखाइएको अक्षर कुन हो?', $cons, $consWrong,
+                "यो अक्षर '{$cons}' हो।", 'कार्डमा लेखिएको अक्षर हेर।', 'ne', 'akshar-c' . $cIdx),
+            // IMAGE — vowel recognition card.
+            fn () => $this->mcq('Nepali', 'अक्षर चिनारी', 'स्वर पहिचान',
+                'तलको कार्डमा कुन स्वर अक्षर छ?', $vowel, $vowelWrong,
+                "यो स्वर अक्षर '{$vowel}' हो।", 'स्वर अक्षर हेर।', 'ne', 'akshar-v' . $vIdx),
+            // IMAGE — Devanagari numeral card.
+            fn () => $this->mcq('Nepali', 'अङ्क चिनारी', 'अङ्क पहिचान',
+                'तलको कार्डमा कुन अङ्क छ?', $digit, $digitWrong,
+                "यो अङ्क '{$digit}' हो।", 'कार्डको अङ्क पढ।', 'ne', 'anka-' . $dIdx),
+            // IMAGE — picture word.
+            fn () => $this->mcq('Nepali', 'शब्द चिनारी', 'चित्र शब्द',
+                'यो चित्रमा के देखाइएको छ?', $pw[0], $pwWrong,
+                "चित्रमा {$pw[0]} छ।", 'चित्र राम्ररी हेर।', 'ne', $pw[1]),
+            // IMAGE — letter order (card of the letter).
+            fn () => $this->mcq('Nepali', 'अक्षर क्रम', 'पछि आउने अक्षर',
+                "कार्डमा देखाइएको '{$cons}' पछि कुन अक्षर आउँछ?", $consNext, $consWrong,
+                "अक्षर क्रममा {$cons} पछि {$consNext} आउँछ।", 'अक्षरहरू क्रमसँग भन।', 'ne', 'akshar-c' . $cIdx),
+            // TEXT — vowel vs consonant type.
+            fn () => $this->mcq('Nepali', 'अक्षर चिनारी', 'अक्षरको प्रकार',
+                "'{$vowel}' कुन प्रकारको अक्षर हो?", 'स्वर', ['व्यञ्जन', 'अङ्क', 'वाक्य'],
+                "'{$vowel}' स्वर अक्षर हो।", 'अ, आ, इ जस्ता अक्षर स्वर हुन्।', 'ne'),
+            // TEXT — main word of a sentence.
+            fn () => $this->mcq('Nepali', 'वाक्य अभ्यास', 'वाक्य बुझाइ',
+                "वाक्य पढ: '{$sn[0]}' यस वाक्यमा मुख्य शब्द कुन हो?", $sn[1], ['ढोका', 'कापी', 'बाटो'],
+                "वाक्यमा {$sn[1]} शब्द आएको छ।", 'वाक्य ध्यान दिएर पढ।', 'ne'),
+            // TEXT — matra.
+            fn () => $this->mcq('Nepali', 'मात्रा र शब्द', 'मात्रा चिनारी',
+                "'{$matra[0]}' मा कुन मात्रा लागेको छ?", $matra[1], ['ा', 'ु', 'े'],
+                "'{$matra[0]}' मा {$matra[2]} मात्रा लागेको छ।", 'अक्षरमा जोडिएको चिन्ह हेर।', 'ne'),
         ];
 
-        return $templates[($i + $difficulty) % count($templates)]();
+        return $templates[$i % count($templates)]();
     }
 
     private function seriferoQuestion(int $classNumber, int $difficulty, int $i): array
@@ -979,8 +936,43 @@ class GenerateClassOneQuestionBank extends Command
         $folder = public_path('quiz-question-images/' . $classSlug);
         File::ensureDirectoryExists($folder);
 
+        // Counting pictures (1..60), picture addition (a+b) and comparison (top vs bottom)
+        // across every object — the backbone of the image questions.
+        foreach (array_keys($this->countingObjects()) as $object) {
+            foreach (range(1, 60) as $count) {
+                File::put($folder . "/count-{$object}-{$count}.svg", $this->countingSvg($object, $count));
+            }
+            foreach (range(1, 6) as $a) {
+                foreach (range(1, 6) as $b) {
+                    File::put($folder . "/add-{$object}-{$a}-{$b}.svg", $this->additionSvg($object, $a, $b));
+                }
+            }
+            foreach (range(3, 7) as $a) {
+                foreach (range(1, 3) as $b) {
+                    File::put($folder . "/compare-{$object}-{$a}-{$b}.svg", $this->compareSvg($object, $a, $b));
+                }
+            }
+        }
+        // Alias kept for older english picture templates.
         foreach (range(1, 20) as $count) {
-            File::put($folder . "/count-apples-{$count}.svg", $this->countSvg($count));
+            File::put($folder . "/count-apples-{$count}.svg", $this->countingSvg('apple', $count));
+        }
+        // Big single A-Z letters and numerals 0..20 for recognition questions.
+        foreach (range('a', 'z') as $ch) {
+            File::put($folder . '/letter-' . $ch . '.svg', $this->cardSvg(strtoupper($ch), '#4338ca'));
+        }
+        foreach (range(0, 20) as $num) {
+            File::put($folder . "/number-{$num}.svg", $this->cardSvg((string) $num, '#0e7490'));
+        }
+        // Devanagari letter / vowel / numeral cards for Nepali recognition questions.
+        foreach ($this->nepConsonants as $idx => $ch) {
+            File::put($folder . "/akshar-c{$idx}.svg", $this->cardSvg($ch, '#b91c1c'));
+        }
+        foreach ($this->nepVowels as $idx => $ch) {
+            File::put($folder . "/akshar-v{$idx}.svg", $this->cardSvg($ch, '#9333ea'));
+        }
+        foreach ($this->nepDigits as $idx => $ch) {
+            File::put($folder . "/anka-{$idx}.svg", $this->cardSvg($ch, '#0e7490'));
         }
 
         $icons = [
@@ -1015,17 +1007,86 @@ class GenerateClassOneQuestionBank extends Command
         }
     }
 
-    private function countSvg(int $count): string
+    /** Object glyphs available for counting pictures. */
+    private function countingObjects(): array
+    {
+        return [
+            'apple' => 'apple', 'star' => 'star', 'ball' => 'ball', 'leaf' => 'leaf',
+            'flower' => 'flower', 'fish' => 'fish', 'balloon' => 'balloon', 'banana' => 'banana',
+            'grape' => 'grape', 'cup' => 'cup', 'kite' => 'kite', 'drum' => 'drum',
+            'heart' => 'heart', 'car' => 'car', 'cookie' => 'cookie', 'pencil' => 'pencil',
+        ];
+    }
+
+    private function countingSvg(string $object, int $count): string
     {
         $items = '';
         for ($i = 0; $i < $count; $i++) {
-            $x = 34 + (($i % 10) * 19);
-            $y = 44 + ((int) floor($i / 10) * 48);
-            $items .= '<circle cx="' . $x . '" cy="' . $y . '" r="8" fill="#ef4444"/>';
-            $items .= '<path d="M' . ($x + 1) . ' ' . ($y - 8) . 'c5-9 11-10 15-8" stroke="#16a34a" stroke-width="3" fill="none"/>';
+            $x = 26 + (($i % 10) * 21);
+            $y = 34 + ((int) floor($i / 10) * 30);
+            $items .= $this->countGlyph($object, $x, $y);
         }
 
         return $this->svgWrap($items);
+    }
+
+    private function countGlyph(string $object, int $x, int $y): string
+    {
+        return match ($object) {
+            'star' => '<polygon points="' . $x . ',' . ($y - 9) . ' ' . ($x + 3) . ',' . ($y - 2) . ' ' . ($x + 9) . ',' . ($y - 2) . ' ' . ($x + 4) . ',' . ($y + 3) . ' ' . ($x + 6) . ',' . ($y + 9) . ' ' . $x . ',' . ($y + 5) . ' ' . ($x - 6) . ',' . ($y + 9) . ' ' . ($x - 4) . ',' . ($y + 3) . ' ' . ($x - 9) . ',' . ($y - 2) . ' ' . ($x - 3) . ',' . ($y - 2) . '" fill="#f59e0b"/>',
+            'ball' => '<circle cx="' . $x . '" cy="' . $y . '" r="8" fill="#f97316"/><path d="M' . ($x - 8) . ' ' . $y . 'h16" stroke="#fff" stroke-width="2"/>',
+            'leaf' => '<ellipse cx="' . $x . '" cy="' . $y . '" rx="9" ry="5" fill="#22c55e"/><path d="M' . ($x - 9) . ' ' . $y . 'h18" stroke="#15803d" stroke-width="1.5"/>',
+            'flower' => '<circle cx="' . $x . '" cy="' . ($y - 6) . '" r="4" fill="#ec4899"/><circle cx="' . ($x + 6) . '" cy="' . $y . '" r="4" fill="#ec4899"/><circle cx="' . $x . '" cy="' . ($y + 6) . '" r="4" fill="#ec4899"/><circle cx="' . ($x - 6) . '" cy="' . $y . '" r="4" fill="#ec4899"/><circle cx="' . $x . '" cy="' . $y . '" r="3" fill="#fde047"/>',
+            'fish' => '<ellipse cx="' . $x . '" cy="' . $y . '" rx="9" ry="6" fill="#38bdf8"/><polygon points="' . ($x + 8) . ',' . $y . ' ' . ($x + 14) . ',' . ($y - 5) . ' ' . ($x + 14) . ',' . ($y + 5) . '" fill="#0ea5e9"/>',
+            'balloon' => '<ellipse cx="' . $x . '" cy="' . ($y - 2) . '" rx="7" ry="9" fill="#a855f7"/><path d="M' . $x . ' ' . ($y + 7) . 'v6" stroke="#6b7280" stroke-width="1.5"/>',
+            'banana' => '<path d="M' . ($x - 8) . ' ' . ($y - 4) . 'q8 13 16 0 q-8 8 -16 0z" fill="#eab308"/>',
+            'grape' => '<circle cx="' . ($x - 3) . '" cy="' . ($y + 2) . '" r="4" fill="#7c3aed"/><circle cx="' . ($x + 3) . '" cy="' . ($y + 2) . '" r="4" fill="#7c3aed"/><circle cx="' . $x . '" cy="' . ($y - 3) . '" r="4" fill="#7c3aed"/>',
+            'cup' => '<rect x="' . ($x - 6) . '" y="' . ($y - 6) . '" width="12" height="13" rx="2" fill="#0ea5e9"/><path d="M' . ($x + 6) . ' ' . ($y - 3) . 'h4v6h-4" stroke="#0369a1" stroke-width="2" fill="none"/>',
+            'kite' => '<polygon points="' . $x . ',' . ($y - 9) . ' ' . ($x + 7) . ',' . $y . ' ' . $x . ',' . ($y + 9) . ' ' . ($x - 7) . ',' . $y . '" fill="#f43f5e"/>',
+            'drum' => '<rect x="' . ($x - 8) . '" y="' . ($y - 5) . '" width="16" height="12" rx="2" fill="#d97706"/><path d="M' . ($x - 8) . ' ' . ($y - 5) . 'l16 12M' . ($x + 8) . ' ' . ($y - 5) . 'l-16 12" stroke="#fde68a" stroke-width="1.5"/>',
+            'heart' => '<path d="M' . $x . ' ' . ($y + 7) . ' C' . ($x - 9) . ' ' . ($y - 2) . ' ' . ($x - 4) . ' ' . ($y - 9) . ' ' . $x . ' ' . ($y - 3) . ' C' . ($x + 4) . ' ' . ($y - 9) . ' ' . ($x + 9) . ' ' . ($y - 2) . ' ' . $x . ' ' . ($y + 7) . ' Z" fill="#e11d48"/>',
+            'car' => '<rect x="' . ($x - 9) . '" y="' . ($y - 2) . '" width="18" height="7" rx="2" fill="#2563eb"/><rect x="' . ($x - 5) . '" y="' . ($y - 7) . '" width="10" height="6" rx="2" fill="#60a5fa"/><circle cx="' . ($x - 5) . '" cy="' . ($y + 6) . '" r="2.5" fill="#111827"/><circle cx="' . ($x + 5) . '" cy="' . ($y + 6) . '" r="2.5" fill="#111827"/>',
+            'cookie' => '<circle cx="' . $x . '" cy="' . $y . '" r="8" fill="#b45309"/><circle cx="' . ($x - 3) . '" cy="' . ($y - 2) . '" r="1.5" fill="#422006"/><circle cx="' . ($x + 3) . '" cy="' . ($y + 1) . '" r="1.5" fill="#422006"/><circle cx="' . $x . '" cy="' . ($y + 4) . '" r="1.5" fill="#422006"/>',
+            'pencil' => '<rect x="' . ($x - 2) . '" y="' . ($y - 8) . '" width="5" height="13" rx="1" fill="#f59e0b"/><polygon points="' . ($x - 2) . ',' . ($y + 5) . ' ' . ($x + 3) . ',' . ($y + 5) . ' ' . ($x + 0.5) . ',' . ($y + 9) . '" fill="#92400e"/>',
+            default => '<circle cx="' . $x . '" cy="' . $y . '" r="8" fill="#ef4444"/><path d="M' . $x . ' ' . ($y - 8) . 'q4-7 9-4" stroke="#15803d" stroke-width="2" fill="none"/>',
+        };
+    }
+
+    private function additionSvg(string $object, int $a, int $b): string
+    {
+        $items = '';
+        for ($i = 0; $i < $a; $i++) {
+            $items .= $this->countGlyph($object, 26 + (($i % 3) * 22), 46 + (intdiv($i, 3) * 30));
+        }
+        $items .= '<text x="108" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="#334155">+</text>';
+        for ($i = 0; $i < $b; $i++) {
+            $items .= $this->countGlyph($object, 150 + (($i % 3) * 22), 46 + (intdiv($i, 3) * 30));
+        }
+
+        return $this->svgWrap($items);
+    }
+
+    private function compareSvg(string $object, int $a, int $b): string
+    {
+        $items = '';
+        for ($i = 0; $i < $a; $i++) {
+            $items .= $this->countGlyph($object, 26 + (($i % 7) * 28), 48);
+        }
+        $items .= '<line x1="16" y1="90" x2="224" y2="90" stroke="#94a3b8" stroke-width="2"/>';
+        for ($i = 0; $i < $b; $i++) {
+            $items .= $this->countGlyph($object, 26 + (($i % 7) * 28), 134);
+        }
+
+        return $this->svgWrap($items);
+    }
+
+    private function cardSvg(string $text, string $color): string
+    {
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180" role="img">'
+            . '<rect width="240" height="180" rx="18" fill="#f8fafc"/>'
+            . '<rect x="72" y="30" width="96" height="120" rx="16" fill="#ffffff" stroke="' . $color . '" stroke-width="5"/>'
+            . '<text x="120" y="98" text-anchor="middle" font-family="Arial, sans-serif" font-size="76" font-weight="bold" fill="' . $color . '">' . htmlspecialchars($text, ENT_QUOTES) . '</text>'
+            . '</svg>';
     }
 
     private function svgWrap(string $body): string

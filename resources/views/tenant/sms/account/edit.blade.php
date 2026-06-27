@@ -55,6 +55,12 @@
                                 <span class="text-muted">Username</span>
                                 <strong class="text-truncate">{{ $getRecord->username ?: '-' }}</strong>
                             </div>
+                            @foreach (($academic['rows'] ?? []) as $metaLabel => $metaValue)
+                                <div class="account-meta-row">
+                                    <span class="text-muted">{{ $metaLabel }}</span>
+                                    <strong class="text-truncate">{{ $metaValue }}</strong>
+                                </div>
+                            @endforeach
                         </div>
 
                         <a href="{{ $portal['password'] }}" class="btn btn-outline-secondary w-100 mt-3">

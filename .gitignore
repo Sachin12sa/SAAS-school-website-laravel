@@ -37,3 +37,5 @@ backup_*.sql
 # FUSE filesystem artifacts (deleted-but-open files) — never real source
 .fuse_hidden*
 **/.fuse_hidden*
+# Generated quiz question images (thousands of SVGs) — regenerate via quiz:generate-class-one-bank
+/public/quiz-question-images

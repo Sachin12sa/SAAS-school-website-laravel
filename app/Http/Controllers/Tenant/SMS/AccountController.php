@@ -17,7 +17,50 @@ class AccountController extends Controller
             'getRecord' => auth()->user(),
             'header_title' => 'My Account',
             'portal' => $this->portal(),
+            'academic' => $this->academicDetails(auth()->user()),
         ]);
+    }
+
+    /**
+     * Academic identity rows for a student's account page: school class/section for
+     * a regular student, or programme/batch for a higher-ed student.
+     */
+    private function academicDetails($user): array
+    {
+        if ((int) $user->user_type !== 3) {
+            return [];
+        }
+
+        // Higher-ed students have no class_id; they enrol into a programme + batch.
+        if (! $user->class_id && method_exists($user, 'programEnrollments')) {
+            $enrollment = $user->programEnrollments()->with(['program', 'batch'])
+                ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+                ->latest('id')
+                ->first();
+
+            if ($enrollment) {
+                return [
+                    'label' => 'Programme',
+                    'rows' => array_filter([
+                        'Programme' => optional($enrollment->program)->name,
+                        'Batch' => optional($enrollment->batch)->name,
+                        'Enrollment No.' => $enrollment->enrollment_number,
+                    ]),
+                ];
+            }
+        }
+
+        $user->loadMissing(['myClass', 'mySection']);
+
+        return [
+            'label' => 'Class',
+            'rows' => array_filter([
+                'Class' => optional($user->myClass)->name,
+                'Section' => optional($user->mySection)->name,
+                'Roll No.' => $user->roll_number,
+                'Admission No.' => $user->admission_number,
+            ]),
+        ];
     }
 
     public function update(Request $request)

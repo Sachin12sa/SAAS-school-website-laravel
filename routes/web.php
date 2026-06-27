@@ -192,6 +192,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
             Route::get('questions/create', [SuperAdminQuizQuestionBankController::class, 'create'])->name('questions.create');
             Route::post('questions', [SuperAdminQuizQuestionBankController::class, 'store'])->name('questions.store');
             Route::post('questions/bulk-action', [SuperAdminQuizQuestionBankController::class, 'bulkAction'])->name('questions.bulk-action');
+            Route::post('questions/publish-all', [SuperAdminQuizQuestionBankController::class, 'publishAll'])->name('questions.publish-all');
             Route::patch('questions/{question}/review', [SuperAdminQuizQuestionBankController::class, 'reviewAction'])->name('questions.review-action');
             Route::get('questions/{question}/edit', [SuperAdminQuizQuestionBankController::class, 'edit'])->name('questions.edit');
             Route::put('questions/{question}', [SuperAdminQuizQuestionBankController::class, 'update'])->name('questions.update');

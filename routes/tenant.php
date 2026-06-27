@@ -195,6 +195,10 @@ Route::get('/reports/hostel-occupancy', [OperationalReportController::class, 'ho
 Route::get('/reports/transport-finance', [OperationalReportController::class, 'transportFinance'])->middleware('check_feature:transport')->name('reports.transport-finance');
 
 Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
+    Route::get('settings', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\SettingsController::class, 'index'])->name('settings.index');
+    Route::post('settings/access', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\SettingsController::class, 'updateAccess'])->name('settings.access');
+    Route::post('settings/templates', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\SettingsController::class, 'saveTemplate'])->name('settings.template.save');
+    Route::post('settings/templates/reset', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\SettingsController::class, 'resetTemplate'])->name('settings.template.reset');
     Route::get('subjects', [\App\Http\Controllers\Tenant\SMS\Admin\QuizSubjectController::class, 'index'])->name('subjects.index');
     Route::post('subjects', [\App\Http\Controllers\Tenant\SMS\Admin\QuizSubjectController::class, 'update'])->name('subjects.update');
     Route::get('competitions', [\App\Http\Controllers\Tenant\SMS\Admin\Quiz\CompetitionController::class, 'index'])->name('competitions.index');
@@ -1718,6 +1722,7 @@ Route::prefix('sms')->name('sms.')->middleware(['auth', 'tenant_auth', 'check_fe
         Route::prefix('quiz')->name('quiz.')->middleware('tenant_addon:quiz_competition')->group(function () {
             Route::get('practice', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'index'])->name('practice.index');
             Route::post('practice/start', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'start'])->name('practice.start');
+            Route::post('practice/subjects', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'saveSubjects'])->name('practice.subjects');
             Route::get('practice/{attempt}', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'show'])->name('practice.show');
             Route::post('practice/{attempt}/answer', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'answer'])->name('practice.answer');
             Route::post('practice/{attempt}/submit', [\App\Http\Controllers\Tenant\SMS\Student\Quiz\PracticeController::class, 'submit'])->name('practice.submit');

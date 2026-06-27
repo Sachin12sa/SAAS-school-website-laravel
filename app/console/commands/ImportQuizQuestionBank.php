@@ -56,14 +56,19 @@ class ImportQuizQuestionBank extends Command
 
         foreach ($classes as $classNumber) {
             $classSlug = 'class-' . str_pad((string) $classNumber, 2, '0', STR_PAD_LEFT);
-            $classFolder = $base . DIRECTORY_SEPARATOR . $classSlug;
 
-            if (! File::isDirectory($classFolder)) {
-                $stats['errors'][] = "{$classSlug}: folder not found.";
+            // Support a flat base (class-XX/...) AND the QUIZ General/Local/Optional split.
+            $files = [];
+            foreach (['', 'General/', 'Local/', 'Optional/'] as $category) {
+                $files = array_merge($files, File::glob($base . '/' . $category . $classSlug . '/difficulty-*/*.csv'));
+            }
+
+            if (empty($files)) {
+                $stats['errors'][] = "{$classSlug}: no CSV files found.";
                 continue;
             }
 
-            foreach (File::glob($classFolder . '/difficulty-*/*.csv') as $file) {
+            foreach ($files as $file) {
                 $this->importFile($file, $classNumber, $status, $stats);
             }
         }
@@ -188,10 +193,18 @@ class ImportQuizQuestionBank extends Command
         DB::transaction(function () use ($records, $status, &$stats) {
             $now = now();
             $questionTexts = collect($records)->pluck('question_text')->map(fn ($text) => trim((string) $text))->all();
-            $existing = DB::table('quiz_questions')
+            // Identity = text + image + answer. Picture questions share a prompt
+            // ("How many apples?") but differ by image and answer, so de-duping on
+            // text alone would wrongly collapse them into one row.
+            $existing = [];
+            DB::table('quiz_questions')
                 ->whereNull('tenant_id')
                 ->whereIn('question_text', $questionTexts)
-                ->pluck('id', 'question_text');
+                ->get(['id', 'class_id', 'question_text', 'question_image_url', 'correct_answer_json'])
+                ->each(function ($row) use (&$existing) {
+                    $answer = json_decode((string) $row->correct_answer_json, true)['answer'] ?? '';
+                    $existing[$row->class_id . '|' . $row->question_text . '|' . ((string) $row->question_image_url) . '|' . $answer] = $row->id;
+                });
 
             foreach ($records as $record) {
                 $stats['rows']++;
@@ -232,8 +245,9 @@ class ImportQuizQuestionBank extends Command
                     'updated_at' => $now,
                 ];
 
-                if ($existing->has($questionText)) {
-                    DB::table('quiz_questions')->where('id', $existing[$questionText])->update($payload);
+                $identity = $classId . '|' . $questionText . '|' . ((string) $this->nullable($record['question_image_url'] ?? null)) . '|' . strtoupper(trim((string) $record['correct_answer']));
+                if (isset($existing[$identity])) {
+                    DB::table('quiz_questions')->where('id', $existing[$identity])->update($payload);
                     $stats['updated']++;
                     continue;
                 }

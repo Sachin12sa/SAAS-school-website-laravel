@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class QuestionSelectionService
 {
-    public function selectForRules(User $student, int $classId, ?int $subjectId, array $rules): Collection
+    public function selectForRules(User $student, int $classId, ?int $subjectId, array $rules, ?array $allowedSubjectIds = null): Collection
     {
         $recentIds = StudentQuestionHistory::where('student_id', $student->id)
             ->latest('attempted_at')
@@ -26,7 +26,7 @@ class QuestionSelectionService
                 continue;
             }
 
-            $pool = $this->poolQuery($classId, $subjectId, (int) $rule['min'], (int) $rule['max'])
+            $pool = $this->poolQuery($classId, $subjectId, (int) $rule['min'], (int) $rule['max'], $allowedSubjectIds)
                 ->when($recentIds, fn ($q) => $q->whereNotIn('id', $recentIds))
                 ->orderBy('usage_count')
                 ->orderByDesc('quality_score')
@@ -34,7 +34,7 @@ class QuestionSelectionService
                 ->get();
 
             if ($pool->count() < $needed) {
-                $pool = $this->poolQuery($classId, $subjectId, (int) $rule['min'], (int) $rule['max'])
+                $pool = $this->poolQuery($classId, $subjectId, (int) $rule['min'], (int) $rule['max'], $allowedSubjectIds)
                     ->orderBy('usage_count')
                     ->orderByDesc('quality_score')
                     ->limit(max($needed * 8, 80))
@@ -55,12 +55,14 @@ class QuestionSelectionService
         return $selected->unique('id')->shuffle()->values();
     }
 
-    private function poolQuery(int $classId, ?int $subjectId, int $minDifficulty, int $maxDifficulty)
+    private function poolQuery(int $classId, ?int $subjectId, int $minDifficulty, int $maxDifficulty, ?array $allowedSubjectIds = null)
     {
         return QuizQuestion::withoutGlobalScope('tenant')
             ->published()
             ->where('class_id', $classId)
             ->when($subjectId, fn ($query) => $query->where('subject_id', $subjectId))
+            // "All subjects" → restrict to the subjects the student actually studies.
+            ->when(! $subjectId && ! empty($allowedSubjectIds), fn ($query) => $query->whereIn('subject_id', $allowedSubjectIds))
             ->whereBetween('difficulty_score', [$minDifficulty, $maxDifficulty])
             ->where(function ($query) {
                 $query->whereNull('tenant_id');

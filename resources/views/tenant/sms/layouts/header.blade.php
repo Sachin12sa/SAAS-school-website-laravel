@@ -2609,6 +2609,7 @@
                         </a>
                         <ul class="nav nav-treeview">
                             @foreach ([
+                                ['admin.quiz.settings.index',      'bi-gear-fill',          'Settings'],
                                 ['admin.quiz.subjects.index',      'bi-list-check',         'Subjects'],
                                 ['admin.quiz.competitions.index',  'bi-trophy-fill',        'Competitions'],
                                 ['admin.quiz.leaderboards.index',  'bi-bar-chart-fill',     'Leaderboards'],
@@ -3089,8 +3090,12 @@
                             ->where('addon_slug', 'quiz_competition')
                             ->active()
                             ->exists();
+                        // Quiz is a Grade 1-10 product — hidden for pre-primary, higher-ed and
+                        // unassigned students, and for grades/classes the admin disabled in Quiz Settings.
+                        $quizGradeEligible = $quizAddonActive
+                            && app(\App\Services\Quiz\QuizAccessService::class)->studentEligible(auth()->user());
                     @endphp
-                    @if($quizAddonActive)
+                    @if($quizGradeEligible)
                         <li class="nav-item"><a href="{{ route('sms.student.quiz.practice.index') }}"
                                 class="nav-link {{ request()->routeIs('sms.student.quiz.practice.*') ? 'active' : '' }}"><i
                                     class="nav-icon bi bi-lightning-charge-fill"></i>

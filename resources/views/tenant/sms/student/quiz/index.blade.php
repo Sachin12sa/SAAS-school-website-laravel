@@ -12,6 +12,30 @@
     @if($errors->any())
         <div class="alert alert-danger">{{ $errors->first() }}</div>
     @endif
+    @if(session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    @if($selectableOptionals->isNotEmpty())
+        <div class="card mb-4">
+            <div class="card-header"><strong>My Optional Subjects</strong></div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">Tick the optional subjects you study. Your quiz — including “All subjects” — will only use the subjects you take.</p>
+                <form method="POST" action="{{ route('sms.student.quiz.practice.subjects') }}">
+                    @csrf
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach($selectableOptionals as $opt)
+                            <label class="border rounded px-3 py-2 d-inline-flex align-items-center gap-2" style="cursor:pointer">
+                                <input type="checkbox" name="subjects[]" value="{{ $opt->id }}" @checked(in_array($opt->id, $chosenOptionalIds))>
+                                {{ $opt->name }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">Save my subjects</button>
+                </form>
+            </div>
+        </div>
+    @endif
 
     <div class="row g-4">
         <div class="col-lg-5">

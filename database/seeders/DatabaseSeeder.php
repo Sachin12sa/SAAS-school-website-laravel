@@ -30,7 +30,10 @@ class DatabaseSeeder extends Seeder
         // ── 3. Add-on catalog (health, inventory, AI tiers) ───────────────────
         $this->call(AddonCatalogSeeder::class);
 
-        // ── 4. Demo School Tenant + all website content ───────────────────────
+        // ── 4. Global quiz templates (practice + competition modes) ───────────
+        $this->call(QuizTemplateSeeder::class);
+
+        // ── 5. Demo School Tenant + all website content ───────────────────────
         $this->call(TenantWebsiteSeeder::class);
     }
 }
