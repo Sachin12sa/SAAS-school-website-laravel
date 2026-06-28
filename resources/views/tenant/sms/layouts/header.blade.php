@@ -32,7 +32,7 @@
     $__className = null;
     $__sectionName = null;
     if ($__type == 3) {
-        $__className = $__u->class?->name;
+        $__className = $__u->myClass?->name;
         $__sectionName = $__u->section?->name;
     }
 
