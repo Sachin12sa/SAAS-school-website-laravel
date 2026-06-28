@@ -21,6 +21,52 @@ class NotificationPreference extends Model
         'ai_briefing' => 'AI Morning Briefing',
     ];
 
+    /**
+     * The delivery channels, keyed by the column they map to.
+     * The view renders only the channels returned by visibleChannelsFor().
+     */
+    public const CHANNELS = [
+        'database_enabled' => ['label' => 'App',    'icon' => 'bi-bell-fill',       'title' => 'In-app bell notifications'],
+        'push_enabled'     => ['label' => 'Push',   'icon' => 'bi-phone-fill',      'title' => 'Mobile & browser push'],
+        'mail_enabled'     => ['label' => 'Mail',   'icon' => 'bi-envelope-fill',   'title' => 'Email'],
+        'sms_enabled'      => ['label' => 'SMS',    'icon' => 'bi-chat-dots-fill',  'title' => 'SMS text message'],
+        'digest_enabled'   => ['label' => 'Digest', 'icon' => 'bi-collection-fill', 'title' => 'Daily digest summary'],
+    ];
+
+    /**
+     * Which channels a given user_type may manage.
+     *
+     * Admins and staff (1, 2) get the full matrix (App / Push / Mail / SMS / Digest).
+     * Everyone else gets a simple App + Push + Mail set — SMS costs the school money and
+     * Digest is an admin-facing roll-up, so those are not exposed to students/parents.
+     */
+    public static function visibleChannelsFor(int $userType): array
+    {
+        if (in_array($userType, [1, 2], true)) {
+            return array_keys(self::CHANNELS);
+        }
+
+        return ['database_enabled', 'push_enabled', 'mail_enabled'];
+    }
+
+    /**
+     * Which notification categories are relevant to a given user_type.
+     * Keeps each role's preferences panel scoped to alerts they can actually receive.
+     */
+    public static function visibleCategoriesFor(int $userType): array
+    {
+        $keys = match ($userType) {
+            1, 2    => array_keys(self::CATEGORIES),                                                      // admin / staff: everything
+            3       => ['general', 'attendance', 'homework', 'assignment', 'exam', 'fee', 'notice', 'emergency'], // student
+            4       => ['general', 'attendance', 'exam', 'fee', 'notice', 'emergency'],                   // parent
+            5       => ['general', 'fee', 'notice', 'emergency'],                                         // accountant
+            6       => ['general', 'notice', 'emergency'],                                                // librarian
+            default => ['general', 'notice', 'emergency'],
+        };
+
+        return array_intersect_key(self::CATEGORIES, array_flip($keys));
+    }
+
     protected $fillable = [
         'tenant_id',
         'user_id',

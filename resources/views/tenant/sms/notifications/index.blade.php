@@ -341,31 +341,24 @@
                             ];
                         @endphp
 
+                        @php
+                            // Channels & categories are scoped to the user's role by the
+                            // controller — admins see the full matrix, others a simpler set.
+                            $channelMeta = \App\Models\NotificationPreference::CHANNELS;
+                            $prefCols = '1fr repeat(' . count($channels) . ', 40px)';
+                        @endphp
+
                         <div class="pref-table">
 
                             {{-- Header --}}
-                            <div class="pref-row pref-head-row">
+                            <div class="pref-row pref-head-row" style="grid-template-columns:{{ $prefCols }};">
                                 <div></div>
-                                <div class="pref-col-head" title="In-app bell notifications">
-                                    <i class="bi bi-bell-fill"></i>
-                                    <span>App</span>
-                                </div>
-                                <div class="pref-col-head" title="Mobile & browser push">
-                                    <i class="bi bi-phone-fill"></i>
-                                    <span>Push</span>
-                                </div>
-                                <div class="pref-col-head" title="Email">
-                                    <i class="bi bi-envelope-fill"></i>
-                                    <span>Mail</span>
-                                </div>
-                                <div class="pref-col-head" title="SMS text message">
-                                    <i class="bi bi-chat-dots-fill"></i>
-                                    <span>SMS</span>
-                                </div>
-                                <div class="pref-col-head" title="Daily digest summary">
-                                    <i class="bi bi-collection-fill"></i>
-                                    <span>Digest</span>
-                                </div>
+                                @foreach ($channels as $channel)
+                                    <div class="pref-col-head" title="{{ $channelMeta[$channel]['title'] }}">
+                                        <i class="bi {{ $channelMeta[$channel]['icon'] }}"></i>
+                                        <span>{{ $channelMeta[$channel]['label'] }}</span>
+                                    </div>
+                                @endforeach
                             </div>
 
                             {{-- Category rows --}}
@@ -374,7 +367,7 @@
                                     $pref = $preferences[$category];
                                     $meta = $catMeta[$category] ?? ['icon' => 'bi-bell', 'color' => '#64748b', 'bg' => 'rgba(100,116,139,.1)'];
                                 @endphp
-                                <div class="pref-row">
+                                <div class="pref-row" style="grid-template-columns:{{ $prefCols }};">
                                     <div class="pref-label">
                                         <span class="pref-label-icon"
                                             style="background:{{ $meta['bg'] }};color:{{ $meta['color'] }};">
@@ -382,36 +375,14 @@
                                         </span>
                                         <span class="pref-label-text" title="{{ $label }}">{{ $label }}</span>
                                     </div>
-                                    <div class="pref-cell">
-                                        <input class="pref-cb" type="checkbox"
-                                            name="preferences[{{ $category }}][database_enabled]"
-                                            value="1" @checked($pref->database_enabled)
-                                            title="In-app bell">
-                                    </div>
-                                    <div class="pref-cell">
-                                        <input class="pref-cb" type="checkbox"
-                                            name="preferences[{{ $category }}][push_enabled]"
-                                            value="1" @checked($pref->push_enabled)
-                                            title="Push notification">
-                                    </div>
-                                    <div class="pref-cell">
-                                        <input class="pref-cb" type="checkbox"
-                                            name="preferences[{{ $category }}][mail_enabled]"
-                                            value="1" @checked($pref->mail_enabled)
-                                            title="Email">
-                                    </div>
-                                    <div class="pref-cell">
-                                        <input class="pref-cb" type="checkbox"
-                                            name="preferences[{{ $category }}][sms_enabled]"
-                                            value="1" @checked($pref->sms_enabled)
-                                            title="SMS">
-                                    </div>
-                                    <div class="pref-cell">
-                                        <input class="pref-cb" type="checkbox"
-                                            name="preferences[{{ $category }}][digest_enabled]"
-                                            value="1" @checked($pref->digest_enabled)
-                                            title="Daily digest">
-                                    </div>
+                                    @foreach ($channels as $channel)
+                                        <div class="pref-cell">
+                                            <input class="pref-cb" type="checkbox"
+                                                name="preferences[{{ $category }}][{{ $channel }}]"
+                                                value="1" @checked($pref->{$channel})
+                                                title="{{ $channelMeta[$channel]['label'] }}">
+                                        </div>
+                                    @endforeach
                                 </div>
                             @endforeach
 

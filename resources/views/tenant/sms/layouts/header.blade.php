@@ -28,6 +28,14 @@
         $__roleLabel = $__designationName;
     }
 
+    // Student class & section — shown under the name in the sidebar/profile.
+    $__className = null;
+    $__sectionName = null;
+    if ($__type == 3) {
+        $__className = $__u->class?->name;
+        $__sectionName = $__u->section?->name;
+    }
+
     $__roleShort = match ($__type) {
         1 => 'Admin',
         2 => $__designationName ?: 'Employee',
@@ -1794,6 +1802,16 @@
                                         <span class="user-meta-chip"><i class="bi bi-shield-check me-1"></i>{{ $__permissionCount }} access</span>
                                     </div>
                                 @endif
+                                @if ($__type == 3 && ($__className || $__sectionName))
+                                    <div class="user-meta-line" style="margin-top:7px;">
+                                        @if ($__className)
+                                            <span class="user-meta-chip"><i class="bi bi-mortarboard-fill me-1"></i>{{ $__className }}</span>
+                                        @endif
+                                        @if ($__sectionName)
+                                            <span class="user-meta-chip"><i class="bi bi-diagram-3-fill me-1"></i>{{ $__sectionName }}</span>
+                                        @endif
+                                    </div>
+                                @endif
                                 @if ($__u->email)
                                     <div
                                         style="font-size:.67rem;color:rgba(255,255,255,.7);margin-top:5px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
@@ -1907,6 +1925,16 @@
                         <span class="user-meta-chip"><i class="bi bi-building me-1"></i>{{ $__departmentName }}</span>
                     @endif
                     <span class="user-meta-chip"><i class="bi bi-shield-check me-1"></i>{{ $__permissionCount }}</span>
+                </div>
+            @endif
+            @if ($__type == 3 && ($__className || $__sectionName))
+                <div class="user-meta-line">
+                    @if ($__className)
+                        <span class="user-meta-chip"><i class="bi bi-mortarboard-fill me-1"></i>{{ $__className }}</span>
+                    @endif
+                    @if ($__sectionName)
+                        <span class="user-meta-chip"><i class="bi bi-diagram-3-fill me-1"></i>{{ $__sectionName }}</span>
+                    @endif
                 </div>
             @endif
         </div>
@@ -3096,26 +3124,24 @@
                             && app(\App\Services\Quiz\QuizAccessService::class)->studentEligible(auth()->user());
                     @endphp
                     @if($quizGradeEligible)
-                        <li class="nav-item"><a href="{{ route('sms.student.quiz.practice.index') }}"
-                                class="nav-link {{ request()->routeIs('sms.student.quiz.practice.*') ? 'active' : '' }}"><i
-                                    class="nav-icon bi bi-lightning-charge-fill"></i>
-                                <p>Quiz Practice</p>
-                            </a></li>
-                        <li class="nav-item"><a href="{{ route('sms.student.quiz.competitions.index') }}"
-                                class="nav-link {{ request()->routeIs('sms.student.quiz.competitions.*') ? 'active' : '' }}"><i
-                                    class="nav-icon bi bi-trophy-fill"></i>
-                                <p>Quiz Competitions</p>
-                            </a></li>
-                        <li class="nav-item"><a href="{{ route('sms.student.quiz.leaderboards.index') }}"
-                                class="nav-link {{ request()->routeIs('sms.student.quiz.leaderboards.*') ? 'active' : '' }}"><i
-                                    class="nav-icon bi bi-bar-chart-fill"></i>
-                                <p>Quiz Leaderboard</p>
-                            </a></li>
-                        <li class="nav-item"><a href="{{ route('sms.student.quiz.analytics.index') }}"
-                                class="nav-link {{ request()->routeIs('sms.student.quiz.analytics.*') ? 'active' : '' }}"><i
-                                    class="nav-icon bi bi-graph-up-arrow"></i>
-                                <p>Quiz Analytics</p>
-                            </a></li>
+                        @php $grpStudentQuiz = request()->routeIs('sms.student.quiz.*'); @endphp
+                        <li class="nav-item nav-section {{ $grpStudentQuiz ? 'menu-open' : '' }}">
+                            <a href="#" class="nav-link {{ $grpStudentQuiz ? 'active' : '' }}">
+                                <i class="nav-icon bi bi-trophy-fill"></i>
+                                <p><span class="nav-sec-title">Quiz</span></p>
+                                <i class="nav-arrow bi bi-chevron-right"></i>
+                            </a>
+                            <ul class="nav nav-treeview">
+                                @foreach ([
+                                    ['sms.student.quiz.practice.index',     'sms.student.quiz.practice.*',     'bi-lightning-charge-fill', 'Practice'],
+                                    ['sms.student.quiz.competitions.index', 'sms.student.quiz.competitions.*', 'bi-trophy-fill',           'Competitions'],
+                                    ['sms.student.quiz.leaderboards.index', 'sms.student.quiz.leaderboards.*', 'bi-bar-chart-fill',        'Leaderboard'],
+                                    ['sms.student.quiz.analytics.index',    'sms.student.quiz.analytics.*',    'bi-graph-up-arrow',        'Analytics'],
+                                ] as [$rn, $pat, $ic, $lb])
+                                    <li class="nav-item"><a href="{{ route($rn) }}" class="nav-link {{ request()->routeIs($pat) ? 'active' : '' }}"><i class="nav-icon bi {{ $ic }}"></i><p>{{ $lb }}</p></a></li>
+                                @endforeach
+                            </ul>
+                        </li>
                     @endif
                     <li class="nav-header">Library</li>
                     @foreach ([['sms/student/library/my_books', 'bi-book-fill', 'My Books', 'sms/student/library/my_books*'], ['sms/student/library/my_fines', 'bi-cash-coin', 'Library Fines', 'sms/student/library/my_fines*']] as [$u, $i, $l, $m])
@@ -3125,15 +3151,26 @@
                                 <p>{{ $l }}</p>
                             </a></li>
                     @endforeach
-                    @if(tenant()->hasFeature('transport'))
+                    @php
+                        // Transport / Hostel / Health appear only when the admin has
+                        // actually assigned this student — keeps the student menu minimal.
+                        $__stuId = $__u->id;
+                        $__hasTransport = tenant()->hasFeature('transport')
+                            && \App\Models\BusAllotment::where('student_id', $__stuId)->where('status', 1)->exists();
+                        $__hasHostel = tenant()->hasFeature('hostel')
+                            && \App\Models\HostelAllotment::where('student_id', $__stuId)->where('status', 'Active')->exists();
+                        $__hasHealth = tenant()->hasFeature('health')
+                            && \App\Models\StudentHealthRecord::where('student_id', $__stuId)->exists();
+                    @endphp
+                    @if($__hasTransport)
                     <li class="nav-header">Transport</li>
                     <li class="nav-item"><a href="{{ url('sms/student/my_transport') }}" class="nav-link {{ request()->is('sms/student/my_transport*') ? 'active' : '' }}"><i class="nav-icon bi bi-bus-front-fill"></i><p>My Transport</p></a></li>
                     @endif
-                    @if(tenant()->hasFeature('hostel'))
+                    @if($__hasHostel)
                     <li class="nav-header">Hostel</li>
                     <li class="nav-item"><a href="{{ url('sms/student/my_hostel') }}" class="nav-link {{ request()->is('sms/student/my_hostel*') ? 'active' : '' }}"><i class="nav-icon bi bi-house-fill"></i><p>My Hostel</p></a></li>
                     @endif
-                    @if(tenant()->hasFeature('health'))
+                    @if($__hasHealth)
                     <li class="nav-header">Health</li>
                     <li class="nav-item"><a href="{{ url('sms/student/my_health') }}" class="nav-link {{ request()->is('sms/student/my_health*') ? 'active' : '' }}"><i class="nav-icon bi bi-heart-pulse-fill"></i><p>My Health</p></a></li>
                     @endif

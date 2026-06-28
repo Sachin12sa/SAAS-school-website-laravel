@@ -14,15 +14,20 @@ class NotificationCenterController extends Controller
     {
         $user = Auth::user();
         $notifications = $user->notifications()->latest()->paginate(20);
-        $preferences = collect(NotificationPreference::CATEGORIES)
+
+        $categories = NotificationPreference::visibleCategoriesFor((int) $user->user_type);
+        $channels   = NotificationPreference::visibleChannelsFor((int) $user->user_type);
+
+        $preferences = collect($categories)
             ->mapWithKeys(fn ($label, $category) => [
                 $category => NotificationPreference::forUser($user, $category),
             ]);
 
         return view('tenant.sms.notifications.index', [
             'notifications' => $notifications,
-            'preferences' => $preferences,
-            'categories' => NotificationPreference::CATEGORIES,
+            'preferences'   => $preferences,
+            'categories'    => $categories,
+            'channels'      => $channels,
         ]);
     }
 
@@ -87,16 +92,22 @@ class NotificationCenterController extends Controller
 
         $user = Auth::user();
 
-        foreach (NotificationPreference::CATEGORIES as $category => $label) {
+        // Only touch the categories & channels this user type is actually shown —
+        // a hidden channel (e.g. SMS for a student) keeps its existing value instead
+        // of being silently disabled because its checkbox was never rendered.
+        $categories = NotificationPreference::visibleCategoriesFor((int) $user->user_type);
+        $channels   = NotificationPreference::visibleChannelsFor((int) $user->user_type);
+
+        foreach (array_keys($categories) as $category) {
             $input = $data['preferences'][$category] ?? [];
             $preference = NotificationPreference::forUser($user, $category);
-            $preference->update([
-                'database_enabled' => array_key_exists('database_enabled', $input),
-                'mail_enabled'     => array_key_exists('mail_enabled', $input),
-                'sms_enabled'      => array_key_exists('sms_enabled', $input),
-                'push_enabled'     => array_key_exists('push_enabled', $input),
-                'digest_enabled'   => array_key_exists('digest_enabled', $input),
-            ]);
+
+            $update = [];
+            foreach ($channels as $channel) {
+                $update[$channel] = array_key_exists($channel, $input);
+            }
+
+            $preference->update($update);
         }
 
         return back()->with('success', 'Notification preferences updated.');
