@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Tenant\SMS\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\NotificationPreference;
-use App\Notifications\SchoolAlertNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -57,26 +56,6 @@ class NotificationCenterController extends Controller
         $notification->markAsRead();
 
         return redirect($notification->data['url'] ?? route('admin.notifications.index'));
-    }
-
-    /**
-     * Fire a real SchoolAlertNotification to the logged-in admin.
-     * Used from the notification preferences page to verify the pipeline works.
-     */
-    public function sendTest()
-    {
-        $user = Auth::user();
-
-        $user->notify(new SchoolAlertNotification(
-            category: 'general',
-            title:    '🔔 Test notification',
-            body:     'Your notification system is working correctly. You\'ll see this in the bell menu.',
-            url:      route('admin.notifications.index'),
-            icon:     'bi-check-circle-fill',
-            tone:     'success',
-        ));
-
-        return response()->json(['status' => true, 'message' => 'Test notification sent!']);
     }
 
     public function updatePreferences(Request $request)

@@ -283,10 +283,6 @@
                         </div>
                     </div>
                     <div class="d-flex gap-2 flex-wrap">
-                        <button type="button" class="notif-action" id="testNotifBtn" onclick="sendTestNotification()">
-                            <i class="bi bi-send-check"></i>
-                            Send test
-                        </button>
                         <button type="button" class="notif-action" onclick="markNotificationCenterRead()">
                             <i class="bi bi-check2-all"></i>
                             Mark all read
@@ -705,35 +701,6 @@
                 }
             }).then(function () {
                 window.location.reload();
-            });
-        }
-
-        function sendTestNotification() {
-            const btn = document.getElementById('testNotifBtn');
-            const origHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Sending…';
-
-            fetch('{{ route('admin.notifications.send_test') }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Content-Type': 'application/json'
-                }
-            })
-            .then(r => r.json())
-            .then(data => {
-                btn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Sent!';
-                btn.style.background = '#0d9488';
-                btn.style.color = '#fff';
-                // Reload after a short pause so the bell count updates
-                setTimeout(() => window.location.reload(), 1200);
-            })
-            .catch(() => {
-                btn.innerHTML = origHtml;
-                btn.disabled = false;
-                alert('Could not send test notification. Check the browser console.');
             });
         }
     </script>

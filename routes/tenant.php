@@ -443,7 +443,6 @@ Route::middleware(['auth'])->prefix('push')->name('push.')->group(function () {
 Route::get ('notifications',              [NotificationCenterController::class, 'index'])             ->name('notifications.index');
 Route::get ('notifications/global',       [NotificationCenterController::class, 'global'])            ->name('notifications.global');
 Route::post('notifications/mark-read',    [NotificationCenterController::class, 'markAllRead'])       ->name('notifications.mark_read');
-Route::post('notifications/send-test',    [NotificationCenterController::class, 'sendTest'])          ->name('notifications.send_test');
 Route::get ('notifications/{id}/read',    [NotificationCenterController::class, 'read'])              ->name('notifications.read');
 Route::patch('notifications/preferences', [NotificationCenterController::class, 'updatePreferences']) ->name('notifications.preferences.update');
 
