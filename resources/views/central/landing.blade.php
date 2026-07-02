@@ -553,6 +553,10 @@
     .price-desc { font-size: 13.5px; color: var(--muted); margin: 4px 0 18px; }
     .price-amt { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 3vw, 44px); letter-spacing: -.02em; color: var(--ink); line-height: 1; }
     .price-amt span { font-family: var(--font-body); font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+    /* the amount itself keeps the big display styling (only the suffix is small) */
+    .price-amt span[data-amt] { font: inherit; color: inherit; letter-spacing: inherit; }
+    /* longer totals (quarter/year) shrink a touch so they never wrap */
+    .price-amt.cycle-total { font-size: clamp(29px, 2.5vw, 38px); }
     .price-divider { border: none; border-top: 1.5px dashed color-mix(in srgb, var(--ink) 22%, transparent); margin: 20px 0 16px; }
     .price-features { list-style: none; display: grid; gap: 9px; margin-bottom: 24px; }
     .price-features li { display: flex; gap: 9px; font-size: 14px; color: var(--text); align-items: flex-start; }
@@ -1050,7 +1054,7 @@
             <div class="price-desc">{{ $plan->description ?? 'Perfect for growing schools' }}</div>
             @if($showPlanPrices)
                 @if($showCycleToggle)
-                    <div class="price-amt js-cycle-price" data-base="{{ (float) $plan->price }}" data-currency="{{ $currency }}">{{ $currency }} <span data-amt>{{ number_format((float) $plan->price) }}</span><span>/mo</span></div>
+                    <div class="price-amt js-cycle-price" data-base="{{ (float) $plan->price }}" data-currency="{{ $currency }}">{{ $currency }} <span data-amt>{{ number_format((float) $plan->price) }}</span><span data-suffix>/mo</span></div>
                     <div class="price-billed" data-billed>&nbsp;</div>
                 @else
                     <div class="price-amt">{{ $currency }} {{ number_format((float) $plan->price) }}<span>{{ $interval }}</span></div>
@@ -1496,13 +1500,18 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
             const base = parseFloat(amtEl.dataset.base) || 0;
             const cur = amtEl.dataset.currency || 'NPR';
             const perMo = Math.round(base * (1 - disc / 100));
+            const total = perMo * months;
+            // Big number = what you actually pay per period; small line = per-month equivalent
             const amt = amtEl.querySelector('[data-amt]');
-            if (amt) amt.textContent = fmt(perMo);
+            const suf = amtEl.querySelector('[data-suffix]');
+            if (amt) amt.textContent = fmt(months === 1 ? base : total);
+            if (suf) suf.textContent = months === 1 ? '/mo' : (months === 12 ? '/year' : '/quarter');
+            amtEl.classList.toggle('cycle-total', months > 1);
             const billed = card.querySelector('[data-billed]');
             if (billed) {
                 billed.innerHTML = (base <= 0 || months === 1)
                     ? '&nbsp;'
-                    : 'Billed ' + cur + ' ' + fmt(perMo * months) + (months === 12 ? ' per year' : ' every ' + months + ' months');
+                    : cur + ' ' + fmt(perMo) + ' per month';
             }
         });
     }

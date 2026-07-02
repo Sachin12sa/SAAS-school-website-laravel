@@ -54,7 +54,7 @@
                     <span class="text-4xl font-bold text-sa-text">
                         {{ $plan->currency === 'NPR' ? 'Rs.' : '$' }}<span data-amt>{{ number_format($plan->price) }}</span>
                     </span>
-                    <span class="text-sa-muted text-sm">/ {{ $plan->interval ?? 'month' }}</span>
+                    <span class="text-sa-muted text-sm" data-suffix>/ {{ $plan->interval ?? 'month' }}</span>
                     <div class="text-sa-muted text-xs mt-1 min-h-[16px]" data-billed>&nbsp;</div>
                 </div>
 
@@ -130,12 +130,16 @@
         document.querySelectorAll('.js-plan-price').forEach(el => {
             const base = parseFloat(el.dataset.base) || 0;
             const perMo = Math.round(base * (1 - disc / 100));
+            const total = perMo * months;
+            // Big number = what you pay per period; small line = per-month equivalent
             const amt = el.querySelector('[data-amt]');
-            if (amt) amt.textContent = fmt(perMo);
+            const suf = el.querySelector('[data-suffix]');
+            if (amt) amt.textContent = fmt(months === 1 ? base : total);
+            if (suf) suf.textContent = months === 1 ? '/ month' : (months === 12 ? '/ year' : '/ quarter');
             const billed = el.querySelector('[data-billed]');
             if (billed) billed.innerHTML = (base <= 0 || months === 1)
                 ? '&nbsp;'
-                : 'Billed ' + fmt(perMo * months) + (months === 12 ? ' per year' : ' every ' + months + ' months');
+                : fmt(perMo) + ' per month';
         });
         document.querySelectorAll('.js-cycle-input').forEach(i => { i.value = cycle; });
         document.querySelectorAll('.js-stripe-form').forEach(f => f.classList.toggle('hidden', months !== 1));
