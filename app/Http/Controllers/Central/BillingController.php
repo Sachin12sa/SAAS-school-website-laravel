@@ -21,7 +21,8 @@ class BillingController extends Controller
     public function plans()
     {
         $plans = Plan::where('is_active', true)->get();
-        return view('central.billing.plans', compact('plans'));
+        $billingCycles = \App\Support\BillingCycles::enabled();
+        return view('central.billing.plans', compact('plans', 'billingCycles'));
     }
 
     // ── Stripe: initiate checkout ─────────────────────────────────
@@ -115,18 +116,26 @@ class BillingController extends Controller
     {
         $request->validate([
             'tenant_id' => ['required', 'string', 'exists:tenants,id'],
+            'billing_cycle' => ['nullable', 'string', 'in:monthly,quarterly,yearly'],
         ]);
 
         $tenant = Tenant::findOrFail($request->tenant_id);
+
+        // Resolve against the cycles the super admin currently offers —
+        // a disabled cycle silently falls back to monthly, so nobody can
+        // craft a discounted charge that is no longer on sale.
+        $cycle  = \App\Support\BillingCycles::resolve($request->input('billing_cycle'));
+        $charge = \App\Support\BillingCycles::charge($plan, $cycle);
 
         $result = $this->khalti->initiatePayment(
             tenantId:    $tenant->id,
             planId:      $plan->id,
             planName:    $plan->name,
-            priceNpr:    (float) $plan->price,
+            priceNpr:    (float) $charge['total'],
             returnUrl:   route('billing.khalti.verify'),
             tenantName:  $tenant->name  ?? '',
             tenantEmail: $tenant->email ?? '',
+            cycle:       $cycle,
         );
 
         if ($result['ok']) {
@@ -168,6 +177,7 @@ class BillingController extends Controller
             method:      'khalti',
             amount:      $result['amount_npr'],
             referenceNo: $pidx,
+            cycle:       $result['cycle'] ?? 'monthly',
         );
 
         return view('central.billing.success', ['activated' => true, 'plan' => $plan, 'tenant' => $tenant]);

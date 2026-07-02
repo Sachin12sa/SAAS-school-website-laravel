@@ -189,14 +189,19 @@ class Tenant extends BaseTenant implements TenantWithDatabase
      * @param  string  $method        'stripe' | 'khalti' | 'offline'
      * @param  float   $amount        Amount in the plan's currency
      * @param  string  $referenceNo   Stripe session ID or Khalti transaction ID
+     * @param  string|null  $cycle    'monthly' | 'quarterly' | 'yearly' — a paid
+     *                                quarterly/yearly cycle extends the expiry to
+     *                                3/12 months regardless of current settings.
      */
     public function activateSubscription(
         Plan   $plan,
         string $method,
         float  $amount,
         string $referenceNo,
+        ?string $cycle = null,
     ): void {
-        $expiry = $plan->calculateExpiry();
+        $months = \App\Support\BillingCycles::months($cycle);
+        $expiry = $months > 1 ? now()->addMonths($months) : $plan->calculateExpiry();
 
         // Update the tenant's subscription fields
         $this->update([
@@ -217,7 +222,9 @@ class Tenant extends BaseTenant implements TenantWithDatabase
                 'payment_status' => 'paid',
                 'payment_method' => $method,
                 'approved_at'    => now(),
-                'notes'          => "Activated via {$method} payment.",
+                'notes'          => $months > 1
+                    ? "Activated via {$method} payment — {$cycle} billing ({$months} months)."
+                    : "Activated via {$method} payment.",
             ]
         );
 

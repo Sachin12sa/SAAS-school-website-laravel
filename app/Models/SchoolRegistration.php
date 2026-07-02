@@ -16,6 +16,7 @@ class SchoolRegistration extends Model
         'school_type',
         'student_count_range',
         'plan_slug',
+        'billing_cycle',
         'admin_password',
         'request_type',
         'status',

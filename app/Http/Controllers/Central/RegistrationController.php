@@ -43,6 +43,7 @@ class RegistrationController extends Controller
             'school_type' => ['required', Rule::in(['primary', 'secondary', 'higher_secondary', 'university', 'other'])],
             'student_count_range' => ['nullable', 'string'],
             'plan_slug' => ['required', Rule::in($activePlanSlugs)],
+            'billing_cycle' => ['nullable', Rule::in(['monthly', 'quarterly', 'yearly'])],
             'password' => ['required', 'string', \Illuminate\Validation\Rules\Password::defaults(), 'confirmed'],
             'notes' => ['nullable', 'string'],
             // Consent is required at registration — schools enter children's
@@ -75,6 +76,7 @@ class RegistrationController extends Controller
             'school_type' => $data['school_type'],
             'student_count_range' => $data['student_count_range'] ?? null,
             'plan_slug' => $data['plan_slug'],
+            'billing_cycle' => $data['billing_cycle'] ?? 'monthly',
             'admin_password' => Hash::make($data['password']),
             'request_type' => 'registration',
             'status' => 'pending',

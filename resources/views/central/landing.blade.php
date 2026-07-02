@@ -190,14 +190,46 @@
         background: linear-gradient(140deg, var(--section-primary, var(--ink)) 0%, var(--section-accent, var(--marigold)) 64%, var(--section-primary, var(--ink)) 100%);
         clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
     }
-    /* faint Devanagari watermark — sits in the left white space */
+    /* soft glow orbs drifting inside the gradient panel (transform-only) */
+    .hero-bg-r::before, .hero-bg-r::after {
+        content: ''; position: absolute; border-radius: 50%;
+    }
+    .hero-bg-r::before {
+        width: 48%; aspect-ratio: 1; right: -10%; top: -14%;
+        background: radial-gradient(circle, rgba(255,255,255,.20), transparent 66%);
+    }
+    .hero-bg-r::after {
+        width: 42%; aspect-ratio: 1; left: 8%; bottom: -12%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--marigold) 60%, transparent), transparent 68%);
+        mix-blend-mode: soft-light;
+    }
+    .js-motion .hero-bg-r::before { animation: shapeDrift 11s ease-in-out infinite; }
+    .js-motion .hero-bg-r::after  { animation: shapeDriftAlt 13s ease-in-out infinite; }
+    /* Devanagari brand watermark — sits in the left white space and gently
+       bobs up and down (transform-only, GPU-friendly) */
     .hero-watermark {
         position: absolute; left: 1%; top: 3%; z-index: 1; pointer-events: none;
         font-family: var(--font-display); font-weight: 900;
-        font-size: clamp(110px, 14vw, 210px); line-height: 1;
-        color: color-mix(in srgb, var(--ink) 5%, transparent);
+        font-size: clamp(92px, 12vw, 185px); line-height: 1;
+        color: color-mix(in srgb, var(--ink) 7%, transparent);
         user-select: none;
     }
+    .js-motion .hero-watermark { animation: wmBob 6.5s ease-in-out infinite; }
+    @keyframes wmBob {
+        0%, 100% { transform: translateY(0); }
+        45%      { transform: translateY(-26px); }
+        62%      { transform: translateY(-19px); }
+    }
+    /* hand-drawn doodles floating in the left whitespace */
+    .hero-doodles { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .doodle { position: absolute; opacity: .55; }
+    .d-star { left: 5%; bottom: 15%; font-size: 30px; color: var(--marigold); }
+    .d-ring { left: 39%; top: 11%; width: 16px; height: 16px; border: 2.5px solid var(--marigold); border-radius: 50%; }
+    .d-dot  { left: 3.5%; top: 47%; width: 9px; height: 9px; background: color-mix(in srgb, var(--ink) 32%, transparent); border-radius: 50%; }
+    .js-motion .d-star { animation: shapeDrift 9s ease-in-out infinite; }
+    .js-motion .d-ring { animation: shapeDriftAlt 12s ease-in-out infinite; }
+    .js-motion .d-dot  { animation: shapeDrift 14s 1s ease-in-out infinite; }
+    @media (max-width: 880px) { .hero-doodles { display: none; } }
     .hero-wrap {
         position: relative; z-index: 4;
         max-width: 1180px; margin: 0 auto; padding: 0 24px 0 clamp(48px, 9vw, 124px);
@@ -246,15 +278,15 @@
     .scroll-thread {
         position: absolute; top: 0; left: 0; width: 100%;
         z-index: 40; pointer-events: none; overflow: visible;
-        mix-blend-mode: multiply; opacity: .5;
+        mix-blend-mode: multiply; opacity: .65;
     }
     .scroll-thread .thread-halo {
         fill: none; stroke: var(--marigold); stroke-width: 7;
-        opacity: .10; stroke-linecap: round; stroke-linejoin: round;
+        opacity: .14; stroke-linecap: round; stroke-linejoin: round;
     }
     .scroll-thread .thread-core {
-        fill: none; stroke: var(--marigold); stroke-width: 2;
-        opacity: .45; stroke-linecap: round; stroke-linejoin: round;
+        fill: none; stroke: var(--marigold); stroke-width: 2.2;
+        opacity: .58; stroke-linecap: round; stroke-linejoin: round;
     }
     .scroll-thread .thread-node {
         fill: #fff; stroke: var(--marigold); stroke-width: 1.6;
@@ -700,7 +732,12 @@
 @if($hero)
 <section class="hero paper-ruled grain landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>$landingTheme['page_bg']]) }}">
     <div class="hero-bg-r" aria-hidden="true"></div>
-    <div class="hero-watermark" aria-hidden="true">शिक्षा</div>
+    <div class="hero-watermark" aria-hidden="true">शिक्षारा</div>
+    <div class="hero-doodles" aria-hidden="true">
+        <span class="doodle d-star">&#10035;</span>
+        <span class="doodle d-ring"></span>
+        <span class="doodle d-dot"></span>
+    </div>
 
     <div class="hero-wrap">
         {{-- Left — the headline written on the page --}}
@@ -953,10 +990,10 @@
     // Billing cycles (Monthly / Quarterly / Yearly) — configured per-cycle in
     // Super Admin → Landing Page → pricing section. Monthly is always the base.
     $bc = $pricing?->settings ?? [];
-    $billingCycles = [['Monthly', 1, 0.0]];
+    $billingCycles = [['monthly', 'Monthly', 1, 0.0]];
     if (!empty($bc['billing_cycles_enabled'])) {
-        if (!empty($bc['quarterly_enabled'])) $billingCycles[] = ['Quarterly', 3, (float) ($bc['quarterly_discount'] ?? 0)];
-        if (!empty($bc['yearly_enabled']))    $billingCycles[] = ['Yearly', 12, (float) ($bc['yearly_discount'] ?? 0)];
+        if (!empty($bc['quarterly_enabled'])) $billingCycles[] = ['quarterly', 'Quarterly', 3, (float) ($bc['quarterly_discount'] ?? 0)];
+        if (!empty($bc['yearly_enabled']))    $billingCycles[] = ['yearly', 'Yearly', 12, (float) ($bc['yearly_discount'] ?? 0)];
     }
     $showCycleToggle = $showPlanPrices && count($billingCycles) > 1;
 @endphp
@@ -970,10 +1007,10 @@
 
         @if($showCycleToggle)
         <div class="cycle-toggle" role="group" aria-label="Billing period">
-            @foreach($billingCycles as [$cLabel, $cMonths, $cDisc])
+            @foreach($billingCycles as [$cKey, $cLabel, $cMonths, $cDisc])
             <button type="button" class="cycle-btn {{ $loop->first ? 'on' : '' }}"
                     aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
-                    data-months="{{ $cMonths }}" data-discount="{{ $cDisc }}">
+                    data-cycle="{{ $cKey }}" data-months="{{ $cMonths }}" data-discount="{{ $cDisc }}">
                 {{ $cLabel }}@if($cDisc > 0) <span class="cycle-save">Save {{ rtrim(rtrim(number_format($cDisc, 1), '0'), '.') }}%</span>@endif
             </button>
             @endforeach
@@ -1252,6 +1289,8 @@
                     </div>
                     @error('plan_slug')<div class="f-err" style="margin-bottom:10px;">{{ $message }}</div>@enderror
                     @endif
+                    {{-- Preferred billing period — synced from the pricing section's cycle switcher --}}
+                    <input type="hidden" name="billing_cycle" value="{{ old('billing_cycle', 'monthly') }}" id="regBillingCycle">
 
                     {{-- Password --}}
                     <div class="sec-divider" style="margin-top:6px;">Set Your Password</div>
@@ -1429,6 +1468,9 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
             b.classList.toggle('on', b === btn);
             b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
         });
+        // carry the chosen period into the registration form
+        const reg = document.getElementById('regBillingCycle');
+        if (reg) reg.value = btn.dataset.cycle || 'monthly';
         sec.querySelectorAll('.price-card').forEach(card => {
             const amtEl = card.querySelector('.js-cycle-price');
             if (!amtEl) return;

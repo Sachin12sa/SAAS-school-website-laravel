@@ -38,15 +38,21 @@ class KhaltiService
         string $returnUrl,
         string $tenantName  = '',
         string $tenantEmail = '',
+        string $cycle       = 'monthly',
     ): array {
+        // Cycle rides inside the order id so verifyPayment() can recover it.
+        // (Placed BEFORE the tenant segment — tenant ids are matched greedily.)
+        $months    = \App\Support\BillingCycles::months($cycle);
+        $cycleName = $months > 1 ? ' — ' . ucfirst($cycle) . " ({$months} months)" : '';
+
         $response = Http::withHeaders([
             'Authorization' => "Key {$this->secretKey}",
         ])->post("{$this->baseUrl}/epayment/initiate/", [
             'return_url'           => $returnUrl,
             'website_url'          => config('app.url'),
             'amount'               => (int) round($priceNpr * 100), // paisa
-            'purchase_order_id'    => "PLAN-{$planId}-TENANT-{$tenantId}",
-            'purchase_order_name'  => "{$planName} Plan",
+            'purchase_order_id'    => "PLAN-{$planId}-CYCLE-{$cycle}-TENANT-{$tenantId}",
+            'purchase_order_name'  => "{$planName} Plan{$cycleName}",
             'customer_info'        => [
                 'name'  => $tenantName  ?: 'School',
                 'email' => $tenantEmail ?: 'school@example.com',
@@ -89,19 +95,27 @@ class KhaltiService
             return [
                 'ok' => false, 'completed' => false,
                 'tenant_id' => null, 'plan_id' => null,
-                'amount_npr' => 0, 'error' => 'Khalti lookup request failed.',
+                'amount_npr' => 0, 'cycle' => 'monthly',
+                'error' => 'Khalti lookup request failed.',
             ];
         }
 
         $data      = $response->json();
         $completed = ($data['status'] ?? '') === 'Completed';
 
-        // Purchase order ID format: PLAN-{planId}-TENANT-{tenantId}
+        // Order ID formats:
+        //   current: PLAN-{planId}-CYCLE-{cycle}-TENANT-{tenantId}
+        //   legacy:  PLAN-{planId}-TENANT-{tenantId}          (monthly)
         $orderId   = $data['purchase_order_id'] ?? '';
         $tenantId  = null;
         $planId    = null;
+        $cycle     = 'monthly';
 
-        if (preg_match('/PLAN-(\d+)-TENANT-(.+)/', $orderId, $m)) {
+        if (preg_match('/PLAN-(\d+)-CYCLE-([a-z]+)-TENANT-(.+)/', $orderId, $m)) {
+            $planId   = (int) $m[1];
+            $cycle    = $m[2];
+            $tenantId = $m[3];
+        } elseif (preg_match('/PLAN-(\d+)-TENANT-(.+)/', $orderId, $m)) {
             $planId   = (int) $m[1];
             $tenantId = $m[2];
         }
@@ -112,7 +126,7 @@ class KhaltiService
             return [
                 'ok' => true, 'completed' => false,
                 'tenant_id' => $tenantId, 'plan_id' => $planId,
-                'amount_npr' => $amountNpr,
+                'amount_npr' => $amountNpr, 'cycle' => $cycle,
                 'error' => "Payment status: " . ($data['status'] ?? 'unknown'),
             ];
         }
@@ -123,6 +137,7 @@ class KhaltiService
             'tenant_id'  => $tenantId,
             'plan_id'    => $planId,
             'amount_npr' => $amountNpr,
+            'cycle'      => $cycle,
             'error'      => null,
         ];
     }
