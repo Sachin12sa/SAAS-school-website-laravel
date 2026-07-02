@@ -406,6 +406,82 @@
     .feat-ttl { font-family: var(--font-body); font-weight: 700; font-size: 18.5px; letter-spacing: -.01em; margin-bottom: 6px; padding-right: 54px; }
     .feat-desc { font-size: 15px; line-height: 1.65; color: var(--section-muted, var(--muted)); padding-right: 54px; }
 
+    /* ── Feature spotlights — the four flagship deep-dives ────────────── */
+    .spot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 24px); margin-top: clamp(34px, 4vw, 52px); }
+    .spot-card {
+        position: relative; background: var(--white);
+        border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
+        border-radius: 12px; padding: clamp(22px, 2.6vw, 30px);
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .js-motion .spot-card:hover { transform: translateY(-6px); box-shadow: 8px 8px 0 var(--marigold); }
+    .spot-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding-right: 74px; }
+    .spot-ico {
+        width: 46px; height: 46px; border-radius: 11px; flex: 0 0 auto;
+        display: grid; place-items: center; font-size: 21px;
+        background: var(--marigold-lt); color: var(--ink);
+        border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
+        transform: rotate(-2deg);
+    }
+    .spot-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+    .spot-ttl { font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: -.01em; color: var(--ink); line-height: 1.15; }
+    .spot-tag {
+        position: absolute; top: 18px; right: 18px;
+        font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        background: var(--ink); color: var(--paper); border-radius: 999px; padding: 4px 10px;
+        transform: rotate(2deg);
+    }
+    .spot-desc { font-size: 14.5px; line-height: 1.7; color: var(--muted); margin-bottom: 14px; }
+    .spot-ul { list-style: none; display: grid; gap: 8px; }
+    .spot-ul li { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .spot-ul i { color: var(--marigold); margin-top: 1px; }
+
+    /* ── Full feature catalogue — tabbed tiles ─────────────────────────── */
+    .fcat-head { text-align: center; margin-top: clamp(44px, 5vw, 64px); }
+    .fcat-ttl { font-family: var(--font-display); font-weight: 800; font-size: clamp(21px, 2.2vw, 27px); color: var(--ink); letter-spacing: -.01em; }
+    .fcat-sub { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
+    .ftab-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin: 20px 0 26px; }
+    .ftab {
+        font-family: var(--font-body); font-weight: 700; font-size: 13.5px; color: var(--ink);
+        background: var(--white); border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);
+        border-radius: 999px; padding: 8px 16px; cursor: pointer;
+        transition: background .15s ease, box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+    }
+    .js-motion .ftab:hover { transform: translateY(-1px); border-color: var(--ink); }
+    .ftab.on { background: var(--marigold-lt); border-color: var(--ink); box-shadow: 3px 3px 0 var(--marigold); }
+    .ftab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .ftab-count { font-size: 11px; font-weight: 800; color: var(--muted); margin-left: 3px; }
+    .ftab-panel[hidden] { display: none; }
+    .ftile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .ftile {
+        position: relative; display: flex; gap: 12px; align-items: flex-start;
+        background: var(--white);
+        border: 1.5px dashed color-mix(in srgb, var(--ink) 20%, transparent);
+        border-radius: 10px; padding: 14px 15px;
+        transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .js-motion .ftile:hover {
+        transform: translateY(-3px); border-style: solid; border-color: var(--ink);
+        box-shadow: 4px 4px 0 var(--marigold); background: color-mix(in srgb, var(--marigold) 5%, var(--white));
+    }
+    .ftile-ico {
+        width: 34px; height: 34px; border-radius: 8px; flex: 0 0 auto;
+        display: grid; place-items: center; font-size: 15px;
+        background: var(--marigold-lt); color: var(--ink);
+    }
+    .ftile-nm { font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.3; padding-right: 44px; }
+    .ftile-ds { font-size: 12.5px; line-height: 1.55; color: var(--muted); margin-top: 2px; }
+    .ftile-tag {
+        position: absolute; top: 9px; right: 10px;
+        font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+        color: var(--ink); background: var(--marigold-lt);
+        border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+        border-radius: 999px; padding: 2px 7px;
+    }
+    @media (max-width: 1023px) { .ftile-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 880px)  { .spot-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 620px)  { .ftile-grid { grid-template-columns: 1fr; } }
+
     /* ══════════════════════════════════════════════════════════════════
        AI — night ink. Chalkboard after dark.
        ══════════════════════════════════════════════════════════════════ */
@@ -877,6 +953,145 @@
             </div>
             @endforeach
         </div>
+
+        @php
+            // ── The four flagship deep-dives ─────────────────────────────
+            $spotlights = [
+                ['icon' => 'bi-stars', 'kicker' => 'Built-in, human-approved', 'title' => 'AI Suite', 'tag' => 'Pro & Max',
+                 'desc' => 'AI woven into daily school work — it drafts, you approve. Nothing reaches a parent or your website without a human click.',
+                 'points' => ['Copilot answers from your live school data', 'AI notices, SMS, homework & report remarks', 'Attendance, fee & exam insights + risk analysis', 'Smart Triggers draft caring messages into your AI Inbox']],
+                ['icon' => 'bi-trophy-fill', 'kicker' => 'Grades 1–10 · Nepal curriculum', 'title' => 'Quiz Competition System', 'tag' => 'Add-on',
+                 'desc' => 'A curated, curriculum-aligned question bank with practice and school competitions — zero authoring work for your teachers.',
+                 'points' => ['Ready-made curated question bank', 'Practice mode + timed competitions', 'Class & school leaderboards', 'Anti-cheat review and readiness checks']],
+                ['icon' => 'bi-cash-stack', 'kicker' => 'Templates → runs → payslips', 'title' => 'Staff Payroll', 'tag' => 'Pro & Max',
+                 'desc' => 'Set salary structures once, then run payroll in one click — tax, leave, advances and awards included, posted straight to your ledger.',
+                 'points' => ['Salary templates with earnings & deductions', 'Tax config, leave, advances & awards', 'Attendance and timetable synced into pay', 'Payslips + one-click ledger posting']],
+                ['icon' => 'bi-calendar2-week-fill', 'kicker' => 'Clash-free scheduling', 'title' => 'Smart Timetable', 'tag' => 'Pro & Max',
+                 'desc' => 'Build schedules fast — double-booked teachers and rooms are caught before you can even save, with clear fix-it messages.',
+                 'points' => ['Period templates, rooms & operating days', 'Teacher & room conflict detection pre-save', 'Availability windows and daily load caps', 'Substitutions, exchanges & workload view']],
+            ];
+
+            // ── Every feature, grouped — tiles: [icon, name, one-liner, tag?] ──
+            $catalogue = [
+                ['label' => 'AI & Automation', 'items' => [
+                    ['bi-robot', 'AI Copilot', 'Ask questions in plain language over live school data', 'Max'],
+                    ['bi-megaphone-fill', 'AI Notices', 'Polished notices drafted in your school\'s tone'],
+                    ['bi-chat-left-text-fill', 'AI SMS & Messages', 'Fee reminders and parent updates drafted in seconds'],
+                    ['bi-pencil-square', 'AI Homework', 'Assignment drafts from topic and class level'],
+                    ['bi-card-checklist', 'AI Report Remarks', 'Per-student remarks written from real performance'],
+                    ['bi-globe2', 'AI Website Content', 'Draft pages and posts for your public site'],
+                    ['bi-file-earmark-text', 'AI Leave Applications', 'Staff leave requests drafted and summarised'],
+                    ['bi-activity', 'Attendance, Fee & Exam Insights', 'Daily AI analysis that spots patterns early'],
+                    ['bi-shield-exclamation', 'AI Risk Analysis', 'Flags students who need attention before it grows', 'Max'],
+                    ['bi-journal-bookmark-fill', 'AI Knowledge Base', 'Your school handbook, answerable by semantic search', 'Max'],
+                    ['bi-lightning-charge-fill', 'Smart Triggers + AI Inbox', 'Birthday, exam & absence messages — approved by you'],
+                    ['bi-cloud-arrow-up-fill', 'AI Import Hub', 'Bring old data in from any CSV, mapped by AI'],
+                ]],
+                ['label' => 'Academics & Exams', 'items' => [
+                    ['bi-people-fill', 'Student Management', 'Complete records, categories, services & promotion'],
+                    ['bi-qr-code-scan', 'Attendance + QR', 'Daily, group and QR check-in with full reports'],
+                    ['bi-award-fill', 'Examinations & Report Cards', 'Schedules, marks, grade scales & marksheets'],
+                    ['bi-clipboard2-check-fill', 'Homework & Assignments', 'Assign, collect and review submissions'],
+                    ['bi-book-half', 'Course & Lesson Planning', 'Units, lesson plans and approval workflow'],
+                    ['bi-camera-video-fill', 'Live Classes', 'Online classes linked to your timetable'],
+                    ['bi-mortarboard-fill', 'Higher Education', 'Programs, semesters, batches, GPA & promotion'],
+                    ['bi-patch-check-fill', 'Certificates', 'Generate and issue certificates in bulk'],
+                    ['bi-person-badge-fill', 'ID Cards', 'Design and print student & staff cards'],
+                    ['bi-calendar3', 'Academic Calendar (B.S.)', 'Bikram Sambat dates across the whole system'],
+                ]],
+                ['label' => 'Finance', 'items' => [
+                    ['bi-cash-coin', 'Student Fees & Invoicing', 'Fee structure matrix → invoices → receipts'],
+                    ['bi-wallet2', 'Online Payments', 'Khalti & Stripe with automatic reconciliation'],
+                    ['bi-percent', 'Discounts & Scholarships', 'Sibling, staff-ward and custom concessions'],
+                    ['bi-bank', 'Office Accounting', 'Vouchers, general ledger, cash & bank position'],
+                    ['bi-bar-chart-line-fill', 'Financial Reports', 'Day book, outstanding, statements and more'],
+                    ['bi-cash-stack', 'Staff Payroll', 'Runs, payslips and one-click ledger posting'],
+                    ['bi-graph-up-arrow', 'Fee Defaulter Prediction', 'AI flags likely late payers early'],
+                ]],
+                ['label' => 'Staff & Timetable', 'items' => [
+                    ['bi-person-vcard', 'HR & Staff Records', 'Departments, designations, documents & access roles'],
+                    ['bi-calendar2-week', 'Smart Timetable', 'Period templates, rooms and fast day building'],
+                    ['bi-exclamation-diamond-fill', 'Conflict Detection', 'Teacher & room clashes blocked before saving'],
+                    ['bi-arrow-left-right', 'Substitutions & Exchanges', 'Find genuinely free teachers instantly'],
+                    ['bi-speedometer2', 'Workload Balancing', 'See and even out every teacher\'s load'],
+                    ['bi-briefcase-fill', 'Staff Contracts', 'Contract terms tied into scheduling & pay'],
+                    ['bi-calendar-minus', 'Staff Leave', 'Categories, applications and approvals'],
+                ]],
+                ['label' => 'Modules', 'items' => [
+                    ['bi-trophy-fill', 'Quiz Competitions', 'Practice, contests, leaderboards & anti-cheat', 'Add-on'],
+                    ['bi-book-fill', 'Library', 'Catalogue, issue/return, renewals & fines'],
+                    ['bi-bus-front-fill', 'Transport', 'Buses, routes, stops, allotment & bus fees'],
+                    ['bi-house-fill', 'Hostel', 'Rooms, allotment, gate passes & violations', 'Add-on'],
+                    ['bi-heart-pulse-fill', 'Health & Clinic', 'Visits, health records & vaccinations', 'Add-on'],
+                    ['bi-box-seam', 'Inventory', 'Stores, purchases, issues, sales & stock', 'Add-on'],
+                    ['bi-person-workspace', 'Reception', 'Enquiries, visitors, calls, postal & complaints'],
+                ]],
+                ['label' => 'Communication & Platform', 'items' => [
+                    ['bi-pin-angle-fill', 'Notice Board', 'Targeted notices for staff, students & parents'],
+                    ['bi-send-fill', 'Bulk SMS & Email', 'Campaigns to a class or the whole school', 'Max'],
+                    ['bi-chat-dots-fill', 'Chat & Messages', 'Built-in messaging for staff and families'],
+                    ['bi-whatsapp', 'WhatsApp Bot', 'Answer parents right inside WhatsApp', 'Max'],
+                    ['bi-bell-fill', 'Notifications Center', 'App, push, email & SMS — each user chooses'],
+                    ['bi-phone-fill', 'Parent & Student Portal', 'Self-service portals with mobile-ready APIs'],
+                    ['bi-window-sidebar', 'School Website (CMS)', 'Public site with pages, news, events & galleries'],
+                    ['bi-link-45deg', 'Custom Domain', 'Run Shikshara on your own domain', 'Max'],
+                    ['bi-clipboard-data', 'Reports Center', 'Operational reports across every module'],
+                ]],
+            ];
+            $catCount = collect($catalogue)->sum(fn ($t) => count($t['items']));
+        @endphp
+
+        {{-- Flagship spotlights --}}
+        <div class="spot-grid">
+            @foreach($spotlights as $sp)
+            <div class="spot-card">
+                <div class="spot-tag">{{ $sp['tag'] }}</div>
+                <div class="spot-head">
+                    <div class="spot-ico"><i class="bi {{ $sp['icon'] }}"></i></div>
+                    <div>
+                        <div class="spot-kicker">{{ $sp['kicker'] }}</div>
+                        <div class="spot-ttl">{{ $sp['title'] }}</div>
+                    </div>
+                </div>
+                <p class="spot-desc">{{ $sp['desc'] }}</p>
+                <ul class="spot-ul">
+                    @foreach($sp['points'] as $pt)
+                    <li><i class="bi bi-check-circle-fill"></i>{{ $pt }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            @endforeach
+        </div>
+
+        {{-- Full catalogue — every feature, browsable by area --}}
+        <div class="fcat-head">
+            <div class="fcat-ttl">Everything inside {{ $brandName }}</div>
+            <div class="fcat-sub">{{ $catCount }}+ features across {{ count($catalogue) }} areas — pick a category to explore.</div>
+        </div>
+        <div class="ftab-bar" role="tablist" aria-label="Feature categories">
+            @foreach($catalogue as $ci => $cat)
+            <button type="button" class="ftab {{ $ci === 0 ? 'on' : '' }}" data-ftab="{{ $ci }}"
+                    role="tab" aria-selected="{{ $ci === 0 ? 'true' : 'false' }}">
+                {{ $cat['label'] }} <span class="ftab-count">{{ count($cat['items']) }}</span>
+            </button>
+            @endforeach
+        </div>
+        @foreach($catalogue as $ci => $cat)
+        <div class="ftab-panel" data-fpanel="{{ $ci }}" role="tabpanel" @if($ci !== 0) hidden @endif>
+            <div class="ftile-grid">
+                @foreach($cat['items'] as $tile)
+                <div class="ftile">
+                    @if(!empty($tile[3]))<span class="ftile-tag">{{ $tile[3] }}</span>@endif
+                    <div class="ftile-ico"><i class="bi {{ $tile[0] }}"></i></div>
+                    <div>
+                        <div class="ftile-nm">{{ $tile[1] }}</div>
+                        <div class="ftile-ds">{{ $tile[2] }}</div>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        </div>
+        @endforeach
     </div>
 </section>
 @endif
@@ -1416,7 +1631,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         el.setAttribute('data-rv', '');
         el.style.setProperty('--rv-i', i % 3);
     });
-    [['.feat-card', ''], ['.step-box', ''], ['.price-card', 'scale']]
+    [['.feat-card', ''], ['.spot-card', ''], ['.ftile', ''], ['.step-box', ''], ['.price-card', 'scale']]
         .forEach(([sel, variant]) => {
             let prevParent = null, idx = 0;
             document.querySelectorAll(sel).forEach(card => {
@@ -1470,6 +1685,24 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
             btn.addEventListener('pointerleave', () => { btn.style.translate = ''; });
         });
     }
+})();
+
+// ════════════════════════════════════════════════════════════
+// FEATURES — catalogue tab switcher
+// ════════════════════════════════════════════════════════════
+(function () {
+    const tabs = Array.from(document.querySelectorAll('.ftab'));
+    if (!tabs.length) return;
+    tabs.forEach(tab => tab.addEventListener('click', () => {
+        tabs.forEach(b => {
+            const on = b === tab;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        document.querySelectorAll('.ftab-panel').forEach(p => {
+            p.hidden = p.dataset.fpanel !== tab.dataset.ftab;
+        });
+    }));
 })();
 
 // ════════════════════════════════════════════════════════════
