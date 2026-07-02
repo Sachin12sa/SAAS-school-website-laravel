@@ -500,7 +500,8 @@
     /* ══════════════════════════════════════════════════════════════════
        MODULES — twin ticket marquee
        ══════════════════════════════════════════════════════════════════ */
-    .mod-marquee { overflow: hidden; margin-top: 8px; -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+    /* contained to the same width as other sections, with edge fades */
+    .mod-marquee { overflow: hidden; max-width: 1180px; margin: 8px auto 0; padding: 0 12px; -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
     .mod-track { display: flex; gap: 14px; width: max-content; padding: 10px 0; }
     .js-motion .mod-track.t1 { animation: marq 38s linear infinite; }
     .js-motion .mod-track.t2 { animation: marq 46s linear infinite reverse; }
@@ -556,19 +557,35 @@
     .price-features { list-style: none; display: grid; gap: 9px; margin-bottom: 24px; }
     .price-features li { display: flex; gap: 9px; font-size: 14px; color: var(--text); align-items: flex-start; }
     .price-features i { color: var(--marigold); margin-top: 2px; }
-    /* Billing-cycle switcher (Monthly / Quarterly / Yearly) */
-    .cycle-toggle { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-    .cycle-btn {
-        font-family: var(--font-body); font-weight: 700; font-size: 14px; color: var(--ink);
-        background: #fff; border: 1.5px solid var(--ink); border-radius: 999px;
-        padding: 9px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-        transition: box-shadow .15s ease, transform .15s ease, background .15s ease;
+    /* Billing-cycle switcher — segmented pill track with a raised white
+       bubble on the active option (the bubble pops slightly out of the track) */
+    .cycle-toggle-wrap { display: flex; justify-content: center; margin-top: 30px; }
+    .cycle-toggle {
+        display: inline-flex; align-items: center;
+        background: color-mix(in srgb, #fff 68%, transparent);
+        border: 1.5px solid color-mix(in srgb, var(--ink) 11%, transparent);
+        border-radius: 999px; padding: 7px;
+        box-shadow: 0 22px 44px -20px rgba(31, 42, 26, .22);
     }
-    .js-motion .cycle-btn:hover { transform: translateY(-1px); }
-    .cycle-btn.on { background: var(--marigold-lt); box-shadow: 3px 3px 0 var(--marigold); }
+    .cycle-btn {
+        font-family: var(--font-body); font-weight: 700; font-size: 14.5px;
+        color: var(--muted); background: transparent; border: 0; border-radius: 999px;
+        padding: 12px 28px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+        transition: color .18s ease, background .2s ease, box-shadow .25s ease,
+                    transform .28s cubic-bezier(.34, 1.45, .64, 1);
+    }
+    .cycle-btn:hover { color: var(--ink); }
+    .cycle-btn.on {
+        background: #fff; color: var(--ink); transform: scale(1.12);
+        box-shadow: 0 14px 30px rgba(31, 42, 26, .16), 0 3px 9px rgba(31, 42, 26, .10);
+    }
     .cycle-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-    .cycle-save { font-size: 11px; font-weight: 800; background: var(--ink); color: #fff; border-radius: 999px; padding: 2px 8px; letter-spacing: .02em; }
+    .cycle-save { font-size: 11px; font-weight: 800; background: var(--marigold); color: var(--ink); border-radius: 999px; padding: 2px 8px; letter-spacing: .02em; }
     .price-billed { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: 8px; min-height: 17px; }
+    @media (max-width: 560px) {
+        .cycle-btn { padding: 10px 16px; font-size: 13px; }
+        .cycle-btn.on { transform: scale(1.06); }
+    }
     .btn-price {
         display: block; text-align: center; padding: 13px; border-radius: 4px;
         font-weight: 700; font-size: 15px; text-decoration: none; transition: all .2s;
@@ -1006,14 +1023,16 @@
         </div>
 
         @if($showCycleToggle)
-        <div class="cycle-toggle" role="group" aria-label="Billing period">
-            @foreach($billingCycles as [$cKey, $cLabel, $cMonths, $cDisc])
-            <button type="button" class="cycle-btn {{ $loop->first ? 'on' : '' }}"
-                    aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
-                    data-cycle="{{ $cKey }}" data-months="{{ $cMonths }}" data-discount="{{ $cDisc }}">
-                {{ $cLabel }}@if($cDisc > 0) <span class="cycle-save">Save {{ rtrim(rtrim(number_format($cDisc, 1), '0'), '.') }}%</span>@endif
-            </button>
-            @endforeach
+        <div class="cycle-toggle-wrap">
+            <div class="cycle-toggle" role="group" aria-label="Billing period">
+                @foreach($billingCycles as [$cKey, $cLabel, $cMonths, $cDisc])
+                <button type="button" class="cycle-btn {{ $loop->first ? 'on' : '' }}"
+                        aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
+                        data-cycle="{{ $cKey }}" data-months="{{ $cMonths }}" data-discount="{{ $cDisc }}">
+                    {{ $cLabel }}@if($cDisc > 0) <span class="cycle-save">Save {{ rtrim(rtrim(number_format($cDisc, 1), '0'), '.') }}%</span>@endif
+                </button>
+                @endforeach
+            </div>
         </div>
         @endif
     </div>
