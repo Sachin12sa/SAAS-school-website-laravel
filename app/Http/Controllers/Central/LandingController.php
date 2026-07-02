@@ -101,7 +101,10 @@ class LandingController extends Controller
             ? (bool) $section?->settings['show_prices']
             : true;
 
-        return view('central.landing_plans', compact('section', 'footer', 'displayPlans', 'featureGroups', 'landingSettings', 'showPrices'));
+        // Same cycles + discounts as the home #pricing section and billing.
+        $billingCycles = \App\Support\BillingCycles::enabled();
+
+        return view('central.landing_plans', compact('section', 'footer', 'displayPlans', 'featureGroups', 'landingSettings', 'showPrices', 'billingCycles'));
     }
 
     public function contact()

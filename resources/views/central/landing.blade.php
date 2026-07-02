@@ -1161,14 +1161,9 @@
         : true;
     $recommendedId = $pricingPlans->firstWhere('is_recommended', true)?->id;
 
-    // Billing cycles (Monthly / Quarterly / Yearly) — configured per-cycle in
-    // Super Admin → Landing Page → pricing section. Monthly is always the base.
-    $bc = $pricing?->settings ?? [];
-    $billingCycles = [['monthly', 'Monthly', 1, 0.0]];
-    if (!empty($bc['billing_cycles_enabled'])) {
-        if (!empty($bc['quarterly_enabled'])) $billingCycles[] = ['quarterly', 'Quarterly', 3, (float) ($bc['quarterly_discount'] ?? 0)];
-        if (!empty($bc['yearly_enabled']))    $billingCycles[] = ['yearly', 'Yearly', 12, (float) ($bc['yearly_discount'] ?? 0)];
-    }
+    // Billing cycles (Monthly / Quarterly / Yearly) — BillingCycles::enabled()
+    // is the single source of truth shared with /plans and subscription billing.
+    $billingCycles = \App\Support\BillingCycles::enabled();
     $showCycleToggle = $showPlanPrices && count($billingCycles) > 1;
 @endphp
 <section class="section landing-dynamic paper-ruled grain" id="pricing" style="{{ $sectionStyle($pricing, ['background'=>$landingTheme['page_bg']]) }}">
@@ -1182,11 +1177,11 @@
         @if($showCycleToggle)
         <div class="cycle-toggle-wrap">
             <div class="cycle-toggle" role="group" aria-label="Billing period">
-                @foreach($billingCycles as [$cKey, $cLabel, $cMonths, $cDisc])
+                @foreach($billingCycles as $cKey => $cycle)
                 <button type="button" class="cycle-btn {{ $loop->first ? 'on' : '' }}"
                         aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
-                        data-cycle="{{ $cKey }}" data-months="{{ $cMonths }}" data-discount="{{ $cDisc }}">
-                    {{ $cLabel }}@if($cDisc > 0) <span class="cycle-save">Save {{ rtrim(rtrim(number_format($cDisc, 1), '0'), '.') }}%</span>@endif
+                        data-cycle="{{ $cKey }}" data-months="{{ $cycle['months'] }}" data-discount="{{ $cycle['discount'] }}">
+                    {{ $cycle['label'] }}@if($cycle['discount'] > 0) <span class="cycle-save">Save {{ rtrim(rtrim(number_format($cycle['discount'], 1), '0'), '.') }}%</span>@endif
                 </button>
                 @endforeach
             </div>
@@ -1226,6 +1221,11 @@
             </a>
         </div>
         @endforeach
+    </div>
+    <div class="container" style="text-align:center;margin-top:26px">
+        <a href="{{ route('landing.plans') }}" class="js-compare-plans" style="font-weight:800;font-size:14.5px;color:var(--ink);text-decoration:underline;text-underline-offset:4px">
+            Compare every plan feature in detail <i class="bi bi-arrow-right"></i>
+        </a>
     </div>
 </section>
 @endif
@@ -1665,6 +1665,13 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         // carry the chosen period into the registration form
         const reg = document.getElementById('regBillingCycle');
         if (reg) reg.value = btn.dataset.cycle || 'monthly';
+        // …and into the "compare plans" link so /plans opens on the same cycle
+        const cmp = sec.querySelector('.js-compare-plans');
+        if (cmp) {
+            const cycle = btn.dataset.cycle || 'monthly';
+            const base = cmp.href.split('?')[0];
+            cmp.href = base + (cycle === 'monthly' ? '' : '?billing=' + cycle);
+        }
         sec.querySelectorAll('.price-card').forEach(card => {
             const amtEl = card.querySelector('.js-cycle-price');
             if (!amtEl) return;
@@ -1688,6 +1695,14 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
     }
 
     btns.forEach(b => b.addEventListener('click', () => apply(b)));
+
+    // Arriving from /plans with a chosen period (?billing=quarterly|yearly):
+    // preselect the same cycle so both pages stay in sync.
+    const wanted = new URLSearchParams(location.search).get('billing');
+    if (wanted) {
+        const match = btns.find(b => b.dataset.cycle === wanted);
+        if (match && !match.classList.contains('on')) apply(match);
+    }
 })();
 
 // ════════════════════════════════════════════════════════════
