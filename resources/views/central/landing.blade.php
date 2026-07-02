@@ -237,25 +237,28 @@
     html:not(.js-motion) .hero-h1 em svg.ring path { stroke-dashoffset: 0; }
     @keyframes drawRing { to { stroke-dashoffset: 0; } }
 
-    /* ── Scroll-drawn glowing zigzag thread (threads down the whole page) ──
-       A centred marigold path spanning the full document: its drawn length
-       tracks scroll progress, so it writes downward as you scroll down and
-       retracts as you scroll up. Glowing nodes light up at each bend. */
+    /* ── Scroll-drawn curvy thread (weaves down the whole page) ──────────
+       A centred marigold S-curve spanning the full document: its drawn
+       length tracks scroll progress, so it writes downward as you scroll
+       down and retracts as you scroll up. It lives in the BACKGROUND:
+       multiply-blended and faint, so it never obscures content — present,
+       but barely there. Soft nodes light up at each bend. */
     .scroll-thread {
         position: absolute; top: 0; left: 0; width: 100%;
         z-index: 40; pointer-events: none; overflow: visible;
+        mix-blend-mode: multiply; opacity: .5;
     }
     .scroll-thread .thread-halo {
-        fill: none; stroke: var(--marigold); stroke-width: 9;
-        opacity: .20; stroke-linecap: round; stroke-linejoin: round;
+        fill: none; stroke: var(--marigold); stroke-width: 7;
+        opacity: .10; stroke-linecap: round; stroke-linejoin: round;
     }
     .scroll-thread .thread-core {
-        fill: none; stroke: var(--marigold); stroke-width: 2.6;
-        stroke-linecap: round; stroke-linejoin: round;
+        fill: none; stroke: var(--marigold); stroke-width: 2;
+        opacity: .45; stroke-linecap: round; stroke-linejoin: round;
     }
     .scroll-thread .thread-node {
-        fill: #fff; stroke: var(--marigold); stroke-width: 2;
-        filter: drop-shadow(0 0 4px var(--marigold)) drop-shadow(0 0 7px var(--marigold));
+        fill: #fff; stroke: var(--marigold); stroke-width: 1.6;
+        filter: drop-shadow(0 0 3px var(--marigold));
         transition: opacity .3s ease;
     }
     /* keep it off cramped layouts where it would cross the single column */
@@ -521,6 +524,19 @@
     .price-features { list-style: none; display: grid; gap: 9px; margin-bottom: 24px; }
     .price-features li { display: flex; gap: 9px; font-size: 14px; color: var(--text); align-items: flex-start; }
     .price-features i { color: var(--marigold); margin-top: 2px; }
+    /* Billing-cycle switcher (Monthly / Quarterly / Yearly) */
+    .cycle-toggle { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .cycle-btn {
+        font-family: var(--font-body); font-weight: 700; font-size: 14px; color: var(--ink);
+        background: #fff; border: 1.5px solid var(--ink); border-radius: 999px;
+        padding: 9px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+        transition: box-shadow .15s ease, transform .15s ease, background .15s ease;
+    }
+    .js-motion .cycle-btn:hover { transform: translateY(-1px); }
+    .cycle-btn.on { background: var(--marigold-lt); box-shadow: 3px 3px 0 var(--marigold); }
+    .cycle-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .cycle-save { font-size: 11px; font-weight: 800; background: var(--ink); color: #fff; border-radius: 999px; padding: 2px 8px; letter-spacing: .02em; }
+    .price-billed { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: 8px; min-height: 17px; }
     .btn-price {
         display: block; text-align: center; padding: 13px; border-radius: 4px;
         font-weight: 700; font-size: 15px; text-decoration: none; transition: all .2s;
@@ -671,7 +687,7 @@
 </head>
 <body>
 
-{{-- Scroll-drawn glowing zigzag — threads down the page, draws on scroll, retracts up --}}
+{{-- Scroll-drawn curvy background thread — weaves down the page, draws on scroll, retracts up --}}
 <svg id="scrollThread" class="scroll-thread" preserveAspectRatio="none" aria-hidden="true">
     <path id="scrollThreadHalo" class="thread-halo" d="M0 0" />
     <path id="scrollThreadPath" class="thread-core" d="M0 0" />
@@ -933,6 +949,16 @@
         ? (bool) $pricing?->settings['show_prices']
         : true;
     $recommendedId = $pricingPlans->firstWhere('is_recommended', true)?->id;
+
+    // Billing cycles (Monthly / Quarterly / Yearly) — configured per-cycle in
+    // Super Admin → Landing Page → pricing section. Monthly is always the base.
+    $bc = $pricing?->settings ?? [];
+    $billingCycles = [['Monthly', 1, 0.0]];
+    if (!empty($bc['billing_cycles_enabled'])) {
+        if (!empty($bc['quarterly_enabled'])) $billingCycles[] = ['Quarterly', 3, (float) ($bc['quarterly_discount'] ?? 0)];
+        if (!empty($bc['yearly_enabled']))    $billingCycles[] = ['Yearly', 12, (float) ($bc['yearly_discount'] ?? 0)];
+    }
+    $showCycleToggle = $showPlanPrices && count($billingCycles) > 1;
 @endphp
 <section class="section landing-dynamic paper-ruled grain" id="pricing" style="{{ $sectionStyle($pricing, ['background'=>$landingTheme['page_bg']]) }}">
     <div class="container">
@@ -941,6 +967,18 @@
             <h2 class="sec-title">{{ $pricing?->title }}</h2>
             <p class="sec-sub">{{ $pricing?->subtitle }}</p>
         </div>
+
+        @if($showCycleToggle)
+        <div class="cycle-toggle" role="group" aria-label="Billing period">
+            @foreach($billingCycles as [$cLabel, $cMonths, $cDisc])
+            <button type="button" class="cycle-btn {{ $loop->first ? 'on' : '' }}"
+                    aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
+                    data-months="{{ $cMonths }}" data-discount="{{ $cDisc }}">
+                {{ $cLabel }}@if($cDisc > 0) <span class="cycle-save">Save {{ rtrim(rtrim(number_format($cDisc, 1), '0'), '.') }}%</span>@endif
+            </button>
+            @endforeach
+        </div>
+        @endif
     </div>
 
     <div class="price-grid">
@@ -955,7 +993,12 @@
             <div class="price-nm">{{ $plan->name }}</div>
             <div class="price-desc">{{ $plan->description ?? 'Perfect for growing schools' }}</div>
             @if($showPlanPrices)
-                <div class="price-amt">{{ $currency }} {{ number_format((float) $plan->price) }}<span>{{ $interval }}</span></div>
+                @if($showCycleToggle)
+                    <div class="price-amt js-cycle-price" data-base="{{ (float) $plan->price }}" data-currency="{{ $currency }}">{{ $currency }} <span data-amt>{{ number_format((float) $plan->price) }}</span><span>/mo</span></div>
+                    <div class="price-billed" data-billed>&nbsp;</div>
+                @else
+                    <div class="price-amt">{{ $currency }} {{ number_format((float) $plan->price) }}<span>{{ $interval }}</span></div>
+                @endif
             @else
                 <div class="price-amt" style="font-size:30px">Contact us</div>
             @endif
@@ -1368,10 +1411,49 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 })();
 
 // ════════════════════════════════════════════════════════════
-// SCROLL-DRAWN GLOWING ZIGZAG THREAD
-// A zigzag that threads down the centre of the whole page; its drawn
-// length follows scroll progress (writes on scroll down, retracts up).
-// Nodes light up at each bend as the line reaches them.
+// PRICING — billing-cycle switcher (Monthly / Quarterly / Yearly)
+// Recomputes each card's per-month price from its base monthly price
+// and the selected cycle's discount; shows the total billed per period.
+// ════════════════════════════════════════════════════════════
+(function () {
+    const sec = document.getElementById('pricing');
+    if (!sec) return;
+    const btns = Array.from(sec.querySelectorAll('.cycle-btn'));
+    if (!btns.length) return;
+    const fmt = n => Math.round(n).toLocaleString('en-US');
+
+    function apply(btn) {
+        const months = parseInt(btn.dataset.months, 10) || 1;
+        const disc = parseFloat(btn.dataset.discount) || 0;
+        btns.forEach(b => {
+            b.classList.toggle('on', b === btn);
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+        sec.querySelectorAll('.price-card').forEach(card => {
+            const amtEl = card.querySelector('.js-cycle-price');
+            if (!amtEl) return;
+            const base = parseFloat(amtEl.dataset.base) || 0;
+            const cur = amtEl.dataset.currency || 'NPR';
+            const perMo = Math.round(base * (1 - disc / 100));
+            const amt = amtEl.querySelector('[data-amt]');
+            if (amt) amt.textContent = fmt(perMo);
+            const billed = card.querySelector('[data-billed]');
+            if (billed) {
+                billed.innerHTML = (base <= 0 || months === 1)
+                    ? '&nbsp;'
+                    : 'Billed ' + cur + ' ' + fmt(perMo * months) + (months === 12 ? ' per year' : ' every ' + months + ' months');
+            }
+        });
+    }
+
+    btns.forEach(b => b.addEventListener('click', () => apply(b)));
+})();
+
+// ════════════════════════════════════════════════════════════
+// SCROLL-DRAWN CURVY BACKGROUND THREAD
+// A smooth S-curve that weaves down the centre of the whole page; its
+// drawn length follows scroll progress (writes on scroll down, retracts
+// up). Soft nodes light up at each bend as the line reaches them.
 // ════════════════════════════════════════════════════════════
 (function () {
     const svg   = document.getElementById('scrollThread');
@@ -1384,7 +1466,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let len = 0, nodeEls = [], nodeLens = [];
 
-    // Build a centred zigzag spanning the full document (1 unit = 1px).
+    // Build a centred curvy thread spanning the full document (1 unit = 1px).
     function build() {
         const w = document.documentElement.clientWidth;
         const docH = document.documentElement.scrollHeight;
@@ -1403,8 +1485,14 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
             verts.push([left ? leftX : rightX, y]);
         }
 
+        // Smooth S-curves between bends (vertical tangents at each vertex)
+        // instead of straight zigzag segments.
         let d = `M ${verts[0][0].toFixed(1)} ${verts[0][1].toFixed(0)}`;
-        for (let i = 1; i < verts.length; i++) d += ` L ${verts[i][0].toFixed(1)} ${verts[i][1].toFixed(0)}`;
+        for (let i = 1; i < verts.length; i++) {
+            const [x0, y0] = verts[i - 1], [x1, y1] = verts[i];
+            const t = (y1 - y0) * 0.55;
+            d += ` C ${x0.toFixed(1)} ${(y0 + t).toFixed(0)}, ${x1.toFixed(1)} ${(y1 - t).toFixed(0)}, ${x1.toFixed(1)} ${y1.toFixed(0)}`;
+        }
 
         svg.setAttribute('width', w);
         svg.setAttribute('height', docH);
@@ -1415,19 +1503,25 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         len = core.getTotalLength();
         halo.style.strokeDasharray = core.style.strokeDasharray = len;
 
-        // node at each bend + its distance along the path
+        // node at each bend + its distance along the (curved) path.
+        // y is strictly increasing along the thread, so binary-search the
+        // path length whose point sits at each vertex's y.
         nodesG.replaceChildren();
-        nodeEls = []; nodeLens = [0];
-        let acc = 0;
-        for (let i = 1; i < verts.length; i++) {
-            acc += Math.hypot(verts[i][0] - verts[i - 1][0], verts[i][1] - verts[i - 1][1]);
-            nodeLens.push(acc);
-        }
+        nodeEls = [];
+        nodeLens = verts.map(([, vy], i) => {
+            if (i === 0) return 0;
+            let lo = 0, hi = len;
+            for (let k = 0; k < 22; k++) {
+                const mid = (lo + hi) / 2;
+                if (core.getPointAtLength(mid).y < vy) lo = mid; else hi = mid;
+            }
+            return lo;
+        });
         verts.forEach(([vx, vy], i) => {
             const c = document.createElementNS(NS, 'circle');
             c.setAttribute('cx', vx.toFixed(1));
             c.setAttribute('cy', vy.toFixed(0));
-            c.setAttribute('r', i === 0 ? 0 : 4.5);
+            c.setAttribute('r', i === 0 ? 0 : 3);
             c.setAttribute('class', 'thread-node');
             c.style.opacity = '0';
             nodesG.appendChild(c);

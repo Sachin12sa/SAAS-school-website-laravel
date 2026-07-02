@@ -100,6 +100,11 @@ class LandingPageController extends Controller
             'pricing_plan_ids' => ['nullable', 'array'],
             'pricing_plan_ids.*' => ['integer', 'exists:plans,id'],
             'pricing_show_prices' => ['nullable', 'boolean'],
+            'pricing_billing_cycles' => ['nullable', 'boolean'],
+            'pricing_quarterly_enabled' => ['nullable', 'boolean'],
+            'pricing_quarterly_discount' => ['nullable', 'numeric', 'min:0', 'max:90'],
+            'pricing_yearly_enabled' => ['nullable', 'boolean'],
+            'pricing_yearly_discount' => ['nullable', 'numeric', 'min:0', 'max:90'],
             'is_visible' => ['nullable','boolean'],
         ]);
         $data['items'] = filled($data['items_json'] ?? null) ? json_decode($data['items_json'], true) : null;
@@ -114,8 +119,17 @@ class LandingPageController extends Controller
             $data['settings']['plan_ids'] = array_values(array_map('intval', $data['pricing_plan_ids'] ?? []));
             $data['settings']['show_prices'] = $request->boolean('pricing_show_prices');
         }
+        if (($data['type'] ?? null) === 'pricing') {
+            $data['settings']['billing_cycles_enabled'] = $request->boolean('pricing_billing_cycles');
+            $data['settings']['quarterly_enabled'] = $request->boolean('pricing_quarterly_enabled');
+            $data['settings']['quarterly_discount'] = (float) ($data['pricing_quarterly_discount'] ?? 0);
+            $data['settings']['yearly_enabled'] = $request->boolean('pricing_yearly_enabled');
+            $data['settings']['yearly_discount'] = (float) ($data['pricing_yearly_discount'] ?? 0);
+        }
         $data['is_visible'] = $request->boolean('is_visible');
-        unset($data['items_json'], $data['settings_json'], $data['colors'], $data['pricing_plan_ids'], $data['pricing_show_prices']);
+        unset($data['items_json'], $data['settings_json'], $data['colors'], $data['pricing_plan_ids'], $data['pricing_show_prices'],
+              $data['pricing_billing_cycles'], $data['pricing_quarterly_enabled'], $data['pricing_quarterly_discount'],
+              $data['pricing_yearly_enabled'], $data['pricing_yearly_discount']);
         return $data;
     }
 }

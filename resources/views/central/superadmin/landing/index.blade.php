@@ -156,7 +156,15 @@
             $settingsForJson = $section->settings ?? [];
             $selectedPlanIds = collect($section->settings['plan_ids'] ?? [])->map(fn ($id) => (int) $id)->all();
             $showPricingPrices = array_key_exists('show_prices', $section->settings ?? []) ? (bool) $section->settings['show_prices'] : true;
-            unset($settingsForJson['colors'], $settingsForJson['plan_ids'], $settingsForJson['show_prices']);
+            $bcEnabled = (bool) ($section->settings['billing_cycles_enabled'] ?? false);
+            $bcQOn  = (bool) ($section->settings['quarterly_enabled'] ?? false);
+            $bcQPct = $section->settings['quarterly_discount'] ?? 10;
+            $bcYOn  = (bool) ($section->settings['yearly_enabled'] ?? false);
+            $bcYPct = $section->settings['yearly_discount'] ?? 20;
+            unset($settingsForJson['colors'], $settingsForJson['plan_ids'], $settingsForJson['show_prices'],
+                  $settingsForJson['billing_cycles_enabled'],
+                  $settingsForJson['quarterly_enabled'], $settingsForJson['quarterly_discount'],
+                  $settingsForJson['yearly_enabled'], $settingsForJson['yearly_discount']);
         @endphp
         <div class="lp-panel" id="panel-sec-{{ $section->id }}">
             <form method="POST" action="{{ route('superadmin.landing.update',$section) }}" class="lp-pcard">@csrf @method('PUT')
@@ -186,6 +194,24 @@
                         </div>
                         <label class="lp-toggle mt-3"><input type="checkbox" name="pricing_show_prices" value="1" @checked($showPricingPrices)> Show actual plan prices on the landing page</label>
                         <p class="lp-help mt-2">Tip: leave all plans checked to keep pricing fully dynamic — new plans appear automatically.</p>
+
+                        @if($section->type === 'pricing')
+                        <div class="mt-3" style="border-top:1px dashed rgba(0,0,0,.15);padding-top:14px;">
+                            <label class="lp-label">Billing Cycles &amp; Discounts</label>
+                            <label class="lp-toggle"><input type="checkbox" name="pricing_billing_cycles" value="1" @checked($bcEnabled)> Enable the Monthly / Quarterly / Yearly switcher on the pricing section</label>
+                            <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;">
+                                <label class="lp-toggle" style="margin:0"><input type="checkbox" name="pricing_quarterly_enabled" value="1" @checked($bcQOn)> Quarterly plan</label>
+                                <span style="font-size:12.5px;color:#6b6b66;">discount</span>
+                                <input class="lp-input" type="number" name="pricing_quarterly_discount" value="{{ $bcQPct }}" min="0" max="90" step="0.5" style="width:90px;"> <span style="font-size:12.5px;color:#6b6b66;">%</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;">
+                                <label class="lp-toggle" style="margin:0"><input type="checkbox" name="pricing_yearly_enabled" value="1" @checked($bcYOn)> Yearly plan</label>
+                                <span style="font-size:12.5px;color:#6b6b66;">discount</span>
+                                <input class="lp-input" type="number" name="pricing_yearly_discount" value="{{ $bcYPct }}" min="0" max="90" step="0.5" style="width:90px;"> <span style="font-size:12.5px;color:#6b6b66;">%</span>
+                            </div>
+                            <p class="lp-help mt-2">Visitors see the discounted per-month price plus a “Billed NPR … every 3 months / per year” note. Turn the master toggle off (or untick both cycles) to go back to monthly-only pricing.</p>
+                        </div>
+                        @endif
                     </div>
                     @endif
 
