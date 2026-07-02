@@ -10,10 +10,10 @@
     $navLinks = [
         ['label' => 'Features',     'url' => route('landing.features'), 'key' => 'features'],
         ['label' => 'Modules',      'url' => route('landing.modules'),  'key' => 'modules'],
-        ['label' => 'AI',           'url' => $home.'#ai',               'key' => 'ai',     'icon' => 'bi-stars'],
+        ['label' => 'AI',           'url' => route('landing.ai'),       'key' => 'ai',     'icon' => 'bi-stars'],
         ['label' => 'Pricing',      'url' => route('landing.plans'),    'key' => 'pricing'],
         ['label' => 'Docs',         'url' => route('landing.docs'),     'key' => 'docs'],
-        ['label' => 'How It Works', 'url' => $home.'#how-it-works',     'key' => 'how'],
+        ['label' => 'How It Works', 'url' => route('landing.how'),      'key' => 'how'],
         ['label' => 'Contact',      'url' => route('landing.contact'),  'key' => 'contact'],
     ];
 @endphp

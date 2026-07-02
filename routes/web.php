@@ -34,6 +34,8 @@ use Illuminate\Support\Facades\Route;
 // ── Public ────────────────────────────────────────────────────────
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/features', [LandingController::class, 'features'])->name('landing.features');
+Route::get('/ai', [LandingController::class, 'ai'])->name('landing.ai');
+Route::get('/how-it-works', [LandingController::class, 'how'])->name('landing.how');
 Route::get('/modules', [LandingController::class, 'modules'])->name('landing.modules');
 Route::get('/plans', [LandingController::class, 'plans'])->name('landing.plans');
 Route::get('/getting-started', [LandingController::class, 'docs'])->name('landing.docs');

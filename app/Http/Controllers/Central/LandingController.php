@@ -37,6 +37,24 @@ class LandingController extends Controller
         return view('central.landing_features', compact('section', 'footer', 'landingSettings'));
     }
 
+    public function ai()
+    {
+        $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+
+        return view('central.landing_ai', compact('footer', 'landingSettings'));
+    }
+
+    public function how()
+    {
+        $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+
+        return view('central.landing_how', compact('footer', 'landingSettings'));
+    }
+
     public function modules()
     {
         $sections = LandingSection::whereIn('key', ['modules', 'footer'])->get()->keyBy('key');
@@ -125,6 +143,8 @@ class LandingController extends Controller
         $urls = collect([
             route('landing'),
             route('landing.features'),
+            route('landing.ai'),
+            route('landing.how'),
             route('landing.modules'),
             route('landing.plans'),
             route('landing.docs'),

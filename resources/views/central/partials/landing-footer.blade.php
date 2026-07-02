@@ -6,6 +6,8 @@
     $footerLinks = $footer?->items ?? [
         ['group' => 'Product', 'links' => [
             ['label' => 'Features', 'url' => route('landing.features')],
+            ['label' => 'AI Suite', 'url' => route('landing.ai')],
+            ['label' => 'How It Works', 'url' => route('landing.how')],
             ['label' => 'Modules', 'url' => route('landing.modules')],
             ['label' => 'Pricing', 'url' => route('landing.plans')],
             ['label' => 'Getting Started', 'url' => route('landing.docs')],

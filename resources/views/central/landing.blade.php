@@ -406,36 +406,6 @@
     .feat-ttl { font-family: var(--font-body); font-weight: 700; font-size: 18.5px; letter-spacing: -.01em; margin-bottom: 6px; padding-right: 54px; }
     .feat-desc { font-size: 15px; line-height: 1.65; color: var(--section-muted, var(--muted)); padding-right: 54px; }
 
-    /* ── Feature spotlights — the four flagship deep-dives ────────────── */
-    .spot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 24px); margin-top: clamp(34px, 4vw, 52px); }
-    .spot-card {
-        position: relative; background: var(--white);
-        border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
-        border-radius: 12px; padding: clamp(22px, 2.6vw, 30px);
-        transition: transform .18s ease, box-shadow .18s ease;
-    }
-    .js-motion .spot-card:hover { transform: translateY(-6px); box-shadow: 8px 8px 0 var(--marigold); }
-    .spot-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding-right: 74px; }
-    .spot-ico {
-        width: 46px; height: 46px; border-radius: 11px; flex: 0 0 auto;
-        display: grid; place-items: center; font-size: 21px;
-        background: var(--marigold-lt); color: var(--ink);
-        border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
-        transform: rotate(-2deg);
-    }
-    .spot-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-    .spot-ttl { font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: -.01em; color: var(--ink); line-height: 1.15; }
-    .spot-tag {
-        position: absolute; top: 18px; right: 18px;
-        font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-        background: var(--ink); color: var(--paper); border-radius: 999px; padding: 4px 10px;
-        transform: rotate(2deg);
-    }
-    .spot-desc { font-size: 14.5px; line-height: 1.7; color: var(--muted); margin-bottom: 14px; }
-    .spot-ul { list-style: none; display: grid; gap: 8px; }
-    .spot-ul li { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; font-weight: 600; color: var(--text); }
-    .spot-ul i { color: var(--marigold); margin-top: 1px; }
-
     /* ── Full feature catalogue — tabbed tiles ─────────────────────────── */
     .fcat-head { text-align: center; margin-top: clamp(44px, 5vw, 64px); }
     .fcat-ttl { font-family: var(--font-display); font-weight: 800; font-size: clamp(21px, 2.2vw, 27px); color: var(--ink); letter-spacing: -.01em; }
@@ -479,7 +449,6 @@
         border-radius: 999px; padding: 2px 7px;
     }
     @media (max-width: 1023px) { .ftile-grid { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 880px)  { .spot-grid { grid-template-columns: 1fr; } }
     @media (max-width: 620px)  { .ftile-grid { grid-template-columns: 1fr; } }
 
     /* ══════════════════════════════════════════════════════════════════
@@ -955,22 +924,6 @@
         </div>
 
         @php
-            // ── The four flagship deep-dives ─────────────────────────────
-            $spotlights = [
-                ['icon' => 'bi-stars', 'kicker' => 'Built-in, human-approved', 'title' => 'AI Suite', 'tag' => 'Pro & Max',
-                 'desc' => 'AI woven into daily school work — it drafts, you approve. Nothing reaches a parent or your website without a human click.',
-                 'points' => ['Copilot answers from your live school data', 'AI notices, SMS, homework & report remarks', 'Attendance, fee & exam insights + risk analysis', 'Smart Triggers draft caring messages into your AI Inbox']],
-                ['icon' => 'bi-trophy-fill', 'kicker' => 'Grades 1–10 · Nepal curriculum', 'title' => 'Quiz Competition System', 'tag' => 'Add-on',
-                 'desc' => 'A curated, curriculum-aligned question bank with practice and school competitions — zero authoring work for your teachers.',
-                 'points' => ['Ready-made curated question bank', 'Practice mode + timed competitions', 'Class & school leaderboards', 'Anti-cheat review and readiness checks']],
-                ['icon' => 'bi-cash-stack', 'kicker' => 'Templates → runs → payslips', 'title' => 'Staff Payroll', 'tag' => 'Pro & Max',
-                 'desc' => 'Set salary structures once, then run payroll in one click — tax, leave, advances and awards included, posted straight to your ledger.',
-                 'points' => ['Salary templates with earnings & deductions', 'Tax config, leave, advances & awards', 'Attendance and timetable synced into pay', 'Payslips + one-click ledger posting']],
-                ['icon' => 'bi-calendar2-week-fill', 'kicker' => 'Clash-free scheduling', 'title' => 'Smart Timetable', 'tag' => 'Pro & Max',
-                 'desc' => 'Build schedules fast — double-booked teachers and rooms are caught before you can even save, with clear fix-it messages.',
-                 'points' => ['Period templates, rooms & operating days', 'Teacher & room conflict detection pre-save', 'Availability windows and daily load caps', 'Substitutions, exchanges & workload view']],
-            ];
-
             // ── Every feature, grouped — tiles: [icon, name, one-liner, tag?] ──
             $catalogue = [
                 ['label' => 'AI & Automation', 'items' => [
@@ -1041,28 +994,6 @@
             $catCount = collect($catalogue)->sum(fn ($t) => count($t['items']));
         @endphp
 
-        {{-- Flagship spotlights --}}
-        <div class="spot-grid">
-            @foreach($spotlights as $sp)
-            <div class="spot-card">
-                <div class="spot-tag">{{ $sp['tag'] }}</div>
-                <div class="spot-head">
-                    <div class="spot-ico"><i class="bi {{ $sp['icon'] }}"></i></div>
-                    <div>
-                        <div class="spot-kicker">{{ $sp['kicker'] }}</div>
-                        <div class="spot-ttl">{{ $sp['title'] }}</div>
-                    </div>
-                </div>
-                <p class="spot-desc">{{ $sp['desc'] }}</p>
-                <ul class="spot-ul">
-                    @foreach($sp['points'] as $pt)
-                    <li><i class="bi bi-check-circle-fill"></i>{{ $pt }}</li>
-                    @endforeach
-                </ul>
-            </div>
-            @endforeach
-        </div>
-
         {{-- Full catalogue — every feature, browsable by area --}}
         <div class="fcat-head">
             <div class="fcat-ttl">Everything inside {{ $brandName }}</div>
@@ -1092,6 +1023,13 @@
             </div>
         </div>
         @endforeach
+
+        <div style="text-align:center;margin-top:clamp(28px,3.4vw,40px)">
+            <a href="{{ route('landing.features') }}"
+               style="display:inline-flex;align-items:center;gap:9px;font-weight:800;font-size:15px;color:var(--paper);background:var(--ink);border-radius:999px;padding:13px 26px;text-decoration:none">
+                Explore every feature in detail <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
     </div>
 </section>
 @endif
