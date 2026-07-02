@@ -11,6 +11,7 @@
             ['label' => 'Modules', 'url' => route('landing.modules')],
             ['label' => 'Pricing', 'url' => route('landing.plans')],
             ['label' => 'Getting Started', 'url' => route('landing.docs')],
+            ['label' => 'Documentation', 'url' => route('landing.docs.hub')],
         ]],
         ['group' => 'Company', 'links' => [
             ['label' => 'Request Demo', 'url' => route('landing').'#demo'],

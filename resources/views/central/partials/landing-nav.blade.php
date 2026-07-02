@@ -12,7 +12,7 @@
         ['label' => 'Modules',      'url' => route('landing.modules'),  'key' => 'modules'],
         ['label' => 'AI',           'url' => route('landing.ai'),       'key' => 'ai',     'icon' => 'bi-stars'],
         ['label' => 'Pricing',      'url' => route('landing.plans'),    'key' => 'pricing'],
-        ['label' => 'Docs',         'url' => route('landing.docs'),     'key' => 'docs'],
+        ['label' => 'Docs',         'url' => route('landing.docs.hub'), 'key' => 'docs'],
         ['label' => 'How It Works', 'url' => route('landing.how'),      'key' => 'how'],
         ['label' => 'Contact',      'url' => route('landing.contact'),  'key' => 'contact'],
     ];

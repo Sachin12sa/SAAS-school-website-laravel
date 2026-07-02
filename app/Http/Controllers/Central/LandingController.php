@@ -130,6 +130,35 @@ class LandingController extends Controller
         return view('central.landing_legal', compact('page', 'footer', 'landingSettings'));
     }
 
+    public function docsHub()
+    {
+        $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+        $categories = \App\Support\DocsCatalog::categories();
+        $grouped = \App\Support\DocsCatalog::grouped();
+
+        return view('central.landing_docs_hub', compact('footer', 'landingSettings', 'categories', 'grouped'));
+    }
+
+    public function docsShow(string $slug)
+    {
+        $guide = \App\Support\DocsCatalog::load($slug);
+        abort_unless((bool) $guide, 404);
+
+        $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+        $categories = \App\Support\DocsCatalog::categories();
+        $grouped = \App\Support\DocsCatalog::grouped();
+        [$prevSlug, $nextSlug] = \App\Support\DocsCatalog::neighbours($slug);
+        $guides = \App\Support\DocsCatalog::guides();
+        $prev = $prevSlug ? array_merge($guides[$prevSlug], ['slug' => $prevSlug]) : null;
+        $next = $nextSlug ? array_merge($guides[$nextSlug], ['slug' => $nextSlug]) : null;
+
+        return view('central.landing_docs_show', compact('footer', 'landingSettings', 'guide', 'categories', 'grouped', 'prev', 'next'));
+    }
+
     public function docs()
     {
         LandingSection::ensureDefaults();
@@ -151,8 +180,13 @@ class LandingController extends Controller
             route('landing.modules'),
             route('landing.plans'),
             route('landing.docs'),
+            route('landing.docs.hub'),
             route('landing.contact'),
         ]);
+
+        foreach (array_keys(\App\Support\DocsCatalog::guides()) as $slug) {
+            $urls->push(route('landing.docs.show', $slug));
+        }
 
         return response()
             ->view('central.sitemap', compact('urls'))

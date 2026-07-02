@@ -39,6 +39,8 @@ Route::get('/how-it-works', [LandingController::class, 'how'])->name('landing.ho
 Route::get('/modules', [LandingController::class, 'modules'])->name('landing.modules');
 Route::get('/plans', [LandingController::class, 'plans'])->name('landing.plans');
 Route::get('/getting-started', [LandingController::class, 'docs'])->name('landing.docs');
+Route::get('/docs', [LandingController::class, 'docsHub'])->name('landing.docs.hub');
+Route::get('/docs/{slug}', [LandingController::class, 'docsShow'])->name('landing.docs.show');
 Route::get('/contact', [LandingController::class, 'contact'])->name('landing.contact');
 Route::get('/privacy-policy', fn () => app(LandingController::class)->legal('privacy'))->name('landing.privacy');
 Route::get('/terms-of-service', fn () => app(LandingController::class)->legal('terms'))->name('landing.terms');

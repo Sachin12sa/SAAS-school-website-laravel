@@ -1,0 +1,81 @@
+<?php
+
+/* FAQ & Troubleshooting — transcribed from Documantation/USER/faq_troubleshooting.py */
+
+return [
+    'intro' => 'The most common questions across Shikshara, with the fix for each. Grouped by area — jump to the section you need. For the full workflow of any area, see its dedicated guide.',
+    'sections' => [
+        ['id' => 'login-access', 'title' => 'Login & Access', 'blocks' => [
+            ['p', '<b>Q: A user cannot log in.</b>'],
+            ['note', 'info', 'Confirm the account exists and is active, and that they are using the correct school subdomain (e.g. yourschool.shikshara.com). Password can be reset from the login page; the reset link is built on the school subdomain.'],
+            ['p', '<b>Q: A teacher cannot see a section they expect.</b>'],
+            ['note', 'info', 'Teacher menus are <b>permission-driven</b>. The admin grants each capability via the teacher\'s access role — if it is missing, grant the permission rather than expecting it by default.'],
+            ['p', '<b>Q: The whole school is locked out / suspended.</b>'],
+            ['note', 'warning', 'This is usually a billing state. Check the subscription status; a lapsed payment suspends portal access until resolved. Data is retained.'],
+        ]],
+        ['id' => 'students-classes', 'title' => 'Students, Classes & Higher Ed', 'blocks' => [
+            ['p', '<b>Q: A student is missing from class lists / class attendance.</b>'],
+            ['note', 'warning', 'If you run Higher Education, that student belongs to a <b>program + level</b>, not a school class. Use the Higher Education and HE Subject Attendance screens for them, not the school class screens.'],
+            ['p', '<b>Q: An admitted Higher-Ed student does not appear anywhere.</b>'],
+            ['note', 'info', 'They need an active <b>program enrolment with a current level</b> (Higher Education → Enrollments). Create it, set the level, and they appear in attendance, exams and fees.'],
+            ['p', '<b>Q: The student sidebar shows only a section, no class.</b>'],
+            ['note', 'info', 'The class & section chips read from the student\'s class/section assignment. If only the section shows, the class is unset for that student — assign their class.'],
+        ]],
+        ['id' => 'fees-payments', 'title' => 'Fees & Payments', 'blocks' => [
+            ['p', '<b>Q: I changed a fee amount but old invoices show the old price.</b>'],
+            ['note', 'info', 'Published invoices are locked snapshots. Use Finance → Invoices → <b>Regenerate</b> to rebuild unpaid invoices at the new amount, or edit the invoice\'s lines.'],
+            ['p', '<b>Q: A parent paid online but the invoice still shows due.</b>'],
+            ['note', 'warning', 'Online payments confirm via a webhook. Check Finance → Payments for the Khalti transaction; the invoice is marked paid once the gateway confirms. Ask your administrator to verify the Khalti webhook URL is reachable.'],
+            ['p', '<b>Q: I issued an invoice to the wrong student.</b>'],
+            ['note', 'info', '<b>Cancel</b> it (voided, not deleted, so the audit trail stays intact) and issue a fresh one to the correct student.'],
+            ['p', '<b>Q: Salaries are not in my Income Statement.</b>'],
+            ['note', 'warning', 'A payroll run only hits the ledger when you <b>Post to Ledger</b> (Payroll → Runs). Approve and post the run.'],
+            ['p', '<b>Q: My bank position does not match the real bank.</b>'],
+            ['note', 'warning', 'Almost always a missing or duplicated voucher. Use the General Ledger for that account and compare line by line against the statement.'],
+        ]],
+        ['id' => 'notifications', 'title' => 'Notifications', 'blocks' => [
+            ['p', '<b>Q: A student sees fewer notification options than an admin.</b>'],
+            ['note', 'success', 'By design. Admins/staff manage the full channel matrix (App/Push/Mail/SMS/Digest); students, parents, accountants and librarians get a simpler App/Push/Mail panel scoped to relevant categories.'],
+            ['p', '<b>Q: Email notifications are not arriving.</b>'],
+            ['note', 'info', 'Email only sends in <b>production</b> and only to users who have an email address on file, with mail (Resend/SMTP) configured. On a test domain it will not deliver.'],
+            ['p', '<b>Q: Push notifications do nothing.</b>'],
+            ['note', 'info', 'Push targets the mobile app via Firebase; it activates once the app is installed and the device is registered. The in-app bell (App) always works.'],
+            ['p', '<b>Q: I published a notice but got no alert.</b>'],
+            ['note', 'warning', 'Check your Notification Preferences have Notices → App enabled, and that you used the standard notice form or AI notice generator (both fire alerts).'],
+        ]],
+        ['id' => 'quiz', 'title' => 'Quiz', 'blocks' => [
+            ['p', '<b>Q: A student does not see the Quiz menu.</b>'],
+            ['note', 'info', 'Check: (1) the quiz add-on is active; (2) the student is in Grades 1–10 with a class; (3) access is enabled for their grade/class in Quiz → Settings. Pre-primary, Grade 11–12 and Higher-Ed are not eligible.'],
+            ['p', '<b>Q: A competition shows no questions.</b>'],
+            ['note', 'warning', 'Run Quiz → <b>Readiness</b> — the chosen grade/subject likely has too few published questions. Adjust scope or wait for the bank to be topped up.'],
+            ['p', '<b>Q: Does practice affect the leaderboard?</b>'],
+            ['note', 'success', 'No — only scored <b>competition</b> attempts count. Practice is unlimited and just for learning.'],
+        ]],
+        ['id' => 'timetable', 'title' => 'Timetable', 'blocks' => [
+            ['p', '<b>Q: "I can\'t create a timetable."</b>'],
+            ['note', 'info', 'Select Class + Week day (rows appear only then); make sure the class has subjects assigned; each teaching row needs subject + teacher + start + end (breaks need a title). Read the red box — it names the exact period and reason.'],
+            ['p', '<b>Q: A teacher shows as "Off day" unexpectedly.</b>'],
+            ['note', 'info', 'That is a restriction <b>you</b> set in Staff Availability. A teacher with no availability set is treated as free — edit or clear their availability.'],
+            ['p', '<b>Q: It says a teacher/room is already booked.</b>'],
+            ['note', 'warning', 'A cross-class clash: that teacher or room is used by another class at that time. Pick a free teacher/room or change the time. (Cross-class checks need the Timetable Conflicts feature.)'],
+        ]],
+        ['id' => 'modules', 'title' => 'Transport / Hostel / Health / Library', 'blocks' => [
+            ['p', '<b>Q: A student does not see My Transport / My Hostel / My Health.</b>'],
+            ['note', 'success', 'These appear <b>only when assigned</b>: an active bus allotment, an active hostel allotment, or an existing health record. Assign the student and the menu appears; remove it and the menu hides.'],
+            ['p', '<b>Q: A library book shows overdue but was returned.</b>'],
+            ['note', 'info', 'Confirm the return was recorded (Library → Issue → Return). Late returns raise a fine automatically per the return policy; collect or waive it under Library → Fines.'],
+            ['p', '<b>Q: Hostel occupancy looks wrong.</b>'],
+            ['note', 'info', 'Check for allotments that were not <b>vacated</b> when a student left — vacate them to free the bed and correct occupancy.'],
+            ['p', '<b>Q: Inventory stock does not match the shelf.</b>'],
+            ['note', 'warning', 'Use <b>Adjust Stock</b> on the product with a reason. Check that purchases were <b>received</b> (not just requested) and issues/sales were recorded.'],
+        ]],
+        ['id' => 'plans-features', 'title' => 'Plans, Features & "It\'s Missing"', 'blocks' => [
+            ['p', '<b>Q: A whole module is missing from the menu.</b>'],
+            ['note', 'info', 'Almost always a plan/add-on gate. Check the plan comparison on the Pricing page — the feature may need a higher plan (e.g. Transport/Office Accounting are Pro+) or a paid add-on (Hostel/Health/Inventory/Quiz).'],
+            ['p', '<b>Q: We upgraded but a feature still is not there.</b>'],
+            ['note', 'info', 'Feature changes apply with the plan change; if it lags, re-check the subscription is active on the new plan and refresh. Add-ons are enabled separately from the plan.'],
+            ['p', '<b>Q: Who do we contact for help?</b>'],
+            ['note', 'success', 'Raise an in-app <b>support request</b> — it grants consented, time-limited, audited access so the team can help inside your own data without sharing passwords. Response targets scale with your plan.'],
+        ]],
+    ],
+];
