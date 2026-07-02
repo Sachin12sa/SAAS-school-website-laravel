@@ -17,6 +17,7 @@ use App\Http\Controllers\Central\SuperAdmin\DashboardController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
 use App\Http\Controllers\Central\SuperAdmin\LandingPageController;
+use App\Http\Controllers\Central\SuperAdmin\LandingPopupController;
 use App\Http\Controllers\Central\SuperAdmin\PlanController;
 use App\Http\Controllers\Central\SuperAdmin\PlatformSettingController;
 use App\Http\Controllers\Central\SuperAdmin\SchoolRegistrationController;
@@ -164,6 +165,11 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
         Route::delete('/landing-page/{section}', [LandingPageController::class, 'destroy'])->name('landing.destroy');
         Route::post('/landing-page/reorder', [LandingPageController::class, 'reorder'])->name('landing.reorder');
         Route::post('/landing-page/seed', [LandingPageController::class, 'seedDefaults'])->name('landing.seed');
+        Route::get('/landing-popups', [LandingPopupController::class, 'index'])->name('landing.popups');
+        Route::post('/landing-popups', [LandingPopupController::class, 'store'])->name('landing.popups.store');
+        Route::put('/landing-popups/{popup}', [LandingPopupController::class, 'update'])->name('landing.popups.update');
+        Route::patch('/landing-popups/{popup}/toggle', [LandingPopupController::class, 'toggle'])->name('landing.popups.toggle');
+        Route::delete('/landing-popups/{popup}', [LandingPopupController::class, 'destroy'])->name('landing.popups.destroy');
 
         // ── Module Access: toggles ─────────────────────────────────────────────
         Route::post('module-access/toggle',      [ModuleAccessController::class, 'toggle'])    ->name('module-access.toggle');

@@ -24,7 +24,12 @@ class LandingController extends Controller
         $sections = LandingSection::visible()->ordered()->get()->keyBy('key');
         $landingSettings = $this->landingSettings();
 
-        return view('central.landing', compact('schoolCount', 'plans', 'sections', 'landingSettings')); 
+        // Popup banner: the active one, or a specific one when Super Admin previews.
+        $landingPopup = request('preview_popup')
+            ? \App\Models\LandingPopup::find(request('preview_popup'))
+            : \App\Models\LandingPopup::current();
+
+        return view('central.landing', compact('schoolCount', 'plans', 'sections', 'landingSettings', 'landingPopup'));
     }
 
     public function features()

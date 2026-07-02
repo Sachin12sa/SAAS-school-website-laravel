@@ -1819,5 +1819,10 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 })();
 </script>
 
+{{-- ══ POPUP BANNER — offer / notice managed in Super Admin ═══════════ --}}
+@if(!empty($landingPopup))
+    @include('central.partials.landing-popup')
+@endif
+
 </body>
 </html>
