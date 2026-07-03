@@ -32,6 +32,17 @@
 @section('content')
 <div style="max-width:760px">
 
+    @if(session('success'))
+        <div style="background:rgba(52,200,142,.14);border:1px solid rgba(52,200,142,.4);color:#34c88e;border-radius:10px;padding:11px 15px;font-size:.72rem;margin-bottom:14px">
+            {{ session('success') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div style="background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);color:#f87171;border-radius:10px;padding:11px 15px;font-size:.72rem;margin-bottom:14px">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <div class="card" style="margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
             <span class="badge badge-{{ $reg->status }}">{{ $reg->status }}</span>
@@ -87,6 +98,56 @@
             <div class="detail-item"><label>Tenant ID</label>
                 <div class="val" style="font-family:'JetBrains Mono',monospace;font-size:.65rem">{{ $reg->tenant_id }}</div>
             </div>
+        </div>
+        @endif
+
+        @if($reg->status === 'approved')
+        <div class="detail-section">
+            <div class="detail-section-title">Welcome Notifications</div>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <label>Welcome Email</label>
+                    <div class="val">
+                        @if($reg->welcome_email_status === 'sent')
+                            <span style="color:#34c88e;font-weight:700">✓ Sent</span>
+                            @if($reg->welcome_email_sent_at)<span style="color:var(--muted);font-size:.62rem;font-family:'JetBrains Mono',monospace"> · {{ $reg->welcome_email_sent_at->format('d M Y H:i') }}</span>@endif
+                        @elseif($reg->welcome_email_status === 'failed')
+                            <span style="color:#f87171;font-weight:700">✗ Failed</span>
+                        @else
+                            <span style="color:var(--muted)">Not sent</span>
+                        @endif
+                    </div>
+                </div>
+                <div class="detail-item">
+                    <label>Sent To</label>
+                    <div class="val" style="font-family:'JetBrains Mono',monospace;font-size:.65rem">{{ $reg->admin_email }}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Welcome SMS</label>
+                    <div class="val">
+                        @if($reg->welcome_sms_status === 'sent')
+                            <span style="color:#34c88e;font-weight:700">✓ Sent</span>
+                        @elseif($reg->welcome_sms_status === 'skipped')
+                            <span style="color:var(--amber)">Pending — SMS gateway not configured</span>
+                        @else
+                            <span style="color:var(--muted)">—</span>
+                        @endif
+                    </div>
+                </div>
+            </div>
+            @if($reg->welcome_email_status === 'failed' && $reg->welcome_email_error)
+                <p style="font-size:.66rem;color:#f87171;line-height:1.6;margin-top:10px;font-family:'JetBrains Mono',monospace">
+                    Error: {{ $reg->welcome_email_error }}
+                </p>
+            @endif
+            <form method="POST" action="{{ route('superadmin.registrations.resend-welcome', $reg) }}" style="margin-top:14px">
+                @csrf
+                <button type="submit"
+                    style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointer;background:rgba(52,200,142,.12);border:1px solid rgba(52,200,142,.3);color:#34c88e"
+                    onmouseover="this.style.background='rgba(52,200,142,.2)'" onmouseout="this.style.background='rgba(52,200,142,.12)'">
+                    {{ $reg->welcome_email_status === 'sent' ? '↻ Resend welcome email' : '✉ Send welcome email' }}
+                </button>
+            </form>
         </div>
         @endif
     </div>

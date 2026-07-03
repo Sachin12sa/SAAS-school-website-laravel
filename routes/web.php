@@ -256,6 +256,7 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
         // ── School Registrations: approve/reject (provisions a new tenant) ───────
         Route::post('/registrations/{reg}/approve', [SchoolRegistrationController::class, 'approve'])->name('registrations.approve');
         Route::post('/registrations/{reg}/reject', [SchoolRegistrationController::class, 'reject'])->name('registrations.reject');
+        Route::post('/registrations/{reg}/resend-welcome', [SchoolRegistrationController::class, 'resendWelcome'])->name('registrations.resend-welcome');
     });
 });
 

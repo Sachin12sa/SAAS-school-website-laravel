@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Mail\SchoolWelcomeMail;
 use App\Models\Admin;
 use App\Models\SchoolRegistration;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\RegistrationNotifier;
 use App\Services\TenantProvisioningService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -50,7 +50,7 @@ class SchoolRegistrationController extends Controller
         return view('central.superadmin.registrations.show', compact('reg'));
     }
 
-    public function approve(Request $request, SchoolRegistration $reg, TenantProvisioningService $provisioning)
+    public function approve(Request $request, SchoolRegistration $reg, TenantProvisioningService $provisioning, RegistrationNotifier $notifier)
     {
         abort_unless($reg->isPending(), 422, 'This registration is no longer pending.');
 
@@ -121,21 +121,35 @@ class SchoolRegistrationController extends Controller
             'tenant_id' => $tenant->id,
         ]);
 
-        // Send welcome email
-        try {
-            Mail::to($reg->admin_email)->send(new SchoolWelcomeMail(
-                schoolName: $reg->school_name,
-                adminName: $reg->admin_name,
-                adminEmail: $reg->admin_email,
-                adminPassword: '(the password you set during registration)',
-                loginUrl: $provisioning->loginUrl($tenant),
-            ));
-        } catch (\Throwable $e) {
-            report($e);
+        // Send + track the welcome email (and queue the SMS seam for later).
+        $emailed = $notifier->sendWelcomeEmail($reg, $tenant);
+        $notifier->sendWelcomeSms($reg, $tenant);
+
+        $msg = $emailed
+            ? "School \"{$reg->school_name}\" is provisioned and the welcome email was sent to {$reg->admin_email}."
+            : "School \"{$reg->school_name}\" is provisioned, but the welcome email could not be sent. Use “Resend welcome email” on the registration to try again.";
+
+        return redirect()->route('superadmin.registrations.show', $reg)
+            ->with($emailed ? 'success' : 'error', $msg);
+    }
+
+    /**
+     * Re-send the welcome email for an already-approved school (e.g. the first
+     * attempt failed, or the admin lost it). Only valid once provisioned.
+     */
+    public function resendWelcome(SchoolRegistration $reg, RegistrationNotifier $notifier)
+    {
+        $tenant = $reg->tenant_id ? Tenant::find($reg->tenant_id) : null;
+        if ($reg->status !== 'approved' || ! $tenant) {
+            return back()->with('error', 'This school is not provisioned yet, so there is nothing to resend.');
         }
 
-        return redirect()->route('superadmin.registrations.index')
-            ->with('success', "School \"{$reg->school_name}\" has been provisioned and welcome email sent to {$reg->admin_email}.");
+        $ok = $notifier->sendWelcomeEmail($reg, $tenant);
+
+        return back()->with(
+            $ok ? 'success' : 'error',
+            $ok ? "Welcome email re-sent to {$reg->admin_email}." : 'Could not send the welcome email — check the mail configuration and the error shown on this page.'
+        );
     }
 
     public function reject(Request $request, SchoolRegistration $reg)

@@ -25,10 +25,17 @@ class SchoolRegistration extends Model
         'approved_by',
         'approved_at',
         'tenant_id',
+        'welcome_email_status',
+        'welcome_email_sent_at',
+        'welcome_email_error',
+        'welcome_sms_status',
+        'welcome_sms_sent_at',
     ];
 
     protected $casts = [
         'approved_at' => 'datetime',
+        'welcome_email_sent_at' => 'datetime',
+        'welcome_sms_sent_at' => 'datetime',
     ];
 
     public function isPending(): bool
