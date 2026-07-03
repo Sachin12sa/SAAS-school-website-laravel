@@ -59,7 +59,7 @@
             <span class="util-sep">|</span>
             <a href="{{ $landingSettings['landing_sales_url'] ?? route('landing.contact') }}">{{ $landingSettings['landing_sales_label'] ?? 'Contact Sales' }}</a>
             <span class="util-sep">|</span>
-            <a href="{{ url('/superadmin/login') }}">Super Admin</a>
+            <a href="{{ route('landing.faqs') }}">FAQs</a>
         </div>
     </div>
 </div>

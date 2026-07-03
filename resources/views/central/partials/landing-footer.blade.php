@@ -14,6 +14,7 @@
             ['label' => 'Documentation', 'url' => route('landing.docs.hub')],
         ]],
         ['group' => 'Company', 'links' => [
+            ['label' => 'FAQs', 'url' => route('landing.faqs')],
             ['label' => 'Request Demo', 'url' => route('landing').'#demo'],
             ['label' => 'Contact', 'url' => route('landing.contact')],
             ['label' => 'School Login', 'url' => url('/login')],

@@ -112,6 +112,16 @@ class LandingController extends Controller
         return view('central.landing_plans', compact('section', 'footer', 'displayPlans', 'featureGroups', 'landingSettings', 'showPrices', 'billingCycles'));
     }
 
+    public function faqs()
+    {
+        $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
+        $footer = $sections->get('footer');
+        $landingSettings = $this->landingSettings();
+        $plans = $this->activePlans();
+
+        return view('central.landing_faqs', compact('footer', 'landingSettings', 'plans'));
+    }
+
     public function contact()
     {
         $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
@@ -188,6 +198,7 @@ class LandingController extends Controller
             route('landing.plans'),
             route('landing.docs'),
             route('landing.docs.hub'),
+            route('landing.faqs'),
             route('landing.contact'),
         ]);
 
