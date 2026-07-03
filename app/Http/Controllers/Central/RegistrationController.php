@@ -139,21 +139,18 @@ class RegistrationController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:40'],
             'school_name' => ['nullable', 'string', 'max:150'],
             'message' => ['required', 'string', 'max:2000'],
         ]);
 
-        SchoolRegistration::create([
-            'school_name' => $data['school_name'] ?: 'Contact inquiry',
-            'subdomain' => 'contact-'.Str::random(10),
-            'admin_name' => $data['name'],
-            'admin_email' => $data['email'],
-            'admin_phone' => $data['phone'],
-            'admin_password' => Hash::make(Str::random(16)),
-            'request_type' => 'demo',
-            'status' => 'pending',
-            'notes' => "Contact page inquiry:\n\n".$data['message'],
+        \App\Models\ContactMessage::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'school_name' => $data['school_name'] ?: null,
+            'message' => $data['message'],
+            'ip' => $request->ip(),
         ]);
 
         return redirect(route('landing.contact'))

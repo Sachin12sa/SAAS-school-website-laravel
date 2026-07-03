@@ -16,6 +16,7 @@ use App\Http\Controllers\Central\SuperAdmin\CustomDomainController;
 use App\Http\Controllers\Central\SuperAdmin\DashboardController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalBroadcastController;
 use App\Http\Controllers\Central\SuperAdmin\GlobalSearchController;
+use App\Http\Controllers\Central\SuperAdmin\ContactPageController;
 use App\Http\Controllers\Central\SuperAdmin\LandingPageController;
 use App\Http\Controllers\Central\SuperAdmin\LandingPopupController;
 use App\Http\Controllers\Central\SuperAdmin\PlanController;
@@ -170,6 +171,12 @@ Route::prefix('superadmin')->name('superadmin.')->middleware(['central_only', 's
         Route::put('/landing-popups/{popup}', [LandingPopupController::class, 'update'])->name('landing.popups.update');
         Route::patch('/landing-popups/{popup}/toggle', [LandingPopupController::class, 'toggle'])->name('landing.popups.toggle');
         Route::delete('/landing-popups/{popup}', [LandingPopupController::class, 'destroy'])->name('landing.popups.destroy');
+
+        // ── Contact page: editable content + message inbox ─────────────────────
+        Route::get('/contact-page', [ContactPageController::class, 'index'])->name('contact.index');
+        Route::post('/contact-page/content', [ContactPageController::class, 'updateContent'])->name('contact.content');
+        Route::patch('/contact-page/messages/{message}/toggle-read', [ContactPageController::class, 'toggleRead'])->name('contact.messages.toggle');
+        Route::delete('/contact-page/messages/{message}', [ContactPageController::class, 'destroy'])->name('contact.messages.destroy');
 
         // ── Module Access: toggles ─────────────────────────────────────────────
         Route::post('module-access/toggle',      [ModuleAccessController::class, 'toggle'])    ->name('module-access.toggle');

@@ -32,14 +32,14 @@
         <span class="shape dot s1"></span><span class="shape ring s2"></span><span class="shape square s3"></span>
         <div class="container hero-inner">
             <div>
-                <div class="eyebrow">CUSTOMER SUPPORT</div>
-                <h1>Contact Our Team</h1>
-                <p>Talk to us about demos, pricing, onboarding, school setup, data migration, or technical support. We will route your message to the right person.</p>
+                <div class="eyebrow">{{ $contact['contact_eyebrow'] }}</div>
+                <h1>{{ $contact['contact_title'] }}</h1>
+                <p>{{ $contact['contact_intro'] }}</p>
             </div>
             <aside class="support-menu">
-                <div class="message-card"><i class="bi bi-headset"></i><div><strong>Support</strong><span>Login, setup and technical help</span></div></div>
-                <div class="message-card"><i class="bi bi-calendar-check"></i><div><strong>Demo</strong><span>Book a guided product walkthrough</span></div></div>
-                <div class="message-card"><i class="bi bi-chat-dots"></i><div><strong>Sales</strong><span>Plans, pricing and onboarding</span></div></div>
+                <div class="message-card"><i class="bi bi-headset"></i><div><strong>{{ $contact['contact_card1_title'] }}</strong><span>{{ $contact['contact_card1_text'] }}</span></div></div>
+                <div class="message-card"><i class="bi bi-calendar-check"></i><div><strong>{{ $contact['contact_card2_title'] }}</strong><span>{{ $contact['contact_card2_text'] }}</span></div></div>
+                <div class="message-card"><i class="bi bi-chat-dots"></i><div><strong>{{ $contact['contact_card3_title'] }}</strong><span>{{ $contact['contact_card3_text'] }}</span></div></div>
             </aside>
         </div>
     </header>
@@ -47,19 +47,20 @@
     <main class="contact-main">
         <div class="container">
             <div class="center">
-                <div class="eyebrow">CUSTOMER SERVICES</div>
-                <h2>Reach us by phone, email, or the contact form.</h2>
-                <p>Send the details once and our team can follow up with the right context.</p>
+                <div class="eyebrow">{{ $contact['contact_services_eyebrow'] }}</div>
+                <h2>{{ $contact['contact_services_title'] }}</h2>
+                <p>{{ $contact['contact_services_text'] }}</p>
             </div>
             <div class="contact-grid">
                 <div class="info-grid">
-                    <article class="info-card"><i class="bi bi-telephone-fill"></i><h3>Phone</h3><p>+977-9800000000<br>Sunday to Friday, 8 AM - 5 PM</p></article>
-                    <article class="info-card"><i class="bi bi-envelope-fill"></i><h3>Email</h3><p><a href="mailto:support@yoursaas.test">support@yoursaas.test</a><br><a href="mailto:sales@yoursaas.test">sales@yoursaas.test</a></p></article>
-                    <article class="info-card"><i class="bi bi-geo-alt-fill"></i><h3>Location</h3><p>Nepal<br>Remote onboarding available for schools across the country.</p></article>
+                    <article class="info-card"><i class="bi bi-telephone-fill"></i><h3>Phone</h3><p><a href="tel:{{ $contact['contact_phone'] }}">{{ $contact['contact_phone'] }}</a>@if($contact['contact_phone_hours'])<br>{{ $contact['contact_phone_hours'] }}@endif</p></article>
+                    <article class="info-card"><i class="bi bi-envelope-fill"></i><h3>Email</h3><p><a href="mailto:{{ $contact['contact_email_primary'] }}">{{ $contact['contact_email_primary'] }}</a>@if($contact['contact_email_secondary'])<br><a href="mailto:{{ $contact['contact_email_secondary'] }}">{{ $contact['contact_email_secondary'] }}</a>@endif</p></article>
+                    <article class="info-card"><i class="bi bi-geo-alt-fill"></i><h3>Location</h3><p>{{ $contact['contact_location'] }}@if($contact['contact_location_note'])<br>{{ $contact['contact_location_note'] }}@endif</p></article>
                 </div>
                 <section class="form-card">
                     @if(session('contact_success'))<div class="alert-ok">{{ session('contact_success') }}</div>@endif
                     @if($errors->any())<div class="alert-err">Please check the form and try again.</div>@endif
+                    @if($contact['contact_form_note'])<p class="cp-form-note" style="font-size:14px;color:var(--muted);margin-bottom:16px">{{ $contact['contact_form_note'] }}</p>@endif
                     <form method="POST" action="{{ route('central.contact.store') }}" class="form-grid">@csrf
                         <div class="field"><label>Name</label><input name="name" value="{{ old('name') }}" required></div>
                         <div class="field"><label>Phone</label><input name="phone" value="{{ old('phone') }}" required></div>

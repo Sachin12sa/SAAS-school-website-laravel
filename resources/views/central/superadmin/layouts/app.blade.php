@@ -446,6 +446,9 @@
                          'icon' => 'M4 5a2 2 0 012-2h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm4 2h8M8 11h8M8 15h5'],
                         ['route' => 'superadmin.landing.popups',           'label' => 'Popup Banner', 'super_admin_only' => true,
                          'icon' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z'],
+                        ['route' => 'superadmin.contact.index',            'label' => 'Contact Page', 'super_admin_only' => true,
+                         'badge' => \App\Models\ContactMessage::unread()->count() ?: null,
+                         'icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
                     ],
                     'Management' => [
                         ['route' => 'superadmin.schools.index',       'label' => 'All Schools',
@@ -559,10 +562,15 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                             </svg>
                             {{ $item['label'] }}
-                            @if($item['route'] === 'superadmin.registrations.index' && ($pendingRegistrationCount ?? 0) > 0)
+                            @php
+                                $navBadge = ($item['route'] === 'superadmin.registrations.index')
+                                    ? ($pendingRegistrationCount ?? 0)
+                                    : ($item['badge'] ?? null);
+                            @endphp
+                            @if($navBadge)
                                 <span class="ml-auto flex-shrink-0 font-mono font-bold"
                                     style="font-size:.55rem;padding:2px 6px;border-radius:20px;background:rgba(29,158,117,.15);color:#1D9E75;border:1px solid rgba(29,158,117,.3);animation:pulse 2s infinite">
-                                    {{ $pendingRegistrationCount }}
+                                    {{ $navBadge }}
                                 </span>
                             @endif
                         </a>

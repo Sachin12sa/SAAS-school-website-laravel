@@ -117,8 +117,10 @@ class LandingController extends Controller
         $sections = LandingSection::whereIn('key', ['footer'])->get()->keyBy('key');
         $footer = $sections->get('footer');
         $landingSettings = $this->landingSettings();
+        // Editable contact-page content (Super Admin → Contact Page), with defaults.
+        $contact = \App\Http\Controllers\Central\SuperAdmin\ContactPageController::content();
 
-        return view('central.landing_contact', compact('footer', 'landingSettings'));
+        return view('central.landing_contact', compact('footer', 'landingSettings', 'contact'));
     }
 
     /**
