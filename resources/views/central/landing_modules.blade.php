@@ -71,7 +71,7 @@
                         @foreach($features as $fKey => $feature)
                             <article class="feature-card js-modCard" role="button" tabindex="0"
                                 data-mtitle="{{ $feature[0] }}"
-                                data-mdesc="{{ $feature[1] }}"
+                                data-mdesc="{{ \App\Support\PlanFeatureCatalog::detail($fKey) ?? $feature[1] }}"
                                 data-micon="{{ $feature[2] }}"
                                 data-mgroup="{{ $groupName }}"
                                 data-mplans="{{ implode('|', $planMatrix[$fKey] ?? []) }}">

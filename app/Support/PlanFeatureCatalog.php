@@ -71,6 +71,70 @@ class PlanFeatureCatalog
     ];
 
     /**
+     * Longer, human descriptions per feature slug — used on the public
+     * Modules page detail popup. The catalog tuple's short one-liner is the
+     * card blurb; this is the fuller "what it does and why" paragraph.
+     * Any slug without an entry gracefully falls back to the short one-liner.
+     */
+    public const DETAILS = [
+        // Core Modules
+        'sms' => 'The heart of Shikshara: separate, role-aware portals for admins, teachers, students and parents. Everyone signs in to the same school but sees only what belongs to them — one connected system instead of scattered registers and spreadsheets.',
+        'higher_education' => 'Run a college or +2 alongside (or instead of) school classes. Organise students into faculties, programs, semesters and batches, take subject-wise attendance, and compute credit-weighted GPA and CGPA the way campuses actually work.',
+        'attendance' => 'Mark daily class attendance in seconds, or let teachers do it for their own classes. Absences can alert parents the same day, and monthly reports give you clean attendance percentages per student and class.',
+        'fee_management' => 'A complete fee engine: build a fee-structure matrix per class, generate invoices in bulk, collect cash or online payments, apply discounts and scholarships, and read live dues and collection reports — with a correct double-entry ledger kept for you.',
+        'examination' => 'Create exams, enter marks, and publish results computed from your own grading scale. Nothing is visible to families until you publish, so you control exactly when report cards and marksheets go live.',
+        'communication' => 'Reach the right people through the notice board, email, in-app chat and notifications. Target notices to specific audiences — all staff, one class, or every parent — and keep a record of what went out.',
+
+        // Academic
+        'homework' => 'Assign homework and assignments to a class, collect submissions, and review them in one place. Students and parents see what is due and what has been handed in from their portals.',
+        'course_planning' => 'Plan the year properly: annual course plans break into daily lesson plans, coordinators approve them in a review workflow, and progress is tracked so teaching stays on schedule.',
+        'smart_timetable' => 'Build clash-free timetables fast using reusable period templates, defined classrooms and operating days. Load a template instead of typing times, and shape each class\'s week in minutes.',
+        'timetable_conflicts' => 'The safety net for scheduling: a double-booked teacher, an occupied room or a class with two periods at once is caught before you can save, with a message naming the exact class, day and period.',
+        'schedule_substitution' => 'When a teacher is away, instantly see who is genuinely free that period and assign a substitute — no manual cross-checking of every other class\'s timetable.',
+        'schedule_exchange' => 'Let two teachers swap periods, temporarily or permanently, through a clean exchange workflow that keeps the timetable and records correct for everyone.',
+        'workload_payroll' => 'Bridge teaching into pay: periods taught, substitution duty and leave feed straight into payroll as adjustment inputs, so period-based salaries reflect real workload.',
+        'live_class' => 'Schedule online classes on Zoom or Google Meet tied to your timetable, with attendance hooks so virtual sessions are tracked like any other class.',
+        'advanced_reports' => 'Cross-module analytics that pull from attendance, fees, exams and more into downloadable reports — the numbers school leaders need for decisions and board reviews.',
+        'online_exam' => 'Reserved for delivering MCQ and subjective exams online, so assessments can move to the screen when your school is ready.',
+
+        // Operations
+        'library' => 'Run the library end to end: catalogue books and copies, issue and return, renew loans, and raise late-return fines automatically — with each member\'s full borrowing history on hand.',
+        'reception' => 'The front desk, digitised: log admission enquiries, visitors, phone calls, postal dispatch and complaints so nothing at the entrance gets lost.',
+        'office_accounting' => 'General school bookkeeping beyond fees and salaries — income, expenses, vouchers, cash and bank position — that consolidates automatically with fees and payroll into real financial statements.',
+        'human_resource' => 'Staff records in one place: departments, designations, documents, leaves and payroll, with the right access role granted to each employee automatically.',
+        'staff_contracts' => 'Define employment terms and staff availability, then let duty workload and leave flow through as payroll adjustments — the bridge between HR rules and what people are actually paid.',
+        'transport' => 'Manage buses, routes and stops, allot students to a bus and boarding point, take daily bus attendance so parents know their child boarded, and bill transport fees.',
+        'certificate' => 'Design certificate templates once, then generate and print certificates for students or staff in bulk whenever you need them.',
+        'id_cards' => 'Create student and staff ID card templates in your school\'s style and print them individually or in batches.',
+        'chat' => 'Built-in messaging so staff, students and parents can have direct conversations inside the system, without swapping personal phone numbers.',
+        'smart_triggers' => 'Set a rule once — an absence streak, an overdue fee, low attendance — and the AI drafts a warm, personalised message to each affected family, waiting in your inbox for a human to approve.',
+        'whatsapp_bot' => 'Parents ask about fees, attendance or notices right inside WhatsApp and get answers drawn from your school\'s own data — no app to install, no portal to log into.',
+
+        // Upcoming Features
+        'qr_attendance' => 'A contactless flow where students scan a QR code to mark attendance in seconds — ideal for fast morning roll-call on the mobile app.',
+        'custom_domain' => 'Run your public school website on your own domain (e.g. www.yourschool.edu.np) instead of a Shikshara subdomain, so the site lives at your real web address.',
+        'bulk_sms_email' => 'Send mass SMS and email campaigns to a class or the whole school in one go — the packaged way to reach every parent at once.',
+        'two_factor_auth' => 'Extra login security for staff accounts: a second verification step so a leaked password alone cannot open the panel.',
+        'alumni' => 'A future alumni directory and contact manager to keep past students connected to the school community.',
+        'multi_class' => 'Allow a student to be enrolled in more than one class at a time, for schools whose structure needs overlapping groups.',
+
+        // AI Features
+        'ai_generators' => 'One-click drafting across the school: notices, SMS, homework, per-student report remarks, website copy and staff leave reasons — all written from your real data, and always reviewed before they go out.',
+        'ai_attendance_insight' => 'Daily AI reading of attendance that surfaces trends, chronic absentees and risk patterns early — while there is still time to act.',
+        'ai_fee_insight' => 'AI that predicts likely fee defaults, flags overdue accounts and models revenue, so reminders go out early and cash flow holds no surprises.',
+        'ai_exam_insight' => 'AI analysis of exam performance that detects learning gaps and tracks improvement, pointing to the students and subjects that need attention.',
+        'ai_copilot' => 'A conversational assistant that answers questions about your live school data in plain language — and turns an answer into a ready-to-approve action, without digging through reports.',
+        'ai_risk_analysis' => 'An early-warning system that connects the signals — falling attendance, dropping marks, overdue fees — to flag students at risk of dropping out before it grows.',
+        'ai_knowledge_base' => 'Upload your policies and handbook, and the AI answers staff and parent questions strictly from your own documents — the same correct answer, in your school\'s own words.',
+    ];
+
+    /** Longer public description for a feature, or null to fall back to the short blurb. */
+    public static function detail(string $feature): ?string
+    {
+        return self::DETAILS[$feature] ?? null;
+    }
+
+    /**
      * Feature bundles — one catalog slug that unlocks several legacy feature keys.
      * A plan storing the bundle key grants every member (resolved in Tenant::hasFeature).
      */
