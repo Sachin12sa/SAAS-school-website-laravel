@@ -316,7 +316,7 @@
 
     /* ── Hero right: the app, pinned to the page with washi tape ─────── */
     .hero-right { position: relative; }
-    .pinboard { position: relative; transform: rotate(1.4deg); }
+    .pinboard { position: relative; transform: rotate(1.4deg); z-index: 3; }
     .dash-mock {
         position: relative; background: var(--white); border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
         border-radius: 10px; box-shadow: var(--lift);
@@ -401,6 +401,36 @@
         font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
         background: var(--ink); color: var(--paper); padding: 5px 11px; border-radius: 999px;
         transform: rotate(-4deg); box-shadow: 0 8px 20px -8px rgba(0,0,0,.4);
+    }
+
+    /* floating school doodles around the app — books, pen, cap, ruler… (sit behind the pinboard) */
+    .hr-doodles { position: absolute; inset: -8% -11%; z-index: 1; pointer-events: none; }
+    .hr-doodle {
+        position: absolute; width: 52px; height: 52px; border-radius: 14px;
+        display: grid; place-items: center; font-size: 24px;
+        background: var(--white); color: var(--ink);
+        border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
+        box-shadow: 0 13px 28px -15px color-mix(in srgb, var(--ink) 60%, transparent);
+        transform: rotate(var(--rot, 0deg));
+    }
+    .hr-doodle.mari { background: var(--marigold-lt); border-color: color-mix(in srgb, var(--marigold) 46%, transparent); }
+    .hr-doodle.ink  { background: var(--ink-dk); color: #fff; border-color: transparent; }
+    .hr-doodle.sm   { width: 40px; height: 40px; font-size: 18px; border-radius: 11px; }
+    .hrd-cap    { top: -7%;  left: -9%;   --rot: -9deg;  }
+    .hrd-book   { top: 9%;   right: -10%; --rot: 8deg;   }
+    .hrd-pencil { top: 41%;  left: -12%;  --rot: -15deg; }
+    .hrd-ruler  { bottom: 3%; left: 3%;   --rot: 6deg;   }
+    .hrd-globe  { bottom: 15%; right: -11%; --rot: -6deg; }
+    .hrd-art    { top: 27%;  right: 9%;   --rot: 11deg;  }
+    .js-motion .hr-doodle    { animation: hrFloat 7s ease-in-out infinite; }
+    .js-motion .hrd-book     { animation-duration: 8s;   animation-delay: -1.6s; }
+    .js-motion .hrd-pencil   { animation-duration: 6.5s; animation-delay: -2.4s; }
+    .js-motion .hrd-ruler    { animation-duration: 9s;   animation-delay: -3.1s; }
+    .js-motion .hrd-globe    { animation-duration: 7.5s; animation-delay: -1.0s; }
+    .js-motion .hrd-art      { animation-duration: 8.5s; animation-delay: -2.9s; }
+    @keyframes hrFloat {
+        0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+        50%      { transform: translateY(-14px) rotate(var(--rot, 0deg)); }
     }
 
     /* ══════════════════════════════════════════════════════════════════
@@ -795,6 +825,7 @@
         /* stacked layout: confine the travelling watermark to the top white half */
         .hero-watermark { width: 100%; bottom: 50%; }
         .hero-right { max-width: 620px; }
+        .hr-doodles { display: none; }
         .ai-top { grid-template-columns: 1fr; gap: 36px; }
         .ai-grid { grid-template-columns: 1fr 1fr; }
         .split-wrap { grid-template-columns: 1fr; gap: 44px; }
@@ -882,6 +913,15 @@
 
         {{-- Right — the app, taped to the page like a photograph --}}
         <div class="hero-right" data-rv="right" style="--rv-i:2">
+            {{-- floating school doodles drifting around the app --}}
+            <div class="hr-doodles" aria-hidden="true">
+                <span class="hr-doodle mari hrd-cap"><i class="bi bi-mortarboard-fill"></i></span>
+                <span class="hr-doodle hrd-book"><i class="bi bi-journal-bookmark-fill"></i></span>
+                <span class="hr-doodle ink hrd-pencil sm"><i class="bi bi-pencil-fill"></i></span>
+                <span class="hr-doodle hrd-ruler sm"><i class="bi bi-rulers"></i></span>
+                <span class="hr-doodle mari hrd-globe"><i class="bi bi-globe-americas"></i></span>
+                <span class="hr-doodle hrd-art sm"><i class="bi bi-palette-fill"></i></span>
+            </div>
             <div class="pinboard">
                 <span class="tape tape-l" aria-hidden="true"></span>
                 <span class="tape tape-r" aria-hidden="true"></span>
