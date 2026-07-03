@@ -89,6 +89,25 @@
             ],
             'link' => ['label' => 'See modules in detail', 'route' => 'landing.modules'],
         ],
+        [
+            'id' => 'website', 'icon' => 'bi-globe2', 'kicker' => 'Your public site, built in', 'title' => 'School Website (CMS)', 'tag' => 'Lite, Pro & Max',
+            'lead' => 'Every school gets a real public website out of the box — pages, news, events and galleries you manage yourself, powered by the same data you already keep.',
+            'body' => 'The website is not a separate product you have to build and host — it comes with Shikshara and runs on your school\'s subdomain from day one. A homepage made of reorderable blocks, editable hero banners, a news feed, an events calendar, photo galleries, teacher profiles, testimonials, an FAQ and custom pages are all managed from your admin panel, no web designer needed. Prospective parents read your notices and browse your gallery, then submit an admission enquiry that lands straight in your Reception inbox. Click "Load Demo Website" to fill it with realistic sample content and edit from there, let the AI draft news posts and page copy for you, and — on Max — point your own domain at it so it lives at your school\'s real web address.',
+            'points' => [
+                'Homepage of reorderable blocks + editable hero banners — no coding',
+                'News posts, events calendar and photo galleries you publish yourself',
+                'Teacher profiles, testimonials, FAQ and unlimited custom pages',
+                'Admission enquiry form flows straight into your Reception inbox',
+                'One-click "Load Demo Website" to start from realistic content',
+                'AI drafts news and page copy; connect your own domain on Max',
+            ],
+            'steps' => [
+                ['Turn it on', 'Enable the website — or click Load Demo to start from a full sample site.'],
+                ['Make it yours', 'Edit hero, blocks, pages, news and galleries from the admin panel; let AI draft the words.'],
+                ['Go live', 'Publish on your Shikshara subdomain, or point your own custom domain at it (Max).'],
+            ],
+            'link' => ['label' => 'See where it\'s included', 'route' => 'landing.plans'],
+        ],
     ];
     $featureHighlights = [
         ['icon' => 'bi-diagram-3-fill', 'title' => 'One Connected School Flow', 'description' => 'Admissions, academics, attendance, billing, communication, reports and AI insights stay connected instead of living in separate tools.'],
@@ -178,7 +197,7 @@
             <div class="container">
                 <div class="section-head">
                     <h2>Flagship Features, In Depth</h2>
-                    <span class="count">The four systems schools ask about most</span>
+                    <span class="count">The systems schools ask about most</span>
                 </div>
                 @foreach($flagships as $fs)
                     <article class="deep-card" id="{{ $fs['id'] }}">
