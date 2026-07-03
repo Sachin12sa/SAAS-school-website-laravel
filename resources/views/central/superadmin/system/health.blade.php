@@ -37,9 +37,9 @@
     {{-- ── Status cards ────────────────────────────────────────────────────── --}}
     <div class="grid grid-cols-4 gap-4 mb-6">
         @foreach([
-            ['Active schools',    $health['active_tenants'],    '#00d4a0', 'rgba(0,212,160,.12)'],
+            ['Active schools',    $health['active_tenants'],    '#34c88e', 'rgba(52,200,142,.12)'],
             ['Suspended schools', $health['suspended_tenants'], '#f5a623', 'rgba(245,166,35,.12)'],
-            ['Failed jobs',       $health['failed_jobs_count'], $health['failed_jobs_count'] > 0 ? '#ff4d4d' : '#00d4a0', $health['failed_jobs_count'] > 0 ? 'rgba(255,77,77,.12)' : 'rgba(0,212,160,.12)'],
+            ['Failed jobs',       $health['failed_jobs_count'], $health['failed_jobs_count'] > 0 ? '#ff4d4d' : '#34c88e', $health['failed_jobs_count'] > 0 ? 'rgba(255,77,77,.12)' : 'rgba(52,200,142,.12)'],
             ['Pending jobs',      $health['pending_jobs'],      '#6b6b80', 'rgba(255,255,255,.06)'],
         ] as [$label, $val, $color, $bg])
             <div class="rounded-xl p-5 relative overflow-hidden"
@@ -78,12 +78,12 @@
                 style="color:#e8e8f0;border-bottom:1px solid rgba(255,255,255,.07)">Queue Status</h2>
             <div class="flex flex-col gap-3">
                 <div class="flex items-center gap-3 p-3 rounded-xl"
-                    style="background:{{ $health['failed_jobs_count'] > 0 ? 'rgba(255,77,77,.08)' : 'rgba(0,212,160,.08)' }};border:1px solid {{ $health['failed_jobs_count'] > 0 ? 'rgba(255,77,77,.2)' : 'rgba(0,212,160,.2)' }}">
+                    style="background:{{ $health['failed_jobs_count'] > 0 ? 'rgba(255,77,77,.08)' : 'rgba(52,200,142,.08)' }};border:1px solid {{ $health['failed_jobs_count'] > 0 ? 'rgba(255,77,77,.2)' : 'rgba(52,200,142,.2)' }}">
                     <div class="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                        style="background:{{ $health['failed_jobs_count'] > 0 ? '#ff4d4d' : '#00d4a0' }}"></div>
+                        style="background:{{ $health['failed_jobs_count'] > 0 ? '#ff4d4d' : '#34c88e' }}"></div>
                     <div>
                         <p class="font-mono text-[10px] font-bold"
-                            style="color:{{ $health['failed_jobs_count'] > 0 ? '#ff4d4d' : '#00d4a0' }}">
+                            style="color:{{ $health['failed_jobs_count'] > 0 ? '#ff4d4d' : '#34c88e' }}">
                             {{ $health['failed_jobs_count'] > 0 ? 'ATTENTION NEEDED' : 'ALL CLEAR' }}
                         </p>
                         <p class="font-mono text-[9px] mt-0.5" style="color:#6b6b80">
@@ -231,10 +231,10 @@
                     <tr>
                         <td colspan="5" class="px-5 py-14 text-center">
                             <div class="flex flex-col items-center gap-2">
-                                <svg class="w-8 h-8" fill="none" stroke="#00d4a0" viewBox="0 0 24 24" stroke-width="1.5">
+                                <svg class="w-8 h-8" fill="none" stroke="#34c88e" viewBox="0 0 24 24" stroke-width="1.5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
-                                <p class="font-mono text-xs" style="color:#00d4a0">No failed jobs — queue is healthy!</p>
+                                <p class="font-mono text-xs" style="color:#34c88e">No failed jobs — queue is healthy!</p>
                             </div>
                         </td>
                     </tr>

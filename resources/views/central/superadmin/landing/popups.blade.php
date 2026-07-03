@@ -20,7 +20,7 @@
 .pp-badge{font-size:9px;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.07em;font-weight:800}
 .pp-badge.on{background:rgba(29,158,117,.2);color:#5fe3b0}
 .pp-badge.off{background:rgba(241,239,232,.08);color:#A7A59D}
-.pp-badge.img{background:rgba(24,95,165,.18);color:#8fc3ee}
+.pp-badge.img{background:rgba(45,106,79,.18);color:#8fd3b0}
 .pp-badge.sched{background:rgba(245,166,35,.15);color:#f0b95c}
 .pp-meta{font-size:11px;color:#A7A59D;margin-left:auto}
 .pp-thumb{width:110px;height:66px;border-radius:8px;object-fit:cover;border:1px solid rgba(241,239,232,.12);flex:0 0 auto}

@@ -4,7 +4,7 @@
 
 @section('content')
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -29,7 +29,7 @@
             class="w-24 px-3 py-2 rounded-lg text-xs outline-none" style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0">
         <input type="number" min="1" max="10" name="difficulty_max" value="{{ request('difficulty_max') }}" placeholder="Max diff"
             class="w-24 px-3 py-2 rounded-lg text-xs outline-none" style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0">
-        <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Filter</button>
+        <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Filter</button>
         <a href="{{ route('superadmin.quiz.questions.review') }}" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Clear</a>
     </form>
 
@@ -49,7 +49,7 @@
                     <div class="mb-2 flex flex-wrap gap-2 text-[10px] font-mono">
                         <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.12);color:#a5b4fc">Grade {{ $question->class_id }}</span>
                         <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.12);color:#a5b4fc">{{ app(\App\Services\Quiz\QuizSubjectCatalogService::class)->label((int) $question->subject_id) }}</span>
-                        <span class="px-2 py-1 rounded" style="background:rgba(0,212,160,.1);color:#00d4a0">Difficulty {{ $question->difficulty_score }}/10</span>
+                        <span class="px-2 py-1 rounded" style="background:rgba(52,200,142,.1);color:#34c88e">Difficulty {{ $question->difficulty_score }}/10</span>
                         <span class="px-2 py-1 rounded" style="background:rgba(255,255,255,.05);color:#9ca3af">{{ ucfirst($question->status) }}</span>
                     </div>
 
@@ -66,7 +66,7 @@
                                 $key = $option['key'] ?? $loop->iteration;
                                 $text = $option['text'] ?? $option;
                             @endphp
-                            <div class="rounded-lg px-3 py-2 text-xs" style="background:{{ $key === $correct ? 'rgba(0,212,160,.1)' : '#0b0b10' }};border:1px solid rgba(255,255,255,.06);color:#e8e8f0">
+                            <div class="rounded-lg px-3 py-2 text-xs" style="background:{{ $key === $correct ? 'rgba(52,200,142,.1)' : '#0b0b10' }};border:1px solid rgba(255,255,255,.06);color:#e8e8f0">
                                 <strong>{{ $key }}.</strong> {{ $text }}
                             </div>
                         @endforeach
@@ -85,7 +85,7 @@
                         <textarea name="review_note" rows="3" placeholder="Optional review note"
                             class="w-full px-3 py-2 rounded-lg text-xs outline-none" style="background:#0b0b10;border:1px solid rgba(255,255,255,.08);color:#e8e8f0"></textarea>
                         <div class="grid grid-cols-1 gap-2">
-                            <button name="action" value="approve" class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Approve & Publish</button>
+                            <button name="action" value="approve" class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Approve & Publish</button>
                             <button name="action" value="needs_review" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(129,140,248,.35);color:#a5b4fc">Keep In Review</button>
                             <button name="action" value="archive" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,77,77,.35);color:#ff8a8a">Archive / Reject</button>
                         </div>

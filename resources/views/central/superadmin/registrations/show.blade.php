@@ -23,7 +23,7 @@
 .detail-item .val { font-size:.75rem; color:var(--text); }
 .badge { display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-family:'JetBrains Mono',monospace; }
 .badge-pending  { background:rgba(245,166,35,.12);  color:#f5a623; border:1px solid rgba(245,166,35,.25); }
-.badge-approved { background:rgba(0,212,160,.12);   color:#00d4a0; border:1px solid rgba(0,212,160,.25); }
+.badge-approved { background:rgba(52,200,142,.12);   color:#34c88e; border:1px solid rgba(52,200,142,.25); }
 .badge-rejected { background:rgba(248,113,113,.12); color:#f87171; border:1px solid rgba(248,113,113,.25); }
 .card { background:rgba(255,255,255,.02); border:1px solid var(--border); border-radius:10px; padding:20px; }
 </style>

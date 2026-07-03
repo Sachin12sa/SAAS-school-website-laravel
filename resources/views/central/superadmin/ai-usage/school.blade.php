@@ -15,8 +15,8 @@
         <a href="{{ 'http://' . ($tenant->subdomain ?? $tenant->id) . '.' . config('app.url') }}"
             target="_blank"
             class="px-4 py-2 rounded-lg font-mono text-[10px] transition-all"
-            style="border:1px solid rgba(0,212,160,.15);color:#00d4a0"
-            onmouseover="this.style.background='rgba(0,212,160,.05)'"
+            style="border:1px solid rgba(52,200,142,.15);color:#34c88e"
+            onmouseover="this.style.background='rgba(52,200,142,.05)'"
             onmouseout="this.style.background=''">
             Visit School ↗
         </a>
@@ -64,7 +64,7 @@
         ['Teacher/day', $planLimits['teacher_limit'] ?: '✕', '#38bdf8'],
         ['Staff/day',   $planLimits['staff_limit']   ?: '✕', '#a78bfa'],
         ['Parent/day',  $planLimits['parents_limit'] ?: '✕', '#f59e0b'],
-        ['Student/day', $planLimits['student_limit'] ?: '✕', '#00d4a0'],
+        ['Student/day', $planLimits['student_limit'] ?: '✕', '#34c88e'],
     ] as [$lbl, $val, $col])
         <div class="text-center">
             <div class="font-mono text-[11px] font-bold" style="color:{{ $col }}">{{ $val }}</div>
@@ -86,7 +86,7 @@
         ['Bot Calls',     number_format($summary->bot_calls   ?? ($summary->successes ?? 0)), 'Shikshara messages', '#818cf8'],
         ['Total Tokens',  number_format($summary->total_tokens ?? 0), 'input + output', '#38bdf8'],
         ['Input Tokens',  number_format($summary->input_tokens ?? 0), 'context tokens', '#06b6d4'],
-        ['Output Tokens', number_format($summary->output_tokens ?? 0), 'reply tokens', '#00d4a0'],
+        ['Output Tokens', number_format($summary->output_tokens ?? 0), 'reply tokens', '#34c88e'],
         ['Success Rate',  $successPct . '%', ($summary->failures ?? 0) . ' failed', $successPct >= 95 ? '#10b981' : '#f87171'],
     ] as [$label, $value, $sub, $color])
         <div class="rounded-xl p-4" style="background:#111118;border:1px solid rgba(255,255,255,.07)">

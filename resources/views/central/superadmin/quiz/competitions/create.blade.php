@@ -51,7 +51,7 @@
         </select>
     </label>
     <div class="mt-6 flex gap-3">
-        <button class="px-5 py-2 rounded-lg text-sm font-semibold" style="background:#00d4a0;color:#071311">Generate Master Set</button>
+        <button class="px-5 py-2 rounded-lg text-sm font-semibold" style="background:#34c88e;color:#071311">Generate Master Set</button>
         <a href="{{ route('superadmin.quiz.competitions.index') }}" class="px-5 py-2 rounded-lg text-sm" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Cancel</a>
     </div>
 </form>

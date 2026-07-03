@@ -20,7 +20,7 @@
         <option value="closed"   {{ request('status') === 'closed'   ? 'selected' : '' }}>Closed</option>
     </select>
     <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold transition-all"
-        style="background:#00d4a0;color:#0a0a0f">Filter</button>
+        style="background:#34c88e;color:#0a0a0f">Filter</button>
     @if(request()->hasAny(['tenant','admin','status']))
     <a href="{{ route('superadmin.impersonation-logs') }}" class="text-xs font-mono" style="color:#6b6b80">Clear</a>
     @endif
@@ -40,7 +40,7 @@
     <div class="grid grid-cols-3 divide-x" style="border-bottom:1px solid rgba(255,255,255,.07);divide-color:rgba(255,255,255,.07)">
         @foreach([
             ['Active sessions', $activeCount, $activeCount > 0 ? '#f5a623' : '#6b6b80'],
-            ['Sessions today',  $todayCount,  '#00d4a0'],
+            ['Sessions today',  $todayCount,  '#34c88e'],
             ['Avg duration',    $avgMin . ' min', '#6b6b80'],
         ] as [$lbl, $val, $clr])
         <div class="px-6 py-4">

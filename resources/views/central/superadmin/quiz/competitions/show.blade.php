@@ -4,7 +4,7 @@
 
 @section('content')
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -16,7 +16,7 @@
             <div class="mt-2 flex flex-wrap gap-2 text-[10px] font-mono">
                 <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">Grade {{ $competition->class_id }}</span>
                 <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">{{ app(\App\Services\Quiz\QuizSubjectCatalogService::class)->label((int) $competition->subject_id) }}</span>
-                <span class="px-2 py-1 rounded" style="background:rgba(0,212,160,.1);color:#00d4a0">{{ ucfirst($competition->status) }}</span>
+                <span class="px-2 py-1 rounded" style="background:rgba(52,200,142,.1);color:#34c88e">{{ ucfirst($competition->status) }}</span>
                 <span class="px-2 py-1 rounded" style="background:rgba(255,255,255,.05);color:#9ca3af">{{ $competition->template?->name ?? 'Template' }}</span>
             </div>
             <div class="mt-3 text-xs" style="color:#9ca3af">

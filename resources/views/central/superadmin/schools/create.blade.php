@@ -29,7 +29,7 @@
                     <input name="name" type="text" value="{{ old('name') }}" placeholder="Green Valley School"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     @error('name') <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
@@ -52,7 +52,7 @@
                     </div>
                     @error('subdomain') <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p> @enderror
                     <p class="font-mono mt-1.5 text-[10px]" style="color:#6b6b80">
-                        Accessible at <span style="color:#00d4a0" x-text="subdomain || '{subdomain}'"></span>.{{ \App\Models\Tenant::centralDomain() }}
+                        Accessible at <span style="color:#34c88e" x-text="subdomain || '{subdomain}'"></span>.{{ \App\Models\Tenant::centralDomain() }}
                     </p>
                 </div>
 
@@ -64,7 +64,7 @@
                     <input name="contact_number" type="text" value="{{ old('contact_number') }}" placeholder="+977-1-XXXXXXX"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     @error('contact_number') <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
@@ -77,7 +77,7 @@
                     <input name="email" type="email" value="{{ old('email') }}" placeholder="info@greenvalley.edu.np"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     @error('email') <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
@@ -148,10 +148,10 @@
                         {{-- Upload --}}
                         <div class="flex-1">
                             <label for="logo-input" class="flex items-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer text-sm transition-all"
-                                style="background:#16161f;border:1px dashed rgba(0,212,160,.3);color:#6b6b80"
-                                onmouseover="this.style.borderColor='rgba(0,212,160,.6)'"
-                                onmouseout="this.style.borderColor='rgba(0,212,160,.3)'">
-                                <i class="bi bi-cloud-arrow-up" style="color:#00d4a0"></i>
+                                style="background:#16161f;border:1px dashed rgba(52,200,142,.3);color:#6b6b80"
+                                onmouseover="this.style.borderColor='rgba(52,200,142,.6)'"
+                                onmouseout="this.style.borderColor='rgba(52,200,142,.3)'">
+                                <i class="bi bi-cloud-arrow-up" style="color:#34c88e"></i>
                                 <span id="logo-label">Click to upload logo (PNG, JPG, WebP · max 2 MB)</span>
                             </label>
                             <input id="logo-input" name="logo" type="file" accept="image/*" class="hidden"
@@ -206,7 +206,7 @@
                             placeholder="{{ $placeholder }}"
                             class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                             style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                            onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                         @error($name) <p class="text-[10px] mt-1 font-mono" style="color:#ff4d4d">{{ $message }}</p> @enderror
                     </div>
@@ -214,7 +214,7 @@
             </div>
             <p class="font-mono mt-3 text-[10px]" style="color:#6b6b80">
                 A welcome email with login credentials will be sent to the admin email.
-                Login URL: <span style="color:#00d4a0" x-text="(subdomain || '{subdomain}') + '.{{ \App\Models\Tenant::centralDomain() }}/login'"></span>
+                Login URL: <span style="color:#34c88e" x-text="(subdomain || '{subdomain}') + '.{{ \App\Models\Tenant::centralDomain() }}/login'"></span>
             </p>
         </div>
 
@@ -222,7 +222,7 @@
         <div class="flex gap-3">
             <button type="submit"
                 class="px-7 py-3 rounded-xl text-sm font-semibold transition-all flex items-center gap-2"
-                style="background:#00d4a0;color:#0a0a0f"
+                style="background:#34c88e;color:#0a0a0f"
                 onmouseover="this.style.opacity='.9'" onmouseout="this.style.opacity='1'">
                 <i class="bi bi-plus-circle"></i> Create school
             </button>
@@ -294,8 +294,8 @@ function schoolForm() {
                 const json = await res.json();
                 if (json.available) {
                     this.subdomainMsg = '✓ Available';
-                    this.subdomainColor = '#00d4a0';
-                    this.subdomainBorder = 'background:#16161f;border:1px solid rgba(0,212,160,.4);color:#e8e8f0';
+                    this.subdomainColor = '#34c88e';
+                    this.subdomainBorder = 'background:#16161f;border:1px solid rgba(52,200,142,.4);color:#e8e8f0';
                 } else {
                     this.subdomainMsg = '✗ Taken';
                     this.subdomainColor = '#ff4d4d';

@@ -4,7 +4,7 @@
 
 @section('content')
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -48,7 +48,7 @@
                         </form>
                         <div class="mt-2 flex justify-end gap-2">
                             <a href="{{ route('superadmin.quiz.competitions.show', $competition) }}" class="text-xs" style="color:#a5b4fc;text-decoration:none">View</a>
-                            <a href="{{ route('superadmin.quiz.competitions.edit', $competition) }}" class="text-xs" style="color:#00d4a0;text-decoration:none">Edit</a>
+                            <a href="{{ route('superadmin.quiz.competitions.edit', $competition) }}" class="text-xs" style="color:#34c88e;text-decoration:none">Edit</a>
                         </div>
                     </td>
                 </tr>

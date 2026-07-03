@@ -15,12 +15,12 @@
                 extend: {
                     colors: {
                         sa: {
-                            bg:      '#1D1D1B',
+                            bg:      '#141E18',
                             border:  'rgba(241,239,232,0.12)',
                             teal:    '#1D9E75',
-                            amber:   '#534AB7',
+                            amber:   '#F5A623',
                             red:     '#f87171',
-                            blue:    '#185FA5',
+                            blue:    '#2D6A4F',
                             text:    '#F1EFE8',
                             muted:   '#A7A59D',
                             faint:   'rgba(255,255,255,0.04)',
@@ -38,14 +38,17 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --bg:        #1D1D1B;
-            --glass:     rgba(38, 39, 35, 0.88);
-            --glass-2:   rgba(45, 46, 42, 0.82);
+            /* Shikshara brand — deep-green dark shell with green + marigold accents
+               (mirrors the landing site's dark footer / AI sections) */
+            --bg:        #141E18;
+            --glass:     rgba(28, 42, 34, 0.90);
+            --glass-2:   rgba(36, 52, 43, 0.85);
             --border:    rgba(241, 239, 232, 0.12);
             --border-2:  rgba(241, 239, 232, 0.20);
-            --teal:      #1D9E75;
-            --amber:     #534AB7;
-            --blue:      #185FA5;
+            --teal:      #34C88E;
+            --green:     #2D6A4F;
+            --amber:     #F5A623;
+            --blue:      #2D6A4F;
             --text:      #F1EFE8;
             --muted:     #A7A59D;
             --sidebar-w: 224px;
@@ -74,7 +77,7 @@
 
         .o1 {
             width: 60vw; height: 60vw; max-width: 800px; max-height: 800px;
-            background: radial-gradient(circle, rgba(24,95,165,.18) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(45,106,79,.22) 0%, transparent 70%);
             top: -20%; left: -15%;
             animation: f1 24s ease-in-out infinite;
         }
@@ -86,7 +89,7 @@
         }
         .o3 {
             width: 55vw; height: 55vw; max-width: 700px; max-height: 700px;
-            background: radial-gradient(circle, rgba(83,74,183,.14) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(245,166,35,.12) 0%, transparent 70%);
             bottom: -20%; left: 30%;
             animation: f3 36s ease-in-out infinite;
         }
@@ -98,7 +101,7 @@
         }
         .o5 {
             width: 25vw; height: 25vw; max-width: 320px; max-height: 320px;
-            background: radial-gradient(circle, rgba(24,95,165,.10) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(52,200,142,.10) 0%, transparent 70%);
             top: 5%; right: 28%;
             animation: f5 28s ease-in-out infinite;
         }
@@ -154,9 +157,9 @@
 
         .logo-icon {
             width: 30px; height: 30px; border-radius: 10px;
-            background: #0C447C;
-            border: 1px solid rgba(230,241,251,.20);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px rgba(12,68,124,.25);
+            background: linear-gradient(150deg, #2D6A4F, #1B5E3F);
+            border: 1px solid rgba(245,209,102,.30);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px rgba(45,106,79,.35);
             display: flex; align-items: center; justify-content: center;
             flex-shrink: 0;
         }
@@ -213,9 +216,9 @@
         }
 
         .nav-link.active {
-            background: rgba(24,95,165,.16);
-            color: #E6F1FB;
-            border-color: rgba(24,95,165,.32);
+            background: rgba(45,106,79,.24);
+            color: #E7F4EC;
+            border-color: rgba(52,200,142,.38);
             box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
         }
 
@@ -239,8 +242,8 @@
             width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
             display: flex; align-items: center; justify-content: center;
             font-size: .6rem; font-weight: 700; font-family: 'JetBrains Mono', monospace;
-            background: rgba(24,95,165,.18);
-            border: 1px solid rgba(230,241,251,.16);
+            background: rgba(45,106,79,.22);
+            border: 1px solid rgba(245,209,102,.20);
             color: var(--teal);
         }
 
@@ -273,8 +276,8 @@
         .flash-ok {
             margin: 16px 28px 0;
             padding: 10px 14px;
-            background: rgba(0,212,160,.08);
-            border: 1px solid rgba(0,212,160,.2);
+            background: rgba(52,200,142,.08);
+            border: 1px solid rgba(52,200,142,.2);
             border-radius: 10px;
             font-size: .75rem; color: var(--teal);
             display: flex; align-items: center; gap: 8px;
@@ -316,7 +319,7 @@
         }
 
         .picker-input:focus {
-            border-color: rgba(0,212,160,.35);
+            border-color: rgba(52,200,142,.35);
             background: rgba(255,255,255,.07);
         }
 
@@ -341,15 +344,15 @@
             transition: background .1s, color .1s;
         }
 
-        .picker-option:hover { background: rgba(0,212,160,.08); color: var(--teal); }
+        .picker-option:hover { background: rgba(52,200,142,.08); color: var(--teal); }
         .picker-option:last-child { border-bottom: none; }
 
         .picker-selected {
             display: none;
             margin-top: 4px;
             padding: 6px 9px;
-            background: rgba(0,212,160,.07);
-            border: 1px solid rgba(0,212,160,.2);
+            background: rgba(52,200,142,.07);
+            border: 1px solid rgba(52,200,142,.2);
             border-radius: 7px;
             align-items: center; justify-content: space-between; gap: 6px;
             backdrop-filter: blur(8px);

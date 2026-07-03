@@ -9,14 +9,14 @@
     .addon-toggle input { position:absolute; opacity:0; width:0; height:0; }
     .addon-toggle-slider { position:absolute; inset:0; cursor:pointer; background:#2a2a38; border-radius:999px; transition:background .2s; }
     .addon-toggle-slider::before { content:''; position:absolute; height:15px; width:15px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .2s; }
-    .addon-toggle input:checked + .addon-toggle-slider { background:#00d4a0; }
+    .addon-toggle input:checked + .addon-toggle-slider { background:#34c88e; }
     .addon-toggle input:checked + .addon-toggle-slider::before { transform:translateX(17px); }
-    .addon-toggle input:focus-visible + .addon-toggle-slider { box-shadow:0 0 0 2px rgba(0,212,160,.4); }
+    .addon-toggle input:focus-visible + .addon-toggle-slider { box-shadow:0 0 0 2px rgba(52,200,142,.4); }
 </style>
 
 @if(session('success'))
     <div class="mb-5 flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-mono"
-        style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+        style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         {{ session('success') }}
     </div>
@@ -48,7 +48,7 @@
         style="border-bottom:1px solid rgba(255,255,255,.05)">
         <div class="flex items-center gap-3">
             <div class="w-2 h-2 rounded-full flex-shrink-0"
-                style="background:{{ $addon->is_active ? '#00d4a0' : '#ff4d4d' }}"></div>
+                style="background:{{ $addon->is_active ? '#34c88e' : '#ff4d4d' }}"></div>
             <div>
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <h3 class="font-semibold text-sm" style="color:#e8e8f0">{{ $addon->name }}</h3>
@@ -68,15 +68,15 @@
         </div>
         <div class="flex items-center gap-3 flex-shrink-0">
             <div class="text-right">
-                <div class="font-mono font-bold text-sm" style="color:#00d4a0">
+                <div class="font-mono font-bold text-sm" style="color:#34c88e">
                     NPR {{ number_format($addon->price) }}
                 </div>
                 <div class="font-mono text-[10px]" style="color:#475569">per {{ $addon->billing_interval }}</div>
             </div>
             <button onclick="openEdit('{{ $addon->id }}')"
                 class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                onmouseover="this.style.background='rgba(0,212,160,.08)'" onmouseout="this.style.background=''">
+                style="border:1px solid rgba(52,200,142,.2);color:#34c88e"
+                onmouseover="this.style.background='rgba(52,200,142,.08)'" onmouseout="this.style.background=''">
                 Edit
             </button>
         </div>
@@ -110,7 +110,7 @@
                     <input type="text" name="name" value="{{ old('name', $addon->name) }}" required
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                 </div>
 
@@ -124,7 +124,7 @@
                         <input type="number" name="price" value="{{ old('price', $addon->price) }}" min="0" required
                             class="w-full pl-12 pr-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                             style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                            onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     </div>
                 </div>
@@ -138,7 +138,7 @@
                         placeholder="e.g. Popular, New, Best Value"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                 </div>
 
@@ -150,7 +150,7 @@
                     <textarea name="description" rows="2"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all resize-none"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">{{ old('description', $addon->description) }}</textarea>
                 </div>
 
@@ -172,7 +172,7 @@
             <div class="flex items-center gap-3">
                 <button type="submit"
                     class="px-5 py-2 rounded-xl text-xs font-semibold transition-all"
-                    style="background:#00d4a0;color:#0a0a0f"
+                    style="background:#34c88e;color:#0a0a0f"
                     onmouseover="this.style.opacity='.9'" onmouseout="this.style.opacity='1'">
                     Save Changes
                 </button>

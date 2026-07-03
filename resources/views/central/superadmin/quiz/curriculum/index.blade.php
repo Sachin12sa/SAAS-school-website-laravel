@@ -4,7 +4,7 @@
 
 @section('content')
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -51,7 +51,7 @@
                 <option value="archived">Archived</option>
             </select>
         </div>
-        <button class="mt-4 px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Save Chapter</button>
+        <button class="mt-4 px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Save Chapter</button>
     </form>
 
     <form method="POST" action="{{ route('superadmin.quiz.curriculum.topics.store') }}" class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
@@ -93,7 +93,7 @@
             <option value="archived" @selected(request('status') === 'archived')>Archived</option>
         </select>
         <div class="mt-4 flex gap-2">
-            <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Filter</button>
+            <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Filter</button>
             <a href="{{ route('superadmin.quiz.curriculum.index') }}" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Clear</a>
         </div>
     </form>
@@ -112,7 +112,7 @@
                     <option value="active" @selected($chapter->status === 'active')>Active</option>
                     <option value="archived" @selected($chapter->status === 'archived')>Archived</option>
                 </select>
-                <button class="md:col-start-6 px-3 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Update</button>
+                <button class="md:col-start-6 px-3 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Update</button>
             </form>
             <form method="POST" action="{{ route('superadmin.quiz.curriculum.chapters.destroy', $chapter) }}" class="xl:col-span-2 xl:text-right" onsubmit="return confirm('Delete this chapter and its topics? Existing questions keep their numeric chapter/topic IDs.')">
                 @csrf @method('DELETE')
@@ -134,7 +134,7 @@
                                 <option value="active" @selected($topic->status === 'active')>Active</option>
                                 <option value="archived" @selected($topic->status === 'archived')>Archived</option>
                             </select>
-                            <button class="md:col-start-5 px-3 py-2 rounded-lg text-xs" style="border:1px solid rgba(0,212,160,.35);color:#00d4a0">Update Topic</button>
+                            <button class="md:col-start-5 px-3 py-2 rounded-lg text-xs" style="border:1px solid rgba(52,200,142,.35);color:#34c88e">Update Topic</button>
                         </form>
                         <form method="POST" action="{{ route('superadmin.quiz.curriculum.topics.destroy', $topic) }}" class="xl:col-span-2 xl:text-right" onsubmit="return confirm('Delete this topic? Existing questions keep their numeric topic ID.')">
                             @csrf @method('DELETE')

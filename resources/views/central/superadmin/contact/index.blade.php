@@ -30,7 +30,7 @@
 .msg-dot{width:8px;height:8px;border-radius:50%;background:#5fe3b0;flex:0 0 auto}
 .msg-when{font-size:11px;color:#A7A59D;margin-left:auto}
 .msg-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:#A7A59D;margin:8px 0 10px}
-.msg-meta a{color:#8fc3ee;text-decoration:none}
+.msg-meta a{color:#7fd8ad;text-decoration:none}
 .msg-meta i{color:#7d7b73;margin-right:4px}
 .msg-body{font-size:13.5px;line-height:1.65;color:#E6F1FB;white-space:pre-line;background:#1D1D1B;border:1px solid rgba(241,239,232,.08);border-radius:9px;padding:12px 14px}
 .msg-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}

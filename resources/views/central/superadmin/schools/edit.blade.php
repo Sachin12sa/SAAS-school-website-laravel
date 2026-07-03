@@ -39,7 +39,7 @@
                     <input type="text" name="name" value="{{ old('name', $tenant->name) }}" required
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     @error('name') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
@@ -71,7 +71,7 @@
                         placeholder="+977-1-XXXXXXX"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     @error('contact_number') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
@@ -84,7 +84,7 @@
                     <input type="email" name="email" value="{{ old('email', $tenant->email) }}" required
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     @error('email') <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p> @enderror
                 </div>
@@ -174,10 +174,10 @@
                         </div>
                         <div class="flex-1">
                             <label for="logo-input" class="flex items-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer text-sm transition-all"
-                                style="background:#16161f;border:1px dashed rgba(0,212,160,.3);color:#6b6b80"
-                                onmouseover="this.style.borderColor='rgba(0,212,160,.6)'"
-                                onmouseout="this.style.borderColor='rgba(0,212,160,.3)'">
-                                <i class="bi bi-cloud-arrow-up" style="color:#00d4a0"></i>
+                                style="background:#16161f;border:1px dashed rgba(52,200,142,.3);color:#6b6b80"
+                                onmouseover="this.style.borderColor='rgba(52,200,142,.6)'"
+                                onmouseout="this.style.borderColor='rgba(52,200,142,.3)'">
+                                <i class="bi bi-cloud-arrow-up" style="color:#34c88e"></i>
                                 <span id="logo-label">
                                     {{ $tenant->system_logo ? 'Click to replace logo' : 'Click to upload logo (PNG, JPG, WebP · max 2 MB)' }}
                                 </span>
@@ -259,7 +259,7 @@
                                 <span class="text-xs font-medium" style="color:#e8e8f0">{{ $label }}</span>
                                 @if($inPlan)
                                     <span class="text-[9px] font-mono px-1.5 py-0.5 rounded"
-                                        style="background:rgba(0,212,160,.1);color:#00d4a0">via plan</span>
+                                        style="background:rgba(52,200,142,.1);color:#34c88e">via plan</span>
                                 @elseif($granted)
                                     <span class="text-[9px] font-mono px-1.5 py-0.5 rounded"
                                         style="background:rgba(139,92,246,.15);color:#8b5cf6">override</span>
@@ -273,7 +273,7 @@
 
             <p class="text-[10px] mt-3 font-mono" style="color:#6b6b80">
                 <i class="bi bi-info-circle me-1"></i>
-                Features included in the school's plan are shown as <span style="color:#00d4a0">via plan</span> and cannot be removed here — change the plan instead.
+                Features included in the school's plan are shown as <span style="color:#34c88e">via plan</span> and cannot be removed here — change the plan instead.
             </p>
         </div>
         @endif
@@ -293,7 +293,7 @@
             .tt-pill { width:36px; height:20px; border-radius:9999px; background:#2a2a38; position:relative; transition:background .18s; }
             .tt-pill::before { content:''; position:absolute; width:14px; height:14px; border-radius:50%; background:#fff; top:3px; left:3px; transition:transform .18s; }
             .tt-cb:checked + .tt-pill::before { transform:translateX(16px); }
-            .tt-cb:checked + .tt-pill-teal   { background:#00d4a0; }
+            .tt-cb:checked + .tt-pill-teal   { background:#34c88e; }
             .tt-cb:checked + .tt-pill-indigo { background:#6366f1; }
             .tt-cb:disabled + .tt-pill { opacity:.55; }
             .tt-card:has(.tt-cb:checked) { border-color:rgba(99,102,241,.4) !important; }
@@ -319,7 +319,7 @@
                 {{-- Live total --}}
                 <div class="text-right">
                     <div class="font-mono text-[10px] mb-0.5" style="color:#6b6b80">Est. monthly total</div>
-                    <div class="font-mono font-bold text-sm" style="color:#00d4a0">
+                    <div class="font-mono font-bold text-sm" style="color:#34c88e">
                         NPR <span id="addon-total">{{ number_format($planPrice) }}</span>
                     </div>
                 </div>
@@ -327,12 +327,12 @@
 
             {{-- Plan base row --}}
             <div class="flex items-center justify-between px-3 py-2 rounded-lg mb-3"
-                style="background:rgba(0,212,160,.05);border:1px solid rgba(0,212,160,.1)">
+                style="background:rgba(52,200,142,.05);border:1px solid rgba(52,200,142,.1)">
                 <span class="text-xs" style="color:#6b6b80">
                     Base plan:
                     <span style="color:#e8e8f0">{{ $currentPlan?->name ?? 'None' }}</span>
                 </span>
-                <span class="font-mono text-xs font-semibold" style="color:#00d4a0">
+                <span class="font-mono text-xs font-semibold" style="color:#34c88e">
                     NPR {{ number_format($planPrice) }}/mo
                 </span>
             </div>
@@ -427,7 +427,7 @@
             </a>
             <button type="submit"
                 class="px-6 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2"
-                style="background:#00d4a0;color:#0a0a0f"
+                style="background:#34c88e;color:#0a0a0f"
                 onmouseover="this.style.opacity='.9'" onmouseout="this.style.opacity='1'">
                 <i class="bi bi-check-lg"></i> Save Changes
             </button>

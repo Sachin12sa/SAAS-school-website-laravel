@@ -4,7 +4,7 @@
 
 @section('content')
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -31,7 +31,7 @@
         <option value="1" @selected(request('flagged') === '1')>Flagged</option>
         <option value="0" @selected(request('flagged') === '0')>Cleared</option>
     </select>
-    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Filter</button>
+    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Filter</button>
     <a href="{{ route('superadmin.quiz.anti-cheat.index') }}" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Clear</a>
 </form>
 
@@ -44,7 +44,7 @@
                         <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">Attempt #{{ $attempt->id }}</span>
                         <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">Tenant {{ $attempt->tenant_id ?? 'global' }}</span>
                         <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">Student {{ $attempt->student_id }}</span>
-                        <span class="px-2 py-1 rounded" style="background:{{ $attempt->is_flagged ? 'rgba(255,77,77,.12)' : 'rgba(0,212,160,.1)' }};color:{{ $attempt->is_flagged ? '#ff8a8a' : '#00d4a0' }}">{{ $attempt->is_flagged ? 'Flagged' : 'Cleared' }}</span>
+                        <span class="px-2 py-1 rounded" style="background:{{ $attempt->is_flagged ? 'rgba(255,77,77,.12)' : 'rgba(52,200,142,.1)' }};color:{{ $attempt->is_flagged ? '#ff8a8a' : '#34c88e' }}">{{ $attempt->is_flagged ? 'Flagged' : 'Cleared' }}</span>
                     </div>
                     <div class="font-semibold text-sm" style="color:#e8e8f0">{{ str_replace('_', ' ', ucfirst($attempt->quiz_mode)) }} · {{ $attempt->masterSet?->title ?? 'Practice quiz' }}</div>
                     <div class="mt-2 grid grid-cols-1 md:grid-cols-4 gap-2 text-xs" style="color:#9ca3af">
@@ -75,7 +75,7 @@
                     <textarea name="review_note" rows="3" placeholder="Optional review note"
                         class="w-full px-3 py-2 rounded-lg text-xs outline-none" style="background:#0b0b10;border:1px solid rgba(255,255,255,.08);color:#e8e8f0"></textarea>
                     <button name="action" value="keep_flagged" class="w-full px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,77,77,.35);color:#ff8a8a">Keep Flagged</button>
-                    <button name="action" value="clear_flag" class="w-full px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Clear Flag</button>
+                    <button name="action" value="clear_flag" class="w-full px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Clear Flag</button>
                 </form>
             </div>
         </section>

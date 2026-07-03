@@ -14,7 +14,7 @@
                 <div class="px-5 py-4 flex items-center justify-between" style="border-top:1px solid rgba(255,255,255,.04)">
                     <div class="flex items-center gap-3">
                         <div class="w-8 h-8 rounded-full flex items-center justify-center font-mono font-bold text-xs"
-                            style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+                            style="background:rgba(52,200,142,.12);border:1px solid rgba(52,200,142,.2);color:#34c88e">
                             {{ strtoupper(substr($admin->name, 0, 2)) }}
                         </div>
                         <div>
@@ -22,7 +22,7 @@
                                 {{ $admin->name }}
                                 @if ($admin->id === auth('admin')->id())
                                     <span class="font-mono text-[9px] px-1.5 py-0.5 rounded ml-1"
-                                        style="background:rgba(0,212,160,.12);color:#00d4a0">you</span>
+                                        style="background:rgba(52,200,142,.12);color:#34c88e">you</span>
                                 @endif
                             </p>
                             <p class="font-mono mt-0.5" style="font-size:10px;color:#6b6b80">{{ $admin->email }}</p>
@@ -36,7 +36,7 @@
                         </p>
                         <a href="{{ route('superadmin.admins.edit', $admin) }}"
                             class="font-mono text-[10px] transition-all" style="color:#6b6b80"
-                            onmouseover="this.style.color='#00d4a0'" onmouseout="this.style.color='#6b6b80'">
+                            onmouseover="this.style.color='#34c88e'" onmouseout="this.style.color='#6b6b80'">
                             Edit
                         </a>
                         @if ($admin->id !== auth('admin')->id())
@@ -69,7 +69,7 @@
                         <input name="{{ $name }}" type="{{ $type }}" placeholder="{{ $ph }}"
                             class="w-full px-3 py-2.5 rounded-xl text-xs outline-none transition-all"
                             style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                            onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                         @error($name)
                             <p class="font-mono text-[9px] mt-1" style="color:#ff4d4d">{{ $message }}</p>
@@ -86,7 +86,7 @@
                     </select>
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl text-xs font-semibold transition-all"
-                    style="background:#00d4a0;color:#0a0a0f" onmouseover="this.style.opacity='.9'"
+                    style="background:#34c88e;color:#0a0a0f" onmouseover="this.style.opacity='.9'"
                     onmouseout="this.style.opacity='1'">
                     Add admin user
                 </button>

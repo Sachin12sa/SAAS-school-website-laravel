@@ -22,7 +22,7 @@
             <option value="{{ $mode }}" @selected(request('mode') === $mode)>{{ str_replace('_', ' ', ucfirst($mode)) }}</option>
         @endforeach
     </select>
-    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Check</button>
+    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Check</button>
     <a href="{{ route('superadmin.quiz.readiness.index') }}" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Clear</a>
 </form>
 
@@ -82,7 +82,7 @@
                                 <td class="p-3">
                                     <div class="flex flex-wrap gap-1">
                                         @foreach($check['shortages'] as $shortage)
-                                            <span class="px-2 py-1 rounded text-[10px]" style="background:{{ $shortage['missing'] > 0 ? 'rgba(255,77,77,.12)' : 'rgba(0,212,160,.1)' }};color:{{ $shortage['missing'] > 0 ? '#ff8a8a' : '#00d4a0' }}">
+                                            <span class="px-2 py-1 rounded text-[10px]" style="background:{{ $shortage['missing'] > 0 ? 'rgba(255,77,77,.12)' : 'rgba(52,200,142,.1)' }};color:{{ $shortage['missing'] > 0 ? '#ff8a8a' : '#34c88e' }}">
                                                 {{ $shortage['range'] }}: {{ $shortage['available'] }}/{{ $shortage['needed'] }}
                                                 @if($shortage['missing'] > 0)
                                                     missing {{ $shortage['missing'] }}
@@ -92,7 +92,7 @@
                                     </div>
                                 </td>
                                 <td class="p-3 text-right">
-                                    <span class="px-2 py-1 rounded text-[10px] font-semibold" style="background:{{ $check['ready'] ? 'rgba(0,212,160,.1)' : 'rgba(255,77,77,.12)' }};color:{{ $check['ready'] ? '#00d4a0' : '#ff8a8a' }}">
+                                    <span class="px-2 py-1 rounded text-[10px] font-semibold" style="background:{{ $check['ready'] ? 'rgba(52,200,142,.1)' : 'rgba(255,77,77,.12)' }};color:{{ $check['ready'] ? '#34c88e' : '#ff8a8a' }}">
                                         {{ $check['ready'] ? 'Ready' : 'Needs Questions' }}
                                     </span>
                                 </td>

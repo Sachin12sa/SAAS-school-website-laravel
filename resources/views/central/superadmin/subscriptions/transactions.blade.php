@@ -27,7 +27,7 @@
             <option value="offline" {{ request('payment_status') === 'offline' ? 'selected' : '' }}>Offline</option>
         </select>
         <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold"
-            style="background:rgba(0,212,160,.12);color:#00d4a0;border:1px solid rgba(0,212,160,.2)">Filter</button>
+            style="background:rgba(52,200,142,.12);color:#34c88e;border:1px solid rgba(52,200,142,.2)">Filter</button>
         <a href="{{ route('superadmin.subscriptions.transactions') }}" class="px-4 py-2.5 rounded-xl text-xs"
             style="color:#6b6b80">Clear</a>
     </form>
@@ -90,8 +90,8 @@
                                     <form method="POST" action="{{ route('superadmin.subscriptions.approve', $tx) }}">
                                         @csrf
                                         <button class="p-1.5 rounded-lg transition-all" title="Approve"
-                                            style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                                            onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                                            style="border:1px solid rgba(52,200,142,.2);color:#34c88e"
+                                            onmouseover="this.style.background='rgba(52,200,142,.08)'"
                                             onmouseout="this.style.background=''">
                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                                 stroke-width="2">

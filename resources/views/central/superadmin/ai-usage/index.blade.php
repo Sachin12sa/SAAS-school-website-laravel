@@ -33,7 +33,7 @@
 
     @forelse($providerBreakdown as $p)
         @php
-            $dot   = match($p->health) { 'healthy' => '#00d4a0', 'degraded' => '#f59e0b', default => '#f87171' };
+            $dot   = match($p->health) { 'healthy' => '#34c88e', 'degraded' => '#f59e0b', default => '#f87171' };
             $badge = match($p->health) { 'healthy' => 'Healthy', 'degraded' => 'Degraded', default => 'Down' };
         @endphp
         <div class="flex items-center gap-3 px-4 py-2 rounded-lg" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)">
@@ -65,7 +65,7 @@
     @foreach ([
         ['Calls This Month',    number_format($monthSummary->successes ?? 0),    now()->format('F'),          '#818cf8', 'M13 10V3L4 14h7v7l9-11h-7z'],
         ['Tokens Used',         number_format($monthSummary->total_tokens ?? 0), 'input + output',            '#38bdf8', 'M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'],
-        ['Active Schools',      $monthSummary->active_schools ?? 0,              'used AI this month',        '#00d4a0', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5m4 0H9'],
+        ['Active Schools',      $monthSummary->active_schools ?? 0,              'used AI this month',        '#34c88e', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 00-1-1h-2a1 1 0 00-1 1v5m4 0H9'],
         ['Success Rate',        $successPct . '%',                               ($monthSummary->failures ?? 0) . ' failed', '#10b981', 'M5 13l4 4L19 7'],
         ['Avg Response',        round($monthSummary->avg_duration_ms ?? 0) . 'ms', 'per generation',          '#f87171', 'M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
         ['All-Time Tokens',     number_format($allTime->total_tokens ?? 0),      number_format($allTime->total_calls ?? 0) . ' total calls', '#f59e0b', 'M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7'],
@@ -114,7 +114,7 @@
         <h3 class="font-head text-sm font-semibold mb-4" style="color:#e8e8f0">Feature Usage · {{ now()->format('F') }}</h3>
         @php
             $maxFeat = max(1, $featureBreakdown->max('calls'));
-            $featColors = ['shikshara_bot'=>'#818cf8','ai_notices'=>'#38bdf8','ai_sms'=>'#00d4a0','ai_homework'=>'#f59e0b','ai_report_remarks'=>'#a78bfa','ai_attendance_insight'=>'#f87171','ai_fee_insight'=>'#10b981','ai_exam_insight'=>'#06b6d4'];
+            $featColors = ['shikshara_bot'=>'#818cf8','ai_notices'=>'#38bdf8','ai_sms'=>'#34c88e','ai_homework'=>'#f59e0b','ai_report_remarks'=>'#a78bfa','ai_attendance_insight'=>'#f87171','ai_fee_insight'=>'#10b981','ai_exam_insight'=>'#06b6d4'];
         @endphp
         @forelse($featureBreakdown as $feat)
             @php
@@ -210,7 +210,7 @@
                         <td style="padding:.7rem .75rem;text-align:right;font-size:.85rem;color:#38bdf8;">
                             {{ number_format($row->gen_calls) }}
                         </td>
-                        <td style="padding:.7rem .75rem;text-align:right;font-size:.85rem;color:#00d4a0;">
+                        <td style="padding:.7rem .75rem;text-align:right;font-size:.85rem;color:#34c88e;">
                             {{ number_format($row->total_tokens) }}
                         </td>
                         <td style="padding:.7rem .75rem;text-align:center;">

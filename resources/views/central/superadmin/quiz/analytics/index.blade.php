@@ -28,7 +28,7 @@
         class="px-3 py-2 rounded-lg text-xs outline-none" style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0">
     <input type="date" name="date_to" value="{{ request('date_to') }}"
         class="px-3 py-2 rounded-lg text-xs outline-none" style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0">
-    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Filter</button>
+    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Filter</button>
     <a href="{{ route('superadmin.quiz.analytics.index') }}" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Clear</a>
 </form>
 
@@ -96,7 +96,7 @@
             @forelse($difficultyPerformance as $row)
                 <div>
                     <div class="flex justify-between text-xs mb-1" style="color:#d7d7e0"><span>Difficulty {{ $row->difficulty_score }}</span><span>{{ number_format((float) $row->accuracy, 1) }}%</span></div>
-                    <div class="h-2 rounded-full" style="background:#0b0b10"><div class="h-2 rounded-full" style="width:{{ min(100, max(0, (float) $row->accuracy)) }}%;background:#00d4a0"></div></div>
+                    <div class="h-2 rounded-full" style="background:#0b0b10"><div class="h-2 rounded-full" style="width:{{ min(100, max(0, (float) $row->accuracy)) }}%;background:#34c88e"></div></div>
                 </div>
             @empty
                 <div class="py-8 text-center text-xs" style="color:#6b6b80">No difficulty data yet.</div>

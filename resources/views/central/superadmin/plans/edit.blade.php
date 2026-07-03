@@ -28,7 +28,7 @@
                 <label class="flex items-center gap-2.5 cursor-pointer">
                     <div class="relative w-9 h-5 rounded-full transition-colors duration-200 toggle-track"
                         id="track_is_active"
-                        style="background:{{ $plan->is_active ? '#00d4a0' : 'rgba(255,255,255,.12)' }}">
+                        style="background:{{ $plan->is_active ? '#34c88e' : 'rgba(255,255,255,.12)' }}">
                         <input type="checkbox" name="is_active" value="1" id="cb_is_active"
                             {{ $plan->is_active ? 'checked' : '' }} class="sr-only"
                             onchange="syncToggle('is_active',this.checked)">
@@ -50,7 +50,7 @@
                     <input type="text" name="name" value="{{ old('name', $plan->name) }}" required
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.1)'">
                     @error('name')
                         <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
@@ -65,7 +65,7 @@
                     <input type="number" name="price" value="{{ old('price', $plan->price) }}" required min="0" step="0.01"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.1)'">
                     @error('price')
                         <p class="mt-1 font-mono text-[10px]" style="color:#ff4d4d">{{ $message }}</p>
@@ -78,7 +78,7 @@
                     <input type="number" name="discount" value="{{ old('discount', $plan->discount ?? 0) }}" min="0" step="0.01"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none transition-all"
                         style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.1)'">
                 </div>
 
@@ -123,7 +123,7 @@
                                 value="{{ old('period_value', $plan->period_value ?? 1) }}" min="1"
                                 class="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
                                 style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                                onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                                onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                                 onblur="this.style.borderColor='rgba(255,255,255,.1)'">
                         </div>
                     </div>
@@ -139,7 +139,7 @@
                         placeholder="price_xxxxxxxxxxxxxxxx"
                         class="w-full px-4 py-2.5 rounded-xl text-sm outline-none font-mono transition-all"
                         style="background:#0a0a0f;border:1px solid rgba(255,255,255,.1);color:#e8e8f0"
-                        onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                        onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                         onblur="this.style.borderColor='rgba(255,255,255,.1)'">
                 </div>
 
@@ -220,7 +220,7 @@
                             <label class="flex items-center gap-2.5 cursor-pointer">
                                 <div class="relative w-9 h-5 rounded-full transition-colors duration-200 toggle-track"
                                     id="track_{{ $n }}"
-                                    style="background:{{ $isOn ? '#00d4a0' : 'rgba(255,255,255,.12)' }}">
+                                    style="background:{{ $isOn ? '#34c88e' : 'rgba(255,255,255,.12)' }}">
                                     <input type="checkbox" name="{{ $n }}" value="1"
                                         id="cb_{{ $n }}" class="sr-only"
                                         {{ $isOn ? 'checked' : '' }}
@@ -250,8 +250,8 @@
                 </div>
                 <button type="button" onclick="toggleAll()"
                     class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                    style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                    onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                    style="border:1px solid rgba(52,200,142,.2);color:#34c88e"
+                    onmouseover="this.style.background='rgba(52,200,142,.08)'"
                     onmouseout="this.style.background=''">
                     Toggle All
                 </button>
@@ -266,12 +266,12 @@
                         {{-- Group header --}}
                         <div class="flex items-center justify-between mb-3">
                             <span class="font-mono text-[10px] uppercase tracking-widest font-semibold"
-                                style="color:#00d4a0">{{ $groupName }}</span>
+                                style="color:#34c88e">{{ $groupName }}</span>
                             <button type="button"
                                 onclick="toggleGroup('{{ $groupId }}')"
                                 class="px-2.5 py-1 rounded-lg font-mono text-[9px] transition-all"
                                 style="border:1px solid rgba(255,255,255,.08);color:#6b6b80"
-                                onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
+                                onmouseover="this.style.borderColor='rgba(52,200,142,.3)';this.style.color='#34c88e'"
                                 onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
                                 Select all
                             </button>
@@ -282,15 +282,15 @@
                             @foreach($items as $key => [$label, $desc, $iconPath])
                                 @php $checked = in_array($key, $currentFeatures); @endphp
                                 <label class="feature-card flex items-start gap-3 p-4 rounded-xl cursor-pointer transition-all"
-                                    style="border:1px solid {{ $checked ? 'rgba(0,212,160,.4)' : 'rgba(255,255,255,.06)' }};background:{{ $checked ? 'rgba(0,212,160,.06)' : 'rgba(255,255,255,.02)' }}"
-                                    onmouseover="if(!this.querySelector('input').checked)this.style.borderColor='rgba(0,212,160,.2)'"
+                                    style="border:1px solid {{ $checked ? 'rgba(52,200,142,.4)' : 'rgba(255,255,255,.06)' }};background:{{ $checked ? 'rgba(52,200,142,.06)' : 'rgba(255,255,255,.02)' }}"
+                                    onmouseover="if(!this.querySelector('input').checked)this.style.borderColor='rgba(52,200,142,.2)'"
                                     onmouseout="if(!this.querySelector('input').checked){this.style.borderColor='rgba(255,255,255,.06)'}">
                                     {{-- Icon --}}
                                     <div class="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center mt-0.5"
-                                        style="background:rgba(0,212,160,.08)">
+                                        style="background:rgba(52,200,142,.08)">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                                            style="color:#00d4a0">
+                                            style="color:#34c88e">
                                             <path d="{{ $iconPath }}"/>
                                         </svg>
                                     </div>
@@ -352,7 +352,7 @@
             </a>
             <button type="submit"
                 class="px-6 py-2.5 rounded-xl text-xs font-semibold transition-all"
-                style="background:#00d4a0;color:#0a0a0f"
+                style="background:#34c88e;color:#0a0a0f"
                 onmouseover="this.style.opacity='.9'"
                 onmouseout="this.style.opacity='1'">
                 Save Changes
@@ -365,7 +365,7 @@
 <script>
     // ── Toggle helpers ────────────────────────────────────────────────
     function syncToggle(name, checked) {
-        document.getElementById('track_' + name).style.background = checked ? '#00d4a0' : 'rgba(255,255,255,.12)';
+        document.getElementById('track_' + name).style.background = checked ? '#34c88e' : 'rgba(255,255,255,.12)';
         document.getElementById('thumb_' + name).style.transform  = checked ? 'translateX(16px)' : 'translateX(0)';
     }
 
@@ -381,8 +381,8 @@
     function updateCard(checkbox) {
         const card = checkbox.closest('label.feature-card');
         if (checkbox.checked) {
-            card.style.borderColor = 'rgba(0,212,160,.4)';
-            card.style.background  = 'rgba(0,212,160,.06)';
+            card.style.borderColor = 'rgba(52,200,142,.4)';
+            card.style.background  = 'rgba(52,200,142,.06)';
         } else {
             card.style.borderColor = 'rgba(255,255,255,.06)';
             card.style.background  = 'rgba(255,255,255,.02)';

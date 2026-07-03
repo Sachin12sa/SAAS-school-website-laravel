@@ -5,7 +5,7 @@
 @section('actions')
     <a href="{{ $tenant->primaryUrl() }}" target="_blank"
         class="px-4 py-2 rounded-lg font-mono text-[10px] transition-all"
-        style="border:1px solid rgba(0,212,160,.2);color:#00d4a0" onmouseover="this.style.background='rgba(0,212,160,.08)'"
+        style="border:1px solid rgba(52,200,142,.2);color:#34c88e" onmouseover="this.style.background='rgba(52,200,142,.08)'"
         onmouseout="this.style.background=''">
         Open site ↗
     </a>
@@ -17,7 +17,7 @@
     </a>
     @if(auth('admin')->user()?->isSuperAdmin())
         <a href="{{ route('superadmin.schools.edit', $tenant) }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
-            style="background:#00d4a0;color:#0a0a0f">
+            style="background:#34c88e;color:#0a0a0f">
             Edit school
         </a>
     @endif
@@ -26,12 +26,12 @@
 @section('content')
     @if(session('admin_password'))
         @php $ap = session('admin_password'); @endphp
-        <div class="rounded-xl p-4 mb-5" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.3)">
-            <p class="font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#00d4a0">Admin password reset — shown once</p>
+        <div class="rounded-xl p-4 mb-5" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.3)">
+            <p class="font-mono text-[10px] uppercase tracking-widest mb-2" style="color:#34c88e">Admin password reset — shown once</p>
             <div class="flex flex-wrap gap-x-8 gap-y-1 font-mono text-xs" style="color:#e8e8f0">
                 <span><span style="color:#6b6b80">Email:</span> {{ $ap['email'] }}</span>
                 @if(!empty($ap['username']))<span><span style="color:#6b6b80">Username:</span> {{ $ap['username'] }}</span>@endif
-                <span><span style="color:#6b6b80">New password:</span> <strong style="color:#00d4a0">{{ $ap['password'] }}</strong></span>
+                <span><span style="color:#6b6b80">New password:</span> <strong style="color:#34c88e">{{ $ap['password'] }}</strong></span>
             </div>
             <p class="font-mono text-[10px] mt-2" style="color:#6b6b80">Copy and share it now — it won't be shown again.</p>
         </div>
@@ -48,15 +48,15 @@
             <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
                 <div class="flex items-center gap-3 mb-5 pb-5" style="border-bottom:1px solid rgba(255,255,255,.07)">
                     <div class="w-10 h-10 rounded-xl flex items-center justify-center font-head font-bold text-base"
-                        style="background:rgba(0,212,160,.12);color:#00d4a0">
+                        style="background:rgba(52,200,142,.12);color:#34c88e">
                         {{ strtoupper(substr($tenant->name, 0, 1)) }}
                     </div>
                     <div>
                         <p class="text-sm font-semibold" style="color:#e8e8f0">{{ $tenant->name }}</p>
                         <span
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[9px] font-bold uppercase mt-1"
-                            style="background:{{ $tenant->status === 'active' ? 'rgba(0,212,160,.12)' : 'rgba(255,77,77,.12)' }};
-                       color:{{ $tenant->status === 'active' ? '#00d4a0' : '#ff4d4d' }}">
+                            style="background:{{ $tenant->status === 'active' ? 'rgba(52,200,142,.12)' : 'rgba(255,77,77,.12)' }};
+                       color:{{ $tenant->status === 'active' ? '#34c88e' : '#ff4d4d' }}">
                             {{ $tenant->status }}
                         </span>
                     </div>
@@ -94,13 +94,13 @@
             </div>
 
             {{-- Impersonate --}}
-            <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(0,212,160,.15)">
+            <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(52,200,142,.15)">
                 <div class="flex items-center gap-2 mb-3">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="#00d4a0" viewBox="0 0 24 24" stroke-width="1.8">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="#34c88e" viewBox="0 0 24 24" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                     </svg>
-                    <h3 class="font-mono text-[10px] uppercase tracking-widest" style="color:#00d4a0">Impersonate School</h3>
+                    <h3 class="font-mono text-[10px] uppercase tracking-widest" style="color:#34c88e">Impersonate School</h3>
                 </div>
                 <p class="font-mono text-[10px] mb-4 leading-relaxed" style="color:#6b6b80">
                     Log in as this school's admin to manage their data directly. A persistent banner lets you exit at any time.
@@ -111,9 +111,9 @@
                             @csrf
                             <input type="hidden" name="reason" value="Direct superadmin access from school detail page">
                             <button class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2"
-                                style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);color:#00d4a0"
-                                onmouseover="this.style.background='rgba(0,212,160,.2)'"
-                                onmouseout="this.style.background='rgba(0,212,160,.12)'">
+                                style="background:rgba(52,200,142,.12);border:1px solid rgba(52,200,142,.25);color:#34c88e"
+                                onmouseover="this.style.background='rgba(52,200,142,.2)'"
+                                onmouseout="this.style.background='rgba(52,200,142,.12)'">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
                                 </svg>
@@ -154,8 +154,8 @@
                         <form method="POST" action="{{ route('superadmin.schools.activate', $tenant) }}">
                             @csrf
                             <button class="w-full py-2.5 rounded-xl text-xs font-semibold transition-all"
-                                style="border:1px solid rgba(0,212,160,.2);color:#00d4a0;background:transparent"
-                                onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                                style="border:1px solid rgba(52,200,142,.2);color:#34c88e;background:transparent"
+                                onmouseover="this.style.background='rgba(52,200,142,.08)'"
                                 onmouseout="this.style.background='transparent'">
                                 Reactivate school
                             </button>
@@ -204,8 +204,8 @@
                                 {{ $a->parent_email }}</p>
                         </div>
                         <span class="font-mono text-[9px] font-bold uppercase px-2 py-1 rounded"
-                            style="background:{{ match ($a->status) {'pending' => 'rgba(245,166,35,.12)','accepted' => 'rgba(0,212,160,.12)','rejected' => 'rgba(255,77,77,.12)',default => 'rgba(255,255,255,.06)'} }};
-                       color:{{ match ($a->status) {'pending' => '#f5a623','accepted' => '#00d4a0','rejected' => '#ff4d4d',default => '#6b6b80'} }}">
+                            style="background:{{ match ($a->status) {'pending' => 'rgba(245,166,35,.12)','accepted' => 'rgba(52,200,142,.12)','rejected' => 'rgba(255,77,77,.12)',default => 'rgba(255,255,255,.06)'} }};
+                       color:{{ match ($a->status) {'pending' => '#f5a623','accepted' => '#34c88e','rejected' => '#ff4d4d',default => '#6b6b80'} }}">
                             {{ $a->status }}
                         </span>
                     </div>

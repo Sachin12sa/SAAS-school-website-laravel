@@ -6,7 +6,7 @@
 @section('actions')
     <a href="{{ route('superadmin.broadcasts.create') }}"
         class="px-4 py-2 rounded-lg text-xs font-semibold transition-all"
-        style="background:#00d4a0;color:#0a0a0f"
+        style="background:#34c88e;color:#0a0a0f"
         onmouseover="this.style.opacity='.9'" onmouseout="this.style.opacity='1'">
         + New broadcast
     </a>
@@ -79,7 +79,7 @@
                         <td class="px-5 py-4">
                             @if($bc->is_active && (!$bc->expires_at || $bc->expires_at->isFuture()))
                                 <span class="inline-flex items-center gap-1 px-2 py-1 rounded font-mono text-[9px] font-bold"
-                                    style="background:rgba(0,212,160,.12);color:#00d4a0">
+                                    style="background:rgba(52,200,142,.12);color:#34c88e">
                                     <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
                                     LIVE
                                 </span>
@@ -100,7 +100,7 @@
                                 <form method="POST" action="{{ route('superadmin.broadcasts.toggle', $bc) }}">
                                     @csrf
                                     <button class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                                        style="border:1px solid {{ $bc->is_active ? 'rgba(245,166,35,.2)' : 'rgba(0,212,160,.2)' }};color:{{ $bc->is_active ? '#f5a623' : '#00d4a0' }}"
+                                        style="border:1px solid {{ $bc->is_active ? 'rgba(245,166,35,.2)' : 'rgba(52,200,142,.2)' }};color:{{ $bc->is_active ? '#f5a623' : '#34c88e' }}"
                                         onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">
                                         {{ $bc->is_active ? 'Deactivate' : 'Activate' }}
                                     </button>

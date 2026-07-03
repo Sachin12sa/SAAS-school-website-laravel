@@ -12,7 +12,7 @@
 <div id="toast" style="
     position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;
     min-width:260px;max-width:380px;padding:.85rem 1.1rem;
-    background:#111118;border:1px solid rgba(0,212,160,.3);
+    background:#111118;border:1px solid rgba(52,200,142,.3);
     border-radius:12px;color:#e8e8f0;font-size:.82rem;font-family:inherit;
     display:flex;align-items:center;gap:.6rem;
     transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.22,1,.36,1);
@@ -44,7 +44,7 @@
             placeholder="Search school name or email…"
             class="flex-1 px-3 py-1.5 rounded-lg text-xs outline-none"
             style="background:#111118;border:1px solid rgba(255,255,255,.08);color:#e8e8f0;max-width:280px"
-            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+            onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
             onblur="this.style.borderColor='rgba(255,255,255,.08)'">
         <select name="filter"
             class="px-3 py-1.5 rounded-lg text-xs outline-none"
@@ -55,7 +55,7 @@
             <option value="suspended" {{ $filter === 'suspended' ? 'selected' : '' }}>Suspended</option>
         </select>
         <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium"
-            style="background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+            style="background:rgba(52,200,142,.12);border:1px solid rgba(52,200,142,.2);color:#34c88e">
             Filter
         </button>
         @if($search || $filter)
@@ -74,8 +74,8 @@
 {{-- ── Legend ───────────────────────────────────────────────────────── --}}
 <div class="flex items-center gap-4 mb-4 flex-wrap">
     <div class="flex items-center gap-1.5">
-        <div class="w-4 h-4 rounded flex items-center justify-center" style="background:rgba(0,212,160,.15);border:1px solid rgba(0,212,160,.3)">
-            <svg class="w-2.5 h-2.5" fill="none" stroke="#00d4a0" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <div class="w-4 h-4 rounded flex items-center justify-center" style="background:rgba(52,200,142,.15);border:1px solid rgba(52,200,142,.3)">
+            <svg class="w-2.5 h-2.5" fill="none" stroke="#34c88e" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         </div>
         <span class="font-mono text-[9px]" style="color:#6b6b80">via plan (locked)</span>
     </div>
@@ -124,9 +124,9 @@
                                 <button onclick="bulkAction('{{ $slug }}','grant')"
                                     title="Grant to all schools"
                                     class="px-1.5 py-0.5 rounded text-[8px] font-mono transition-all"
-                                    style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.15);color:#00d4a0"
-                                    onmouseover="this.style.background='rgba(0,212,160,.18)'"
-                                    onmouseout="this.style.background='rgba(0,212,160,.08)'">
+                                    style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.15);color:#34c88e"
+                                    onmouseover="this.style.background='rgba(52,200,142,.18)'"
+                                    onmouseout="this.style.background='rgba(52,200,142,.08)'">
                                     all ↓
                                 </button>
                                 <button onclick="bulkAction('{{ $slug }}','revoke')"
@@ -166,7 +166,7 @@
                     $rowBg = $i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,.015)';
                 @endphp
                 <tr style="background:{{ $rowBg }};border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s"
-                    onmouseover="this.style.background='rgba(0,212,160,.03)'"
+                    onmouseover="this.style.background='rgba(52,200,142,.03)'"
                     onmouseout="this.style.background='{{ $rowBg }}'">
 
                     {{-- School Info --}}
@@ -178,8 +178,8 @@
                                     style="border:1px solid rgba(255,255,255,.08)">
                             @else
                                 <div class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                                    style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.15)">
-                                    <span class="font-mono font-bold text-[9px]" style="color:#00d4a0">
+                                    style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.15)">
+                                    <span class="font-mono font-bold text-[9px]" style="color:#34c88e">
                                         {{ strtoupper(substr($tenant->name, 0, 2)) }}
                                     </span>
                                 </div>
@@ -188,7 +188,7 @@
                                 <a href="{{ route('superadmin.schools.show', $tenant) }}"
                                    class="text-xs font-semibold hover:underline"
                                    style="color:#e8e8f0;text-decoration:none"
-                                   onmouseover="this.style.color='#00d4a0'"
+                                   onmouseover="this.style.color='#34c88e'"
                                    onmouseout="this.style.color='#e8e8f0'">
                                     {{ $tenant->name }}
                                 </a>
@@ -197,9 +197,9 @@
                                         {{ $tenant->subdomain }}
                                     </span>
                                     <span class="font-mono text-[8px] px-1.5 py-0.5 rounded-full"
-                                        style="background:{{ $tenant->status === 'active' ? 'rgba(0,212,160,.1)' : 'rgba(255,77,77,.1)' }};
-                                               color:{{ $tenant->status === 'active' ? '#00d4a0' : '#ff6b6b' }};
-                                               border:1px solid {{ $tenant->status === 'active' ? 'rgba(0,212,160,.2)' : 'rgba(255,77,77,.2)' }}">
+                                        style="background:{{ $tenant->status === 'active' ? 'rgba(52,200,142,.1)' : 'rgba(255,77,77,.1)' }};
+                                               color:{{ $tenant->status === 'active' ? '#34c88e' : '#ff6b6b' }};
+                                               border:1px solid {{ $tenant->status === 'active' ? 'rgba(52,200,142,.2)' : 'rgba(255,77,77,.2)' }}">
                                         {{ $tenant->status }}
                                     </span>
                                     <span class="font-mono text-[8px] px-1.5 py-0.5 rounded-full"
@@ -232,7 +232,7 @@
                             class="module-toggle w-7 h-7 rounded-lg flex items-center justify-center mx-auto transition-all"
                             style="
                                 {{ $inPlan
-                                    ? 'background:rgba(0,212,160,.12);border:1px solid rgba(0,212,160,.25);cursor:default'
+                                    ? 'background:rgba(52,200,142,.12);border:1px solid rgba(52,200,142,.25);cursor:default'
                                     : ($override
                                         ? 'background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);cursor:'.($__isSuperAdmin ? 'pointer' : 'default')
                                         : 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);cursor:'.($__isSuperAdmin ? 'pointer' : 'default'))
@@ -241,7 +241,7 @@
                             {{ ($inPlan || ! $__isSuperAdmin) ? 'disabled' : '' }}>
 
                             @if($enabled)
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="{{ $inPlan ? '#00d4a0' : '#8b5cf6' }}"
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="{{ $inPlan ? '#34c88e' : '#8b5cf6' }}"
                                 viewBox="0 0 24 24" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                             </svg>
@@ -301,7 +301,7 @@
                            title="{{ $__isSuperAdmin ? 'Edit school' : 'View school' }}"
                            class="inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all"
                            style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#6b6b80"
-                           onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
+                           onmouseover="this.style.borderColor='rgba(52,200,142,.3)';this.style.color='#34c88e'"
                            onmouseout="this.style.borderColor='rgba(255,255,255,.08)';this.style.color='#6b6b80'">
                             @if($__isSuperAdmin)
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -614,7 +614,7 @@ function showToast(msg, type = 'success') {
     text.textContent = msg;
 
     const colors = {
-        success: { border: 'rgba(0,212,160,.3)', icon: '#00d4a0', path: 'M5 13l4 4L19 7' },
+        success: { border: 'rgba(52,200,142,.3)', icon: '#34c88e', path: 'M5 13l4 4L19 7' },
         warn:    { border: 'rgba(249,115,22,.3)', icon: '#f97316', path: 'M12 9v2m0 4h.01M4.93 19h14.14a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.19 16a2 2 0 001.74 3z' },
         error:   { border: 'rgba(255,77,77,.3)',  icon: '#ff4d4d', path: 'M6 18L18 6M6 6l12 12' },
     };

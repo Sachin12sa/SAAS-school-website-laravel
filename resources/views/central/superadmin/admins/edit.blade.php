@@ -19,7 +19,7 @@
                 <input name="name" type="text" value="{{ old('name', $admin->name) }}"
                     class="w-full px-3 py-2.5 rounded-xl text-xs outline-none transition-all"
                     style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                    onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                    onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                     onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                 @error('name')
                     <p class="font-mono text-[9px] mt-1" style="color:#ff4d4d">{{ $message }}</p>
@@ -31,7 +31,7 @@
                 <input name="email" type="email" value="{{ old('email', $admin->email) }}"
                     class="w-full px-3 py-2.5 rounded-xl text-xs outline-none transition-all"
                     style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                    onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                    onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                     onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                 @error('email')
                     <p class="font-mono text-[9px] mt-1" style="color:#ff4d4d">{{ $message }}</p>
@@ -70,7 +70,7 @@
                         <input name="password" type="password" placeholder="Leave blank to keep current password"
                             class="w-full px-3 py-2.5 rounded-xl text-xs outline-none transition-all"
                             style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                            onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                         @error('password')
                             <p class="font-mono text-[9px] mt-1" style="color:#ff4d4d">{{ $message }}</p>
@@ -83,7 +83,7 @@
                         <input name="password_confirmation" type="password"
                             class="w-full px-3 py-2.5 rounded-xl text-xs outline-none transition-all"
                             style="background:#16161f;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-                            onfocus="this.style.borderColor='rgba(0,212,160,.4)'"
+                            onfocus="this.style.borderColor='rgba(52,200,142,.4)'"
                             onblur="this.style.borderColor='rgba(255,255,255,.07)'">
                     </div>
                 </div>
@@ -91,7 +91,7 @@
 
             <div class="flex items-center gap-3 pt-2">
                 <button type="submit" class="px-5 py-3 rounded-xl text-xs font-semibold transition-all"
-                    style="background:#00d4a0;color:#0a0a0f" onmouseover="this.style.opacity='.9'"
+                    style="background:#34c88e;color:#0a0a0f" onmouseover="this.style.opacity='.9'"
                     onmouseout="this.style.opacity='1'">
                     Save changes
                 </button>

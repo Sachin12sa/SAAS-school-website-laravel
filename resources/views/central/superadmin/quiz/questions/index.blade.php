@@ -4,7 +4,7 @@
 
 @section('content')
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -57,19 +57,19 @@
                 <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
             @endforeach
         </select>
-        <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Filter</button>
+        <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Filter</button>
         <a href="{{ route('superadmin.quiz.questions.index') }}" class="px-4 py-2 rounded-lg text-xs" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Clear</a>
     </form>
     <div class="flex items-center gap-2 shrink-0">
         <a href="{{ route('superadmin.quiz.curriculum.index') }}" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
             style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Curriculum</a>
         <a href="{{ route('superadmin.quiz.questions.review') }}" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
-            style="border:1px solid rgba(0,212,160,.35);color:#00d4a0;text-decoration:none">Review Queue</a>
+            style="border:1px solid rgba(52,200,142,.35);color:#34c88e;text-decoration:none">Review Queue</a>
         <form method="POST" action="{{ route('superadmin.quiz.questions.publish-all') }}" class="inline-block"
             onsubmit="return confirm('Publish ALL unpublished (draft/review) questions now? They become live to students.');">
             @csrf
             <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
-                style="border:1px solid rgba(0,212,160,.55);background:rgba(0,212,160,.14);color:#00d4a0">Publish All</button>
+                style="border:1px solid rgba(52,200,142,.55);background:rgba(52,200,142,.14);color:#34c88e">Publish All</button>
         </form>
         <a href="{{ route('superadmin.quiz.questions.activity') }}" class="px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap"
             style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Activity</a>
@@ -98,7 +98,7 @@
     </select>
     <input type="number" min="1" max="10" name="difficulty_score" id="bulkDifficultyInput" placeholder="Difficulty 1-10"
         class="hidden w-32 px-3 py-2 rounded-lg text-xs outline-none" style="background:#16161f;border:1px solid rgba(255,255,255,.08);color:#e8e8f0">
-    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">Apply</button>
+    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">Apply</button>
     <div class="text-[10px] font-mono" style="color:#6b6b80">Works on selected questions from this page.</div>
 </form>
 
@@ -136,13 +136,13 @@
                                             <div class="font-semibold text-sm" style="color:#e8e8f0">{{ \Illuminate\Support\Str::limit($question->question_text, 160) }}</div>
                                         </div>
                                         <div class="mt-2 flex flex-wrap gap-2 text-[10px] font-mono">
-                                            <span class="px-2 py-1 rounded" style="background:rgba(0,212,160,.1);color:#00d4a0">Difficulty {{ $question->difficulty_score }}/10</span>
+                                            <span class="px-2 py-1 rounded" style="background:rgba(52,200,142,.1);color:#34c88e">Difficulty {{ $question->difficulty_score }}/10</span>
                                             <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">Chapter {{ $question->chapter_id ?? 'Any' }}</span>
                                             <span class="px-2 py-1 rounded" style="background:rgba(129,140,248,.1);color:#a5b4fc">Topic {{ $question->topic_id ?? 'Any' }}</span>
                                             <span class="px-2 py-1 rounded" style="background:rgba(255,255,255,.05);color:#9ca3af">Used {{ $question->usage_count }}</span>
                                             <span class="px-2 py-1 rounded" style="background:rgba(255,255,255,.05);color:#9ca3af">Accuracy {{ $question->accuracy_rate ?? 'N/A' }}%</span>
                                             @if($question->question_image_src)
-                                                <span class="px-2 py-1 rounded" style="background:rgba(0,212,160,.1);color:#00d4a0">Image</span>
+                                                <span class="px-2 py-1 rounded" style="background:rgba(52,200,142,.1);color:#34c88e">Image</span>
                                             @endif
                                             <span class="px-2 py-1 rounded" style="background:rgba(255,255,255,.05);color:#9ca3af">{{ ucfirst($question->status) }}</span>
                                         </div>

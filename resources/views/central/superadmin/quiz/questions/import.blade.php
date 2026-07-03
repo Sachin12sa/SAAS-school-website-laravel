@@ -10,7 +10,7 @@
 @endif
 
 @if(session('success'))
-    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+    <div class="mb-5 px-4 py-3 rounded-xl text-xs font-mono" style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         {{ session('success') }}
     </div>
 @endif
@@ -47,7 +47,7 @@
         </label>
 
         <div class="mt-6 flex flex-wrap gap-3">
-            <button class="px-5 py-2 rounded-lg text-sm font-semibold" style="background:#00d4a0;color:#071311">Import Questions</button>
+            <button class="px-5 py-2 rounded-lg text-sm font-semibold" style="background:#34c88e;color:#071311">Import Questions</button>
             <a href="{{ route('superadmin.quiz.questions.import.template') }}" class="px-5 py-2 rounded-lg text-sm"
                 style="border:1px solid rgba(129,140,248,.35);color:#a5b4fc;text-decoration:none">Download Template</a>
             <a href="{{ route('superadmin.quiz.questions.index') }}" class="px-5 py-2 rounded-lg text-sm"

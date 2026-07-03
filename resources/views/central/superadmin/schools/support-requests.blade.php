@@ -21,7 +21,7 @@
     @endphp
     @foreach([
         ['Awaiting Review',  $pending,  $pending > 0 ? '#f5a623' : '#6b6b80'],
-        ['Active Sessions',  $approved, $approved > 0 ? '#00d4a0' : '#6b6b80'],
+        ['Active Sessions',  $approved, $approved > 0 ? '#34c88e' : '#6b6b80'],
         ['Requests Today',   $today,    '#6b6b80'],
     ] as [$lbl, $val, $clr])
     <div class="rounded-xl p-5" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
@@ -46,7 +46,7 @@
         class="px-3 py-2 rounded-lg text-xs outline-none"
         style="background:#111118;border:1px solid rgba(255,255,255,.1);color:#e8e8f0;width:200px;">
     <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold"
-        style="background:#00d4a0;color:#0a0a0f">Filter</button>
+        style="background:#34c88e;color:#0a0a0f">Filter</button>
     @if(request()->hasAny(['status','tenant']))
     <a href="{{ route('superadmin.support-requests') }}" class="font-mono text-xs" style="color:#6b6b80">Clear</a>
     @endif
@@ -76,7 +76,7 @@
                 <span class="font-head text-sm font-semibold" style="color:#e8e8f0">{{ $req->issue_title }}</span>
             </div>
             <div class="flex items-center gap-4 flex-wrap">
-                <span class="font-mono text-xs" style="color:#00d4a0">{{ $req->tenant_name }}</span>
+                <span class="font-mono text-xs" style="color:#34c88e">{{ $req->tenant_name }}</span>
                 <span class="font-mono" style="font-size:10px;color:#6b6b80">
                     Requested by {{ $req->requested_by_name }}
                 </span>
@@ -100,9 +100,9 @@
                 <button type="submit"
                     onclick="return confirm('Approve and enter {{ addslashes($req->tenant_name) }} now?')"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono font-bold transition-all"
-                    style="font-size:10px;background:rgba(0,212,160,.15);border:1px solid rgba(0,212,160,.3);color:#00d4a0;cursor:pointer"
-                    onmouseover="this.style.background='rgba(0,212,160,.25)'"
-                    onmouseout="this.style.background='rgba(0,212,160,.15)'">
+                    style="font-size:10px;background:rgba(52,200,142,.15);border:1px solid rgba(52,200,142,.3);color:#34c88e;cursor:pointer"
+                    onmouseover="this.style.background='rgba(52,200,142,.25)'"
+                    onmouseout="this.style.background='rgba(52,200,142,.15)'">
                     <svg style="width:11px;height:11px" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                     </svg>

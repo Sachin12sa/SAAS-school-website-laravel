@@ -33,7 +33,7 @@
     font-family:'JetBrains Mono',monospace;
 }
 .badge-pending  { background:rgba(245,166,35,.12);  color:#f5a623; border:1px solid rgba(245,166,35,.25); }
-.badge-approved { background:rgba(0,212,160,.12);   color:#00d4a0; border:1px solid rgba(0,212,160,.25); }
+.badge-approved { background:rgba(52,200,142,.12);   color:#34c88e; border:1px solid rgba(52,200,142,.25); }
 .badge-rejected { background:rgba(248,113,113,.12); color:#f87171; border:1px solid rgba(248,113,113,.25); }
 .badge-demo     { background:rgba(56,189,248,.12);  color:#38bdf8; border:1px solid rgba(56,189,248,.25); }
 .badge-reg      { background:rgba(148,163,184,.08); color:#94a3b8; border:1px solid rgba(148,163,184,.15); }
@@ -44,8 +44,8 @@
     cursor:pointer; border:1px solid transparent; transition:all .15s;
     font-family:'Outfit',sans-serif; text-decoration:none;
 }
-.btn-approve { background:rgba(0,212,160,.1); color:#00d4a0; border-color:rgba(0,212,160,.2); }
-.btn-approve:hover { background:rgba(0,212,160,.18); border-color:rgba(0,212,160,.35); }
+.btn-approve { background:rgba(52,200,142,.1); color:#34c88e; border-color:rgba(52,200,142,.2); }
+.btn-approve:hover { background:rgba(52,200,142,.18); border-color:rgba(52,200,142,.35); }
 .btn-reject  { background:rgba(248,113,113,.08); color:#f87171; border-color:rgba(248,113,113,.15); }
 .btn-reject:hover  { background:rgba(248,113,113,.15); border-color:rgba(248,113,113,.3); }
 .btn-view    { background:rgba(255,255,255,.05); color:var(--muted); border-color:var(--border); }
@@ -67,7 +67,7 @@
     transition:all .15s; font-family:'Outfit',sans-serif;
 }
 .filter-tab:hover { background:rgba(255,255,255,.06); color:var(--text); }
-.filter-tab.active { background:rgba(0,212,160,.1); color:#00d4a0; border-color:rgba(0,212,160,.25); }
+.filter-tab.active { background:rgba(52,200,142,.1); color:#34c88e; border-color:rgba(52,200,142,.25); }
 
 .modal-overlay {
     display:none; position:fixed; inset:0; z-index:100;
@@ -98,7 +98,7 @@
 }
 .modal-submit-approve {
     padding:7px 16px; border-radius:7px; font-size:.7rem; font-weight:600;
-    background:rgba(0,212,160,.15); border:1px solid rgba(0,212,160,.3); color:#00d4a0;
+    background:rgba(52,200,142,.15); border:1px solid rgba(52,200,142,.3); color:#34c88e;
     cursor:pointer; font-family:'Outfit',sans-serif;
 }
 .modal-submit-reject {
@@ -132,9 +132,9 @@
             <div class="stat-lbl">Pending</div>
         </div>
     </div>
-    <div class="stat-card" style="border-color:rgba(0,212,160,.2)">
+    <div class="stat-card" style="border-color:rgba(52,200,142,.2)">
         <div>
-            <div class="stat-num" style="color:#00d4a0">{{ $stats['approved'] }}</div>
+            <div class="stat-num" style="color:#34c88e">{{ $stats['approved'] }}</div>
             <div class="stat-lbl">Approved</div>
         </div>
     </div>
@@ -267,7 +267,7 @@
         <div class="modal-title">Confirm School Provisioning</div>
         <div class="modal-sub">This will create the tenant, admin user, and send a welcome email.</div>
 
-        <div style="background:rgba(0,212,160,.05);border:1px solid rgba(0,212,160,.15);border-radius:8px;padding:14px;margin-bottom:16px">
+        <div style="background:rgba(52,200,142,.05);border:1px solid rgba(52,200,142,.15);border-radius:8px;padding:14px;margin-bottom:16px">
             <div class="detail-row"><span class="detail-key">School:</span>    <span class="detail-val" id="ap-school"></span></div>
             <div class="detail-row"><span class="detail-key">Subdomain:</span> <span class="detail-val" id="ap-subdomain" style="font-family:'JetBrains Mono',monospace;color:var(--teal)"></span></div>
             <div class="detail-row"><span class="detail-key">Plan:</span>       <span class="detail-val" id="ap-plan" style="color:var(--amber)"></span></div>

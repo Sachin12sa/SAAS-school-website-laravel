@@ -42,7 +42,7 @@
     <section class="sa-kpi-grid">
         @foreach ([
             ['Schools', $stats['total_schools'], '+' . $stats['new_this_month'] . ' this month', '#38bdf8', 'M3 7h18M5 7v12h14V7'],
-            ['Active', $stats['active_schools'], round(($stats['active_schools'] / $totalUsers) * 100) . '% active', '#00d4a0', 'M5 13l4 4L19 7'],
+            ['Active', $stats['active_schools'], round(($stats['active_schools'] / $totalUsers) * 100) . '% active', '#34c88e', 'M5 13l4 4L19 7'],
             ['Monthly Revenue', $currency . ' ' . number_format($stats['mrr']), now()->format('F'), '#a78bfa', 'M12 8c-2 0-4 1-4 3s2 3 4 3 4 1 4 3-2 3-4 3'],
             ['Expiring Soon', $stats['expiring_soon'], 'next 14 days', '#f5a623', 'M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
             ['Expired', $stats['expired'], $stats['suspended'] . ' suspended', '#f87171', 'M12 9v2m0 4h.01M5 19h14L12 4 5 19z'],
@@ -85,7 +85,7 @@
                         <div class="sa-watch-main">
                             <div class="sa-watch-title">
                                 <span>{{ $tenant->name }}</span>
-                                <strong style="color:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#00d4a0') }}">
+                                <strong style="color:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#34c88e') }}">
                                     {{ $isExpired ? abs($days) . 'd overdue' : ($days === 0 ? 'expires today' : $days . 'd left') }}
                                 </strong>
                             </div>
@@ -93,7 +93,7 @@
                                 {{ $tenant->primaryDomain() }} - {{ $plan?->name ?? strtoupper($tenant->plan) }} - expires {{ \Carbon\Carbon::parse($tenant->subscription_expiry)->format('d M Y') }}
                             </div>
                             <div class="sa-progress">
-                                <span style="width:{{ $progress }}%;background:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#00d4a0') }}"></span>
+                                <span style="width:{{ $progress }}%;background:{{ $isExpired ? '#f87171' : ($isSoon ? '#f5a623' : '#34c88e') }}"></span>
                             </div>
                         </div>
                         <a class="sa-mini-btn" href="{{ route('superadmin.schools.show', $tenant) }}">Open</a>
@@ -138,7 +138,7 @@
                 @forelse ($allPlans as $plan)
                     @php
                         $pct = $stats['total_schools'] > 0 ? round(($plan->tenants_count / $stats['total_schools']) * 100) : 0;
-                        $color = $plan->is_active ? '#00d4a0' : '#64748b';
+                        $color = $plan->is_active ? '#34c88e' : '#64748b';
                     @endphp
                     <div class="sa-plan-row">
                         <div>
@@ -162,7 +162,7 @@
             <div class="sa-quick-grid">
                 @foreach ([
                     ['New School', 'superadmin.schools.create', '+', '#38bdf8', true],
-                    ['All Schools', 'superadmin.schools.index', 'S', '#00d4a0', false],
+                    ['All Schools', 'superadmin.schools.index', 'S', '#34c88e', false],
                     ['Subscriptions', 'superadmin.subscriptions.index', 'Pay', '#a78bfa', false],
                     ['Pending Payments', 'superadmin.subscriptions.transactions', 'P', '#f5a623', false],
                     ['Plans', 'superadmin.plans.index', 'L', '#22c55e', true],
@@ -497,8 +497,8 @@
         border-radius: 13px;
         display: grid;
         place-items: center;
-        background: rgba(0,212,160,.10);
-        border: 1px solid rgba(0,212,160,.18);
+        background: rgba(52,200,142,.10);
+        border: 1px solid rgba(52,200,142,.18);
         color: var(--teal);
         font-weight: 900;
     }
@@ -576,8 +576,8 @@
         border: 1px solid rgba(56,189,248,.22);
     }
     .sa-bar-signup div {
-        background: linear-gradient(180deg, #00d4a0, rgba(0,212,160,.18));
-        border-color: rgba(0,212,160,.2);
+        background: linear-gradient(180deg, #34c88e, rgba(52,200,142,.18));
+        border-color: rgba(52,200,142,.2);
     }
     .sa-revenue-total {
         display: flex;

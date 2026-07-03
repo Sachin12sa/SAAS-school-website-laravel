@@ -80,7 +80,7 @@
     </label>
 
     <div class="mt-6 flex gap-3">
-        <button class="px-5 py-2 rounded-lg text-sm font-semibold" style="background:#00d4a0;color:#071311">Update Question</button>
+        <button class="px-5 py-2 rounded-lg text-sm font-semibold" style="background:#34c88e;color:#071311">Update Question</button>
         <a href="{{ route('superadmin.quiz.questions.index', ['class_id' => $question->class_id]) }}" class="px-5 py-2 rounded-lg text-sm" style="border:1px solid rgba(255,255,255,.08);color:#e8e8f0;text-decoration:none">Cancel</a>
     </div>
 </form>

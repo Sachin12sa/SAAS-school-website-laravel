@@ -9,7 +9,7 @@
             <option value="{{ $item->id }}" @selected((int) $eventId === (int) $item->id)>{{ $item->title }}</option>
         @endforeach
     </select>
-    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#00d4a0;color:#071311">View</button>
+    <button class="px-4 py-2 rounded-lg text-xs font-semibold" style="background:#34c88e;color:#071311">View</button>
 </form>
 
 <div class="rounded-xl overflow-hidden" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
@@ -32,7 +32,7 @@
             @forelse($rows as $row)
                 @php $snapshot = $row->public_snapshot_json ?? []; @endphp
                 <tr style="border-top:1px solid rgba(255,255,255,.05)">
-                    <td class="px-4 py-3 font-mono" style="color:#00d4a0">#{{ $row->rank }}</td>
+                    <td class="px-4 py-3 font-mono" style="color:#34c88e">#{{ $row->rank }}</td>
                     <td class="px-4 py-3" style="color:#e8e8f0">{{ $snapshot['student_name'] ?? 'Student '.$row->student_id }}</td>
                     <td class="px-4 py-3" style="color:#a5b4fc">{{ $snapshot['school_name'] ?? 'School' }}</td>
                     <td class="px-4 py-3 font-mono" style="color:#e8e8f0">{{ $row->score }}</td>

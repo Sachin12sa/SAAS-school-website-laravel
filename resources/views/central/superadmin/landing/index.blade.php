@@ -21,7 +21,7 @@
 .lp-label{display:block;font:10px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.12em;color:#A7A59D;margin-bottom:7px}
 .lp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .lp-help{font-size:12px;color:#A7A59D;line-height:1.6}
-.lp-badge{font-size:9px;padding:3px 7px;border-radius:999px;background:rgba(24,95,165,.18);color:#E6F1FB;text-transform:uppercase;letter-spacing:.06em}
+.lp-badge{font-size:9px;padding:3px 7px;border-radius:999px;background:rgba(45,106,79,.18);color:#E6F1FB;text-transform:uppercase;letter-spacing:.06em}
 .lp-btn{padding:9px 15px;border-radius:8px;font-size:12px;font-weight:700;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
 .lp-save{background:#1D9E75;color:#F1EFE8}.lp-save:hover{background:#188a66}
 .lp-danger{background:rgba(248,113,113,.12);color:#f87171}.lp-danger:hover{background:rgba(248,113,113,.2)}

@@ -5,7 +5,7 @@
 @section('actions')
     <a href="{{ route('superadmin.plans.create') }}"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all"
-        style="background:#00d4a0;color:#0a0a0f"
+        style="background:#34c88e;color:#0a0a0f"
         onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
         New Plan
@@ -16,7 +16,7 @@
 
 @if(session('success'))
     <div class="mb-5 flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-mono"
-        style="background:rgba(0,212,160,.08);border:1px solid rgba(0,212,160,.2);color:#00d4a0">
+        style="background:rgba(52,200,142,.08);border:1px solid rgba(52,200,142,.2);color:#34c88e">
         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
         {{ session('success') }}
     </div>
@@ -44,7 +44,7 @@
 
             {{-- Status dot --}}
             <div class="w-2 h-2 rounded-full flex-shrink-0 {{ $plan->is_active ? '' : 'opacity-30' }}"
-                style="background:{{ $plan->is_active ? '#00d4a0' : '#ff4d4d' }}"></div>
+                style="background:{{ $plan->is_active ? '#34c88e' : '#ff4d4d' }}"></div>
 
             <div class="min-w-0">
                 <div class="flex items-center gap-3 flex-wrap">
@@ -64,7 +64,7 @@
                     @endif
                 </div>
                 <div class="flex items-center gap-3 mt-1 flex-wrap">
-                    <span class="font-mono text-[10px]" style="color:#00d4a0">
+                    <span class="font-mono text-[10px]" style="color:#34c88e">
                         {{ $plan->currency }} {{ number_format($plan->price) }}
                         @if($plan->discount > 0)<s class="opacity-40">{{ number_format($plan->price + $plan->discount) }}</s>@endif
                         / {{ $plan->interval }}
@@ -89,14 +89,14 @@
             <button onclick="togglePlan({{ $plan->id }}, this)"
                 data-active="{{ $plan->is_active ? '1' : '0' }}"
                 class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                style="border:1px solid {{ $plan->is_active ? 'rgba(255,77,77,.2)' : 'rgba(0,212,160,.2)' }};color:{{ $plan->is_active ? '#ff4d4d' : '#00d4a0' }}">
+                style="border:1px solid {{ $plan->is_active ? 'rgba(255,77,77,.2)' : 'rgba(52,200,142,.2)' }};color:{{ $plan->is_active ? '#ff4d4d' : '#34c88e' }}">
                 {{ $plan->is_active ? 'Deactivate' : 'Activate' }}
             </button>
 
             <a href="{{ route('superadmin.plans.edit', $plan) }}"
                 class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-                style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                onmouseover="this.style.background='rgba(0,212,160,.08)'" onmouseout="this.style.background=''">
+                style="border:1px solid rgba(52,200,142,.2);color:#34c88e"
+                onmouseover="this.style.background='rgba(52,200,142,.08)'" onmouseout="this.style.background=''">
                 Edit
             </a>
 
@@ -136,7 +136,7 @@
                     @foreach($items as $key => [$label, $desc, $icon])
                         @if(in_array($key, $planFeatures))
                             <span class="inline-flex items-center gap-1.5 font-mono text-[10px] px-2.5 py-1 rounded-lg"
-                                style="background:rgba(0,212,160,.07);color:#00d4a0;border:1px solid rgba(0,212,160,.15)"
+                                style="background:rgba(52,200,142,.07);color:#34c88e;border:1px solid rgba(52,200,142,.15)"
                                 title="{{ $desc }}">
                                 <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/>
@@ -154,7 +154,7 @@
 @empty
     <div class="rounded-xl p-16 text-center" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
         <p class="font-mono text-xs" style="color:#6b6b80">No plans yet.</p>
-        <a href="{{ route('superadmin.plans.create') }}" class="inline-block mt-4 font-mono text-[10px]" style="color:#00d4a0">
+        <a href="{{ route('superadmin.plans.create') }}" class="inline-block mt-4 font-mono text-[10px]" style="color:#34c88e">
             Create your first plan →
         </a>
     </div>
@@ -174,8 +174,8 @@
         </div>
         <a href="{{ route('superadmin.addons.index') }}"
             class="px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
-            style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-            onmouseover="this.style.background='rgba(0,212,160,.08)'" onmouseout="this.style.background=''">
+            style="border:1px solid rgba(52,200,142,.2);color:#34c88e"
+            onmouseover="this.style.background='rgba(52,200,142,.08)'" onmouseout="this.style.background=''">
             Manage Add-ons →
         </a>
     </div>
@@ -196,7 +196,7 @@
 
         {{-- Status dot --}}
         <div class="w-2 h-2 rounded-full flex-shrink-0"
-            style="background:{{ $addon->is_active ? '#00d4a0' : '#ff4d4d' }}"></div>
+            style="background:{{ $addon->is_active ? '#34c88e' : '#ff4d4d' }}"></div>
 
         {{-- Name + desc --}}
         <div class="flex-1 min-w-0">
@@ -231,7 +231,7 @@
 
         {{-- Price --}}
         <div class="text-right flex-shrink-0">
-            <div class="font-mono font-bold text-sm" style="color:#00d4a0">
+            <div class="font-mono font-bold text-sm" style="color:#34c88e">
                 NPR {{ number_format($addon->price) }}
             </div>
             <div class="font-mono text-[10px]" style="color:#475569">/ {{ $addon->billing_interval }}</div>
@@ -241,7 +241,7 @@
         <a href="{{ route('superadmin.addons.index') }}#edit-{{ $addon->id }}"
             class="flex-shrink-0 px-3 py-1.5 rounded-lg font-mono text-[10px] transition-all"
             style="border:1px solid rgba(255,255,255,.07);color:#6b6b80"
-            onmouseover="this.style.borderColor='rgba(0,212,160,.3)';this.style.color='#00d4a0'"
+            onmouseover="this.style.borderColor='rgba(52,200,142,.3)';this.style.color='#34c88e'"
             onmouseout="this.style.borderColor='rgba(255,255,255,.07)';this.style.color='#6b6b80'">
             Edit
         </a>
@@ -277,12 +277,12 @@ function togglePlan(id, btn) {
         const isActive = data.is_active;
         btn.dataset.active = isActive ? '1' : '0';
         btn.textContent = isActive ? 'Deactivate' : 'Activate';
-        btn.style.borderColor = isActive ? 'rgba(255,77,77,.2)' : 'rgba(0,212,160,.2)';
-        btn.style.color = isActive ? '#ff4d4d' : '#00d4a0';
+        btn.style.borderColor = isActive ? 'rgba(255,77,77,.2)' : 'rgba(52,200,142,.2)';
+        btn.style.color = isActive ? '#ff4d4d' : '#34c88e';
         // Update status dot
         const dot = btn.closest('.rounded-xl').querySelector('.w-2.h-2');
         if (dot) {
-            dot.style.background = isActive ? '#00d4a0' : '#ff4d4d';
+            dot.style.background = isActive ? '#34c88e' : '#ff4d4d';
             dot.style.opacity    = isActive ? '1' : '0.3';
         }
     })

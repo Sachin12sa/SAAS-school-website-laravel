@@ -5,7 +5,7 @@
 @section('actions')
     @if(auth('admin')->user()?->isSuperAdmin())
         <a href="{{ route('superadmin.schools.create') }}" class="px-4 py-2 rounded-lg text-xs font-semibold"
-            style="background:#00d4a0;color:#0a0a0f">
+            style="background:#34c88e;color:#0a0a0f">
             + Add School
         </a>
     @endif
@@ -21,24 +21,24 @@
                 style="{{ $tab === $value
                     ? 'background:' .
                         match ($value) {
-                            'active' => 'rgba(0,212,160,.15)',
+                            'active' => 'rgba(52,200,142,.15)',
                             'inactive' => 'rgba(107,107,128,.15)',
                             'expired' => 'rgba(255,77,77,.15)',
-                            default => 'rgba(0,212,160,.12)',
+                            default => 'rgba(52,200,142,.12)',
                         } .
                         ';color:' .
                         match ($value) {
-                            'active' => '#00d4a0',
+                            'active' => '#34c88e',
                             'inactive' => '#6b6b80',
                             'expired' => '#ff4d4d',
-                            default => '#00d4a0',
+                            default => '#34c88e',
                         } .
                         ';border:1px solid ' .
                         match ($value) {
-                            'active' => 'rgba(0,212,160,.3)',
+                            'active' => 'rgba(52,200,142,.3)',
                             'inactive' => 'rgba(107,107,128,.3)',
                             'expired' => 'rgba(255,77,77,.3)',
-                            default => 'rgba(0,212,160,.25)',
+                            default => 'rgba(52,200,142,.25)',
                         }
                     : 'color:#6b6b80;border:1px solid rgba(255,255,255,.07)' }}">
                 {{ $label }}
@@ -54,9 +54,9 @@
         <input name="search" type="text" value="{{ request('search') }}"
             placeholder="Search school name, email, subdomain..." class="flex-1 px-4 py-2.5 rounded-xl text-sm outline-none"
             style="background:#111118;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-            onfocus="this.style.borderColor='rgba(0,212,160,.4)'" onblur="this.style.borderColor='rgba(255,255,255,.07)'">
+            onfocus="this.style.borderColor='rgba(52,200,142,.4)'" onblur="this.style.borderColor='rgba(255,255,255,.07)'">
         <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold"
-            style="background:rgba(0,212,160,.12);color:#00d4a0;border:1px solid rgba(0,212,160,.2)">
+            style="background:rgba(52,200,142,.12);color:#34c88e;border:1px solid rgba(52,200,142,.2)">
             Search
         </button>
     </form>
@@ -104,7 +104,7 @@
                             @if ($t->subscription_expiry)
                                 {{ \Carbon\Carbon::parse($t->subscription_expiry)->format('d M, Y') }}
                             @elseif($plan?->period_type === 'lifetime')
-                                <span style="color:#00d4a0">Lifetime</span>
+                                <span style="color:#34c88e">Lifetime</span>
                             @else
                                 —
                             @endif
@@ -124,8 +124,8 @@
                             <div class="flex items-center gap-1.5">
                                 <a href="{{ route('superadmin.schools.show', $t) }}"
                                     class="p-1.5 rounded-lg transition-all"
-                                    style="border:1px solid rgba(0,212,160,.2);color:#00d4a0" title="View"
-                                    onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                                    style="border:1px solid rgba(52,200,142,.2);color:#34c88e" title="View"
+                                    onmouseover="this.style.background='rgba(52,200,142,.08)'"
                                     onmouseout="this.style.background=''">
                                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                         stroke-width="2">

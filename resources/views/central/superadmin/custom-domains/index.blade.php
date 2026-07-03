@@ -7,7 +7,7 @@
         <input name="search" type="text" value="{{ request('search') }}" placeholder="Search domain..."
             class="flex-1 px-4 py-2.5 rounded-xl text-sm outline-none"
             style="background:#111118;border:1px solid rgba(255,255,255,.07);color:#e8e8f0"
-            onfocus="this.style.borderColor='rgba(0,212,160,.4)'" onblur="this.style.borderColor='rgba(255,255,255,.07)'">
+            onfocus="this.style.borderColor='rgba(52,200,142,.4)'" onblur="this.style.borderColor='rgba(255,255,255,.07)'">
         <select name="status" class="px-4 py-2.5 rounded-xl text-xs outline-none"
             style="background:#111118;border:1px solid rgba(255,255,255,.07);color:#6b6b80">
             <option value="">All Status</option>
@@ -16,7 +16,7 @@
             <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
         </select>
         <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold"
-            style="background:rgba(0,212,160,.12);color:#00d4a0;border:1px solid rgba(0,212,160,.2)">Filter</button>
+            style="background:rgba(52,200,142,.12);color:#34c88e;border:1px solid rgba(52,200,142,.2)">Filter</button>
     </form>
 
     <div class="rounded-xl overflow-hidden" style="background:#111118;border:1px solid rgba(255,255,255,.07)">
@@ -39,7 +39,7 @@
                         <td class="px-4 py-4 text-xs font-medium" style="color:#e8e8f0">{{ $d->tenant?->name ?? '—' }}</td>
                         <td class="px-4 py-4">
                             <a href="{{ $d->origin_url }}" target="_blank" class="font-mono text-[10px] transition-all"
-                                style="color:#00d4a0" onmouseover="this.style.opacity='.7'"
+                                style="color:#34c88e" onmouseover="this.style.opacity='.7'"
                                 onmouseout="this.style.opacity='1'">
                                 {{ $d->origin_url }} ↗
                             </a>
@@ -47,7 +47,7 @@
                         <td class="px-4 py-4 font-mono text-[10px] font-bold" style="color:#e8e8f0">
                             {{ $d->custom_domain }}
                             @if ($d->isVerified())
-                                <span style="color:#00d4a0">&#10003; verified</span>
+                                <span style="color:#34c88e">&#10003; verified</span>
                             @else
                                 <details style="margin-top:4px">
                                     <summary style="cursor:pointer;color:#f5a623;font-weight:600">DNS setup &#9662;</summary>
@@ -98,8 +98,8 @@
                                     <form method="POST" action="{{ route('superadmin.custom-domains.approve', $d) }}">
                                         @csrf
                                         <button class="p-1.5 rounded-lg transition-all" title="Approve"
-                                            style="border:1px solid rgba(0,212,160,.2);color:#00d4a0"
-                                            onmouseover="this.style.background='rgba(0,212,160,.08)'"
+                                            style="border:1px solid rgba(52,200,142,.2);color:#34c88e"
+                                            onmouseover="this.style.background='rgba(52,200,142,.08)'"
                                             onmouseout="this.style.background=''">
                                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                                                 stroke-width="2">
