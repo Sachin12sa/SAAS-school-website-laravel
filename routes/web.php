@@ -51,9 +51,9 @@ Route::get('/sitemap.xml', [LandingController::class, 'sitemap'])->name('landing
 Route::get('/robots.txt', [LandingController::class, 'robots'])->name('landing.robots');
 
 // ── Public registration & demo ────────────────────────────────────
-Route::post('/register-school', [RegistrationController::class, 'store'])->name('central.register.store');
-Route::post('/request-demo', [RegistrationController::class, 'demo'])->name('central.demo.store');
-Route::post('/contact', [RegistrationController::class, 'contact'])->name('central.contact.store');
+Route::post('/register-school', [RegistrationController::class, 'store'])->middleware('throttle:admission-form')->name('central.register.store');
+Route::post('/request-demo', [RegistrationController::class, 'demo'])->middleware('throttle:contact-form')->name('central.demo.store');
+Route::post('/contact', [RegistrationController::class, 'contact'])->middleware('throttle:contact-form')->name('central.contact.store');
 
 // ── Unified login (used by EVERYONE) ─────────────────────────────
 Route::get('/login', [UnifiedLoginController::class, 'show'])->name('login');
