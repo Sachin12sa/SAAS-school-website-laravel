@@ -77,6 +77,7 @@ class LandingPopupController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
+            'badge' => ['nullable', 'string', 'max:80'],
             'heading' => ['nullable', 'string', 'max:255'],
             'body' => ['nullable', 'string', 'max:2000'],
             'image' => ['nullable', 'image', 'max:4096'],

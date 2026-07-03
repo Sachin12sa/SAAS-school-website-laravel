@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 class LandingPopup extends Model
 {
     protected $fillable = [
-        'name', 'heading', 'body', 'image_path', 'cta_label', 'cta_url',
+        'name', 'badge', 'heading', 'body', 'image_path', 'cta_label', 'cta_url',
         'is_active', 'starts_at', 'ends_at', 'frequency_hours',
     ];
 

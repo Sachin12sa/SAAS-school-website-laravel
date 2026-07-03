@@ -33,6 +33,26 @@
 .pp-check{display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid rgba(241,239,232,.12);border-radius:10px;background:#1D1D1B;cursor:pointer;font-size:13px;color:#E6F1FB}
 .pp-new{background:#262723;border:1px dashed rgba(241,239,232,.22);border-radius:14px;padding:18px;margin-bottom:24px}
 @media(max-width:800px){.pp-grid{grid-template-columns:1fr}}
+
+/* ── Live preview — a faithful, scaled replica of the landing popup ── */
+.ppv-stage{display:flex;align-items:center;justify-content:center;padding:34px 20px;border-radius:12px;background:rgba(8,14,10,.62) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%23303530"/><rect width="20" height="20" fill="%23272b27"/><rect x="20" y="20" width="20" height="20" fill="%23272b27"/></svg>');min-height:230px}
+.ppv-pop{position:relative;max-width:400px;width:100%}
+.ppv-close{position:absolute;top:-13px;right:-13px;z-index:5;width:32px;height:32px;border-radius:50%;background:#fff;color:#1E2521;font-size:13px;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.ppv-imgwrap{border-radius:14px;overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.42);background:#fff}
+.ppv-img{display:block;width:100%;max-height:300px;object-fit:contain;background:#fff}
+.ppv-imgfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#FFF8EE;border-top:4px solid #F5A623}
+.ppv-imgfoot b{font-size:13.5px;color:#2D6A4F;line-height:1.3}
+.ppv-card{position:relative;background:#FFF8EE;border-radius:17px;padding:40px 26px 24px;text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.42);overflow:hidden}
+.ppv-card::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;background:radial-gradient(circle at 12% 22%,rgba(245,166,35,.38) 0 3px,transparent 4px),radial-gradient(circle at 88% 16%,rgba(45,106,79,.3) 0 4px,transparent 5px),radial-gradient(circle at 7% 82%,rgba(45,106,79,.26) 0 3px,transparent 4px),radial-gradient(circle at 93% 78%,rgba(245,166,35,.34) 0 5px,transparent 6px)}
+.ppv-card::after{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,#2D6A4F,#F5A623)}
+.ppv-card>*{position:relative;z-index:2}
+.ppv-spark{position:absolute;top:-1px;left:50%;transform:translateX(-50%);z-index:4;width:48px;height:48px;border-radius:0 0 999px 999px;background:linear-gradient(150deg,#F5A623,#c47a00);display:grid;place-items:center;color:#fff;font-size:19px;box-shadow:0 10px 26px -8px rgba(245,166,35,.7)}
+.ppv-badge{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#2D6A4F;background:rgba(245,166,35,.18);border:1px dashed rgba(45,106,79,.35);border-radius:999px;padding:5px 12px;margin:10px 0 12px}
+.ppv-card h3{font-size:21px;line-height:1.14;letter-spacing:-.02em;color:#2D6A4F;margin:8px 0 9px;font-weight:900}
+.ppv-card p{font-size:12.5px;line-height:1.65;color:#66705F;margin:0 auto 16px;max-width:42ch;white-space:pre-line}
+.ppv-cta{display:inline-flex;align-items:center;gap:7px;background:#2D6A4F;color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:10px 22px;box-shadow:0 12px 28px -10px rgba(45,106,79,.75)}
+.ppv-cta.sm{padding:8px 15px;font-size:11px;flex:0 0 auto}
+.ppv-later{display:block;margin:11px auto 0;font-size:10.5px;font-weight:700;color:#66705F;text-decoration:underline;text-underline-offset:3px}
 </style>
 
 @if(session('success'))
@@ -128,4 +148,63 @@
 @empty
     <div class="pp-help" style="text-align:center;padding:30px 0">No popups yet — create the first one above. A festival offer image or an admission-open notice are the classics.</div>
 @endforelse
+
+<script>
+// ── Live preview: mirror the form fields into the popup replica ─────────
+document.querySelectorAll('[data-ppv]').forEach(function (root) {
+    const form = root.closest('form');
+    if (!form) return;
+    const f = n => form.querySelector('[name="' + n + '"]');
+    const imgWrap = root.querySelector('.ppv-imgwrap');
+    const imgEl = root.querySelector('.ppv-img');
+    const imgFoot = root.querySelector('.ppv-imgfoot');
+    const imgHead = root.querySelector('[data-ppv-imghead]');
+    const imgCta = root.querySelector('[data-ppv-imgcta]');
+    const card = root.querySelector('.ppv-card');
+    const badge = root.querySelector('[data-ppv-badge]');
+    const heading = root.querySelector('[data-ppv-heading]');
+    const body = root.querySelector('[data-ppv-body]');
+    const cta = root.querySelector('[data-ppv-cta]');
+    let objectUrl = null;
+
+    function currentImage() {
+        const file = f('image')?.files?.[0];
+        if (file) {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = URL.createObjectURL(file);
+            return objectUrl;
+        }
+        if (f('remove_image')?.checked) return '';
+        return root.dataset.image || '';
+    }
+
+    function render() {
+        const v = n => (f(n)?.value || '').trim();
+        const img = currentImage();
+        const hasCtaBtn = v('cta_label') && v('cta_url');
+
+        if (img) {
+            imgWrap.hidden = false; card.style.display = 'none';
+            imgEl.src = img;
+            const foot = v('heading') || v('badge') || hasCtaBtn;
+            imgFoot.hidden = !foot;
+            imgHead.textContent = v('heading') || v('badge');
+            imgCta.hidden = !hasCtaBtn;
+            imgCta.textContent = v('cta_label');
+        } else {
+            imgWrap.hidden = true; card.style.display = '';
+            badge.hidden = !v('badge'); badge.textContent = v('badge');
+            heading.textContent = v('heading') || 'Your heading appears here';
+            heading.style.opacity = v('heading') ? 1 : .45;
+            body.hidden = !v('body'); body.textContent = v('body');
+            cta.hidden = !hasCtaBtn; cta.textContent = v('cta_label');
+        }
+    }
+
+    ['badge', 'heading', 'body', 'cta_label', 'cta_url'].forEach(n => f(n)?.addEventListener('input', render));
+    f('image')?.addEventListener('change', render);
+    f('remove_image')?.addEventListener('change', render);
+    render();
+});
+</script>
 @endsection

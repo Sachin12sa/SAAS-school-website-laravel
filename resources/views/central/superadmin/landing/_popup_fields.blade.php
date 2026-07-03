@@ -17,6 +17,11 @@
         @endif
     </div>
     <div>
+        <label class="pp-label">Badge (small label above the heading, optional)</label>
+        <input type="text" name="badge" class="pp-input" maxlength="80"
+               value="{{ old('badge', $popup?->badge) }}" placeholder="e.g. Limited Offer · Notice · New">
+    </div>
+    <div>
         <label class="pp-label">Heading (text card)</label>
         <input type="text" name="heading" class="pp-input" maxlength="255"
                value="{{ old('heading', $popup?->heading) }}" placeholder="e.g. 20% off yearly plans this Dashain!">
@@ -60,5 +65,30 @@
             <input type="checkbox" name="is_active" value="1" {{ old('is_active', $popup?->is_active) ? 'checked' : '' }}>
             Active — show on the landing page (turns any other active popup off)
         </label>
+    </div>
+
+    {{-- ── Live preview — mirrors the real landing popup, updates as you type ── --}}
+    <div style="grid-column:1/-1" data-ppv data-image="{{ $popup?->imageUrl() ?? '' }}">
+        <label class="pp-label">Live preview — updates as you type</label>
+        <div class="ppv-stage">
+            <div class="ppv-pop">
+                <span class="ppv-close"><i class="bi bi-x-lg"></i></span>
+                <div class="ppv-imgwrap" hidden>
+                    <img class="ppv-img" src="" alt="">
+                    <div class="ppv-imgfoot" hidden>
+                        <b data-ppv-imghead></b>
+                        <span class="ppv-cta sm" data-ppv-imgcta hidden></span>
+                    </div>
+                </div>
+                <div class="ppv-card">
+                    <span class="ppv-spark"><i class="bi bi-stars"></i></span>
+                    <span class="ppv-badge" data-ppv-badge hidden></span>
+                    <h3 data-ppv-heading>Your heading appears here</h3>
+                    <p data-ppv-body hidden></p>
+                    <span class="ppv-cta" data-ppv-cta hidden></span>
+                    <span class="ppv-later">No thanks, maybe later</span>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

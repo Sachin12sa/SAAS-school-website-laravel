@@ -205,16 +205,29 @@
     }
     .js-motion .hero-bg-r::before { animation: shapeDrift 11s ease-in-out infinite; }
     .js-motion .hero-bg-r::after  { animation: shapeDriftAlt 13s ease-in-out infinite; }
-    /* Devanagari brand watermark — sits in the left white space and gently
-       bobs up and down (transform-only, GPU-friendly) */
+    /* Devanagari brand watermark — centred in the left white space; slowly
+       travels from the top of the hero all the way to its bottom edge and
+       floats back up (transform-only + container units, GPU-friendly) */
     .hero-watermark {
-        position: absolute; left: 1%; top: 3%; z-index: 1; pointer-events: none;
+        position: absolute; left: 0; top: 0; bottom: 0; width: 55%;
+        z-index: 1; pointer-events: none; text-align: center;
+        container-type: size; user-select: none;
+    }
+    .hero-watermark span {
+        display: inline-block;
         font-family: var(--font-display); font-weight: 900;
         font-size: clamp(92px, 12vw, 185px); line-height: 1;
         color: color-mix(in srgb, var(--ink) 7%, transparent);
-        user-select: none;
     }
-    .js-motion .hero-watermark { animation: wmBob 6.5s ease-in-out infinite; }
+    .js-motion .hero-watermark span { animation: wmTravel 14s ease-in-out infinite; }
+    @keyframes wmTravel {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(calc(100cqh - 100%)); }
+    }
+    /* older browsers without container units: keep the gentle bob instead */
+    @supports not (height: 100cqh) {
+        .js-motion .hero-watermark span { animation: wmBob 6.5s ease-in-out infinite; }
+    }
     @keyframes wmBob {
         0%, 100% { transform: translateY(0); }
         45%      { transform: translateY(-26px); }
@@ -359,6 +372,36 @@
     .js-motion .note-a { animation: bob 7s ease-in-out infinite; }
     .js-motion .note-b { animation: bob 8s 1.2s ease-in-out infinite; }
     @keyframes bob { 50% { transform: translateY(-8px) rotate(2.6deg); } }
+
+    /* the mobile app — a phone peeking in front of the dashboard */
+    .phone-mock {
+        position: absolute; right: -30px; bottom: -46px; z-index: 8;
+        width: 152px; border-radius: 24px; background: var(--ink-dk);
+        border: 5px solid var(--ink-dk);
+        box-shadow: 0 26px 52px -18px rgba(0,0,0,.5);
+        transform: rotate(3.5deg); overflow: hidden;
+    }
+    .js-motion .phone-mock { animation: phoneBob 7.5s .9s ease-in-out infinite; }
+    @keyframes phoneBob { 50% { transform: translateY(-10px) rotate(3.5deg); } }
+    .phone-screen { background: #FDFBF6; border-radius: 19px; overflow: hidden; }
+    .ph-head { background: var(--ink-dk); color: #fff; padding: 15px 10px 10px; text-align: center; position: relative; }
+    .ph-notch { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 46px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.28); }
+    .ph-ttl { font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: .01em; }
+    .ph-sub { font-size: 8px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--marigold); margin-top: 1px; }
+    .ph-body { padding: 9px 8px; display: grid; gap: 7px; }
+    .ph-card { background: #fff; border: 1px solid var(--rule); border-radius: 8px; padding: 7px 8px; display: flex; gap: 8px; align-items: center; }
+    .ph-ic { width: 23px; height: 23px; border-radius: 6px; background: var(--marigold-lt); display: grid; place-items: center; font-size: 11px; color: var(--ink); flex: 0 0 auto; }
+    .ph-card b { display: block; font-size: 8.5px; color: var(--ink); line-height: 1.3; }
+    .ph-card span.s { display: block; font-size: 7.5px; color: var(--muted); }
+    .ph-bar { display: flex; justify-content: space-around; padding: 7px 4px 8px; border-top: 1px solid var(--rule); background: #fff; font-size: 11px; color: var(--muted); }
+    .ph-bar i.on { color: var(--ink); }
+    /* little "Mobile App" flag pinned to the phone */
+    .phone-tag {
+        position: absolute; right: 8px; bottom: 116px; z-index: 9;
+        font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: var(--ink); color: var(--paper); padding: 5px 11px; border-radius: 999px;
+        transform: rotate(-4deg); box-shadow: 0 8px 20px -8px rgba(0,0,0,.4);
+    }
 
     /* ══════════════════════════════════════════════════════════════════
        STATS — deep ink band, giant ledger numerals
@@ -749,7 +792,8 @@
         .hero-wrap { grid-template-columns: 1fr; gap: 64px; }
         /* stacked layout: gradient panel becomes a bottom band behind the app mock */
         .hero-bg-r { width: 100%; top: auto; height: 46%; clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 100%); }
-        .hero-watermark { bottom: auto; top: 4%; }
+        /* stacked layout: confine the travelling watermark to the top white half */
+        .hero-watermark { width: 100%; bottom: 50%; }
         .hero-right { max-width: 620px; }
         .ai-top { grid-template-columns: 1fr; gap: 36px; }
         .ai-grid { grid-template-columns: 1fr 1fr; }
@@ -768,7 +812,7 @@
     @media (max-width: 620px) {
         .f-row { grid-template-columns: 1fr; }
         .ai-grid { grid-template-columns: 1fr; }
-        .float-note { display: none; }
+        .float-note, .phone-mock, .phone-tag { display: none; }
         .pinboard { transform: rotate(.6deg); }
         .dash-mock { grid-template-columns: 1fr; min-height: 0; }
         .dash-side { display: flex; gap: 4px; overflow-x: auto; padding: 12px; align-items: center; }
@@ -798,7 +842,7 @@
 @if($hero)
 <section class="hero paper-ruled grain landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>$landingTheme['page_bg']]) }}">
     <div class="hero-bg-r" aria-hidden="true"></div>
-    <div class="hero-watermark" aria-hidden="true">शिक्षारा</div>
+    <div class="hero-watermark" aria-hidden="true"><span>शिक्षारा</span></div>
     <div class="hero-doodles" aria-hidden="true">
         <span class="doodle d-star">&#10035;</span>
         <span class="doodle d-ring"></span>
@@ -881,6 +925,24 @@
                     <span class="fn-ic"><i class="bi bi-chat-dots-fill"></i></span>
                     <span>Fee reminder SMS<br><b style="color:var(--ink)">sent to 38 parents</b></span>
                 </div>
+
+                {{-- The mobile app — website + app, side by side --}}
+                <div class="phone-mock" aria-hidden="true">
+                    <div class="phone-screen">
+                        <div class="ph-head">
+                            <div class="ph-notch"></div>
+                            <div class="ph-ttl">✦ {{ $brandName }}</div>
+                            <div class="ph-sub">Mobile App</div>
+                        </div>
+                        <div class="ph-body">
+                            <div class="ph-card"><span class="ph-ic"><i class="bi bi-calendar2-check-fill"></i></span><div><b>Aarav — Present</b><span class="s">Attendance · today</span></div></div>
+                            <div class="ph-card"><span class="ph-ic"><i class="bi bi-cash-coin"></i></span><div><b>Fees due · NPR 4,500</b><span class="s">Pay with Khalti</span></div></div>
+                            <div class="ph-card"><span class="ph-ic"><i class="bi bi-megaphone-fill"></i></span><div><b>Sports Day notice</b><span class="s">2 min ago</span></div></div>
+                        </div>
+                        <div class="ph-bar"><i class="bi bi-house-door-fill on"></i><i class="bi bi-bell"></i><i class="bi bi-chat-dots"></i><i class="bi bi-person"></i></div>
+                    </div>
+                </div>
+                <span class="phone-tag" aria-hidden="true">Web + App</span>
             </div>
         </div>
     </div>
