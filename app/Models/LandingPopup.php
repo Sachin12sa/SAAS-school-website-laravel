@@ -27,6 +27,14 @@ class LandingPopup extends Model
         'frequency_hours' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        // Popup changed → home-page data cache is stale.
+        $bust = fn () => \App\Http\Controllers\Central\LandingController::bustCache();
+        static::saved($bust);
+        static::deleted($bust);
+    }
+
     /** The popup the public site should show right now, or null. */
     public static function current(): ?self
     {

@@ -9,27 +9,51 @@ use App\Models\PlatformSetting;
 use App\Models\Tenant;
 use App\Support\PlanFeatureCatalog;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class LandingController extends Controller
 {
+    /**
+     * Home-page data cache. The landing page is the most-hit anonymous page;
+     * caching its queries keeps it nearly DB-free under traffic spikes.
+     * Short TTL + explicit bustCache() from the Super Admin CMS/popup
+     * controllers, so edits still show up immediately.
+     */
+    public const INDEX_CACHE_KEY = 'landing:index-data';
+
+    public static function bustCache(): void
+    {
+        Cache::forget(self::INDEX_CACHE_KEY);
+    }
+
     public function index()
     {
-        $schoolCount = Tenant::where('status', 'active')->count();
-        $plans = $this->activePlans();
+        $data = Cache::remember(self::INDEX_CACHE_KEY, 120, function () {
+            if (! LandingSection::query()->exists()) {
+                LandingSection::seedDefaults();
+            }
 
-        if (! LandingSection::query()->exists()) {
-            LandingSection::seedDefaults();
-        }
-
-        $sections = LandingSection::visible()->ordered()->get()->keyBy('key');
-        $landingSettings = $this->landingSettings();
+            return [
+                'schoolCount' => Tenant::where('status', 'active')->count(),
+                'plans' => $this->activePlans(),
+                'sections' => LandingSection::visible()->ordered()->get()->keyBy('key'),
+                'landingSettings' => $this->landingSettings(),
+                'popup' => \App\Models\LandingPopup::current(),
+            ];
+        });
 
         // Popup banner: the active one, or a specific one when Super Admin previews.
         $landingPopup = request('preview_popup')
             ? \App\Models\LandingPopup::find(request('preview_popup'))
-            : \App\Models\LandingPopup::current();
+            : $data['popup'];
 
-        return view('central.landing', compact('schoolCount', 'plans', 'sections', 'landingSettings', 'landingPopup'));
+        return view('central.landing', [
+            'schoolCount' => $data['schoolCount'],
+            'plans' => $data['plans'],
+            'sections' => $data['sections'],
+            'landingSettings' => $data['landingSettings'],
+            'landingPopup' => $landingPopup,
+        ]);
     }
 
     public function features()

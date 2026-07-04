@@ -39,3 +39,5 @@ backup_*.sql
 **/.fuse_hidden*
 # Generated quiz question images (thousands of SVGs) — regenerate via quiz:generate-class-one-bank
 /public/quiz-question-images
+upload/
+/public/upload
