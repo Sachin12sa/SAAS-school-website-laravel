@@ -242,6 +242,15 @@
     .js-motion .d-star { animation: shapeDrift 9s ease-in-out infinite; }
     .js-motion .d-ring { animation: shapeDriftAlt 12s ease-in-out infinite; }
     .js-motion .d-dot  { animation: shapeDrift 14s 1s ease-in-out infinite; }
+    /* chalk accents on the gradient panel — faint, hand-drawn, no boxes */
+    .d-chalk-star { right: 5%; top: 14%; font-size: 26px; color: rgba(255,255,255,.55); }
+    .d-chalk-ring { right: 10%; bottom: 14%; width: 24px; height: 24px; border: 2.5px dashed rgba(255,255,255,.5); border-radius: 50%; }
+    .d-chalk-plus { right: 3.5%; top: 48%; font-size: 22px; font-weight: 700; color: rgba(255,255,255,.45); }
+    .js-motion .d-chalk-star { animation: shapeDriftAlt 11s ease-in-out infinite; }
+    .js-motion .d-chalk-ring { animation: shapeDrift 13s 1.5s ease-in-out infinite; }
+    .js-motion .d-chalk-plus { animation: shapeDriftAlt 15s .8s ease-in-out infinite; }
+    /* chalk only where the gradient has real empty space — wide screens */
+    @media (max-width: 1380px) { .d-chalk { display: none; } }
     @media (max-width: 880px) { .hero-doodles { display: none; } }
     .hero-wrap {
         position: relative; z-index: 4;
@@ -403,34 +412,30 @@
         transform: rotate(-4deg); box-shadow: 0 8px 20px -8px rgba(0,0,0,.4);
     }
 
-    /* floating school doodles around the app — books, pen, cap, ruler… (sit behind the pinboard) */
-    .hr-doodles { position: absolute; inset: -8% -11%; z-index: 1; pointer-events: none; }
-    .hr-doodle {
-        position: absolute; width: 52px; height: 52px; border-radius: 14px;
-        display: grid; place-items: center; font-size: 24px;
-        background: var(--white); color: var(--ink);
-        border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
-        box-shadow: 0 13px 28px -15px color-mix(in srgb, var(--ink) 60%, transparent);
-        transform: rotate(var(--rot, 0deg));
+    /* school stickers — stuck to the pinned app like stickers on a notebook
+       cover: white sticker rim, dashed inner ring, a slow peel-wobble */
+    .sticker {
+        position: absolute; z-index: 9; width: 52px; height: 52px; border-radius: 50%;
+        display: grid; place-items: center; font-size: 21px;
+        background: var(--marigold); color: var(--ink);
+        border: 3px solid var(--white);
+        box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--ink) 55%, transparent);
+        transform: rotate(var(--r, 0deg));
     }
-    .hr-doodle.mari { background: var(--marigold-lt); border-color: color-mix(in srgb, var(--marigold) 46%, transparent); }
-    .hr-doodle.ink  { background: var(--ink-dk); color: #fff; border-color: transparent; }
-    .hr-doodle.sm   { width: 40px; height: 40px; font-size: 18px; border-radius: 11px; }
-    .hrd-cap    { top: -7%;  left: -9%;   --rot: -9deg;  }
-    .hrd-book   { top: 9%;   right: -10%; --rot: 8deg;   }
-    .hrd-pencil { top: 41%;  left: -12%;  --rot: -15deg; }
-    .hrd-ruler  { bottom: 3%; left: 3%;   --rot: 6deg;   }
-    .hrd-globe  { bottom: 15%; right: -11%; --rot: -6deg; }
-    .hrd-art    { top: 27%;  right: 9%;   --rot: 11deg;  }
-    .js-motion .hr-doodle    { animation: hrFloat 7s ease-in-out infinite; }
-    .js-motion .hrd-book     { animation-duration: 8s;   animation-delay: -1.6s; }
-    .js-motion .hrd-pencil   { animation-duration: 6.5s; animation-delay: -2.4s; }
-    .js-motion .hrd-ruler    { animation-duration: 9s;   animation-delay: -3.1s; }
-    .js-motion .hrd-globe    { animation-duration: 7.5s; animation-delay: -1.0s; }
-    .js-motion .hrd-art      { animation-duration: 8.5s; animation-delay: -2.9s; }
-    @keyframes hrFloat {
-        0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
-        50%      { transform: translateY(-14px) rotate(var(--rot, 0deg)); }
+    .sticker::before {
+        content: ''; position: absolute; inset: 3px; border-radius: 50%;
+        border: 1.5px dashed color-mix(in srgb, var(--ink) 32%, transparent);
+    }
+    .stk-cap    { top: -26px; left: -18px; --r: -12deg; }
+    .stk-book   { left: -26px; bottom: 27%; --r: 9deg; background: var(--white); }
+    .stk-pencil { bottom: -24px; left: 40%; --r: -7deg; background: var(--ink-dk); color: var(--paper); }
+    .stk-pencil::before { border-color: rgba(255,255,255,.35); }
+    .js-motion .sticker    { animation: stkPeel 6.5s ease-in-out infinite; }
+    .js-motion .stk-book   { animation-delay: -2.1s; animation-duration: 7.5s; }
+    .js-motion .stk-pencil { animation-delay: -4.2s; animation-duration: 8s; }
+    @keyframes stkPeel {
+        0%, 100% { transform: rotate(var(--r, 0deg)) translateY(0); }
+        50%      { transform: rotate(calc(var(--r, 0deg) + 5deg)) translateY(-6px); }
     }
 
     /* ══════════════════════════════════════════════════════════════════
@@ -825,7 +830,6 @@
         /* stacked layout: confine the travelling watermark to the top white half */
         .hero-watermark { width: 100%; bottom: 50%; }
         .hero-right { max-width: 620px; }
-        .hr-doodles { display: none; }
         .ai-top { grid-template-columns: 1fr; gap: 36px; }
         .ai-grid { grid-template-columns: 1fr 1fr; }
         .split-wrap { grid-template-columns: 1fr; gap: 44px; }
@@ -843,7 +847,7 @@
     @media (max-width: 620px) {
         .f-row { grid-template-columns: 1fr; }
         .ai-grid { grid-template-columns: 1fr; }
-        .float-note, .phone-mock, .phone-tag { display: none; }
+        .float-note, .phone-mock, .phone-tag, .sticker { display: none; }
         .pinboard { transform: rotate(.6deg); }
         .dash-mock { grid-template-columns: 1fr; min-height: 0; }
         .dash-side { display: flex; gap: 4px; overflow-x: auto; padding: 12px; align-items: center; }
@@ -878,6 +882,9 @@
         <span class="doodle d-star">&#10035;</span>
         <span class="doodle d-ring"></span>
         <span class="doodle d-dot"></span>
+        <span class="doodle d-chalk d-chalk-star">&#10035;</span>
+        <span class="doodle d-chalk d-chalk-ring"></span>
+        <span class="doodle d-chalk d-chalk-plus">+</span>
     </div>
 
     <div class="hero-wrap">
@@ -913,18 +920,14 @@
 
         {{-- Right — the app, taped to the page like a photograph --}}
         <div class="hero-right" data-rv="right" style="--rv-i:2">
-            {{-- floating school doodles drifting around the app --}}
-            <div class="hr-doodles" aria-hidden="true">
-                <span class="hr-doodle mari hrd-cap"><i class="bi bi-mortarboard-fill"></i></span>
-                <span class="hr-doodle hrd-book"><i class="bi bi-journal-bookmark-fill"></i></span>
-                <span class="hr-doodle ink hrd-pencil sm"><i class="bi bi-pencil-fill"></i></span>
-                <span class="hr-doodle hrd-ruler sm"><i class="bi bi-rulers"></i></span>
-                <span class="hr-doodle mari hrd-globe"><i class="bi bi-globe-americas"></i></span>
-                <span class="hr-doodle hrd-art sm"><i class="bi bi-palette-fill"></i></span>
-            </div>
             <div class="pinboard">
                 <span class="tape tape-l" aria-hidden="true"></span>
                 <span class="tape tape-r" aria-hidden="true"></span>
+
+                {{-- school stickers stuck on the pinned app --}}
+                <span class="sticker stk-cap" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+                <span class="sticker stk-book" aria-hidden="true"><i class="bi bi-book-half"></i></span>
+                <span class="sticker stk-pencil" aria-hidden="true"><i class="bi bi-pencil-fill"></i></span>
 
                 <div class="dash-mock" aria-hidden="true">
                     <div class="dash-side">
