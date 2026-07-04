@@ -9,6 +9,14 @@ class PlatformSetting extends Model
 {
     protected $fillable = ['key', 'value'];
 
+    protected static function booted(): void
+    {
+        // Settings feed the landing pages → bust the home-page data cache.
+        $bust = fn () => \App\Http\Controllers\Central\LandingController::bustCache();
+        static::saved($bust);
+        static::deleted($bust);
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
         return Cache::remember("platform_setting_{$key}", 600, function () use ($key, $default) {

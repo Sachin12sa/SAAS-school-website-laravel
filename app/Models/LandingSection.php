@@ -11,6 +11,14 @@ class LandingSection extends Model
         'items', 'settings', 'sort_order', 'is_visible',
     ];
 
+    protected static function booted(): void
+    {
+        // Landing content changed → home-page data cache is stale.
+        $bust = fn () => \App\Http\Controllers\Central\LandingController::bustCache();
+        static::saved($bust);
+        static::deleted($bust);
+    }
+
     protected function casts(): array
     {
         return [

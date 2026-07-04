@@ -183,6 +183,44 @@ sudo certbot certonly --dns-cloudflare \
 Nginx `server_name yoursaas.com *.yoursaas.com;` → `root .../public;` with the
 standard Laravel `try_files` block and `fastcgi_pass` to php8.3-fpm.
 
+### 7b. Speed (do these — biggest reload-time wins)
+
+```bash
+# One-time on the server, and after EVERY deploy:
+php artisan optimize        # caches config + routes + events + views in one shot
+composer install --no-dev --optimize-autoloader
+```
+
+**OPcache** (`/etc/php/8.3/fpm/conf.d/10-opcache.ini`) — PHP is recompiled on
+every request without it; this alone is a 3–5× server-side speedup:
+
+```ini
+opcache.enable=1
+opcache.memory_consumption=192
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=0   ; prod only — reset via `sudo systemctl reload php8.3-fpm` on deploy
+```
+
+**Nginx gzip + static asset caching** — the biggest *perceived* reload win:
+repeat visits skip re-downloading CSS/JS/images entirely, and HTML shrinks ~80%.
+Inside the `server` block:
+
+```nginx
+gzip on;
+gzip_types text/css application/javascript application/json image/svg+xml;
+gzip_min_length 1024;
+
+location ~* \.(css|js|png|jpg|jpeg|gif|svg|woff2?)$ {
+    expires 30d;
+    add_header Cache-Control "public, immutable";
+    try_files $uri =404;
+}
+```
+
+The landing home page also caches its own DB queries for 120s
+(`LandingController::INDEX_CACHE_KEY`, auto-busted when CMS content, popups or
+platform settings change) — so anonymous traffic spikes barely touch MySQL.
+
 ---
 
 ## 8. Payment webhooks  **[BLOCKER if taking payment]**
