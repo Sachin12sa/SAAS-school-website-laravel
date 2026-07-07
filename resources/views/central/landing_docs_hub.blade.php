@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('central.partials.landing-seo', [
         'seoTitle' => 'Documentation | ' . $brandName,
-        'seoDescription' => $brandName . ' documentation — setup guides, the administrator manual, fees, payroll, timetable, AI Suite, notifications and every module, readable online.',
+        'seoDescription' => $brandName . ' documentation, setup guides, the administrator manual, fees, payroll, timetable, AI Suite, notifications and every module, readable online.',
         'seoUrl' => route('landing.docs.hub'),
     ])
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900" rel="stylesheet">
@@ -65,10 +65,10 @@
         <div class="container">
             <span class="docs-eyebrow"><i class="bi bi-journals"></i>Documentation</span>
             <h1>Everything, explained.</h1>
-            <p>{{ $guideCount }} guides covering every part of {{ $brandName }} — from first login to payroll runs and AI. Written for school staff, readable online, no downloads needed.</p>
+            <p>{{ $guideCount }} guides covering every part of {{ $brandName }}, from first login to payroll runs and AI. Written for school staff, readable online, no downloads needed.</p>
             <div class="doc-search">
                 <i class="bi bi-search"></i>
-                <input type="search" id="docSearch" placeholder="Search guides — fees, timetable, AI, hostel…" autocomplete="off">
+                <input type="search" id="docSearch" placeholder="Search guides, fees, timetable, AI, hostel…" autocomplete="off">
                 <span class="kbd">/</span>
             </div>
         </div>
@@ -111,7 +111,7 @@
                 </section>
             @endforeach
 
-            <p class="no-results" id="noResults">No guides match that — try a different word, or <a href="{{ route('landing.contact') }}">ask us directly</a>.</p>
+            <p class="no-results" id="noResults">No guides match that, try a different word, or <a href="{{ route('landing.contact') }}">ask us directly</a>.</p>
         </div>
     </main>
 
@@ -120,7 +120,7 @@
     <script>
         window.addEventListener('scroll', () => document.getElementById('mainNav').classList.toggle('stuck', window.scrollY > 20), { passive: true });
 
-        // Live search — filters guide cards; hides emptied categories.
+        // Live search, filters guide cards; hides emptied categories.
         (function () {
             const input = document.getElementById('docSearch');
             const cards = Array.from(document.querySelectorAll('[data-guide]'));

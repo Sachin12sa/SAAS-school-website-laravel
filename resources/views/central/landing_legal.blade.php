@@ -16,8 +16,8 @@
     @include('central.partials.landing-seo', [
         'seoTitle' => $pageTitle.' | '.$brandName,
         'seoDescription' => $isPrivacy
-            ? $brandName.' privacy policy — how school, student and guardian data is collected, used, protected and deleted.'
-            : $brandName.' terms of service — the agreement between schools and the platform.',
+            ? $brandName.' privacy policy, how school, student and guardian data is collected, used, protected and deleted.'
+            : $brandName.' terms of service, the agreement between schools and the platform.',
         'seoUrl' => $isPrivacy ? route('landing.privacy') : route('landing.terms'),
     ])
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900" rel="stylesheet">
@@ -73,35 +73,34 @@
                 the School manages students, staff, attendance, examinations, fees and related school records.</p>
 
                 <h2>2. Roles: the School controls its data</h2>
-                <p>For all student, guardian and staff records, <strong>the School is the data controller</strong> —
-                it decides what is entered and who may see it. {{ $brandName }} acts as the
+                <p>For all student, guardian and staff records, <strong>the School is the data controller</strong>. It decides what is entered and who may see it. {{ $brandName }} acts as the
                 <strong>data processor</strong>: we store and process this data only to provide the service to the
                 School, under the School's instructions. Parents and students should direct questions about their
                 records to their school first; we support every such request the School passes to us.</p>
 
                 <h2>3. Data we process</h2>
                 <ul>
-                    <li><strong>School account data</strong> — school name, subdomain, contact details, plan and billing history.</li>
-                    <li><strong>Student and guardian records</strong> — names, contact details, class/section, admission details,
+                    <li><strong>School account data</strong>, school name, subdomain, contact details, plan and billing history.</li>
+                    <li><strong>Student and guardian records</strong>, names, contact details, class/section, admission details,
                         attendance, examination results, fee records, and optional records the School enables (health,
                         library, transport, hostel).</li>
-                    <li><strong>Staff records</strong> — employment, payroll and attendance data the School maintains.</li>
-                    <li><strong>Technical data</strong> — login timestamps, IP addresses and device information kept in security
+                    <li><strong>Staff records</strong>, employment, payroll and attendance data the School maintains.</li>
+                    <li><strong>Technical data</strong>, login timestamps, IP addresses and device information kept in security
                         and audit logs.</li>
                 </ul>
 
                 <h2>4. Children's data</h2>
                 <p>Student records include data about children. The School is responsible for obtaining any consent
                 required from parents or guardians before entering a child's data. We apply the same protections to
-                children's data as to all records — encryption in transit, tenant isolation (one school can never read
-                another school's records), role-based access inside the school portal, and audit logging — and we never
+                children's data as to all records, encryption in transit, tenant isolation (one school can never read
+                another school's records), role-based access inside the school portal, and audit logging, and we never
                 use children's data for advertising or sell it to anyone.</p>
 
                 <h2>5. How data is used</h2>
                 <ul>
                     <li>To operate the School's portal and mobile app (the core service).</li>
                     <li>To process subscription payments and send service emails (approvals, receipts, reminders).</li>
-                    <li>For AI-assisted features the School explicitly enables (e.g. report drafting) — content is sent to
+                    <li>For AI-assisted features the School explicitly enables (e.g. report drafting), content is sent to
                         our AI provider only when the School has opted in, and is not used to train third-party models.</li>
                     <li>For security: detecting cross-school access attempts, abuse and fraud.</li>
                 </ul>
@@ -109,11 +108,11 @@
 
                 <h2>6. Who we share data with</h2>
                 <ul>
-                    <li><strong>Payment processors</strong> — Stripe (international cards) and Khalti (Nepal) receive only
+                    <li><strong>Payment processors</strong>, Stripe (international cards) and Khalti (Nepal) receive only
                         what is needed to process a payment. We never store full card numbers.</li>
-                    <li><strong>Infrastructure</strong> — our hosting and backup providers store data on our behalf.</li>
-                    <li><strong>Email/SMS providers</strong> — to deliver the notifications a School configures.</li>
-                    <li><strong>Authorities</strong> — only when legally required, and we will inform the School unless
+                    <li><strong>Infrastructure</strong>, our hosting and backup providers store data on our behalf.</li>
+                    <li><strong>Email/SMS providers</strong>, to deliver the notifications a School configures.</li>
+                    <li><strong>Authorities</strong>, only when legally required, and we will inform the School unless
                         prohibited by law.</li>
                 </ul>
 
@@ -172,7 +171,7 @@
                 <h2>4. Subscription, billing and refunds</h2>
                 <ul>
                     <li>Plans are billed in advance (monthly or as stated on the pricing page) via Stripe or Khalti.</li>
-                    <li>If payment fails or lapses, access may be restricted until payment is settled — your data is not
+                    <li>If payment fails or lapses, access may be restricted until payment is settled, your data is not
                         deleted because of a missed payment.</li>
                     <li>You can upgrade, downgrade or cancel at any time. Fees already paid for the current period are
                         non-refundable except where required by law or where we failed to provide the service.</li>

@@ -4,7 +4,7 @@
     $landingTheme = \App\Support\LandingTheme::fromSettings($landingSettings);
     $docsEyebrow = ($section ?? null)?->eyebrow ?: 'Getting Started';
     $docsTitle = ($section ?? null)?->title ?: 'Set up your school in an afternoon.';
-    $docsSub = ($section ?? null)?->subtitle ?: 'A step-by-step guide from creating your account to going live with attendance, fees, exams and AI. Follow it top to bottom — each step takes a few minutes.';
+    $docsSub = ($section ?? null)?->subtitle ?: 'A step-by-step guide from creating your account to going live with attendance, fees, exams and AI. Follow it top to bottom, each step takes a few minutes.';
     // Chapters come from the CMS 'docs' section → Items. Mapped to [id, icon, title, summary, steps[], shot].
     $chapters = collect(($section ?? null)?->items ?: [])->map(fn ($c) => [
         $c['id'] ?? \Illuminate\Support\Str::slug($c['title'] ?? 'step'),
@@ -16,7 +16,7 @@
     ])->all();
     if (empty($chapters)) {
         $chapters = [['create-school','bi-rocket-takeoff','Create your school','Register and get your subdomain in minutes.',
-            ['Open Register Free and enter your details.','Pick a subdomain.','Verify your email — your admin account is ready.'],'Screenshot: registration form']];
+            ['Open Register Free and enter your details.','Pick a subdomain.','Verify your email, your admin account is ready.'],'Screenshot: registration form']];
     }
 @endphp
 <!DOCTYPE html>
@@ -105,7 +105,7 @@
                 </nav>
                 <div class="docs-progress">
                     <b>Ready to start?</b>
-                    <p>Create your school account — it's free and takes under 2 minutes.</p>
+                    <p>Create your school account, it's free and takes under 2 minutes.</p>
                     <a href="{{ route('landing') }}#register">Register Free</a>
                 </div>
             </aside>
@@ -122,21 +122,21 @@
                             @foreach($c[4] as $step)<li>{{ $step }}</li>@endforeach
                         </ol>
 
-                        {{-- Video slot — replace the play box with an <iframe> embed when ready --}}
+                        {{-- Video slot, replace the play box with an <iframe> embed when ready --}}
                         <div class="doc-video">
                             {{-- Example: <iframe src="https://www.youtube.com/embed/VIDEO_ID" allowfullscreen></iframe> --}}
                             <div class="play"><i class="bi bi-play-fill"></i></div>
                             <span class="vhint">Add a short walkthrough video here</span>
                         </div>
 
-                        {{-- Screenshot slot — drop an <img> in to replace the placeholder --}}
+                        {{-- Screenshot slot, drop an <img> in to replace the placeholder --}}
                         <div class="doc-shot">
                             {{-- Example: <img src="/path/to/screenshot.png" alt="{{ $c[5] }}"> --}}
                             <div><i class="bi bi-image"></i><span>{{ $c[5] }}</span></div>
                         </div>
 
                         @if($c[0] === 'ai')
-                            <div class="doc-note"><i class="bi bi-stars"></i><p>AI is {{ $brandName }}'s biggest advantage — once enabled, the Copilot and generators appear across notices, SMS, homework, report cards, attendance, fees and exams.</p></div>
+                            <div class="doc-note"><i class="bi bi-stars"></i><p>AI is {{ $brandName }}'s biggest advantage, once enabled, the Copilot and generators appear across notices, SMS, homework, report cards, attendance, fees and exams.</p></div>
                         @endif
                     </section>
                 @endforeach
@@ -148,7 +148,7 @@
 
     <script>
         window.addEventListener('scroll', () => document.getElementById('mainNav').classList.toggle('stuck', window.scrollY > 20), { passive: true });
-        // Scrollspy — highlight the active chapter in the sidebar
+        // Scrollspy, highlight the active chapter in the sidebar
         (function () {
             const links = Array.from(document.querySelectorAll('#docsNav a'));
             const map = {}; links.forEach(a => map[a.dataset.target] = a);

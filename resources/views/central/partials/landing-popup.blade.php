@@ -1,4 +1,4 @@
-{{-- Landing popup banner — rendered when Super Admin has an active popup.
+{{-- Landing popup banner, rendered when Super Admin has an active popup.
      Image mode (photo, optional caption bar with heading + CTA) or text
      card (spark medallion + badge + heading + body + CTA). Respects the
      per-visitor frequency via localStorage; ?preview_popup=ID bypasses. --}}
@@ -83,7 +83,7 @@
         try {
             const last = parseInt(localStorage.getItem(key), 10);
             if (last && (Date.now() - last) < hours * 3600 * 1000) return;
-        } catch (e) { /* private mode — just show it */ }
+        } catch (e) { /* private mode, just show it */ }
     }
 
     function close() {

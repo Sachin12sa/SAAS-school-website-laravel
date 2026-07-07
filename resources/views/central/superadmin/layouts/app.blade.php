@@ -392,6 +392,60 @@
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 2px; }
+
+        /* ═══════════════════════════════════════════════════════════
+           RESPONSIVE — off-canvas sidebar drawer on mobile
+           ═══════════════════════════════════════════════════════════ */
+        .menu-btn { display: none; }
+        .nav-backdrop { display: none; }
+
+        @media (max-width: 900px) {
+            /* Sidebar becomes a slide-in drawer */
+            .sidebar {
+                position: fixed; top: 0; left: 0; height: 100dvh;
+                width: min(82vw, 300px); z-index: 1000;
+                transform: translateX(-100%);
+                transition: transform .28s cubic-bezier(.4,0,.2,1);
+                box-shadow: 8px 0 40px rgba(0,0,0,.55);
+            }
+            .shell.nav-open .sidebar { transform: translateX(0); }
+
+            /* Dim backdrop behind the open drawer */
+            .nav-backdrop {
+                display: block; position: fixed; inset: 0; z-index: 900;
+                background: rgba(0,0,0,.5);
+                opacity: 0; pointer-events: none;
+                transition: opacity .28s ease;
+            }
+            .shell.nav-open .nav-backdrop { opacity: 1; pointer-events: auto; }
+
+            /* Hamburger toggle in the topbar */
+            .menu-btn {
+                display: flex; align-items: center; justify-content: center;
+                width: 38px; height: 38px; flex-shrink: 0; padding: 0;
+                border: 1px solid var(--border); border-radius: 10px;
+                background: var(--glass); color: var(--text); cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .menu-btn:active { transform: scale(.94); }
+            .menu-btn svg { width: 18px; height: 18px; }
+
+            /* Reclaim width for content */
+            .topbar { padding: 0 14px; }
+            .content-scroll { padding: 16px 14px; }
+            .flash-ok, .flash-err { margin: 12px 14px 0; }
+
+            /* Wide data tables: scroll sideways instead of clipping / squishing.
+               (Covers the shared `rounded-xl overflow-hidden` + `w-full` table pattern.) */
+            .content-scroll .rounded-xl.overflow-hidden { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .content-scroll table.w-full { min-width: 640px; }
+            .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        }
+
+        @media (max-width: 500px) {
+            .topbar-sub { display: none; }              /* free up phone width */
+            .topbar-heading { font-size: .82rem; }
+        }
     </style>
     @stack('styles')
 </head>
@@ -707,13 +761,23 @@
     </aside>
 
     {{-- ══ MAIN ═══════════════════════════════════════════════════════ --}}
+    {{-- Mobile drawer backdrop --}}
+    <div class="nav-backdrop" onclick="closeSidebar()"></div>
+
     <div class="main">
 
         {{-- Topbar --}}
         <header class="topbar">
-            <div>
-                <div class="topbar-heading">@yield('heading', 'Dashboard')</div>
-                <div class="topbar-sub">@yield('subheading', 'shikshara platform control')</div>
+            <div style="display:flex;align-items:center;gap:12px;min-width:0">
+                <button type="button" class="menu-btn" onclick="toggleSidebar()" aria-label="Open menu">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <div style="min-width:0">
+                    <div class="topbar-heading">@yield('heading', 'Dashboard')</div>
+                    <div class="topbar-sub">@yield('subheading', 'shikshara platform control')</div>
+                </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px">
                 @yield('actions')
@@ -757,6 +821,19 @@
 
 @stack('scripts')
 <script>
+/* ── Mobile sidebar drawer ── */
+function toggleSidebar() { document.querySelector('.shell')?.classList.toggle('nav-open'); }
+function closeSidebar()  { document.querySelector('.shell')?.classList.remove('nav-open'); }
+document.addEventListener('DOMContentLoaded', function () {
+    // Close the drawer after tapping any nav link
+    document.querySelectorAll('.nav-scroll a').forEach(function (a) {
+        a.addEventListener('click', closeSidebar);
+    });
+    // Close on Escape, and whenever we grow back to desktop width
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSidebar(); });
+    window.addEventListener('resize', function () { if (window.innerWidth > 900) closeSidebar(); });
+});
+
 /* ── Super Admin — Searchable School Picker & Impersonation ── */
 function saOpenDropdown() {
     document.getElementById('sa-dropdown').style.display = 'block';

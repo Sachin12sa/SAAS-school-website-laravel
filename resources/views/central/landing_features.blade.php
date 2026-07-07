@@ -11,14 +11,14 @@
         'accent' => $landingTheme['accent'],
         'primary' => $landingTheme['primary'],
     ], $colors);
-    /* ── Flagship deep-dives — moved from the home page, expanded with full detail ── */
+    /* ── Flagship deep-dives, moved from the home page, expanded with full detail ── */
     $flagships = [
         [
             'id' => 'ai-suite', 'icon' => 'bi-stars', 'kicker' => 'Built-in, human-approved', 'title' => 'AI Suite', 'tag' => 'Pro & Max',
-            'lead' => 'AI woven into daily school work — it drafts, you approve. Nothing reaches a parent or your website without a human click.',
-            'body' => 'The AI Suite is not a chatbot bolted onto the side. It runs on your school\'s own live records — students, attendance, fees, exams, staff — so every answer and every draft is grounded in real data. Admins ask the Copilot questions in plain language, teachers get report remarks and homework drafts written from actual performance, and the office gets notices and SMS prepared in seconds. Smart Triggers watch for events like absences, birthdays and upcoming exams, then quietly draft the right message into your AI Inbox where a human reviews and sends it.',
+            'lead' => 'AI woven into daily school work, it drafts, you approve. Nothing reaches a parent or your website without a human click.',
+            'body' => 'The AI Suite is not a chatbot bolted onto the side. It runs on your school\'s own live records, students, attendance, fees, exams, staff, so every answer and every draft is grounded in real data. Admins ask the Copilot questions in plain language, teachers get report remarks and homework drafts written from actual performance, and the office gets notices and SMS prepared in seconds. Smart Triggers watch for events like absences, birthdays and upcoming exams, then quietly draft the right message into your AI Inbox where a human reviews and sends it.',
             'points' => [
-                'Copilot answers questions from your live school data — attendance, fees, exams, staff',
+                'Copilot answers questions from your live school data, attendance, fees, exams, staff',
                 'AI-drafted notices, SMS, homework and per-student report remarks',
                 'Daily attendance, fee and exam insights with student risk analysis',
                 'Smart Triggers draft caring messages into your AI Inbox for approval',
@@ -34,18 +34,18 @@
         ],
         [
             'id' => 'quiz', 'icon' => 'bi-trophy-fill', 'kicker' => 'Grades 1–10 · Nepal curriculum', 'title' => 'Quiz Competition System', 'tag' => 'Add-on',
-            'lead' => 'A curated, curriculum-aligned question bank with practice and school competitions — zero authoring work for your teachers.',
+            'lead' => 'A curated, curriculum-aligned question bank with practice and school competitions, zero authoring work for your teachers.',
             'body' => 'The question bank is built around the Nepal school curriculum for grades 1–10, with picture-based questions for the youngest classes so early readers can play too. Students practise at their own pace in practice mode, then the school runs timed competitions where whole classes compete. Leaderboards update per class and school-wide, and the anti-cheat review plus readiness checks help teachers verify a competition is fair before results are published.',
             'points' => [
                 'Ready-made question bank aligned to the Nepal curriculum, grades 1–10',
-                'Picture-based questions for lower grades — accessible before fluent reading',
+                'Picture-based questions for lower grades, accessible before fluent reading',
                 'Practice mode for self-paced revision, any time',
                 'Timed school competitions with fixed windows',
                 'Class and school-wide leaderboards',
                 'Anti-cheat review and competition readiness checks',
             ],
             'steps' => [
-                ['Pick the scope', 'Choose classes, subjects and the question set — the bank is already filled.'],
+                ['Pick the scope', 'Choose classes, subjects and the question set, the bank is already filled.'],
                 ['Run it', 'Students practise or compete in timed sessions from their own accounts.'],
                 ['Review & rank', 'Anti-cheat review runs, then leaderboards celebrate the winners.'],
             ],
@@ -53,8 +53,8 @@
         ],
         [
             'id' => 'payroll', 'icon' => 'bi-cash-stack', 'kicker' => 'Templates → runs → payslips', 'title' => 'Staff Payroll', 'tag' => 'Pro & Max',
-            'lead' => 'Set salary structures once, then run payroll in one click — tax, leave, advances and awards included, posted straight to your ledger.',
-            'body' => 'Payroll starts with salary templates: define each staff member\'s earnings and deductions once, and every month builds itself from there. Tax slabs are configured to your rules, approved leave and attendance flow in automatically, and advances and awards adjust the run without spreadsheets. When you confirm a payroll run, payslips are generated for every staff member and the whole run posts to the school\'s office accounting ledger in one click — so finance reports always match what was actually paid.',
+            'lead' => 'Set salary structures once, then run payroll in one click, tax, leave, advances and awards included, posted straight to your ledger.',
+            'body' => 'Payroll starts with salary templates: define each staff member\'s earnings and deductions once, and every month builds itself from there. Tax slabs are configured to your rules, approved leave and attendance flow in automatically, and advances and awards adjust the run without spreadsheets. When you confirm a payroll run, payslips are generated for every staff member and the whole run posts to the school\'s office accounting ledger in one click, so finance reports always match what was actually paid.',
             'points' => [
                 'Salary templates with reusable earnings and deduction lines',
                 'Configurable tax slabs applied automatically each run',
@@ -65,36 +65,36 @@
             ],
             'steps' => [
                 ['Set up once', 'Create salary templates and tax configuration for your staff.'],
-                ['Run monthly', 'Start a payroll run — leave, advances and attendance are pulled in automatically.'],
+                ['Run monthly', 'Start a payroll run, leave, advances and attendance are pulled in automatically.'],
                 ['Pay & post', 'Confirm to generate payslips and post the run to your ledger.'],
             ],
             'link' => ['label' => 'Compare plans', 'route' => 'landing.plans'],
         ],
         [
             'id' => 'timetable', 'icon' => 'bi-calendar2-week-fill', 'kicker' => 'Clash-free scheduling', 'title' => 'Smart Timetable', 'tag' => 'Pro & Max',
-            'lead' => 'Build schedules fast — double-booked teachers and rooms are caught before you can even save, with clear fix-it messages.',
-            'body' => 'Start from period templates and operating days, assign rooms and teachers, and build a class\'s week in minutes. The conflict engine checks every assignment as you make it: a teacher already teaching elsewhere, a room already occupied, an availability window that says no, or a daily load cap about to be exceeded — each conflict is blocked before saving, with a message that tells you exactly which class, day and period caused it. When a teacher is absent, the substitution finder lists only teachers who are genuinely free in that slot, and the workload view helps you keep every teacher\'s week balanced.',
+            'lead' => 'Build schedules fast, double-booked teachers and rooms are caught before you can even save, with clear fix-it messages.',
+            'body' => 'Start from period templates and operating days, assign rooms and teachers, and build a class\'s week in minutes. The conflict engine checks every assignment as you make it: a teacher already teaching elsewhere, a room already occupied, an availability window that says no, or a daily load cap about to be exceeded, each conflict is blocked before saving, with a message that tells you exactly which class, day and period caused it. When a teacher is absent, the substitution finder lists only teachers who are genuinely free in that slot, and the workload view helps you keep every teacher\'s week balanced.',
             'points' => [
                 'Period templates, rooms and operating days as reusable building blocks',
                 'Teacher and room conflict detection before anything saves',
-                'Clear, located error messages — which class, which day, which period',
+                'Clear, located error messages, which class, which day, which period',
                 'Availability windows and daily load caps per teacher',
                 'Substitutions that only suggest genuinely free teachers',
                 'Period exchanges and a school-wide workload view',
             ],
             'steps' => [
                 ['Define the frame', 'Set period templates, rooms and the days your school runs.'],
-                ['Build the week', 'Assign subjects and teachers — conflicts are flagged the moment they appear.'],
+                ['Build the week', 'Assign subjects and teachers, conflicts are flagged the moment they appear.'],
                 ['Adapt daily', 'Handle absences with substitutions and exchanges, keeping workloads visible.'],
             ],
             'link' => ['label' => 'See modules in detail', 'route' => 'landing.modules'],
         ],
         [
             'id' => 'website', 'icon' => 'bi-globe2', 'kicker' => 'Your public site, built in', 'title' => 'School Website (CMS)', 'tag' => 'Lite, Pro & Max',
-            'lead' => 'Every school gets a real public website out of the box — pages, news, events and galleries you manage yourself, powered by the same data you already keep.',
-            'body' => 'The website is not a separate product you have to build and host — it comes with Shikshara and runs on your school\'s subdomain from day one. A homepage made of reorderable blocks, editable hero banners, a news feed, an events calendar, photo galleries, teacher profiles, testimonials, an FAQ and custom pages are all managed from your admin panel, no web designer needed. Prospective parents read your notices and browse your gallery, then submit an admission enquiry that lands straight in your Reception inbox. Click "Load Demo Website" to fill it with realistic sample content and edit from there, let the AI draft news posts and page copy for you, and — on Max — point your own domain at it so it lives at your school\'s real web address.',
+            'lead' => 'Every school gets a real public website out of the box, pages, news, events and galleries you manage yourself, powered by the same data you already keep.',
+            'body' => 'The website is not a separate product you have to build and host, it comes with Shikshara and runs on your school\'s subdomain from day one. A homepage made of reorderable blocks, editable hero banners, a news feed, an events calendar, photo galleries, teacher profiles, testimonials, an FAQ and custom pages are all managed from your admin panel, no web designer needed. Prospective parents read your notices and browse your gallery, then submit an admission enquiry that lands straight in your Reception inbox. Click "Load Demo Website" to fill it with realistic sample content and edit from there, let the AI draft news posts and page copy for you, and, on Max, point your own domain at it so it lives at your school\'s real web address.',
             'points' => [
-                'Homepage of reorderable blocks + editable hero banners — no coding',
+                'Homepage of reorderable blocks + editable hero banners, no coding',
                 'News posts, events calendar and photo galleries you publish yourself',
                 'Teacher profiles, testimonials, FAQ and unlimited custom pages',
                 'Admission enquiry form flows straight into your Reception inbox',
@@ -102,7 +102,7 @@
                 'AI drafts news and page copy; connect your own domain on Max',
             ],
             'steps' => [
-                ['Turn it on', 'Enable the website — or click Load Demo to start from a full sample site.'],
+                ['Turn it on', 'Enable the website, or click Load Demo to start from a full sample site.'],
                 ['Make it yours', 'Edit hero, blocks, pages, news and galleries from the admin panel; let AI draft the words.'],
                 ['Go live', 'Publish on your Shikshara subdomain, or point your own custom domain at it (Max).'],
             ],

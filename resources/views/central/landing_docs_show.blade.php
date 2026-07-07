@@ -16,7 +16,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('central.partials.landing-seo', [
-        'seoTitle' => $guide['title'] . ' — Documentation | ' . $brandName,
+        'seoTitle' => $guide['title'] . ', Documentation | ' . $brandName,
         'seoDescription' => $guide['blurb'],
         'seoUrl' => route('landing.docs.show', $guide['slug']),
     ])
@@ -182,7 +182,7 @@
     <script>
         window.addEventListener('scroll', () => document.getElementById('mainNav').classList.toggle('stuck', window.scrollY > 20), { passive: true });
 
-        // Scrollspy — highlight the current section in the sidebar TOC
+        // Scrollspy, highlight the current section in the sidebar TOC
         (function () {
             const links = Array.from(document.querySelectorAll('#secToc a'));
             if (!links.length) return;

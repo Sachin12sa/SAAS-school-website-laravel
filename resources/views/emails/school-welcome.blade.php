@@ -47,7 +47,7 @@
         <div class="body">
             <p class="greeting">Namaste {{ $adminName }},</p>
             <p class="lead">
-                Great news — <strong>{{ $schoolName }}</strong> has been approved and is now live on Shikshara.
+                Great news, <strong>{{ $schoolName }}</strong> has been approved and is now live on Shikshara.
                 Your admin panel is fully set up and ready to use. Everything you need to sign in is below.
             </p>
 
@@ -64,7 +64,7 @@
                 </div>
                 <div class="row">
                     <span class="label">Password</span>
-                    <span class="value">The password you chose when you registered.</span>
+                    <span class="value mono">{{ $adminPassword ?? 'The password set by your administrator.' }}</span>
                 </div>
                 <div class="row">
                     <span class="label">Public Website</span>
@@ -100,19 +100,19 @@
                 <h3>Your First Few Steps</h3>
                 <span class="step"><span class="n">1</span> Log in and set up your <strong>school profile &amp; logo</strong> under Settings.</span>
                 <span class="step"><span class="n">2</span> Create your <strong>academic session, classes and subjects</strong>.</span>
-                <span class="step"><span class="n">3</span> Import your <strong>students and staff</strong> — a spreadsheet works via the Import Hub.</span>
+                <span class="step"><span class="n">3</span> Import your <strong>students and staff</strong>, a spreadsheet works via the Import Hub.</span>
                 <span class="step"><span class="n">4</span> Start taking <strong>attendance and fees</strong> the same day.</span>
             </div>
 
             <div class="note">
-                🔒 <strong>Security tip:</strong> if you ever forget your password, reset it anytime at
+                🔒 <strong>Security tip:</strong> please change this password after your first login. You can
+                reset it anytime at
                 <a href="{{ $resetUrl }}" style="color:#7a5312;font-weight:700;">{{ $resetUrl }}</a>.
-                We never send passwords by email.
             </div>
 
             <p class="help">
                 Need a hand getting started? Reply to this email or reach us at
-                <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a> — we're happy to help with setup,
+                <a href="mailto:{{ $supportEmail }}">{{ $supportEmail }}</a>, we're happy to help with setup,
                 data migration or a walkthrough.
             </p>
         </div>

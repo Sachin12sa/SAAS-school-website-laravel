@@ -232,7 +232,7 @@
                                 @if($reg->isPending() && auth('admin')->user()?->isSuperAdmin())
                                     <button
                                         data-approve-id="{{ $reg->id }}"
-                                        onclick="openApproveModal({{ $reg->id }}, '{{ addslashes($reg->school_name) }}', '{{ $reg->subdomain }}', '{{ addslashes($reg->admin_email) }}', '{{ $reg->plan_slug ?? 'N/A' }}')"
+                                        onclick="openApproveModal({{ $reg->id }}, '{{ addslashes($reg->school_name) }}', '{{ $reg->subdomain }}', '{{ addslashes($reg->admin_email) }}', '{{ $reg->plan_slug ?? 'N/A' }}', {{ $reg->request_type === 'demo' ? 'true' : 'false' }})"
                                         class="btn-sm btn-approve">
                                         Approve
                                     </button>
@@ -280,12 +280,37 @@
                 <input type="email" name="admin_email" id="ap-email-input" required
                     style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:inherit;font-size:.82rem">
                 <div style="font-size:.68rem;color:var(--muted,#94a3b8);margin-top:5px">
-                    Must be unique across schools — it's the admin's landing-page login.
+                    Must be unique across schools, it's the admin's landing-page login.
                 </div>
                 @error('admin_email')
                     <div style="color:#f87171;font-size:.72rem;margin-top:5px">{{ $message }}</div>
                 @enderror
             </div>
+
+            <div class="modal-field" style="margin-bottom:14px">
+                <label>Plan <span style="color:#f87171">*</span></label>
+                <select name="plan" id="ap-plan-select" required
+                    style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:inherit;font-size:.82rem">
+                    @foreach($plans as $p)
+                        <option value="{{ $p->slug }}">{{ $p->name }} ({{ $p->price > 0 ? 'NPR '.number_format($p->price).'/'.$p->interval : 'Free' }})</option>
+                    @endforeach
+                </select>
+                @error('plan')<div style="color:#f87171;font-size:.72rem;margin-top:5px">{{ $message }}</div>@enderror
+            </div>
+
+            <div class="modal-field" style="margin-bottom:14px">
+                <label>Admin password <span style="color:#f87171">*</span></label>
+                <div style="display:flex;gap:8px">
+                    <input type="text" name="admin_password" id="ap-password-input" required minlength="8"
+                        style="flex:1;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:inherit;font-size:.82rem;font-family:'JetBrains Mono',monospace">
+                    <button type="button" onclick="genApprovePassword()" class="modal-cancel" style="white-space:nowrap;padding:9px 14px">Generate</button>
+                </div>
+                <div style="font-size:.68rem;color:var(--muted,#94a3b8);margin-top:5px">
+                    Emailed to the admin so they can log in. Minimum 8 characters.
+                </div>
+                @error('admin_password')<div style="color:#f87171;font-size:.72rem;margin-top:5px">{{ $message }}</div>@enderror
+            </div>
+
             <div class="modal-actions">
                 <button type="button" class="modal-cancel" onclick="closeModal('approveModal')">Cancel</button>
                 <button type="submit" class="modal-submit-approve">Provision School</button>
@@ -320,13 +345,30 @@
 
 @push('scripts')
 <script>
-function openApproveModal(id, school, subdomain, email, plan) {
+function openApproveModal(id, school, subdomain, email, plan, isDemo) {
     document.getElementById('ap-school').textContent    = school;
     document.getElementById('ap-subdomain').textContent = subdomain;
     document.getElementById('ap-email-input').value     = email;
     document.getElementById('ap-plan').textContent      = plan;
+
+    // Preselect the plan: use the school's requested plan; demos default to Free.
+    var sel  = document.getElementById('ap-plan-select');
+    var want = isDemo ? 'free' : String(plan || '').toLowerCase();
+    for (var i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].value === want) { sel.selectedIndex = i; break; }
+    }
+
+    document.getElementById('ap-password-input').value = '';
     document.getElementById('approveForm').action = '/superadmin/registrations/' + id + '/approve';
     document.getElementById('approveModal').classList.add('open');
+}
+
+// Generate a readable 12-char password (no ambiguous chars) for the new admin.
+function genApprovePassword() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    var pw = '';
+    for (var i = 0; i < 12; i++) pw += chars.charAt(Math.floor(Math.random() * chars.length));
+    document.getElementById('ap-password-input').value = pw;
 }
 
 function openRejectModal(id, school) {

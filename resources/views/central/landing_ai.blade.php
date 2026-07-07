@@ -13,30 +13,30 @@
 
     /* ── Everything the AI Suite actually does, grouped by who it helps ── */
     $aiDrafting = [
-        ['icon' => 'bi-megaphone-fill', 'title' => 'AI Notices', 'description' => 'Give it the topic and audience — it drafts a polished notice in your school\'s tone, ready for the notice board, SMS or website.'],
-        ['icon' => 'bi-chat-left-text-fill', 'title' => 'AI SMS & Messages', 'description' => 'Fee reminders, absence follow-ups and parent updates drafted in seconds — you edit, approve and send.'],
+        ['icon' => 'bi-megaphone-fill', 'title' => 'AI Notices', 'description' => 'Give it the topic and audience, it drafts a polished notice in your school\'s tone, ready for the notice board, SMS or website.'],
+        ['icon' => 'bi-chat-left-text-fill', 'title' => 'AI SMS & Messages', 'description' => 'Fee reminders, absence follow-ups and parent updates drafted in seconds, you edit, approve and send.'],
         ['icon' => 'bi-pencil-square', 'title' => 'AI Homework', 'description' => 'Assignment drafts generated from the topic and class level, so teachers start from a draft instead of a blank page.'],
-        ['icon' => 'bi-card-checklist', 'title' => 'AI Report Remarks', 'description' => 'Per-student report card remarks written from real marks and attendance — personal, not copy-pasted.'],
+        ['icon' => 'bi-card-checklist', 'title' => 'AI Report Remarks', 'description' => 'Per-student report card remarks written from real marks and attendance, personal, not copy-pasted.'],
         ['icon' => 'bi-globe2', 'title' => 'AI Website Content', 'description' => 'Draft pages, news posts and announcements for your public school website without hiring a writer.'],
         ['icon' => 'bi-file-earmark-text', 'title' => 'AI Leave Applications', 'description' => 'Staff leave requests drafted and summarised so approvals are quick and records stay clean.'],
     ];
     $aiInsights = [
         ['icon' => 'bi-activity', 'title' => 'Daily Attendance, Fee & Exam Insights', 'description' => 'Every day the AI scans attendance, fee collection and exam results, and surfaces the patterns a busy office would miss.'],
-        ['icon' => 'bi-shield-exclamation', 'title' => 'Student Risk Analysis', 'description' => 'Falling attendance plus dropping marks plus overdue fees — the AI connects the signals and flags students who need attention before it grows.'],
+        ['icon' => 'bi-shield-exclamation', 'title' => 'Student Risk Analysis', 'description' => 'Falling attendance plus dropping marks plus overdue fees, the AI connects the signals and flags students who need attention before it grows.'],
         ['icon' => 'bi-graph-up-arrow', 'title' => 'Fee Defaulter Prediction', 'description' => 'Learns from payment history to flag families likely to pay late, so reminders go out early and politely.'],
-        ['icon' => 'bi-journal-bookmark-fill', 'title' => 'AI Knowledge Base', 'description' => 'Upload your school handbook and policies — staff and the Copilot can answer questions from them by semantic search.'],
+        ['icon' => 'bi-journal-bookmark-fill', 'title' => 'AI Knowledge Base', 'description' => 'Upload your school handbook and policies, staff and the Copilot can answer questions from them by semantic search.'],
     ];
     $aiAutomation = [
-        ['icon' => 'bi-lightning-charge-fill', 'title' => 'Smart Triggers', 'description' => 'Birthdays, absences, upcoming exams and fee due dates are detected automatically — each one drafts the right message on its own.'],
+        ['icon' => 'bi-lightning-charge-fill', 'title' => 'Smart Triggers', 'description' => 'Birthdays, absences, upcoming exams and fee due dates are detected automatically, each one drafts the right message on its own.'],
         ['icon' => 'bi-inbox-fill', 'title' => 'AI Inbox', 'description' => 'Every AI-drafted message lands in one inbox where a human reviews, edits and approves. Nothing is ever auto-sent.'],
-        ['icon' => 'bi-cloud-arrow-up-fill', 'title' => 'AI Import Hub', 'description' => 'Moving from another system or Excel? Upload any CSV — the AI maps columns to students, staff, fees and classes for you.'],
+        ['icon' => 'bi-cloud-arrow-up-fill', 'title' => 'AI Import Hub', 'description' => 'Moving from another system or Excel? Upload any CSV, the AI maps columns to students, staff, fees and classes for you.'],
         ['icon' => 'bi-whatsapp', 'title' => 'WhatsApp Bot', 'description' => 'Parents ask about fees, attendance or notices right inside WhatsApp and get answers from the school\'s own data.'],
     ];
     $aiTrust = [
         ['icon' => 'bi-person-check-fill', 'title' => 'Human approval on everything', 'description' => 'No message, notice or website change reaches a parent or the public without a human clicking approve. The AI drafts; your staff decide.'],
         ['icon' => 'bi-clipboard2-data-fill', 'title' => 'Every AI action is logged', 'description' => 'Each AI-assisted action is recorded with who authorised it and what it did, so there is always an audit trail.'],
         ['icon' => 'bi-lock-fill', 'title' => 'Your data stays yours', 'description' => 'The AI only reads your own school\'s records inside your tenant. One school\'s data is never used to answer another school\'s questions.'],
-        ['icon' => 'bi-sliders', 'title' => 'Usage under control', 'description' => 'AI usage is metered per school with sensible plan budgets — no surprise costs, no runaway automation.'],
+        ['icon' => 'bi-sliders', 'title' => 'Usage under control', 'description' => 'AI usage is metered per school with sensible plan budgets, no surprise costs, no runaway automation.'],
     ];
 @endphp
 <!DOCTYPE html>
@@ -45,8 +45,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('central.partials.landing-seo', [
-        'seoTitle' => 'AI Suite — Built-in, Human-Approved | ' . $brandName,
-        'seoDescription' => $brandName . ' AI Suite: a Copilot over your live school data, AI-drafted notices, SMS, homework and report remarks, daily insights, risk analysis and Smart Triggers — every message approved by a human.',
+        'seoTitle' => 'AI Suite, Built-in, Human-Approved | ' . $brandName,
+        'seoDescription' => $brandName . ' AI Suite: a Copilot over your live school data, AI-drafted notices, SMS, homework and report remarks, daily insights, risk analysis and Smart Triggers, every message approved by a human.',
         'seoUrl' => route('landing.ai'),
     ])
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900" rel="stylesheet">
@@ -123,7 +123,7 @@
                 <div>
                     <div class="eyebrow"><i class="bi bi-stars"></i> AI Suite · Pro &amp; Max plans</div>
                     <h1>AI in <em>every corner</em> of your school.</h1>
-                    <p>Most school software just stores your data. {{ $brandName }} works with it — drafting messages, writing report remarks, spotting risks, and answering questions across the entire platform.</p>
+                    <p>Most school software just stores your data. {{ $brandName }} works with it, drafting messages, writing report remarks, spotting risks, and answering questions across the entire platform.</p>
                     <div class="hero-rule">
                         <i class="bi bi-person-check-fill"></i>
                         <div><b>The one rule:</b> <span>the AI drafts, a human approves. Nothing reaches a parent or your website without a human click.</span></div>
@@ -136,8 +136,8 @@
                     </div>
                     <div class="ai-bubble user">Which students are at risk of dropping out this term?</div>
                     <div class="ai-bubble bot">Three students are showing warning signs this month:
-                        <div class="ai-risk"><i class="bi bi-person-fill"></i> Aarav Sharma — attendance 61%, fees overdue <span class="pill hi">High</span></div>
-                        <div class="ai-risk"><i class="bi bi-person-fill"></i> Sneha Karki — marks down 23% this exam <span class="pill md">Watch</span></div>
+                        <div class="ai-risk"><i class="bi bi-person-fill"></i> Aarav Sharma, attendance 61%, fees overdue <span class="pill hi">High</span></div>
+                        <div class="ai-risk"><i class="bi bi-person-fill"></i> Sneha Karki, marks down 23% this exam <span class="pill md">Watch</span></div>
                     </div>
                     <div class="ai-bubble bot">Want me to draft a counsellor note to their parents?</div>
                 </aside>
@@ -149,12 +149,12 @@
                 <div>
                     <div class="eyebrow">The Copilot</div>
                     <h3>Ask in plain language. Act in one click.</h3>
-                    <p>The Copilot understands your school's live data — attendance, fees, exams, students and staff — and turns a question into an answer plus a ready-to-send action. No reports to dig through, no exports to Excel.</p>
+                    <p>The Copilot understands your school's live data, attendance, fees, exams, students and staff, and turns a question into an answer plus a ready-to-send action. No reports to dig through, no exports to Excel.</p>
                     <ul class="pts">
                         <li><i class="bi bi-check-circle-fill"></i> Answers from your own records, scoped to your school only</li>
                         <li><i class="bi bi-check-circle-fill"></i> Works in Nepali or English</li>
                         <li><i class="bi bi-check-circle-fill"></i> Trained on your uploaded policies and handbook (Knowledge Base)</li>
-                        <li><i class="bi bi-check-circle-fill"></i> Turns answers into actions — draft the note, schedule the reminder</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Turns answers into actions, draft the note, schedule the reminder</li>
                     </ul>
                 </div>
                 <div>
@@ -176,7 +176,7 @@
                     <h2>Writing, Handled</h2>
                     <span class="count">6 drafting tools</span>
                 </div>
-                <p class="section-intro">A school office writes constantly — notices, reminders, remarks, website updates. Every one of these starts as an AI draft grounded in your real records, and ends with a human clicking approve.</p>
+                <p class="section-intro">A school office writes constantly, notices, reminders, remarks, website updates. Every one of these starts as an AI draft grounded in your real records, and ends with a human clicking approve.</p>
                 <div class="feature-grid">
                     @foreach($aiDrafting as $f)
                         <article class="feature-card">
@@ -194,7 +194,7 @@
                     <h2>Insights Before Problems</h2>
                     <span class="count">Runs daily, automatically</span>
                 </div>
-                <p class="section-intro">The AI reads the same records your office keeps every day — and connects the dots across attendance, fees and exams so warning signs surface while there is still time to act.</p>
+                <p class="section-intro">The AI reads the same records your office keeps every day, and connects the dots across attendance, fees and exams so warning signs surface while there is still time to act.</p>
                 <div class="feature-grid">
                     @foreach($aiInsights as $f)
                         <article class="feature-card">
@@ -212,7 +212,7 @@
                     <h2>Automation With a Human Gate</h2>
                     <span class="count">Smart Triggers → AI Inbox</span>
                 </div>
-                <p class="section-intro">Routine communication shouldn't depend on someone remembering. Smart Triggers watch for events and draft the right message — but every draft waits in the AI Inbox for a person to review and send.</p>
+                <p class="section-intro">Routine communication shouldn't depend on someone remembering. Smart Triggers watch for events and draft the right message, but every draft waits in the AI Inbox for a person to review and send.</p>
                 <div class="feature-grid">
                     @foreach($aiAutomation as $f)
                         <article class="feature-card">
@@ -255,7 +255,7 @@
             <div class="container">
                 <div class="cta-band">
                     <h2>See the AI Suite on your own school's data.</h2>
-                    <p>Register free and try it, or ask for a walkthrough — we'll show the Copilot, Smart Triggers and the AI Inbox live.</p>
+                    <p>Register free and try it, or ask for a walkthrough, we'll show the Copilot, Smart Triggers and the AI Inbox live.</p>
                     <div class="cta-btns">
                         <a class="cta-btn solid" href="{{ route('landing') }}#register">Register Free <i class="bi bi-arrow-right"></i></a>
                         <a class="cta-btn line" href="{{ route('landing.plans') }}">Compare Plans</a>

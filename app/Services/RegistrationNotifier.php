@@ -26,10 +26,10 @@ class RegistrationNotifier
      * Send the welcome email for an approved registration and record the result.
      * Never throws — a mail failure must not roll back an approval.
      */
-    public function sendWelcomeEmail(SchoolRegistration $reg, Tenant $tenant): bool
+    public function sendWelcomeEmail(SchoolRegistration $reg, Tenant $tenant, ?string $plainPassword = null): bool
     {
         try {
-            Mail::to($reg->admin_email, $reg->admin_name)->send($this->buildMail($reg, $tenant));
+            Mail::to($reg->admin_email, $reg->admin_name)->send($this->buildMail($reg, $tenant, $plainPassword));
 
             $reg->forceFill([
                 'welcome_email_status' => 'sent',
@@ -73,7 +73,7 @@ class RegistrationNotifier
     }
 
     /** Build the fully-populated welcome mailable for a registration. */
-    public function buildMail(SchoolRegistration $reg, Tenant $tenant): SchoolWelcomeMail
+    public function buildMail(SchoolRegistration $reg, Tenant $tenant, ?string $plainPassword = null): SchoolWelcomeMail
     {
         $centralDomain = Tenant::centralDomain();
         $loginUrl = $this->provisioning->loginUrl($tenant);
@@ -90,6 +90,7 @@ class RegistrationNotifier
             planName: $this->planName($reg->plan_slug),
             billingCycle: $reg->billing_cycle ? ucfirst($reg->billing_cycle) : 'Monthly',
             supportEmail: PlatformSetting::get('support_email', config('mail.from.address') ?: 'support@shikshara.com'),
+            adminPassword: $plainPassword,
         );
     }
 

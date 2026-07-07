@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Central\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\Plan;
 use App\Models\SchoolRegistration;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\RegistrationNotifier;
 use App\Services\TenantProvisioningService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class SchoolRegistrationController extends Controller
 {
@@ -42,7 +45,9 @@ class SchoolRegistrationController extends Controller
             'demo' => SchoolRegistration::where('request_type', 'demo')->count(),
         ];
 
-        return view('central.superadmin.registrations.index', compact('registrations', 'stats', 'status', 'type'));
+        $plans = Plan::where('is_active', true)->orderBy('price')->get();
+
+        return view('central.superadmin.registrations.index', compact('registrations', 'stats', 'status', 'type', 'plans'));
     }
 
     public function show(SchoolRegistration $reg)
@@ -57,10 +62,18 @@ class SchoolRegistrationController extends Controller
         // The super admin can correct the admin email at approval time — a
         // school admin's email must be unique system-wide so the landing-page
         // login can route each admin to the right school.
-        $adminEmail = trim((string) $request->input('admin_email', $reg->admin_email));
+        $adminEmail    = trim((string) $request->input('admin_email', $reg->admin_email));
+        $planSlug      = (string) $request->input('plan', $reg->plan_slug ?? 'free');
+        $plainPassword = (string) $request->input('admin_password', '');
 
-        $validator = Validator::make(['admin_email' => $adminEmail], [
-            'admin_email' => ['required', 'email', 'max:255'],
+        $validator = Validator::make([
+            'admin_email'    => $adminEmail,
+            'plan'           => $planSlug,
+            'admin_password' => $plainPassword,
+        ], [
+            'admin_email'    => ['required', 'email', 'max:255'],
+            'plan'           => ['required', 'string', Rule::exists('plans', 'slug')->where('is_active', 1)],
+            'admin_password' => ['required', 'string', 'min:8'],
         ]);
         $validator->after(function ($v) use ($adminEmail) {
             $taken = User::withoutGlobalScope('tenant')
@@ -100,12 +113,12 @@ class SchoolRegistrationController extends Controller
                 'name'           => $reg->school_name,
                 'email'          => $adminEmail,
                 'subdomain'      => $reg->subdomain,
-                'plan'           => $reg->plan_slug ?? 'starter',
+                'plan'           => $planSlug,
                 'mobile_no'      => $reg->admin_phone,
                 'city'           => $reg->address,
                 'admin_name'     => $reg->admin_name,
                 'admin_email'    => $adminEmail,
-                'admin_password' => $reg->admin_password, // already bcrypt hashed at registration time
+                'admin_password' => Hash::make($plainPassword), // super-admin-set password, emailed below
             ]);
         } catch (\Throwable $e) {
             report($e);
@@ -116,13 +129,14 @@ class SchoolRegistrationController extends Controller
         // Mark registration as approved
         $reg->update([
             'status' => 'approved',
+            'plan_slug' => $planSlug,
             'approved_by' => auth('admin')->id(),
             'approved_at' => now(),
             'tenant_id' => $tenant->id,
         ]);
 
         // Send + track the welcome email (and queue the SMS seam for later).
-        $emailed = $notifier->sendWelcomeEmail($reg, $tenant);
+        $emailed = $notifier->sendWelcomeEmail($reg, $tenant, $plainPassword);
         $notifier->sendWelcomeSms($reg, $tenant);
 
         $msg = $emailed

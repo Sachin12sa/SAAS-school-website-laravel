@@ -50,7 +50,7 @@
 
     <style>
     /* ════════════════════════════════════════════════════════════════════
-       THE SCHOOL COPYBOOK — Shikshara landing design system
+       THE SCHOOL COPYBOOK, Shikshara landing design system
        A page typeset like a crafted Nepali school exercise book:
        ruled paper, a red margin rule, ink serif headlines, marigold stamps.
        Display: Fraunces · Body/UI: Outfit (brand font, same as auth pages)
@@ -66,7 +66,7 @@
         --marigold-lt: var(--orange-lt);
         --rule: color-mix(in srgb, var(--ink) 9%, transparent);
         --margin-red: #D26B5B;
-        /* Same font as every other landing page — Inter (per brand decision) */
+        /* Same font as every other landing page, Inter (per brand decision) */
         --font-display: 'Inter', system-ui, sans-serif;
         --font-body: 'Inter', system-ui, sans-serif;
         --shadow-ink: 0 2px 0 var(--ink-dk);
@@ -176,14 +176,14 @@
     .btn-hero-s:hover { background-size: 100% 38%; }
 
     /* ══════════════════════════════════════════════════════════════════
-       HERO — a giant exercise-book page
+       HERO, a giant exercise-book page
        ══════════════════════════════════════════════════════════════════ */
     .hero {
         position: relative; overflow: hidden;
         padding: clamp(64px, 8vw, 108px) 0 clamp(78px, 9vw, 124px);
     }
     /* Diagonal split: right gradient panel behind the dashboard (like the
-       original two-section hero) — left stays cream paper */
+       original two-section hero), left stays cream paper */
     .hero-bg-r {
         position: absolute; top: 0; right: 0; bottom: 0; width: 54%;
         z-index: 1; pointer-events: none;
@@ -205,7 +205,7 @@
     }
     .js-motion .hero-bg-r::before { animation: shapeDrift 11s ease-in-out infinite; }
     .js-motion .hero-bg-r::after  { animation: shapeDriftAlt 13s ease-in-out infinite; }
-    /* Devanagari brand watermark — centred in the left white space; slowly
+    /* Devanagari brand watermark, centred in the left white space; slowly
        travels from the top of the hero all the way to its bottom edge and
        floats back up (transform-only + container units, GPU-friendly) */
     .hero-watermark {
@@ -242,14 +242,14 @@
     .js-motion .d-star { animation: shapeDrift 9s ease-in-out infinite; }
     .js-motion .d-ring { animation: shapeDriftAlt 12s ease-in-out infinite; }
     .js-motion .d-dot  { animation: shapeDrift 14s 1s ease-in-out infinite; }
-    /* chalk accents on the gradient panel — faint, hand-drawn, no boxes */
+    /* chalk accents on the gradient panel, faint, hand-drawn, no boxes */
     .d-chalk-star { right: 5%; top: 14%; font-size: 26px; color: rgba(255,255,255,.55); }
     .d-chalk-ring { right: 10%; bottom: 14%; width: 24px; height: 24px; border: 2.5px dashed rgba(255,255,255,.5); border-radius: 50%; }
     .d-chalk-plus { right: 3.5%; top: 48%; font-size: 22px; font-weight: 700; color: rgba(255,255,255,.45); }
     .js-motion .d-chalk-star { animation: shapeDriftAlt 11s ease-in-out infinite; }
     .js-motion .d-chalk-ring { animation: shapeDrift 13s 1.5s ease-in-out infinite; }
     .js-motion .d-chalk-plus { animation: shapeDriftAlt 15s .8s ease-in-out infinite; }
-    /* chalk only where the gradient has real empty space — wide screens */
+    /* chalk only where the gradient has real empty space, wide screens */
     @media (max-width: 1380px) { .d-chalk { display: none; } }
     @media (max-width: 880px) { .hero-doodles { display: none; } }
     .hero-wrap {
@@ -295,7 +295,7 @@
        A centred marigold S-curve spanning the full document: its drawn
        length tracks scroll progress, so it writes downward as you scroll
        down and retracts as you scroll up. It lives in the BACKGROUND:
-       multiply-blended and faint, so it never obscures content — present,
+       multiply-blended and faint, so it never obscures content, present,
        but barely there. Soft nodes light up at each bend. */
     .scroll-thread {
         position: absolute; top: 0; left: 0; width: 100%;
@@ -382,7 +382,7 @@
     .js-motion .note-b { animation: bob 8s 1.2s ease-in-out infinite; }
     @keyframes bob { 50% { transform: translateY(-8px) rotate(2.6deg); } }
 
-    /* the mobile app — a phone peeking in front of the dashboard */
+    /* the mobile app, a phone peeking in front of the dashboard */
     .phone-mock {
         position: absolute; right: -30px; bottom: -46px; z-index: 8;
         width: 152px; border-radius: 24px; background: var(--ink-dk);
@@ -412,7 +412,7 @@
         transform: rotate(-4deg); box-shadow: 0 8px 20px -8px rgba(0,0,0,.4);
     }
 
-    /* school stickers — stuck to the pinned app like stickers on a notebook
+    /* school stickers, stuck to the pinned app like stickers on a notebook
        cover: white sticker rim, dashed inner ring, a slow peel-wobble */
     .sticker {
         position: absolute; z-index: 9; width: 52px; height: 52px; border-radius: 50%;
@@ -439,7 +439,7 @@
     }
 
     /* ══════════════════════════════════════════════════════════════════
-       STATS — deep ink band, giant ledger numerals
+       STATS, deep ink band, giant ledger numerals
        ══════════════════════════════════════════════════════════════════ */
     .stats-bar { background: var(--ink-dk); color: var(--paper); padding: clamp(48px, 6vw, 72px) 0; position: relative; overflow: hidden; }
     .stats-bar::before {
@@ -454,7 +454,7 @@
     .stat-l { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-top: 4px; }
 
     /* ══════════════════════════════════════════════════════════════════
-       FEATURES — the index of everything, ledger entries 01–NN
+       FEATURES, the index of everything, ledger entries 01–NN
        ══════════════════════════════════════════════════════════════════ */
     .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(36px, 5vw, 72px); }
     .feat-card {
@@ -484,7 +484,7 @@
     .feat-ttl { font-family: var(--font-body); font-weight: 700; font-size: 18.5px; letter-spacing: -.01em; margin-bottom: 6px; padding-right: 54px; }
     .feat-desc { font-size: 15px; line-height: 1.65; color: var(--section-muted, var(--muted)); padding-right: 54px; }
 
-    /* ── Full feature catalogue — tabbed tiles ─────────────────────────── */
+    /* ── Full feature catalogue, tabbed tiles ─────────────────────────── */
     .fcat-head { text-align: center; margin-top: clamp(44px, 5vw, 64px); }
     .fcat-ttl { font-family: var(--font-display); font-weight: 800; font-size: clamp(21px, 2.2vw, 27px); color: var(--ink); letter-spacing: -.01em; }
     .fcat-sub { font-size: 14.5px; color: var(--muted); margin-top: 6px; }
@@ -530,7 +530,7 @@
     @media (max-width: 620px)  { .ftile-grid { grid-template-columns: 1fr; } }
 
     /* ══════════════════════════════════════════════════════════════════
-       AI — night ink. Chalkboard after dark.
+       AI, night ink. Chalkboard after dark.
        ══════════════════════════════════════════════════════════════════ */
     .ai-sec {
         position: relative; overflow: hidden; color: #fff; padding: clamp(80px, 10vw, 120px) 0;
@@ -599,7 +599,7 @@
     .ai-card p { font-size: 12.8px; line-height: 1.65; color: rgba(255,255,255,.6); }
 
     /* ══════════════════════════════════════════════════════════════════
-       STEPS — dotted路 path with circled copybook numbers
+       STEPS, dotted路 path with circled copybook numbers
        ══════════════════════════════════════════════════════════════════ */
     .steps-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 4vw, 56px); position: relative; }
     .steps-wrap::before {
@@ -621,7 +621,7 @@
     .step-p { font-size: 15px; line-height: 1.7; color: var(--section-muted, var(--muted)); max-width: 34ch; }
 
     /* ══════════════════════════════════════════════════════════════════
-       MODULES — twin ticket marquee
+       MODULES, twin ticket marquee
        ══════════════════════════════════════════════════════════════════ */
     /* contained to the same width as other sections, with edge fades */
     .mod-marquee { overflow: hidden; max-width: 1180px; margin: 8px auto 0; padding: 0 12px; -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
@@ -648,7 +648,7 @@
     .mod-em { font-size: 18px; }
 
     /* ══════════════════════════════════════════════════════════════════
-       PRICING — admission tickets with punched edges
+       PRICING, admission tickets with punched edges
        ══════════════════════════════════════════════════════════════════ */
     .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: clamp(16px, 2vw, 24px); max-width: 1180px; margin: clamp(36px, 5vw, 56px) auto 0; padding: 0 24px; }
     .price-card {
@@ -684,7 +684,7 @@
     .price-features { list-style: none; display: grid; gap: 9px; margin-bottom: 24px; }
     .price-features li { display: flex; gap: 9px; font-size: 14px; color: var(--text); align-items: flex-start; }
     .price-features i { color: var(--marigold); margin-top: 2px; }
-    /* Billing-cycle switcher — segmented pill track with a raised white
+    /* Billing-cycle switcher, segmented pill track with a raised white
        bubble on the active option (the bubble pops slightly out of the track) */
     .cycle-toggle-wrap { display: flex; justify-content: center; margin-top: 30px; }
     .cycle-toggle {
@@ -749,7 +749,7 @@
     .info-box-title { font-weight: 700; font-size: 14.5px; margin-bottom: 8px; color: var(--ink); }
     .info-box ol { margin-left: 18px; font-size: 14px; display: grid; gap: 5px; color: var(--section-muted, var(--muted)); }
 
-    /* the form — a page torn from the copybook */
+    /* the form, a page torn from the copybook */
     .form-card {
         position: relative; background: var(--white);
         border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
@@ -804,7 +804,7 @@
     .ridge { display: block; width: 100%; height: 54px; margin-bottom: -1px; }
 
     /* ══════════════════════════════════════════════════════════════════
-       MOTION — reveal engine hooks (same [data-rv] / .vs-in contract)
+       MOTION, reveal engine hooks (same [data-rv] / .vs-in contract)
        ══════════════════════════════════════════════════════════════════ */
     .js-motion [data-rv] { opacity: 0; transform: translateY(26px); }
     .js-motion [data-rv="left"] { transform: translateX(-34px); }
@@ -857,6 +857,51 @@
         .stat-n { font-size: 36px; }
         .hero-ctas .btn-hero-p { width: 100%; }
     }
+
+    /* ══════════════════════════════════════════════════════════════════
+       MOBILE REFINEMENT, trim + tighten (phones only, desktop untouched)
+       ══════════════════════════════════════════════════════════════════ */
+    @media (max-width: 640px) {
+        /* Vertical rhythm: sections were 72–118px tall, halve the whitespace */
+        .section, .ai-sec, .split-sec { padding: 44px 0 !important; }
+        .container { padding: 0 18px; }
+        .sec-head { margin-bottom: 22px !important; }
+
+        /* Calmer, phone-sized type scale */
+        .hero-h1 { font-size: 33px !important; line-height: 1.16 !important; }
+        .sec-title, .ai-h2 { font-size: 25px !important; line-height: 1.22 !important; }
+        .sec-sub, .ai-sub, .hero-p, .ai-right-txt { font-size: 15px !important; line-height: 1.6 !important; }
+        .sec-label, .ai-eyebrow { font-size: 11px !important; letter-spacing: .12em !important; }
+
+        /* Trim the AI section: drop the decorative chat demo, keep the message */
+        .ai-chat { display: none !important; }
+        .ai-top { gap: 0 !important; }
+        .ai-right-ttl { font-size: 20px !important; }
+        .ai-pts li { font-size: 14px !important; margin-bottom: 8px !important; }
+
+        /* Calmer capability cards */
+        .ai-grid { gap: 12px !important; }
+        .ai-card { padding: 16px !important; }
+        .ai-card h4 { font-size: 15px !important; }
+        .ai-card p { font-size: 13.5px !important; line-height: 1.55 !important; }
+
+        /* Steps + split blocks breathe a little less */
+        .steps-wrap { gap: 22px !important; }
+        .step-ttl { font-size: 16px !important; }
+        .step-p { font-size: 14px !important; }
+        .split-wrap { gap: 28px !important; }
+
+        /* Hero, stats & pricing, tighten the airy bits */
+        .hero-badge { font-size: 11px !important; padding: 6px 12px !important; }
+        .hero-p { max-width: 100% !important; }
+        .stats-grid { padding: 0 18px !important; }
+        .stat-n { font-size: 32px !important; }
+        .price-grid { margin-top: 22px !important; padding: 0 18px !important; gap: 12px !important; }
+    }
+    @media (max-width: 400px) {
+        .hero-h1 { font-size: 29px !important; }
+        .sec-title, .ai-h2 { font-size: 22px !important; }
+    }
     </style>
 
     <script>document.documentElement.classList.add('js-motion');</script>
@@ -864,7 +909,7 @@
 </head>
 <body>
 
-{{-- Scroll-drawn curvy background thread — weaves down the page, draws on scroll, retracts up --}}
+{{-- Scroll-drawn curvy background thread, weaves down the page, draws on scroll, retracts up --}}
 <svg id="scrollThread" class="scroll-thread" preserveAspectRatio="none" aria-hidden="true">
     <path id="scrollThreadHalo" class="thread-halo" d="M0 0" />
     <path id="scrollThreadPath" class="thread-core" d="M0 0" />
@@ -873,7 +918,7 @@
 
 @include('central.partials.landing-nav', ['navActive' => 'home'])
 
-{{-- ══ HERO — the exercise-book page ═══════════════════════════════════ --}}
+{{-- ══ HERO, the exercise-book page ═══════════════════════════════════ --}}
 @if($hero)
 <section class="hero paper-ruled grain landing-dynamic" style="{{ $sectionStyle($hero, ['background'=>$landingTheme['page_bg']]) }}">
     <div class="hero-bg-r" aria-hidden="true"></div>
@@ -888,7 +933,7 @@
     </div>
 
     <div class="hero-wrap">
-        {{-- Left — the headline written on the page --}}
+        {{-- Left, the headline written on the page --}}
         <div>
             <div class="hero-badge" data-rv>
                 <i class="bi bi-patch-check-fill"></i>
@@ -918,7 +963,7 @@
             </div>
         </div>
 
-        {{-- Right — the app, taped to the page like a photograph --}}
+        {{-- Right, the app, taped to the page like a photograph --}}
         <div class="hero-right" data-rv="right" style="--rv-i:2">
             <div class="pinboard">
                 <span class="tape tape-l" aria-hidden="true"></span>
@@ -969,7 +1014,7 @@
                     <span>Fee reminder SMS<br><b style="color:var(--ink)">sent to 38 parents</b></span>
                 </div>
 
-                {{-- The mobile app — website + app, side by side --}}
+                {{-- The mobile app, website + app, side by side --}}
                 <div class="phone-mock" aria-hidden="true">
                     <div class="phone-screen">
                         <div class="ph-head">
@@ -978,7 +1023,7 @@
                             <div class="ph-sub">Mobile App</div>
                         </div>
                         <div class="ph-body">
-                            <div class="ph-card"><span class="ph-ic"><i class="bi bi-calendar2-check-fill"></i></span><div><b>Aarav — Present</b><span class="s">Attendance · today</span></div></div>
+                            <div class="ph-card"><span class="ph-ic"><i class="bi bi-calendar2-check-fill"></i></span><div><b>Aarav, Present</b><span class="s">Attendance · today</span></div></div>
                             <div class="ph-card"><span class="ph-ic"><i class="bi bi-cash-coin"></i></span><div><b>Fees due · NPR 4,500</b><span class="s">Pay with Khalti</span></div></div>
                             <div class="ph-card"><span class="ph-ic"><i class="bi bi-megaphone-fill"></i></span><div><b>Sports Day notice</b><span class="s">2 min ago</span></div></div>
                         </div>
@@ -992,7 +1037,7 @@
 </section>
 @endif
 
-{{-- ══ STATS — the ink band ════════════════════════════════════════════ --}}
+{{-- ══ STATS, the ink band ════════════════════════════════════════════ --}}
 @if($stats)
 <div class="stats-bar landing-dynamic" style="{{ $sectionStyle($stats, ['background'=>$landingTheme['primary_dark'],'text'=>'#FFFFFF','muted'=>'#C8D4CB','primary'=>'#FFFFFF']) }}">
     <div class="stats-grid">
@@ -1004,7 +1049,7 @@
 </div>
 @endif
 
-{{-- ══ FEATURES — the index of everything ══════════════════════════════ --}}
+{{-- ══ FEATURES, the index of everything ══════════════════════════════ --}}
 @if($features)
 <section class="section landing-dynamic grain" id="features" style="{{ $sectionStyle($features) }}">
     <div class="container">
@@ -1029,7 +1074,7 @@
         </div>
 
         @php
-            // ── Every feature, grouped — tiles: [icon, name, one-liner, tag?] ──
+            // ── Every feature, grouped, tiles: [icon, name, one-liner, tag?] ──
             $catalogue = [
                 ['label' => 'AI & Automation', 'items' => [
                     ['bi-robot', 'AI Copilot', 'Ask questions in plain language over live school data', 'Max'],
@@ -1042,7 +1087,7 @@
                     ['bi-activity', 'Attendance, Fee & Exam Insights', 'Daily AI analysis that spots patterns early'],
                     ['bi-shield-exclamation', 'AI Risk Analysis', 'Flags students who need attention before it grows', 'Max'],
                     ['bi-journal-bookmark-fill', 'AI Knowledge Base', 'Your school handbook, answerable by semantic search', 'Max'],
-                    ['bi-lightning-charge-fill', 'Smart Triggers + AI Inbox', 'Birthday, exam & absence messages — approved by you'],
+                    ['bi-lightning-charge-fill', 'Smart Triggers + AI Inbox', 'Birthday, exam & absence messages, approved by you'],
                     ['bi-cloud-arrow-up-fill', 'AI Import Hub', 'Bring old data in from any CSV, mapped by AI'],
                 ]],
                 ['label' => 'Academics & Exams', 'items' => [
@@ -1089,7 +1134,7 @@
                     ['bi-send-fill', 'Bulk SMS & Email', 'Campaigns to a class or the whole school', 'Max'],
                     ['bi-chat-dots-fill', 'Chat & Messages', 'Built-in messaging for staff and families'],
                     ['bi-whatsapp', 'WhatsApp Bot', 'Answer parents right inside WhatsApp', 'Max'],
-                    ['bi-bell-fill', 'Notifications Center', 'App, push, email & SMS — each user chooses'],
+                    ['bi-bell-fill', 'Notifications Center', 'App, push, email & SMS, each user chooses'],
                     ['bi-phone-fill', 'Parent & Student Portal', 'Self-service portals with mobile-ready APIs'],
                     ['bi-window-sidebar', 'School Website (CMS)', 'Public site with pages, news, events & galleries'],
                     ['bi-link-45deg', 'Custom Domain', 'Run Shikshara on your own domain', 'Max'],
@@ -1099,10 +1144,10 @@
             $catCount = collect($catalogue)->sum(fn ($t) => count($t['items']));
         @endphp
 
-        {{-- Full catalogue — every feature, browsable by area --}}
+        {{-- Full catalogue, every feature, browsable by area --}}
         <div class="fcat-head">
             <div class="fcat-ttl">Everything inside {{ $brandName }}</div>
-            <div class="fcat-sub">{{ $catCount }}+ features across {{ count($catalogue) }} areas — pick a category to explore.</div>
+            <div class="fcat-sub">{{ $catCount }}+ features across {{ count($catalogue) }} areas. Pick a category to explore.</div>
         </div>
         <div class="ftab-bar" role="tablist" aria-label="Feature categories">
             @foreach($catalogue as $ci => $cat)
@@ -1139,20 +1184,20 @@
 </section>
 @endif
 
-{{-- ══ AI — night ink ══════════════════════════════════════════════════ --}}
+{{-- ══ AI, night ink ══════════════════════════════════════════════════ --}}
 @if($ai)
 @php
     $aiTitle = $ai?->title ?: 'AI in |every corner| of your school.';
     $aiParts = explode('|', $aiTitle);
     $aiSet = $ai?->settings ?? [];
-    $aiPoints = $aiSet['points'] ?? ['Trained on your own policies & documents','Answers in seconds — in Nepali or English','Drafts notices, SMS and report remarks for you'];
+    $aiPoints = $aiSet['points'] ?? ['Trained on your own policies & documents','Answers in seconds, in Nepali or English','Drafts notices, SMS and report remarks for you'];
     $aiCards = $ai?->items ?: [];
 @endphp
 <section class="ai-sec" id="ai">
     <div class="container">
         <span class="ai-eyebrow" data-rv><span class="dot"></span>{{ $ai?->eyebrow ?: 'Built-in AI · Your unfair advantage' }}</span>
         <h2 class="ai-h2" data-rv style="--rv-i:1">@if(count($aiParts) >= 3){{ $aiParts[0] }}<em>{{ $aiParts[1] }}</em>{{ $aiParts[2] }}@else{{ $aiTitle }}@endif</h2>
-        <p class="ai-sub" data-rv style="--rv-i:2">{{ $ai?->subtitle ?: 'Most school software just stores your data. '.$brandName.' works with it — drafting messages, writing report remarks, spotting risks, and answering questions across the entire platform.' }}</p>
+        <p class="ai-sub" data-rv style="--rv-i:2">{{ $ai?->subtitle ?: 'Most school software just stores your data. '.$brandName.' works with it, drafting messages, writing report remarks, spotting risks, and answering questions across the entire platform.' }}</p>
 
         <div class="ai-top">
             <div class="ai-chat" data-rv="left">
@@ -1162,15 +1207,15 @@
                 </div>
                 <div class="ai-bubble user b1">{{ $aiSet['chat_question'] ?? 'Which students are at risk of dropping out this term?' }}</div>
                 <div class="ai-bubble bot b2">Three students are showing warning signs this month:
-                    <div class="ai-risk"><i class="bi bi-person-fill"></i> Aarav Sharma — attendance 61%, fees overdue <span class="pill hi">High</span></div>
-                    <div class="ai-risk"><i class="bi bi-person-fill"></i> Sneha Karki — marks down 23% this exam <span class="pill md">Watch</span></div>
+                    <div class="ai-risk"><i class="bi bi-person-fill"></i> Aarav Sharma, attendance 61%, fees overdue <span class="pill hi">High</span></div>
+                    <div class="ai-risk"><i class="bi bi-person-fill"></i> Sneha Karki, marks down 23% this exam <span class="pill md">Watch</span></div>
                 </div>
                 <div class="ai-bubble bot b3">Want me to draft a counsellor note to their parents?<span class="ai-cur"></span></div>
             </div>
 
             <div data-rv="right">
                 <h3 class="ai-right-ttl">{{ $aiSet['right_title'] ?? 'Ask in plain language. Act in one click.' }}</h3>
-                <p class="ai-right-txt">{{ $aiSet['right_text'] ?? "The Copilot understands your school's data — attendance, fees, exams, staff — and turns a question into an answer plus a ready-to-send action. No reports to dig through." }}</p>
+                <p class="ai-right-txt">{{ $aiSet['right_text'] ?? "The Copilot understands your school's data across attendance, fees, exams and staff, and turns a question into an answer plus a ready-to-send action. No reports to dig through." }}</p>
                 <ul class="ai-pts">
                     @foreach($aiPoints as $pt)<li><i class="bi bi-check-circle-fill"></i> {{ $pt }}</li>@endforeach
                 </ul>
@@ -1192,7 +1237,7 @@
 </section>
 @endif
 
-{{-- ══ HOW IT WORKS — the dotted path ══════════════════════════════════ --}}
+{{-- ══ HOW IT WORKS, the dotted path ══════════════════════════════════ --}}
 @if($steps)
 <section class="section landing-dynamic paper-ruled grain" id="how-it-works" style="{{ $sectionStyle($steps, ['background'=>$landingTheme['page_bg']]) }}">
     <div class="container">
@@ -1216,7 +1261,7 @@
 </section>
 @endif
 
-{{-- ══ MODULES — twin ticket marquee ═══════════════════════════════════ --}}
+{{-- ══ MODULES, twin ticket marquee ═══════════════════════════════════ --}}
 @if($modules)
 @php
     $moduleItems = collect($modules?->items ?? []);
@@ -1253,7 +1298,7 @@
 </section>
 @endif
 
-{{-- ══ PRICING — admission tickets ═════════════════════════════════════ --}}
+{{-- ══ PRICING, admission tickets ═════════════════════════════════════ --}}
 @if($pricing)
 @php
     $selectedPlanIds = collect($pricing?->settings['plan_ids'] ?? [])->map(fn ($id) => (int) $id)->all();
@@ -1266,7 +1311,7 @@
         : true;
     $recommendedId = $pricingPlans->firstWhere('is_recommended', true)?->id;
 
-    // Billing cycles (Monthly / Quarterly / Yearly) — BillingCycles::enabled()
+    // Billing cycles (Monthly / Quarterly / Yearly), BillingCycles::enabled()
     // is the single source of truth shared with /plans and subscription billing.
     $billingCycles = \App\Support\BillingCycles::enabled();
     $showCycleToggle = $showPlanPrices && count($billingCycles) > 1;
@@ -1361,7 +1406,7 @@
             @endif
         </div>
 
-        {{-- Right — Demo Form --}}
+        {{-- Right, Demo Form --}}
         <div data-rv="right">
             @if(session('demo_success'))
             <div class="alert-ok">
@@ -1372,7 +1417,7 @@
 
             <div class="form-card">
                 <div class="fc-title">Book a Free Demo</div>
-                <div class="fc-sub">Fill in your details — we'll get back to you within 24 hours.</div>
+                <div class="fc-sub">Fill in your details, we'll get back to you within 24 hours.</div>
 
                 @if($errors->any() && old('_form') === 'demo')
                 <div class="alert-err">
@@ -1454,7 +1499,7 @@
             </div>
         </div>
 
-        {{-- Right — Registration Form --}}
+        {{-- Right, Registration Form --}}
         <div data-rv="right">
             @if(session('reg_success'))
             <div class="alert-ok">
@@ -1570,7 +1615,7 @@
                     </div>
                     @error('plan_slug')<div class="f-err" style="margin-bottom:10px;">{{ $message }}</div>@enderror
                     @endif
-                    {{-- Preferred billing period — synced from the pricing section's cycle switcher --}}
+                    {{-- Preferred billing period, synced from the pricing section's cycle switcher --}}
                     <input type="hidden" name="billing_cycle" value="{{ old('billing_cycle', 'monthly') }}" id="regBillingCycle">
 
                     {{-- Password --}}
@@ -1662,7 +1707,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 });
 
 // ════════════════════════════════════════════════════════════
-// MOTION ENGINE — reveals + count-up.
+// MOTION ENGINE, reveals + count-up.
 // IntersectionObserver only; transform/opacity only.
 // ════════════════════════════════════════════════════════════
 (function () {
@@ -1731,7 +1776,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 })();
 
 // ════════════════════════════════════════════════════════════
-// FEATURES — catalogue tab switcher
+// FEATURES, catalogue tab switcher
 // ════════════════════════════════════════════════════════════
 (function () {
     const tabs = Array.from(document.querySelectorAll('.ftab'));
@@ -1749,7 +1794,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 })();
 
 // ════════════════════════════════════════════════════════════
-// PRICING — billing-cycle switcher (Monthly / Quarterly / Yearly)
+// PRICING, billing-cycle switcher (Monthly / Quarterly / Yearly)
 // Recomputes each card's per-month price from its base monthly price
 // and the selected cycle's discount; shows the total billed per period.
 // ════════════════════════════════════════════════════════════
@@ -1924,7 +1969,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 })();
 </script>
 
-{{-- ══ POPUP BANNER — offer / notice managed in Super Admin ═══════════ --}}
+{{-- ══ POPUP BANNER, offer / notice managed in Super Admin ═══════════ --}}
 @if(!empty($landingPopup))
     @include('central.partials.landing-popup')
 @endif

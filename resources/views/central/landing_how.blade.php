@@ -11,18 +11,18 @@
         'primary' => $landingTheme['primary'],
     ];
 
-    /* ── The onboarding journey — what actually happens, in order ── */
+    /* ── The onboarding journey, what actually happens, in order ── */
     $journey = [
         ['icon' => 'bi-rocket-takeoff-fill', 'title' => 'Register your school',
-         'description' => 'Fill one short form and your school gets its own private space with its own web address — like yourschool.shikshara.com. Your data lives in your own tenant, fully separated from every other school. You can start on the Free plan with no card.'],
+         'description' => 'Fill one short form and your school gets its own private space with its own web address, like yourschool.shikshara.com. Your data lives in your own tenant, fully separated from every other school. You can start on the Free plan with no card.'],
         ['icon' => 'bi-calendar3', 'title' => 'Set up the academic frame',
-         'description' => 'Create your academic session on the Bikram Sambat calendar, then add classes, sections and subjects. This frame is what every other module builds on — attendance, exams, fees and timetables all hang off it.'],
+         'description' => 'Create your academic session on the Bikram Sambat calendar, then add classes, sections and subjects. This frame is what every other module builds on, attendance, exams, fees and timetables all hang off it.'],
         ['icon' => 'bi-cloud-arrow-up-fill', 'title' => 'Bring your existing data in',
-         'description' => 'Coming from Excel or another system? The AI Import Hub takes any CSV and maps the columns to students, staff, classes and fees for you. Or enter records manually — both work, and you can mix them.'],
+         'description' => 'Coming from Excel or another system? The AI Import Hub takes any CSV and maps the columns to students, staff, classes and fees for you. Or enter records manually, both work, and you can mix them.'],
         ['icon' => 'bi-people-fill', 'title' => 'Invite your people',
-         'description' => 'Add staff with the right role — admin, teacher, accountant or librarian — and each person sees only what their role needs. Students and parents get portal access, with students able to log in using their Student ID.'],
+         'description' => 'Add staff with the right role, admin, teacher, accountant or librarian, and each person sees only what their role needs. Students and parents get portal access, with students able to log in using their Student ID.'],
         ['icon' => 'bi-sun-fill', 'title' => 'Run the school day',
-         'description' => 'Morning attendance (including QR check-in), timetabled periods, homework, fee invoicing and receipts, notices and messages — the daily work flows through one system instead of five notebooks.'],
+         'description' => 'Morning attendance (including QR check-in), timetabled periods, homework, fee invoicing and receipts, notices and messages, the daily work flows through one system instead of five notebooks.'],
         ['icon' => 'bi-graph-up-arrow', 'title' => 'Grow when you\'re ready',
          'description' => 'Upgrade from Free to Lite, Pro or Max as your needs grow, and switch on add-ons like Hostel, Quiz Competitions, Health or Inventory. Pay by Khalti or card, monthly, quarterly or yearly.'],
     ];
@@ -30,22 +30,22 @@
     /* ── A school day on the platform ── */
     $day = [
         ['time' => 'Morning', 'icon' => 'bi-qr-code-scan', 'title' => 'Attendance in minutes',
-         'description' => 'Teachers mark class attendance, or students scan a QR code on the way in. Absences can trigger an AI-drafted message to parents — sent only after a human approves it.'],
+         'description' => 'Teachers mark class attendance, or students scan a QR code on the way in. Absences can trigger an AI-drafted message to parents, sent only after a human approves it.'],
         ['time' => 'School hours', 'icon' => 'bi-calendar2-week-fill', 'title' => 'The timetable runs the day',
          'description' => 'Every teacher and room follows the clash-free timetable. A teacher off sick? The substitution finder lists who is genuinely free that period.'],
         ['time' => 'Afternoon', 'icon' => 'bi-cash-coin', 'title' => 'The office keeps moving',
          'description' => 'Fees are invoiced and receipted, online payments reconcile automatically, enquiries and visitors are logged at reception, and homework goes out to student portals.'],
         ['time' => 'Any time', 'icon' => 'bi-phone-fill', 'title' => 'Parents stay in the loop',
-         'description' => 'Parents check attendance, fees, results and notices from their portal — and get notices by SMS, email or app notification, whichever the school uses.'],
+         'description' => 'Parents check attendance, fees, results and notices from their portal, and get notices by SMS, email or app notification, whichever the school uses.'],
     ];
 
     /* ── Who sees what ── */
     $roles = [
         ['icon' => 'bi-person-gear', 'title' => 'School Admin', 'description' => 'Full control of the school: students, staff, academics, finance, settings and every module the plan includes.'],
-        ['icon' => 'bi-easel2-fill', 'title' => 'Teacher', 'description' => 'Their classes, attendance, homework, marks entry, lesson plans and timetable — no finance, no settings.'],
+        ['icon' => 'bi-easel2-fill', 'title' => 'Teacher', 'description' => 'Their classes, attendance, homework, marks entry, lesson plans and timetable, no finance, no settings.'],
         ['icon' => 'bi-mortarboard-fill', 'title' => 'Student', 'description' => 'A personal portal: timetable, homework, attendance, exam results, notices and fee status. Logs in with Student ID.'],
-        ['icon' => 'bi-house-heart-fill', 'title' => 'Parent / Guardian', 'description' => 'View-only window onto their children — attendance, results, fees due and school notices.'],
-        ['icon' => 'bi-calculator-fill', 'title' => 'Accountant', 'description' => 'Fee structures, invoicing, receipts, vouchers, ledgers and financial reports — the money side, cleanly separated.'],
+        ['icon' => 'bi-house-heart-fill', 'title' => 'Parent / Guardian', 'description' => 'View-only window onto their children, attendance, results, fees due and school notices.'],
+        ['icon' => 'bi-calculator-fill', 'title' => 'Accountant', 'description' => 'Fee structures, invoicing, receipts, vouchers, ledgers and financial reports, the money side, cleanly separated.'],
         ['icon' => 'bi-book-fill', 'title' => 'Librarian', 'description' => 'The library module: catalogue, issue and return, renewals and fines.'],
     ];
 
@@ -54,7 +54,7 @@
         ['icon' => 'bi-shield-lock-fill', 'title' => 'One school, one tenant', 'description' => 'Every school runs in its own isolated tenant on its own subdomain. Your records are never mixed with another school\'s.'],
         ['icon' => 'bi-diagram-3-fill', 'title' => 'Enter data once', 'description' => 'A student record entered once powers attendance, fees, exams, transport, library and the parent portal. No re-typing between modules.'],
         ['icon' => 'bi-phone-vibrate-fill', 'title' => 'Web today, mobile ready', 'description' => 'The same system serves the web portal and a mobile-ready API, so school data is available wherever your people are.'],
-        ['icon' => 'bi-wallet2', 'title' => 'Pay how Nepal pays', 'description' => 'Subscriptions are billed in NPR through Khalti, or by card through Stripe for international schools — monthly, quarterly or yearly.'],
+        ['icon' => 'bi-wallet2', 'title' => 'Pay how Nepal pays', 'description' => 'Subscriptions are billed in NPR through Khalti, or by card through Stripe for international schools, monthly, quarterly or yearly.'],
     ];
 @endphp
 <!DOCTYPE html>
@@ -63,7 +63,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('central.partials.landing-seo', [
-        'seoTitle' => 'How It Works — From Sign-Up to a Running School | ' . $brandName,
+        'seoTitle' => 'How It Works, From Sign-Up to a Running School | ' . $brandName,
         'seoDescription' => 'How ' . $brandName . ' works: register your school, set up sessions and classes, import your data with AI, invite staff and parents, and run the whole school day from one system.',
         'seoUrl' => route('landing.how'),
     ])
@@ -140,7 +140,7 @@
             <div class="container hero-grid">
                 <div>
                     <div class="eyebrow">How It Works</div>
-                    <h1>From sign-up to a <em>running school</em> — in days, not months.</h1>
+                    <h1>From sign-up to a <em>running school</em>, in days, not months.</h1>
                     <p>{{ $brandName }} is built around how a school actually operates: one setup, one set of records, and every module working from the same data. Here is the whole journey, start to finish.</p>
                 </div>
                 <aside class="hero-panel" aria-hidden="true">
@@ -158,7 +158,7 @@
                     <h2>The Journey, Step by Step</h2>
                     <span class="count">6 steps · no technical skills needed</span>
                 </div>
-                <p class="section-intro">Nothing here requires an IT department. Each step is a form or an upload — and by the end, your whole school runs from one place.</p>
+                <p class="section-intro">Nothing here requires an IT department. Each step is a form or an upload, and by the end, your whole school runs from one place.</p>
                 <div class="journey">
                     @foreach($journey as $i => $step)
                         <div class="j-step">
@@ -179,7 +179,7 @@
                     <h2>A School Day on {{ $brandName }}</h2>
                     <span class="count">The daily rhythm</span>
                 </div>
-                <p class="section-intro">Once set up, the platform follows your school's day — from the morning bell to the evening fee report.</p>
+                <p class="section-intro">Once set up, the platform follows your school's day, from the morning bell to the evening fee report.</p>
                 <div class="day-grid">
                     @foreach($day as $d)
                         <article class="day-card">
@@ -198,7 +198,7 @@
                     <h2>Everyone Gets Their Own View</h2>
                     <span class="count">Role-based access</span>
                 </div>
-                <p class="section-intro">One system, six experiences. Each role logs into the same school but sees only what belongs to them — so teachers aren't lost in finance screens and parents can't wander into settings.</p>
+                <p class="section-intro">One system, six experiences. Each role logs into the same school but sees only what belongs to them, so teachers aren't lost in finance screens and parents can't wander into settings.</p>
                 <div class="feature-grid">
                     @foreach($roles as $r)
                         <article class="feature-card">
@@ -232,7 +232,7 @@
         <section class="feature-section" style="border-bottom:0">
             <div class="container">
                 <div class="cta-band">
-                    <h2>Start with step one — it takes two minutes.</h2>
+                    <h2>Start with step one, it takes two minutes.</h2>
                     <p>Register free, get your school's own address, and see the whole flow with your own data. Upgrade only when you're ready.</p>
                     <div class="cta-btns">
                         <a class="cta-btn solid" href="{{ route('landing') }}#register">Register Free <i class="bi bi-arrow-right"></i></a>

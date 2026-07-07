@@ -14,49 +14,49 @@
        add-ons, Higher Education, built-in website, tenant data isolation. ── */
     $faqGroups = [
         ['id' => 'getting-started', 'label' => 'Getting Started', 'icon' => 'bi-rocket-takeoff-fill', 'items' => [
-            ['What exactly is '.$brandName.'?', $brandName.' is a complete, cloud-based school management platform built for schools in Nepal — with AI woven into daily work. From admissions, attendance and exams to fees, payroll, communication and a public school website, every part runs from one connected system instead of separate registers and spreadsheets.'],
-            ['Is it a good fit for my school?', 'Yes for most setups: pre-school through Grade 12 schools, and colleges/campuses through the Higher Education mode (programs, semesters, batches and GPA). Whether you have 80 students or several thousand, the same system scales with you — you switch on only the modules you need.'],
-            ['How long does it take to get started?', 'The core setup — school profile, academic session, classes, subjects and grading — takes about 15 to 30 minutes. Import your student list from a spreadsheet, invite your staff, and you can be running attendance and fees the same afternoon. A step-by-step Getting Started guide walks you through it.'],
-            ['Do I need any technical skills or an IT person?', 'No. Everything is done through simple forms in your admin panel — no installation, no servers to manage, no coding. If you can use email and a spreadsheet, you can run '.$brandName.'.'],
+            ['What exactly is '.$brandName.'?', $brandName.' is a complete, cloud-based school management platform built for schools in Nepal, with AI woven into daily work. From admissions, attendance and exams to fees, payroll, communication and a public school website, every part runs from one connected system instead of separate registers and spreadsheets.'],
+            ['Is it a good fit for my school?', 'Yes for most setups: pre-school through Grade 12 schools, and colleges/campuses through the Higher Education mode (programs, semesters, batches and GPA). Whether you have 80 students or several thousand, the same system scales with you, you switch on only the modules you need.'],
+            ['How long does it take to get started?', 'The core setup, school profile, academic session, classes, subjects and grading, takes about 15 to 30 minutes. Import your student list from a spreadsheet, invite your staff, and you can be running attendance and fees the same afternoon. A step-by-step Getting Started guide walks you through it.'],
+            ['Do I need any technical skills or an IT person?', 'No. Everything is done through simple forms in your admin panel, no installation, no servers to manage, no coding. If you can use email and a spreadsheet, you can run '.$brandName.'.'],
             ['Can I try it before paying?', 'Yes. Start on the <b>Free plan</b> with no card required, and every paid plan comes with a <b>14-day free trial</b>. Register your school, explore with your own data, and upgrade only when you are ready.'],
         ]],
         ['id' => 'plans-pricing', 'label' => 'Plans & Pricing', 'icon' => 'bi-tags-fill', 'items' => [
-            ['What plans are available?', 'There are four plans — '.$planNames.'. Free covers the essentials to get going; Lite, Pro and Max progressively unlock more modules, automation and AI. The full breakdown is on the <a href="'.route('landing.plans').'">Pricing page</a>, where you can compare every feature side by side.'],
+            ['What plans are available?', 'There are four plans, '.$planNames.'. Free covers the essentials to get going; Lite, Pro and Max progressively unlock more modules, automation and AI. The full breakdown is on the <a href="'.route('landing.plans').'">Pricing page</a>, where you can compare every feature side by side.'],
             ['How much does it cost?', 'Pricing is shown in Nepali Rupees on the <a href="'.route('landing.plans').'">Pricing page</a>, with monthly, quarterly and yearly billing (longer cycles are discounted). The Free plan is genuinely free. Add-ons like Hostel, Health, Inventory and the Quiz Competition system are priced separately.'],
-            ['Can I upgrade or downgrade later?', 'Anytime. Upgrading unlocks the new modules and AI features immediately — no reinstall, they simply appear. If your needs change, you can move down a plan too. Your data always stays intact.'],
+            ['Can I upgrade or downgrade later?', 'Anytime. Upgrading unlocks the new modules and AI features immediately, no reinstall, they simply appear. If your needs change, you can move down a plan too. Your data always stays intact.'],
             ['What payment methods do you accept?', 'For schools in Nepal, payment is through <b>Khalti</b>. International schools can pay by card through <b>Stripe</b>. You can pay monthly, quarterly or yearly.'],
-            ['What happens if I stop paying?', 'Your school\'s portal access is paused until the subscription is renewed — but <b>your data is retained</b>, not deleted. Resume payment and everything is exactly where you left it.'],
+            ['What happens if I stop paying?', 'Your school\'s portal access is paused until the subscription is renewed, but <b>your data is retained</b>, not deleted. Resume payment and everything is exactly where you left it.'],
             ['Are there any setup or hidden fees?', 'No setup fee and no hidden charges. You pay your plan (and any add-ons you choose). Onboarding help and support are included.'],
         ]],
         ['id' => 'nepal', 'label' => 'Built for Nepal', 'icon' => 'bi-geo-alt-fill', 'items' => [
-            ['Does it support the Bikram Sambat calendar?', 'Yes. '.$brandName.' supports the <b>Bikram Sambat</b> calendar across the whole system — sessions, attendance, fees, exams and the academic calendar all display B.S. dates the way your school expects. You choose your calendar system in settings.'],
-            ['Is it designed around Nepal\'s school system?', 'It is built for Nepal first. That means Khalti payments, Bikram Sambat dates, a curriculum-aligned Quiz question bank for Grades 1–10, Higher Education mode for +2 and campuses, and workflows that match how Nepali schools actually run — with international support as a secondary option.'],
-            ['Can we use it in Nepali?', 'Yes — the AI can draft notices, SMS and messages in Nepali or English, and content you enter (notices, names, pages) is shown exactly as you write it, in either language.'],
+            ['Does it support the Bikram Sambat calendar?', 'Yes. '.$brandName.' supports the <b>Bikram Sambat</b> calendar across the whole system, sessions, attendance, fees, exams and the academic calendar all display B.S. dates the way your school expects. You choose your calendar system in settings.'],
+            ['Is it designed around Nepal\'s school system?', 'It is built for Nepal first. That means Khalti payments, Bikram Sambat dates, a curriculum-aligned Quiz question bank for Grades 1–10, Higher Education mode for +2 and campuses, and workflows that match how Nepali schools actually run, with international support as a secondary option.'],
+            ['Can we use it in Nepali?', 'Yes, the AI can draft notices, SMS and messages in Nepali or English, and content you enter (notices, names, pages) is shown exactly as you write it, in either language.'],
         ]],
         ['id' => 'features', 'label' => 'Features & Modules', 'icon' => 'bi-grid-1x2-fill', 'items' => [
             ['What can '.$brandName.' actually do?', 'Core school management (students, attendance, exams, fees, timetable, communication), plus finance and office accounting, staff HR and payroll, a public school website, and operational modules like library, transport, hostel, health and inventory. On top sits the AI Suite. Browse everything on the <a href="'.route('landing.modules').'">Modules</a> and <a href="'.route('landing.features').'">Features</a> pages.'],
-            ['Do we get a school website too?', 'Yes — a real public website comes built in, running on your '.$brandName.' subdomain: a homepage of editable blocks, news, events, photo galleries, teacher profiles, an FAQ and an admission-enquiry form that lands in your Reception inbox. On the Max plan you can point your own domain at it. Click "Load Demo Website" to start from sample content.'],
+            ['Do we get a school website too?', 'Yes, a real public website comes built in, running on your '.$brandName.' subdomain: a homepage of editable blocks, news, events, photo galleries, teacher profiles, an FAQ and an admission-enquiry form that lands in your Reception inbox. On the Max plan you can point your own domain at it. Click "Load Demo Website" to start from sample content.'],
             ['Can it run a college or +2, not just a school?', 'Yes. <b>Higher Education mode</b> organises students into faculties, programs, semesters and batches, takes subject-wise attendance, and computes credit-weighted GPA and CGPA. School classes and college programs can even coexist in the same institution.'],
-            ['What are add-ons?', 'Some specialised modules — <b>Hostel, Health, Inventory</b> and the <b>Quiz Competition system</b> — are optional add-ons you enable separately from your plan, so you only pay for what your school actually uses.'],
-            ['Is there a mobile app?', $brandName.' is designed mobile-first: every portal — admin, teacher, student and parent — works cleanly on a phone browser, and the platform is API-first so families get a fast, app-like experience. QR-based attendance and instant fee/notice alerts are part of that mobile experience.'],
+            ['What are add-ons?', 'Some specialised modules, <b>Hostel, Health, Inventory</b> and the <b>Quiz Competition system</b>, are optional add-ons you enable separately from your plan, so you only pay for what your school actually uses.'],
+            ['Is there a mobile app?', $brandName.' is designed mobile-first: every portal, admin, teacher, student and parent, works cleanly on a phone browser, and the platform is API-first so families get a fast, app-like experience. QR-based attendance and instant fee/notice alerts are part of that mobile experience.'],
         ]],
         ['id' => 'ai', 'label' => 'AI Suite', 'icon' => 'bi-stars', 'items' => [
-            ['What does the AI actually do?', 'It drafts the writing a school office does all day — notices, SMS, homework, per-student report remarks and website copy — all from your real data. It answers questions about your school in plain language (the Copilot), spots students at risk early, and quietly prepares caring messages when things like absences or overdue fees come up.'],
-            ['Will the AI send messages to parents on its own?', '<b>No — never.</b> The one rule of the '.$brandName.' AI is: the AI drafts, a human approves. Every AI-prepared message, notice or web page waits in your AI Inbox until a person reviews and clicks send. Nothing goes out automatically.'],
-            ['Is my school\'s data safe with the AI?', 'Yes. The AI only ever reads <b>your own school\'s data</b>, inside your own space — one school\'s information is never used to answer another\'s. Every AI action is logged with who approved it, and the AI respects the same role permissions your staff already have.'],
+            ['What does the AI actually do?', 'It drafts the writing a school office does all day, notices, SMS, homework, per-student report remarks and website copy, all from your real data. It answers questions about your school in plain language (the Copilot), spots students at risk early, and quietly prepares caring messages when things like absences or overdue fees come up.'],
+            ['Will the AI send messages to parents on its own?', '<b>No, never.</b> The one rule of the '.$brandName.' AI is: the AI drafts, a human approves. Every AI-prepared message, notice or web page waits in your AI Inbox until a person reviews and clicks send. Nothing goes out automatically.'],
+            ['Is my school\'s data safe with the AI?', 'Yes. The AI only ever reads <b>your own school\'s data</b>, inside your own space, one school\'s information is never used to answer another\'s. Every AI action is logged with who approved it, and the AI respects the same role permissions your staff already have.'],
             ['Which plans include AI?', 'AI drafting, insights and Smart Triggers are part of the <b>Pro</b> plan and above; the full Copilot, student risk analysis, AI Knowledge Base and WhatsApp bot are on <b>Max</b>. See the <a href="'.route('landing.ai').'">AI page</a> for the complete picture.'],
         ]],
         ['id' => 'data-security', 'label' => 'Data, Security & Privacy', 'icon' => 'bi-shield-lock-fill', 'items' => [
-            ['Where is our data stored, and who can see it?', 'Every school runs in its own isolated space on its own subdomain, in the cloud. Your records are never mixed with another school\'s, and within your school, role-based access means each person — admin, teacher, student, parent — sees only what belongs to them.'],
+            ['Where is our data stored, and who can see it?', 'Every school runs in its own isolated space on its own subdomain, in the cloud. Your records are never mixed with another school\'s, and within your school, role-based access means each person, admin, teacher, student, parent, sees only what belongs to them.'],
             ['Is our data backed up?', 'Yes. Data is hosted on managed cloud infrastructure with regular backups, so your records are protected against loss.'],
-            ['Can '.$brandName.' staff access our data?', 'Only with your consent. If you raise a support request, an agent can enter your panel to help — but that access is <b>time-limited and fully logged</b>, and you can see and control it. No one browses your data quietly, and passwords are never shared.'],
+            ['Can '.$brandName.' staff access our data?', 'Only with your consent. If you raise a support request, an agent can enter your panel to help, but that access is <b>time-limited and fully logged</b>, and you can see and control it. No one browses your data quietly, and passwords are never shared.'],
             ['Can we export our data?', 'Your data is yours. Records and reports can be exported (most lists have an Export option), and financial statements, marksheets and reports can be generated and printed whenever you need them.'],
         ]],
         ['id' => 'setup-support', 'label' => 'Setup, Migration & Support', 'icon' => 'bi-life-preserver', 'items' => [
-            ['We already use another system — can we bring our data in?', 'Yes. The <b>AI Import Hub</b> takes a spreadsheet (CSV) of your existing students, staff, classes or fees and maps the columns for you — the fastest way to move a whole school over. You can also enter records manually, or mix both.'],
-            ['Do you help with onboarding and training?', 'Yes. Alongside the online Getting Started guide and full documentation, our team helps with setup, and — with your consent — can step into your panel to get you going. Response times scale with your plan.'],
+            ['We already use another system, can we bring our data in?', 'Yes. The <b>AI Import Hub</b> takes a spreadsheet (CSV) of your existing students, staff, classes or fees and maps the columns for you, the fastest way to move a whole school over. You can also enter records manually, or mix both.'],
+            ['Do you help with onboarding and training?', 'Yes. Alongside the online Getting Started guide and full documentation, our team helps with setup, and, with your consent, can step into your panel to get you going. Response times scale with your plan.'],
             ['How do we get help when we need it?', 'Raise an in-app support request from Settings, or reach us through the <a href="'.route('landing.contact').'">Contact page</a>. For self-service, the <a href="'.route('landing.docs.hub').'">documentation hub</a> has step-by-step guides for every module.'],
-            ['Is there documentation?', 'Plenty — a full online <a href="'.route('landing.docs.hub').'">documentation hub</a> with guides for setup, fees, payroll, timetable, AI, notifications and every module, all readable in your browser.'],
+            ['Is there documentation?', 'Plenty, a full online <a href="'.route('landing.docs.hub').'">documentation hub</a> with guides for setup, fees, payroll, timetable, AI, notifications and every module, all readable in your browser.'],
         ]],
     ];
     $faqTotal = collect($faqGroups)->sum(fn ($g) => count($g['items']));
@@ -68,7 +68,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @include('central.partials.landing-seo', [
         'seoTitle' => 'Frequently Asked Questions | ' . $brandName,
-        'seoDescription' => 'Answers about ' . $brandName . ' — plans and pricing, the free trial, Khalti payments, Bikram Sambat, AI, data security, mobile access, migration and support for schools in Nepal.',
+        'seoDescription' => 'Answers about ' . $brandName . ', plans and pricing, the free trial, Khalti payments, Bikram Sambat, AI, data security, mobile access, migration and support for schools in Nepal.',
         'seoUrl' => route('landing.faqs'),
     ])
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800,900" rel="stylesheet">
@@ -140,10 +140,10 @@
         <div class="container">
             <span class="eyebrow"><i class="bi bi-patch-question-fill"></i> Frequently Asked Questions</span>
             <h1>Questions? We have answers.</h1>
-            <p>Everything schools ask before choosing {{ $brandName }} — plans, payments, AI, data safety, setup and support.</p>
+            <p>Everything schools ask before choosing {{ $brandName }}, plans, payments, AI, data safety, setup and support.</p>
             <div class="faq-search">
                 <i class="bi bi-search"></i>
-                <input type="search" id="faqSearch" placeholder="Search questions — Khalti, trial, AI, data…" autocomplete="off">
+                <input type="search" id="faqSearch" placeholder="Search questions, Khalti, trial, AI, data…" autocomplete="off">
             </div>
         </div>
     </header>
@@ -175,11 +175,11 @@
                 </section>
             @endforeach
 
-            <p class="no-results" id="noResults">No questions match that — try a different word, or <a href="{{ route('landing.contact') }}">ask us directly</a>.</p>
+            <p class="no-results" id="noResults">No questions match that, try a different word, or <a href="{{ route('landing.contact') }}">ask us directly</a>.</p>
 
             <div class="faq-cta">
                 <h3>Still have a question?</h3>
-                <p>Our team is happy to help with anything — pricing, onboarding, migration or a live walkthrough.</p>
+                <p>Our team is happy to help with anything, pricing, onboarding, migration or a live walkthrough.</p>
                 <div class="faq-cta-btns">
                     <a class="faq-btn solid" href="{{ route('landing.contact') }}">Contact us <i class="bi bi-arrow-right"></i></a>
                     <a class="faq-btn line" href="{{ route('landing') }}#register">Register Free</a>
@@ -193,7 +193,7 @@
     <script>
         window.addEventListener('scroll', () => document.getElementById('mainNav').classList.toggle('stuck', window.scrollY > 20), { passive: true });
 
-        // Accordion — one-touch open/close
+        // Accordion, one-touch open/close
         document.querySelectorAll('.faq-q').forEach(q => q.addEventListener('click', () => {
             const item = q.closest('.faq-item');
             const ans = item.querySelector('.faq-a');

@@ -1,5 +1,5 @@
 @php
-    /* Shared public navbar — keeps links identical on every landing page.
+    /* Shared public navbar, keeps links identical on every landing page.
        Pass ['navActive' => 'features'|'modules'|'ai'|'pricing'|'docs'|'how'|'contact'] to highlight one. */
     $brandName = $brandName ?? ($landingSettings['landing_brand_name'] ?? 'Shikshara');
     $brandAccent = $brandAccent ?? ($landingSettings['landing_brand_accent'] ?? 'ra');
@@ -18,7 +18,7 @@
     ];
 @endphp
 <style>
-/* ════════ Shared landing navbar — single source of truth (pixel-identical on every page) ════════ */
+/* ════════ Shared landing navbar, single source of truth (pixel-identical on every page) ════════ */
 .util-bar{background:var(--warm,#F1EFE8);border-bottom:1px solid var(--border,#DDDAD1);padding:7px 0;font-size:13px;color:var(--muted,#6F766D)}
 .util-bar .container{display:flex;justify-content:space-between;align-items:center;max-width:none;width:100%;padding:0 28px}
 .util-bar a{color:var(--navy,#1F6F5B);text-decoration:none;font-weight:600;transition:color .15s}
@@ -53,7 +53,7 @@
 </style>
 <div class="util-bar">
     <div class="container">
-        <span>{{ $landingSettings['landing_topbar_text'] ?? 'Shikshara — Where schools find their flow.' }}</span>
+        <span>{{ $landingSettings['landing_topbar_text'] ?? 'Shikshara, Where schools find their flow.' }}</span>
         <div>
             <a href="{{ $home }}#demo">Request a Demo</a>
             <span class="util-sep">|</span>

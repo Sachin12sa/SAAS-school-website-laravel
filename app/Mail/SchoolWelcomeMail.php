@@ -24,12 +24,13 @@ class SchoolWelcomeMail extends Mailable
         public readonly string $planName,
         public readonly string $billingCycle,
         public readonly string $supportEmail,
+        public readonly ?string $adminPassword = null,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "🎉 {$this->schoolName} is live on Shikshara — your account is ready",
+            subject: "🎉 {$this->schoolName} is live on Shikshara. Your account is ready",
         );
     }
 
