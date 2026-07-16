@@ -47,6 +47,10 @@ return Application::configure(basePath: dirname(__DIR__))
                     'api',
                     \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
                     \Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains::class,
+                    // Strips the {subdomain} route parameter after tenancy init.
+                    // Without this, subdomain is passed as the FIRST argument to
+                    // every controller method, so show(int $id) receives "saint".
+                    \App\Http\Middleware\SetTenantRouteDefaults::class,
                 ])
                 ->group(base_path('routes/api.php'));
         }
