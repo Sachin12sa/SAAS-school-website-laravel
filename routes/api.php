@@ -114,6 +114,7 @@ Route::prefix('v1')->group(function () {
         // Students (teacher & admin use — list, detail)
         Route::get('students',            [StudentApiController::class, 'index']);
         Route::get('students/{id}',       [StudentApiController::class, 'show']);
+        Route::get('classes',             [StudentApiController::class, 'classes']);
 
         // Profile
         Route::get('profile',                 [ProfileApiController::class, 'show']);

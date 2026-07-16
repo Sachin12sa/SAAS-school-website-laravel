@@ -74,7 +74,7 @@ class NotificationListApiController extends Controller
                 ->map(fn ($n) => $this->formatPersonal($n));
 
             // ── Stream B: school notices targeted to this user's role ─────────────
-            $noticeQuery = NoticeBoardModel::getRecordUser((int) $user->user_type);
+            $noticeQuery = NoticeBoardModel::getRecordUserQuery((int) $user->user_type);
             $notices = $noticeQuery->orderByDesc('notice_boards.publish_date')
                 ->limit(30)
                 ->get()
@@ -117,7 +117,7 @@ class NotificationListApiController extends Controller
             $personalUnread = $user->unreadNotifications()->count();
 
             // Notice board unread — notices published after last read timestamp
-            $noticeQuery = NoticeBoardModel::getRecordUser((int) $user->user_type)
+            $noticeQuery = NoticeBoardModel::getRecordUserQuery((int) $user->user_type)
                 ->where('notice_boards.publish_date', '<=', now()->toDateString());
 
             if ($lastRead) {

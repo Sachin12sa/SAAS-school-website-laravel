@@ -75,7 +75,21 @@ class NoticeBoardModel extends Model
      * @param  int   $message_to  user_type value (1 = admin, 2 = teacher, 3 = student, 4 = parent)
      * @param  array{title?: string, publish_date?: string, message?: string} $filters
      */
+    /**
+     * Paginated notices for a role — for Blade list views.
+     * Returns a LengthAwarePaginator; do NOT chain query-builder methods onto it.
+     * Use getRecordUserQuery() when you need to keep building the query.
+     */
     public static function getRecordUser(int $message_to, array $filters = [])
+    {
+        return static::getRecordUserQuery($message_to, $filters)->paginate(10);
+    }
+
+    /**
+     * Same query as getRecordUser() but returns the Builder, so callers can
+     * add constraints/ordering before executing it.
+     */
+    public static function getRecordUserQuery(int $message_to, array $filters = [])
     {
         return self::select('notice_boards.*', 'users.name as created_by_name')
             ->join('users', 'users.id', '=', 'notice_boards.created_by')
@@ -90,7 +104,6 @@ class NoticeBoardModel extends Model
             ->when(! empty($filters['message']),
                 fn ($q) => $q->where('notice_boards.message', 'like', '%' . $filters['message'] . '%'))
             ->orderByDesc('notice_boards.id')
-            ->distinct()
-            ->paginate(10);
+            ->distinct();
     }
 }
