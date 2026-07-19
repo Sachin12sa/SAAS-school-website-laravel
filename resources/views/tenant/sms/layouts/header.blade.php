@@ -2276,11 +2276,12 @@
 
                     {{-- ══ MASTER: Exams & Homework ══ --}}
                     @php
-                        $grpExams = request()->is(['admin/examination*','admin/homework*','admin/assignments*']);
-                        $exA      = request()->is('admin/examination*');
+                        $grpExams = request()->is(['admin/examination*','admin/cas*','admin/homework*','admin/assignments*']);
+                        $exA      = request()->is('admin/examination*') || request()->is('admin/cas*');
                         $exMasterA   = request()->is(['admin/examination/exam*','admin/examination/exam_term*','admin/examination/exam_hall*','admin/examination/mark_distribution*']);
                         $exScheduleA = request()->is(['admin/examination/schedule_list*','admin/examination/exam_schedule*','admin/examination/he_exam_schedule*']);
                         $exMarksA    = request()->is(['admin/examination/marks_register*','admin/examination/generate_position*','admin/examination/marks_grade*']);
+                        $casA        = request()->is('admin/cas*');
                         $hwA         = request()->is('admin/homework*') || request()->is('admin/assignments*');
                     @endphp
                     <li class="nav-item nav-section master-section {{ $grpExams ? 'menu-open' : '' }}">
@@ -2318,6 +2319,15 @@
                                         <a href="#" class="nav-link {{ $exMarksA ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a>
                                         <ul class="nav nav-treeview">
                                             @foreach ([['admin/examination/marks_register','Mark Entries'],['admin/examination/generate_position','Generate Position'],['admin/examination/marks_grade/list','Grades Range'],['admin/report-card/print','Report Cards']] as [$u,$l])
+                                                <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                    {{-- CAS — निरन्तर मूल्याङ्कन (CDC मार्गदर्शन २०८३) --}}
+                                    <li class="nav-item {{ $casA ? 'menu-open' : '' }}">
+                                        <a href="#" class="nav-link {{ $casA ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks-grid"></i><p>CAS (कक्षा १-५) <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                        <ul class="nav nav-treeview">
+                                            @foreach ([['admin/cas/curriculum','Curriculum'],['admin/cas/assess','Assessment Entry'],['admin/cas/remedial','Remedial Worklist'],['admin/cas/report/unit-sheet','Unit Records'],['admin/cas/report/progress','Progress Reports']] as [$u,$l])
                                                 <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
                                             @endforeach
                                         </ul>
