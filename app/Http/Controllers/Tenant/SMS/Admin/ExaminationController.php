@@ -979,7 +979,11 @@ HTML;
         if ($data['getRecord']->count()) {
             $data['scheduleDetails'] = ExamScheduleModel::query()
                 ->select('exam_schedules.exam_id', 'exam_schedules.class_id', 'exam_schedules.exam_date',
-                    'exam_schedules.start_time', 'exam_schedules.end_time', 'exam_schedules.room_number', 'subjects.name as subject_name')
+                    'exam_schedules.start_time', 'exam_schedules.end_time', 'exam_schedules.room_number',
+                    'exam_schedules.theory_full_marks', 'exam_schedules.theory_pass_marks',
+                    'exam_schedules.practical_full_marks', 'exam_schedules.practical_pass_marks',
+                    'exam_schedules.full_mark', 'exam_schedules.passing_mark',
+                    'subjects.name as subject_name')
                 ->join('subjects', 'subjects.id', '=', 'exam_schedules.subject_id')
                 ->where(function ($q) use ($data) {
                     foreach ($data['getRecord'] as $row) {
@@ -1421,23 +1425,33 @@ HTML;
         return view('tenant.sms.admin.examination.exam_schedule',$data);
     }
     
+    /**
+     * Save the exam schedule grid.
+     *
+     * FIXED (silent data loss): the old code only saved rows where EVERY field —
+     * including room and end time — was filled, silently skipped the rest, then
+     * DELETED the skipped subjects' existing rows and still flashed "Saved".
+     * Schools without Exam Halls (empty room dropdown) lost their whole schedule.
+     *
+     * New semantics — what you see in the grid is what gets saved:
+     *  - subject + exam date          → SAVED (time / room / marks optional)
+     *  - subject with NO exam date    → treated as intentionally empty → cleared
+     *  - honest flash message with real counts; error when nothing had a date
+     */
     public function exam_schedule_insert(Request $request)
 {
     $exam_id = $request->exam_id;
     $class_id = $request->class_id;
     $section_id = $request->section_id;
-    $submittedSubjects = [];
 
-    // ── Intra-submission hall clash: two subjects in THIS schedule sharing the
-    // same room + date + overlapping time (e.g. two exams placed in one hall on
-    // the same day at the same hour). Checked before any save.
+    // ── Intra-submission hall clash: only rows with room + date + both times
+    // can clash. The admin can override (Save anyway) — some courses run two
+    // subjects a day.
     $rows = collect($request->schedule ?? [])
         ->filter(fn ($s) => ! empty($s['subject_id']) && ! empty($s['exam_date'])
             && ! empty($s['start_time']) && ! empty($s['end_time']) && ! empty($s['room_number']))
         ->values();
 
-    // The admin can override an in-grid clash (Save anyway) — some courses run two
-    // subjects a day. We still scan so the message is accurate when not overriding.
     if (! $request->boolean('allow_conflicts')) {
         foreach ($rows as $iA => $a) {
             foreach ($rows as $iB => $b) {
@@ -1455,87 +1469,87 @@ HTML;
         }
     }
 
-    if (!empty($request->schedule)) {
-        foreach ($request->schedule as $schedule) {
-            // FIX: use isset() + strlen() not !empty() — empty(0) is true, which blocks
-            // 100%-theory subjects (practical_full_marks = 0) and 100%-practical subjects
-            if (! empty($schedule['subject_id']) &&
-                ! empty($schedule['exam_date']) &&
-                ! empty($schedule['start_time']) &&
-                ! empty($schedule['end_time']) &&
-                ! empty($schedule['room_number']) &&
-                isset($schedule['theory_full_marks']) && (string) $schedule['theory_full_marks'] !== '' &&
-                isset($schedule['practical_full_marks']) && (string) $schedule['practical_full_marks'] !== '') {
-                $theoryPass = (float) ($schedule['theory_pass_marks'] ?? round(((float) $schedule['theory_full_marks']) * 0.35, 2));
-                $practicalPass = (float) ($schedule['practical_pass_marks'] ?? round(((float) $schedule['practical_full_marks']) * 0.40, 2));
+    $saved = 0;
+    $cleared = 0;
 
-                // Track which subjects were actually submitted
-                $submittedSubjects[] = $schedule['subject_id'];
+    foreach ($request->schedule ?? [] as $schedule) {
+        if (empty($schedule['subject_id'])) {
+            continue;
+        }
 
-                // Hall conflict detection: same room + date + overlapping time
-                if (! empty($schedule['room_number']) && ! empty($schedule['exam_date'])) {
-                    $conflict = ExamScheduleModel::where('room_number', $schedule['room_number'])
-                        ->where('exam_date', $schedule['exam_date'])
-                        ->where('subject_id', '!=', $schedule['subject_id'])
-                        ->where(function ($q) use ($schedule) {
-                            $q->where('start_time', '<', $schedule['end_time'])
-                              ->where('end_time', '>', $schedule['start_time']);
-                        })
-                        ->where(function ($q) use ($exam_id, $class_id, $section_id) {
-                            // Allow updating the same exam's own row
-                            $q->where('exam_id', '!=', $exam_id)
-                              ->orWhere('class_id', '!=', $class_id);
-                        })
-                        ->first();
+        // No date = the admin left this subject out (or cleared it) → remove any
+        // stale row so the grid and the saved routine always match.
+        if (empty($schedule['exam_date'])) {
+            $cleared += ExamScheduleModel::where('exam_id', $exam_id)
+                ->where('class_id', $class_id)
+                ->when($section_id, fn ($q) => $q->where('section_id', $section_id), fn ($q) => $q->whereNull('section_id'))
+                ->where('subject_id', $schedule['subject_id'])
+                ->delete();
+            continue;
+        }
 
-                    if ($conflict) {
-                        return back()->withInput()->with('error',
-                            "Hall conflict: Room \"{$schedule['room_number']}\" is already booked on {$schedule['exam_date']} from {$conflict->start_time}–{$conflict->end_time} for another class. Change the room or time.");
-                    }
-                }
+        // Marks: use submitted values; fall back to sensible NEB defaults.
+        // (string checks — empty(0) is true, which would block 100%-theory subjects)
+        $theoryFull    = (isset($schedule['theory_full_marks']) && (string) $schedule['theory_full_marks'] !== '') ? (float) $schedule['theory_full_marks'] : 75.0;
+        $practicalFull = (isset($schedule['practical_full_marks']) && (string) $schedule['practical_full_marks'] !== '') ? (float) $schedule['practical_full_marks'] : 25.0;
+        $theoryPass    = (isset($schedule['theory_pass_marks']) && (string) $schedule['theory_pass_marks'] !== '') ? (float) $schedule['theory_pass_marks'] : round($theoryFull * 0.35, 2);
+        $practicalPass = (isset($schedule['practical_pass_marks']) && (string) $schedule['practical_pass_marks'] !== '') ? (float) $schedule['practical_pass_marks'] : round($practicalFull * 0.40, 2);
 
-                ExamScheduleModel::updateOrCreate(
-                    [
-                        'exam_id' => $exam_id,
-                        'class_id' => $class_id,
-                        'section_id' => $section_id ?: null,
-                        'subject_id' => $schedule['subject_id'],
-                    ],
-                    [
-                        'exam_date' => $schedule['exam_date'],
-                        'start_time' => $schedule['start_time'],
-                        'end_time' => $schedule['end_time'],
-                        'room_number' => $schedule['room_number'],
-                        'theory_full_marks' => $schedule['theory_full_marks'],
-                        'theory_pass_marks' => $theoryPass,
-                        'practical_full_marks' => $schedule['practical_full_marks'],
-                        'practical_pass_marks' => $practicalPass,
-                        'full_mark' => (int) $schedule['theory_full_marks'] + (int) $schedule['practical_full_marks'],
-                        'passing_mark' => (int) ceil($theoryPass + $practicalPass),
-                        'created_by' => Auth::user()->id,
-                    ]
-                );
+        // Cross-class hall conflict — only when this row actually books a room+time.
+        if (! empty($schedule['room_number']) && ! empty($schedule['start_time']) && ! empty($schedule['end_time'])) {
+            $conflict = ExamScheduleModel::where('room_number', $schedule['room_number'])
+                ->where('exam_date', $schedule['exam_date'])
+                ->where('subject_id', '!=', $schedule['subject_id'])
+                ->whereNotNull('start_time')->whereNotNull('end_time')
+                ->where(function ($q) use ($schedule) {
+                    $q->where('start_time', '<', $schedule['end_time'])
+                      ->where('end_time', '>', $schedule['start_time']);
+                })
+                ->where(function ($q) use ($exam_id, $class_id) {
+                    // Allow updating the same exam's own row
+                    $q->where('exam_id', '!=', $exam_id)
+                      ->orWhere('class_id', '!=', $class_id);
+                })
+                ->first();
+
+            if ($conflict) {
+                return back()->withInput()->with('error',
+                    "Hall conflict: Room \"{$schedule['room_number']}\" is already booked on {$schedule['exam_date']} from {$conflict->start_time}–{$conflict->end_time} for another class. Change the room or time.");
             }
         }
+
+        ExamScheduleModel::updateOrCreate(
+            [
+                'exam_id' => $exam_id,
+                'class_id' => $class_id,
+                'section_id' => $section_id ?: null,
+                'subject_id' => $schedule['subject_id'],
+            ],
+            [
+                'exam_date' => $schedule['exam_date'],
+                'start_time' => $schedule['start_time'] ?: null,
+                'end_time' => $schedule['end_time'] ?: null,
+                'room_number' => $schedule['room_number'] ?: null,
+                'theory_full_marks' => $theoryFull,
+                'theory_pass_marks' => $theoryPass,
+                'practical_full_marks' => $practicalFull,
+                'practical_pass_marks' => $practicalPass,
+                'full_mark' => (int) ($theoryFull + $practicalFull),
+                'passing_mark' => (int) ceil($theoryPass + $practicalPass),
+                'created_by' => Auth::user()->id,
+            ]
+        );
+        $saved++;
     }
 
-    // --- CLEANUP LOGIC ---
-    // Delete subjects that were NOT in the submitted list for this specific exam and class
-    if (!empty($submittedSubjects)) {
-        ExamScheduleModel::where('exam_id', $exam_id)
-            ->where('class_id', $class_id)
-            ->when($section_id, fn ($q) => $q->where('section_id', $section_id), fn ($q) => $q->whereNull('section_id'))
-            ->whereNotIn('subject_id', $submittedSubjects)
-            ->delete();
-    } else {
-        // If the entire schedule was cleared, delete all subjects for this exam/class
-        ExamScheduleModel::where('exam_id', $exam_id)
-            ->where('class_id', $class_id)
-            ->when($section_id, fn ($q) => $q->where('section_id', $section_id), fn ($q) => $q->whereNull('section_id'))
-            ->delete();
+    if ($saved === 0) {
+        return back()->withInput()->with('error',
+            'Nothing was saved — no subject had an exam date. Set a date on at least one subject and save again.'
+            . ($cleared ? " ({$cleared} previously scheduled subject(s) were cleared.)" : ''));
     }
 
-    return redirect()->back()->with('success', 'Exam Schedule Successfully Saved');
+    return redirect()->back()->with('success',
+        "Exam schedule saved — {$saved} subject(s) scheduled" . ($cleared ? ", {$cleared} cleared" : '') . '.');
 }
 // sutuent side to show the time table 
 

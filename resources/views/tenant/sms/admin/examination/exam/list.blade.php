@@ -222,6 +222,10 @@ html.dark .gs-pill { background:rgba(255,255,255,.1); color:#cbd5e1; }
                                         <span class="gs-pill">
                                             {{ $gsLabels[$value->grading_system ?? ''] ?? strtoupper(str_replace('_',' ',$value->exam_type ?? '')) }}
                                         </span>
+                                        {{-- Mark scheme — full/pass marks visible right on the list --}}
+                                        <div class="date-meta mt-1" title="Full marks / pass marks (Theory · Internal). Per-subject overrides live in the exam schedule.">
+                                            <i class="bi bi-123 me-1"></i>{{ $value->markSchemeLabel() }}{{ $value->markScheme()['is_default'] ? ' (default)' : '' }}
+                                        </div>
                                     </td>
 
                                     <td>

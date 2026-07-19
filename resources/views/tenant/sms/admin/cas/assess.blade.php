@@ -44,7 +44,7 @@
 <main class="app-main">
     <div class="app-content-header"><div class="container-fluid">
         <h4 class="mb-0 fw-semibold text-dark"><i class="bi bi-ui-checks-grid text-danger me-2"></i>CAS Assessment Entry</h4>
-        <p class="text-muted small mb-3 mt-1">Rate each learning outcome <strong>1–4</strong>. Students at level 1–2 get a re-assessment row (थप सहायतापछिको मूल्याङ्कन) after remedial support.</p>
+        <p class="text-muted small mb-3 mt-1">Rate each learning outcome on your school's CAS scale (configure in <a href="{{ route('admin.cas.settings') }}">CAS Settings</a>). Students at or below level {{ $supportThreshold }} get a re-assessment row (थप सहायतापछिको मूल्याङ्कन) after remedial support.</p>
     </div></div>
     <div class="app-content"><div class="container-fluid"><x-alert />
 
@@ -131,22 +131,22 @@
                                     @endphp
                                     <td class="cas-cell" data-outcome="{{ $lo->id }}">
                                         <div class="cas-rate" data-kind="regular">
-                                            @for($n = 1; $n <= 4; $n++)
-                                                <label class="r{{ $n }}">
+                                            @foreach($levels as $n => $level)
+                                                <label class="r{{ min($n, 4) }}" title="{{ $level['en'] }}{{ $level['np'] ? ' ('.$level['np'].')' : '' }}">
                                                     <input type="radio" name="ratings[{{ $student->id }}][{{ $lo->id }}][regular]" value="{{ $n }}" @checked($regular === $n)>
                                                     <span>{{ $n }}</span>
                                                 </label>
-                                            @endfor
+                                            @endforeach
                                         </div>
-                                        <div class="cas-support {{ ($regular !== null && $regular <= 2) || $support ? 'show' : '' }}">
+                                        <div class="cas-support {{ ($regular !== null && $regular <= $supportThreshold) || $support ? 'show' : '' }}">
                                             <span class="lbl">Re-assess (थप सहायतापछि)</span>
                                             <div class="cas-rate" data-kind="support">
-                                                @for($n = 1; $n <= 4; $n++)
-                                                    <label class="r{{ $n }}">
+                                                @foreach($levels as $n => $level)
+                                                    <label class="r{{ min($n, 4) }}" title="{{ $level['en'] }}">
                                                         <input type="radio" name="ratings[{{ $student->id }}][{{ $lo->id }}][support]" value="{{ $n }}" @checked($support === $n)>
                                                         <span>{{ $n }}</span>
                                                     </label>
-                                                @endfor
+                                                @endforeach
                                             </div>
                                         </div>
                                     </td>
@@ -185,6 +185,8 @@
 <script>
 (function () {
     const csrf = '{{ csrf_token() }}';
+    const MAXL = {{ max(array_keys($levels)) }};
+    const SUPPORT_AT = {{ $supportThreshold }};
 
     // Live unit % per row: sum(effective) / (4 × rated) × 100 — the CDC formula.
     function recalcRow(tr) {
@@ -196,7 +198,7 @@
             if (eff !== null) { sum += eff; rated++; }
         });
         const cell = tr.querySelector('[data-role="unitpct"]');
-        cell.textContent = rated ? Math.round(sum / (4 * rated) * 100) + '%' : '—';
+        cell.textContent = rated ? Math.round(sum / (MAXL * rated) * 100) + '%' : '—';
     }
 
     document.querySelectorAll('tr[data-student]').forEach(recalcRow);
@@ -207,7 +209,7 @@
                 const td = e.target.closest('td');
                 if (e.target.closest('[data-kind="regular"]')) {
                     // Show re-assessment when the regular rating is 1-2.
-                    td.querySelector('.cas-support').classList.toggle('show', +e.target.value <= 2 || !!td.querySelector('[data-kind="support"] input:checked'));
+                    td.querySelector('.cas-support').classList.toggle('show', +e.target.value <= SUPPORT_AT || !!td.querySelector('[data-kind="support"] input:checked'));
                 }
                 recalcRow(e.target.closest('tr'));
             }

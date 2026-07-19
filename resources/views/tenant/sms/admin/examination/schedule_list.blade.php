@@ -120,21 +120,28 @@
                                                 <th class="ps-3">Subject</th>
                                                 <th>Date</th>
                                                 <th>Time</th>
-                                                <th class="pe-3">Hall</th>
+                                                <th>Hall</th>
+                                                <th class="text-center">Th FM/PM</th>
+                                                <th class="text-center">Pr FM/PM</th>
+                                                <th class="text-center pe-3">Total FM/PM</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @forelse($details as $d)
+                                                @php $fmt = fn ($v) => $v === null ? '—' : rtrim(rtrim(number_format((float) $v, 2), '0'), '.'); @endphp
                                                 <tr>
                                                     <td class="ps-3 fw-semibold small">{{ $d->subject_name }}</td>
                                                     <td class="small">{{ $d->exam_date ? \Carbon\Carbon::parse($d->exam_date)->format('D, d M Y') : '—' }}</td>
                                                     <td class="small text-muted">
                                                         {{ $d->start_time ? \Carbon\Carbon::parse($d->start_time)->format('h:i A') : '' }}{{ $d->end_time ? ' – '.\Carbon\Carbon::parse($d->end_time)->format('h:i A') : '' }}
                                                     </td>
-                                                    <td class="small pe-3">{{ $d->room_number ?: '—' }}</td>
+                                                    <td class="small">{{ $d->room_number ?: '—' }}</td>
+                                                    <td class="small text-center" title="Theory full / pass marks">{{ $fmt($d->theory_full_marks) }} / {{ $fmt($d->theory_pass_marks) }}</td>
+                                                    <td class="small text-center" title="Practical-Internal full / pass marks">{{ $fmt($d->practical_full_marks) }} / {{ $fmt($d->practical_pass_marks) }}</td>
+                                                    <td class="small text-center fw-semibold pe-3" title="Total full / pass marks">{{ $fmt($d->full_mark) }} / {{ $fmt($d->passing_mark) }}</td>
                                                 </tr>
                                             @empty
-                                                <tr><td colspan="4" class="text-center text-muted small py-3">No subjects scheduled.</td></tr>
+                                                <tr><td colspan="7" class="text-center text-muted small py-3">No subjects scheduled.</td></tr>
                                             @endforelse
                                         </tbody>
                                     </table>

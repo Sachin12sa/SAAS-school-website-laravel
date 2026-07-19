@@ -38,7 +38,7 @@ class CasReportController extends Controller
 
         return view('tenant.sms.admin.cas.unit_sheet', [
             'header_title' => 'CAS Unit Record (Annex 3)',
-            'getClass'     => ClassModel::getClass(),
+            'getClass'     => \App\Services\Cas\CasSettings::filterClasses(ClassModel::getClass()),
             'subjects'     => $classId ? $this->results->casSubjects($classId) : collect(),
             'students'     => $classId ? User::getStudentClass($classId) : collect(),
             'classId'      => $classId,
@@ -77,7 +77,7 @@ class CasReportController extends Controller
 
         return view('tenant.sms.admin.cas.progress', [
             'header_title' => 'CAS Progress Reports (Annex 4)',
-            'getClass'     => ClassModel::getClass(),
+            'getClass'     => \App\Services\Cas\CasSettings::filterClasses(ClassModel::getClass()),
             'classId'      => $classId,
             'subjects'     => $subjects,
             'rows'         => $rows,
@@ -134,7 +134,7 @@ class CasReportController extends Controller
             }
         }
 
-        $percent = $assessed > 0 ? round($sum / (4 * $assessed) * 100, 2) : null;
+        $percent = $assessed > 0 ? round($sum / (\App\Services\Cas\CasSettings::maxLevel() * $assessed) * 100, 2) : null;
 
         return [
             'percent' => $percent,
