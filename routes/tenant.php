@@ -650,6 +650,11 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::post('generate_position/run', [ExaminationController::class, 'runGeneratePosition'])->name('generate-position.run');
     Route::get('grade_sheet', [ExaminationController::class, 'gradeSheet'])->name('grade-sheet');
 
+    // ── Exam Ledgers: detail sheet, result analysis (top-10 + failures), comparative ──
+    Route::get('ledger',             [\App\Http\Controllers\Tenant\SMS\Admin\ExamLedgerController::class, 'detail'])->name('ledger');
+    Route::get('ledger/analysis',    [\App\Http\Controllers\Tenant\SMS\Admin\ExamLedgerController::class, 'analysis'])->name('ledger.analysis');
+    Route::get('ledger/comparative', [\App\Http\Controllers\Tenant\SMS\Admin\ExamLedgerController::class, 'comparative'])->name('ledger.comparative');
+
     // ── Grading System Builder (Veda-style: systems + methodology + intervals) ──
     Route::get ('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'index'])->name('grading-system');
     Route::post('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'store'])->name('grading-system.store');
