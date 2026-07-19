@@ -669,6 +669,30 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     });
 });
 
+// ── CAS — Continuous Assessment System (निरन्तर मूल्याङ्कन, CDC मार्गदर्शन २०८३) ──
+Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->group(function () {
+    // Curriculum builder: units (विषयक्षेत्र/एकाइ) + learning-outcome indicators
+    Route::get   ('curriculum',                     [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'index'])->name('curriculum');
+    Route::post  ('curriculum/unit',                [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'unitStore'])->name('curriculum.unit.store');
+    Route::get   ('curriculum/unit/{id}/delete',    [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'unitDelete'])->name('curriculum.unit.delete');
+    Route::post  ('curriculum/outcome',             [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'outcomeStore'])->name('curriculum.outcome.store');
+    Route::get   ('curriculum/outcome/{id}/delete', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'outcomeDelete'])->name('curriculum.outcome.delete');
+    Route::post  ('curriculum/cdc-pack',            [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'loadCdcPack'])->name('curriculum.cdc');
+
+    // Assessment entry grid + remedial worklist
+    Route::get   ('assess',        [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasAssessmentController::class, 'grid'])->name('assess');
+    Route::post  ('assess/save',   [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasAssessmentController::class, 'save'])->name('assess.save');
+    Route::get   ('remedial',      [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasAssessmentController::class, 'remedial'])->name('remedial');
+
+    // Reports: Annex 3 unit record + Annex 4 progress report
+    Route::get   ('report/unit-sheet',      [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasReportController::class, 'unitSheet'])->name('report.unit-sheet');
+    Route::get   ('report/progress',        [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasReportController::class, 'progress'])->name('report.progress');
+    Route::get   ('report/progress/print',  [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasReportController::class, 'progressPrint'])->name('report.progress.print');
+
+    // Optional CAS → exam internal-marks prefill (Marks Register button)
+    Route::post  ('exam-prefill', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasExamBridgeController::class, 'prefill'])->name('exam-prefill');
+});
+
 // ── Staff Payroll & Advanced Finance Reports ────────────────────────────────
 Route::middleware('check_feature:human_resource')->group(function () {
     // Payroll & HR Command Center (hub) — mirrors Office Accounting command center
