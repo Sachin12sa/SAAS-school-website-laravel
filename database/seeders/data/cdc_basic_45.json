@@ -1,0 +1,1777 @@
+{
+ "meta": {
+  "source": "विद्यार्थी मूल्याङ्कन मार्गदर्शन २०८३ — पाठ्यक्रम विकास केन्द्र (CDC), सानोठिमी, भक्तपुर",
+  "description": "CDC Student Evaluation Guideline 2083, Basic Level classes 4-5. Nepali + English units with learning-outcome indicators.",
+  "version": 1
+ },
+ "classes": {
+  "4": {
+   "subjects": [
+    {
+     "match": [
+      "nepali",
+      "नेपाली"
+     ],
+     "name": "Nepali (नेपाली)",
+     "units": [
+      {
+       "title": "कविता (नीतिपरक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 1",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा छलफल गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा स्वपरिचय प्रस्तुत गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "गति, यति, लयसहित कविता वाचन र विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्धारित अनुच्छेद अनुलेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "लय मिल्ने शब्द पहिचान गरी प्रस्तुत गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "नाम र सर्वनाम पदको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (लोक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 2",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई आदर सत्कारपूर्ण भाषाशैलीमा संवादात्मक प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढेर मुख्य मुख्य विषयवस्तु बताउन"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्धारित अनुच्छेद श्रुतिलेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "पर्यायवाची र विपरीतार्थी शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "विशेषण शब्दको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "निबन्ध (शिक्षा)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 3",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा छलफल गरी प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई स्वागतपूर्ण प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्देशनका आधारमा अनुच्छेद लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "अनेकार्थी शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "क्रियापदको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "चिठी (घरायसी)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 4",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा अनुमान गरी बताउन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई शिष्टतापूर्ण भाषाशैलीमा शुभकामना आदानप्रदान गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी संरचना र विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "चिठीको प्रत्युत्तर लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "शिष्टाचार र सम्बोधनबोधक शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "अव्यय शब्दको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "संवाद (खेलकुद)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 5",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा परिवेश र अवस्थाअनुसार भूमिका निर्वाह गरी प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी विषयवस्तुको वर्णन गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा संवाद पूरण गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "श्रुतिसमभिन्नार्थी शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "शब्दवर्ग (नाम, सर्वनाम, विशेषण र क्रियापद) को पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (सामाजिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 6",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "परिवेश र अवस्थाअनुसार कुराकानी प्रस्तुत गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी संरचना, पात्र र घटना पहिचान गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्देशनका आधारमा स्वसंस्कृतिको वर्णन गरी लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "सामाजिक परिवेशका शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "लेख्यचिह्नको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "जीवनी (राष्ट्रिय)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 7",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा अनुमान र कल्पनामा आधारित वर्णन गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा परिवेश र अवस्थाअनुसार अनुमति र निर्देशनात्मक शैलीको प्रस्तुति गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी मुख्य मुख्य घटनाक्रम पहिचान गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "दिइएको जानकारीका आधारमा जीवनी रचना गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "सङ्क्षिप्त शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "भूतकालको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "निबन्ध (कृषि)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 8",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा मुख्य विषयवस्तु टिपोट गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा परिवेश र अवस्थाअनुसार कृषिसँग सम्बन्धित प्रयोजनपरक भाषिक सञ्चार गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी मुख्य विषयवस्तु प्रस्तुत गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "सूचनाका आधारमा अनुच्छेद रचना गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "स्थानीय प्रविधि तथा औजारसँग सम्बन्धित शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "वर्तमान कालको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (पौराणिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 9",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा विषयवस्तु अनुमान गरी मौखिक प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्देशित कथा लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "समावेशी र समावेश्य शब्दको पहिचान एवम् प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "भविष्यत् कालको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कविता (गीति)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 10",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा अन्तरक्रिया र प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भ, परिवेश र अवस्थाअनुसार अनुरोधात्मक प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "स्थानीय लोकगीत सङ्कलन र लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "लयात्मक शब्दमा ध्वनि परिवर्तन गरी शब्द निर्माण गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "कालका अपूर्ण र पूर्ण पक्षको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "निबन्ध (ऐतिहासिक/सांस्कृतिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 11",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा विषयवस्तुको सार प्रस्तुत गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भ, परिवेश र अवस्थाअनुसार जिज्ञासा प्रस्तुत गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "मौन पठन गरी विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्देशित अनुच्छेदको सारांश लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "पारिभाषिक तथा प्राविधिक शब्द पहिचान एवम् प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "विभक्ति लागेका शब्दको पहिचान एवम् प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (सामाजिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 12",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा पूर्वानुमान गरी तार्किक प्रस्तुति गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भ, परिवेश र अवस्थाअनुसार स्वचाहना प्रस्तुत गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "सस्वर पठन गरी विषयवस्तुको घटनाक्रम मिलाउन"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा कथा लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "समूहवाचक शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "लिङ्ग सङ्गतिको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "नियात्रा",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 13",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा अनुमान, कल्पना र धारणा प्रस्तुति गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भ, परिवेश र अवस्थाअनुसार यात्रा वर्णन गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "मौन पठन गरी विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "स्वअनुभव मिलान गरी स्वतन्त्र रचना गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "परम्परागत नापतौल तथा मुद्रासम्बन्धी शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "वचन सङ्गतिको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कविता (प्रकृतिपरक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 14",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा विषयवस्तुको मौखिक प्रस्तुति दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "आफ्नो लक्ष्यका बारेमा वर्णन गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "लयबद्ध पठन गरी सन्दर्भ बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा निर्देशित लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "लय मिल्ने शब्दको पहिचान एवम् प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "पुरुष सङ्गतिको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (बालमनोविज्ञान)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 15",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रश्नोत्तर र छलफल गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा संवेगात्मक प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी घटनाक्रम पहिचान गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा निर्देशित लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "पेसा, नाता, गहना र बाजा सम्बद्ध शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "आदर सङ्गतिको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "match": [
+      "english",
+      "अङ्ग्रेजी",
+      "अंग्रेजी"
+     ],
+     "name": "English",
+     "units": [
+      {
+       "title": "Greeting, Introducing and Leave Taking",
+       "domain": "Unit 1",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Recognise familiar words and basic phrases, and expressions related to themselves."
+        },
+        {
+         "area": "Speaking",
+         "text": "Use appropriate phrases and sentences to introduce themselves."
+        },
+        {
+         "area": "Reading",
+         "text": "Read exponents and sentences used for greeting, introducing and leave taking."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and extract specific information from a personal profile."
+        },
+        {
+         "area": "Writing",
+         "text": "Write date, name, nationality, address, age and date of birth in a registration form."
+        },
+        {
+         "area": "Writing",
+         "text": "Copy out short texts presented in standard printed format considering the use of punctuation marks and capitalisation."
+        },
+        {
+         "area": "Writing",
+         "text": "Write simple sentences describing a friend."
+        }
+       ]
+      },
+      {
+       "title": "Expression Possession",
+       "domain": "Unit 2",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to rhymes and songs having simple structures and rhyming patterns."
+        },
+        {
+         "area": "Speaking",
+         "text": "Participate in a short and simple conversation for expressing possession."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract specific information (names and possession) from short and simple texts."
+        },
+        {
+         "area": "Reading",
+         "text": "Recite a short and simple poem and guess the meaning of unfamiliar words."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short simple thank you note/message to a friend."
+        }
+       ]
+      },
+      {
+       "title": "Asking for Information",
+       "domain": "Unit 3",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Listen and extract specific information from a short and simple conversation."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer simple questions in areas of immediate needs."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract ideas from reading texts with the help of visual support."
+        },
+        {
+         "area": "Writing",
+         "text": "Write simple classroom rules and regulations."
+        }
+       ]
+      },
+      {
+       "title": "Requesting and Responding",
+       "domain": "Unit 4",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Recognise familiar expressions related to requesting and responding."
+        },
+        {
+         "area": "Speaking",
+         "text": "Participate in a conversation to request and respond."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract information (date, person, time and place) from a personal letter."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand a short and simple story."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple letter to a friend."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Quantity",
+       "domain": "Unit 5",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information from a slow and carefully spoken conversation."
+        },
+        {
+         "area": "Speaking",
+         "text": "Use numbers, quantities, cost and time while speaking."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract specific information (number, quantity, cost and time) from reading text."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand a short and simple story."
+        },
+        {
+         "area": "Writing",
+         "text": "Prepare a shopping list."
+        }
+       ]
+      },
+      {
+       "title": "Making Comparison",
+       "domain": "Unit 6",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Understand and respond to a slow and carefully spoken audio related to comparison."
+        },
+        {
+         "area": "Speaking",
+         "text": "Use numbers, quantities, cost and time, etc., to make comparison."
+        },
+        {
+         "area": "Reading",
+         "text": "Read, locate and pick up specific information from a short factual text"
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple paragraph comparing people, places and things."
+        }
+       ]
+      },
+      {
+       "title": "Describing Location",
+       "domain": "Unit 7",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Get information about the location of places and objects from a simple spoken description/conversation."
+        },
+        {
+         "area": "Speaking",
+         "text": "Give a simple description of location with the help of pictures."
+        },
+        {
+         "area": "Reading",
+         "text": "Read a story and guess the meanings of unfamiliar words from the contexts."
+        },
+        {
+         "area": "Reading",
+         "text": "Find out specific information (location) from a short and simple text."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple paragraph describing location of a person/place/thing."
+        }
+       ]
+      },
+      {
+       "title": "Stating Truth and Facts",
+       "domain": "Unit 8",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Identify specific information (e.g., time, place, person and date) from the texts on familiar topics of everyday life."
+        },
+        {
+         "area": "Speaking",
+         "text": "Initiate and respond to simple statements to state truths and facts."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and find out information from a short factual text."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a simple factual paragraph on a familiar topic."
+        }
+       ]
+      },
+      {
+       "title": "Giving Direction",
+       "domain": "Unit 9",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Follow short and simple directions."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer simple questions in areas of immediate needs."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and follow short and simple written directions to get from one place to another."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short letter or an e-mail giving directions."
+        }
+       ]
+      },
+      {
+       "title": "Narrating Past Events",
+       "domain": "Unit 10",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Listen to a description and respond appropriately."
+        },
+        {
+         "area": "Speaking",
+         "text": "Narrate/tell a short and simple story."
+        },
+        {
+         "area": "Reading",
+         "text": "Use dictionary to look for the meanings."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand a short simple story and biography."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple story using basic punctuation marks correctly."
+        }
+       ]
+      },
+      {
+       "title": "Giving Reasons",
+       "domain": "Unit 11",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Identify specific information (e.g., time, place, person and date) from a familiar topic of everyday life."
+        },
+        {
+         "area": "Speaking",
+         "text": "Communicate in a simple way that involves repetition and rephrasing."
+        },
+        {
+         "area": "Reading",
+         "text": "Make simple inferences from reading materials."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a paragraph on a familiar topic linking words or sentences with basic connectors (and, but, because)."
+        }
+       ]
+      },
+      {
+       "title": "Describing People and Places",
+       "domain": "Unit 12",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Retrieve required information from a simple description about a person/a place/an object."
+        },
+        {
+         "area": "Speaking",
+         "text": "Give simple description of a person/ a place/ an object/ a picture."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and retrieve information from a short factual text."
+        },
+        {
+         "area": "Writing",
+         "text": "Describe a person/place/thing in simple sentences using adjectives."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Likes and Dislikes",
+       "domain": "Unit 13",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Recognise basic expressions that express likes and dislikes."
+        },
+        {
+         "area": "Speaking",
+         "text": "Participate in a short and simple conversation to express likes and dislikes."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and retrieve information from short factual text related to hobbies and interests."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple paragraph expressing likes and dislikes."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Ability",
+       "domain": "Unit 14",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information from audio text related to expressing ability."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer simple questions about ability."
+        },
+        {
+         "area": "Reading",
+         "text": "Retrieve the required information from a short and simple text."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short paragraph expressing ability using modal verbs."
+        }
+       ]
+      },
+      {
+       "title": "Agreeing and Disagreeing",
+       "domain": "Unit 15",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Recognise expressions related to agreeing and disagreeing."
+        },
+        {
+         "area": "Speaking",
+         "text": "Express agreement and disagreement using short and simple phrases."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand a short and simple poem."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and make simple inferences from a simple story."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short paragraph expressing agreement and disagreement."
+        }
+       ]
+      },
+      {
+       "title": "Talking about Future Plan",
+       "domain": "Unit 16",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to a slow and carefully articulated text."
+        },
+        {
+         "area": "Speaking",
+         "text": "Participate in a short and simple conversation about future plan."
+        },
+        {
+         "area": "Reading",
+         "text": "Get ideas of the content of simple informational text."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a letter to a friend sharing the list of planned activities for upcoming vacation."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "5": {
+   "subjects": [
+    {
+     "match": [
+      "nepali",
+      "नेपाली"
+     ],
+     "name": "Nepali (नेपाली)",
+     "units": [
+      {
+       "title": "कविता (गीति/देशप्रेम)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 1",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "पाठको विषयवस्तुमा आधारित खोज तथा प्रस्तुति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "पाठका आधारमा अनुलेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "लय मिल्ने शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "नाम र सर्वनामको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (सामाजिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 2",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा छलफल गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा समयपालनासम्बन्धी अभिव्यक्ति दिन"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी संरचना पहिचान र विषयबोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "पाठका आधारमा समानान्तर कथा लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "अनुकरणात्मक शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "विशेषण शब्दको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "निबन्ध (सञ्चार)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 3",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा छलफल र प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा उत्साह र कृतज्ञतामा आधारित सञ्चार गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पठन गरी संरचना र विषयबोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा अनुच्छेद लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "प्राविधिक तथा पारिभाषिक शब्दको पहिचान गरी अर्थबोध र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "क्रियाको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "व्यावहारिक लेखन (निवेदन)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 4",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई कृतज्ञता प्रकट गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी संरचना र विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "लेखन ढाँचा र शैली अनुकरण गरी निवेदन लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "मौलिक र आगन्तुक शब्द पहिचान, अर्थबोध र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "नामयोगी र क्रियाविशेषणको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "जीवनी (राष्ट्रिय)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 5",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा आदर्श अनुकरण गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "परिचित व्यक्तिको जीवनी लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "श्रुतिसमभिन्नार्थी शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "निपात, संयोजक, विस्मयादिबोधक शब्द पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (ऐतिहासिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 6",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रतिक्रिया दिन र सारांश कथन गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा स्वअनुशासन अभिव्यक्त गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "समयबद्ध पठन गरी विषयबोध र सांस्कृतिक मूल्य बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा कथापूरण गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "समूहवाचक शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "उपसर्ग र प्रत्यय लगाई शब्द निर्माण गर्न"
+        }
+       ]
+      },
+      {
+       "title": "संवाद (कला/संस्कृति)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 7",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा अनुमान र विषयबोध गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा स्वसंस्कृति वर्णन गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी सन्दर्भ, आशय र विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा संवाद लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "परिमाणबोधक शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "लेख्य चिह्नको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कविता (सामाजिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 8",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई नेतृत्व गुण अभिव्यक्त गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी सन्देश ग्रहण गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "स्वतन्त्र पद्य रचना गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "अनेकार्थी शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "पदक्रमको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "निबन्ध (स्वास्थ्य)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 9",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा मुख्य विषय टिपोट र सार प्रस्तुति गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई आफ्नो रुचि र बानी अभिव्यक्त गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "समयबद्ध पठन गरी संरचना र विषयबोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "बुँदामा आधारित निबन्ध लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "समूहवाचक शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "वर्तमानकालिक क्रिया र वाक्य पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (बालमनोविज्ञान)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 10",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा विषयवस्तुको वर्णन गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई सद्भावसम्बन्धी भाषिक कार्य गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी पात्र, घटना र विषयबोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्देशित कथा लेखन गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "लघुतावाची शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "भूत कालका क्रिया र वाक्य पहिचान तथा प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "चिठी (घरायसी)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 11",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठमा आधारित भई विषयवस्तु बोध र प्रतिक्रिया व्यक्त गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई समस्या समाधान सिप अभिव्यक्त गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी संरचना र सन्देश बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा प्रत्युत्तर लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "शिष्टाचारका शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "भविष्यत् कालका क्रिया तथा वाक्य पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "संस्मरण",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 12",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा विषयवस्तुको वर्णन गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई उत्प्रेरणासम्बन्धी भाषिक कार्य गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "समयबद्ध पठन गरी संरचना र सूचना बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "विषयवस्तुका आधारमा अनुच्छेद लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "खेलकुद/फर्निचर/सवारी सम्बद्ध शब्द पहिचान, वर्गीकरण र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "कालका अपूर्ण/पूर्ण पक्षका क्रियापद पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "दैनिकी",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 13",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा प्रश्नोत्तर गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई स्वअनुभव वर्णन गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "शीर्षकमा आधारित अनुच्छेद लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "सिङ्गो शब्दको पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "विभक्तिको पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कविता (प्रकृतिपरक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 14",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठमा आधारित भई विषयवस्तु बोध गर्न"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भमा आधारित भई स्वज्ञानको प्रयोगसम्बन्धी भाषिक कार्य गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठको ढाँचा र शैली पहिचान गरी लयबोध गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "तोकिएका विषयवस्तुमा आधारित भई पद्य कविता रचना गर्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "लय मिल्ने शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "लिङ्ग र वचन सङ्गतियुक्त वाक्य पहिचान र प्रयोग गर्न"
+        }
+       ]
+      },
+      {
+       "title": "कथा (सामाजिक)",
+       "domain": "विधा तथा विषयवस्तुको क्षेत्र 15",
+       "outcomes": [
+        {
+         "area": "सुनाइ",
+         "text": "सुनाइ पाठका आधारमा तथ्य पहिचान गर्न र प्रतिक्रिया दिन"
+        },
+        {
+         "area": "बोलाइ",
+         "text": "सन्दर्भका आधारमा सहकार्यसम्बन्धी भाषिक कार्य गर्न"
+        },
+        {
+         "area": "पढाइ",
+         "text": "पाठ पढी पात्र/घटना/परिवेश/कारण पहिचान गर्न"
+        },
+        {
+         "area": "लेखाइ",
+         "text": "निर्देशित तथा स्वतन्त्र कथा लेख्न"
+        },
+        {
+         "area": "शब्दभण्डार",
+         "text": "समावेश्य र समावेशक शब्द पहिचान र प्रयोग गर्न"
+        },
+        {
+         "area": "भाषिक संरचना",
+         "text": "पुरुष र आदर सङ्गतियुक्त वाक्य पहिचान र प्रयोग गर्न"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "match": [
+      "english",
+      "अङ्ग्रेजी",
+      "अंग्रेजी"
+     ],
+     "name": "English",
+     "units": [
+      {
+       "title": "Introducing and Leave Taking",
+       "domain": "Unit 1",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to simple questions in areas of immediate needs or on familiar topics."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer questions to introduce oneself and other people."
+        },
+        {
+         "area": "Reading",
+         "text": "Get ideas of the content of simple informational text with the help of visual support."
+        },
+        {
+         "area": "Reading",
+         "text": "Recite a short and simple poem."
+        },
+        {
+         "area": "Writing",
+         "text": "Copy out a short text considering the use of capital letters and punctuation marks."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a simple paragraph about themselves."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple email giving introduction."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Possession",
+       "domain": "Unit 2",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Listen and retrieve specific information form a short and simple conversation."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer questions about each other's possessions."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract specific information about possession from a short simple text."
+        },
+        {
+         "area": "Reading",
+         "text": "Recite a short and simple poem."
+        },
+        {
+         "area": "Reading",
+         "text": "Guess the meaning of unfamiliar words from contexts."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple message expressing possession."
+        }
+       ]
+      },
+      {
+       "title": "Asking for Information",
+       "domain": "Unit 3",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information from a slow and carefully spoken English."
+        },
+        {
+         "area": "Speaking",
+         "text": "Use numbers, quantities, cost and time for asking information."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and extract information from short texts with the help of pictures."
+        },
+        {
+         "area": "Reading",
+         "text": "Get ideas of the content of simple informational texts."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a simple letter."
+        }
+       ]
+      },
+      {
+       "title": "Requesting and Apologizing",
+       "domain": "Unit 4",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information from a slow and carefully spoken English."
+        },
+        {
+         "area": "Speaking",
+         "text": "Communicate in a simple way that involves repetition, rephrasing and repair."
+        },
+        {
+         "area": "Reading",
+         "text": "Read a text aloud with appropriate pauses, tempo, intonation, pronunciation, and expression."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and extract information from a simple story and letter."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a request and apology letter to a friend."
+        },
+        {
+         "area": "Writing",
+         "text": "Change declarative/assertive sentences into negative."
+        }
+       ]
+      },
+      {
+       "title": "Thanking and Congratulating",
+       "domain": "Unit 5",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to simple questions on a familiar topic."
+        },
+        {
+         "area": "Speaking",
+         "text": "Participate in a simple conversation for congratulating and thanking."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract specific information from short and simple texts."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a message of congratulations using full stops, questions marks and/or exclamation marks correctly."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Quantity",
+       "domain": "Unit 6",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information like numbers, quantities, cost, and time."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and respond to questions using quantifiers."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract required information like numbers, cost, quantities, etc. from a short and simple text."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand simple poem."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a simple paragraph describing the quantity of objects."
+        }
+       ]
+      },
+      {
+       "title": "Making Comparisons",
+       "domain": "Unit 7",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information from a simple audio file related to comparison."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and respond to the questions using the expressions of comparison."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and extract information from a short factual text."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a paragraph using comparative adjectives."
+        }
+       ]
+      },
+      {
+       "title": "Describing Location",
+       "domain": "Unit 8",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Understand and respond to simple spoken descriptions about people, places and objects."
+        },
+        {
+         "area": "Speaking",
+         "text": "Give simple description of people, places, objects, pictures, and actions."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract specific information like location, size, status, etc. from a short and simple text."
+        },
+        {
+         "area": "Writing",
+         "text": "Write simple paragraph describing people, places, things, etc. using prepositions of location."
+        }
+       ]
+      },
+      {
+       "title": "Stating Facts and Truths",
+       "domain": "Unit 9",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract factual information from an audio file."
+        },
+        {
+         "area": "Speaking",
+         "text": "Express simple facts using present simple tense."
+        },
+        {
+         "area": "Reading",
+         "text": "Retrieve specific information from a short and simple factual text."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand simple poem."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a fact-based paragraph (describing people, places and animals) using appropriate punctuation marks (full stops, commas, question marks, etc.)."
+        }
+       ]
+      },
+      {
+       "title": "Giving Instructions and Directions",
+       "domain": "Unit 10",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Follow short and simple instructions and directions."
+        },
+        {
+         "area": "Speaking",
+         "text": "Give simple instructions and directions and follow them."
+        },
+        {
+         "area": "Reading",
+         "text": "Get ideas of the content given in the text with the help of visual support."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a set of instructions and directions."
+        }
+       ]
+      },
+      {
+       "title": "Narrating Past Events",
+       "domain": "Unit 11",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to a narrative containing an event."
+        },
+        {
+         "area": "Speaking",
+         "text": "Narrate a short and simple story and an event."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and understand a short and simple story."
+        },
+        {
+         "area": "Reading",
+         "text": "Make simple inferences from reading materials like stories and poems."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and creative story by ordering and completing information."
+        }
+       ]
+      },
+      {
+       "title": "Asking for and Giving Reasons",
+       "domain": "Unit 12",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to a simple spoken description that gives reasons for something."
+        },
+        {
+         "area": "Speaking",
+         "text": "Give reasons in the given conditions."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract specific information from a short and simple text like a story and an email."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short and simple email using connectives like and, but, because, so."
+        }
+       ]
+      },
+      {
+       "title": "Describing People, Places and Things",
+       "domain": "Unit 13",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Get specific information from simple spoken descriptions about people, places and objects."
+        },
+        {
+         "area": "Speaking",
+         "text": "Describe people, places, objects, pictures, and actions."
+        },
+        {
+         "area": "Reading",
+         "text": "Read and extract specific information from a short descriptive text."
+        },
+        {
+         "area": "Reading",
+         "text": "Make simple inferences from reading materials."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short description on a person/place/thing."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Likes and Dislikes",
+       "domain": "Unit 14",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Recognise the expressions expressing likes and dislikes."
+        },
+        {
+         "area": "Speaking",
+         "text": "Participate in a short and simple conversation to express likes and dislikes."
+        },
+        {
+         "area": "Reading",
+         "text": "Read a text to find the specific information and make inferences."
+        },
+        {
+         "area": "Writing",
+         "text": "Write short and simple sentences expressing likes and dislikes."
+        },
+        {
+         "area": "Writing",
+         "text": "Compose a simple poem."
+        }
+       ]
+      },
+      {
+       "title": "Expressing Ability",
+       "domain": "Unit 15",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Extract specific information from audio text related to expressing ability."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer simple questions about ability."
+        },
+        {
+         "area": "Reading",
+         "text": "Extract the required information from factual text."
+        },
+        {
+         "area": "Reading",
+         "text": "Recite, read and understand a short and simple poem."
+        },
+        {
+         "area": "Writing",
+         "text": "Write a short paragraph expressing ability."
+        }
+       ]
+      },
+      {
+       "title": "Agreeing and Disagreeing",
+       "domain": "Unit 16",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Understand and respond to a slow and carefully spoken audio text."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer questions expressing agreement and disagreement."
+        },
+        {
+         "area": "Reading",
+         "text": "Read, understand and respond to a simple reading text."
+        },
+        {
+         "area": "Writing",
+         "text": "rite paragraph expressing argument."
+        }
+       ]
+      },
+      {
+       "title": "Talking about Future Plans",
+       "domain": "Unit 17",
+       "outcomes": [
+        {
+         "area": "Listening",
+         "text": "Respond to the rhymes and the songs having simple structures and rhyming patterns."
+        },
+        {
+         "area": "Speaking",
+         "text": "Ask and answer simple questions to talk about future plans."
+        },
+        {
+         "area": "Reading",
+         "text": "Read the text with acceptable pronunciation at an appropriate speed."
+        },
+        {
+         "area": "Reading",
+         "text": "Read the text and do the comprehension tasks."
+        },
+        {
+         "area": "Writing",
+         "text": "Write letter/message to a friend expressing future plans."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

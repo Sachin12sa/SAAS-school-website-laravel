@@ -514,9 +514,17 @@
                                     <input type="checkbox" name="lock_marks" value="1" class="form-check-input">
                                     Lock marks after saving
                                 </label>
-                                <button type="submit" class="btn btn-danger px-5 fw-semibold">
-                                    <i class="bi bi-floppy-fill me-2"></i>Submit All Marks
-                                </button>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    @if (Auth::user()->user_type != 2)
+                                        <button type="button" id="casPrefillBtn" class="btn btn-outline-success fw-semibold"
+                                            title="Optional: fill the Internal column from each student's CAS (निरन्तर मूल्याङ्कन) subject %. Review, adjust, then submit.">
+                                            <i class="bi bi-magic me-1"></i>Pull CAS Internal
+                                        </button>
+                                    @endif
+                                    <button type="submit" class="btn btn-danger px-5 fw-semibold">
+                                        <i class="bi bi-floppy-fill me-2"></i>Submit All Marks
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -835,6 +843,40 @@
                 const tpl = $('#rcTemplate').length ? $('#rcTemplate').val() : '';
                 if (tpl) url += (url.indexOf('?') !== -1 ? '&' : '?') + 'template_id=' + encodeURIComponent(tpl);
                 window.open(url, '_blank', 'noopener');
+            });
+
+            // ── Optional: prefill Internal column from CAS (निरन्तर मूल्याङ्कन) ──
+            $('#casPrefillBtn').on('click', function() {
+                const btn = $(this);
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Pulling…');
+                $.ajax({
+                    type: 'POST',
+                    url: '{{ url('admin/cas/exam-prefill') }}',
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        exam_id: '{{ request('exam_id') }}',
+                        class_id: '{{ request('class_id') }}',
+                        section_id: '{{ request('section_id') }}',
+                    },
+                    dataType: 'json',
+                    success: function(res) {
+                        let filled = 0;
+                        Object.entries(res.marks || {}).forEach(([key, val]) => {
+                            const input = document.querySelector('input[name="mark[' + key + '][practical_obtained]"]');
+                            if (input && !input.readOnly && input.type !== 'hidden') {
+                                input.value = val;
+                                input.dispatchEvent(new Event('input', { bubbles: true }));
+                                filled++;
+                            }
+                        });
+                        btn.prop('disabled', false).html('<i class="bi bi-magic me-1"></i>Pull CAS Internal');
+                        showAjaxMessage('CAS internal marks filled for ' + filled + ' cell(s) across ' + (res.subjects || 0) + ' subject(s). Review and submit to save.', 'success');
+                    },
+                    error: function(xhr) {
+                        btn.prop('disabled', false).html('<i class="bi bi-magic me-1"></i>Pull CAS Internal');
+                        showAjaxMessage(ajaxErrorMessage(xhr), 'danger');
+                    }
+                });
             });
 
         });
