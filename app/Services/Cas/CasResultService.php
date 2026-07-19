@@ -45,7 +45,7 @@ class CasResultService
         $rows = $outcomes->map(fn ($lo) => [
             'outcome'    => $lo,
             'assessment' => $ratings[$lo->id] ?? null,
-            'effective'  => $ratings[$lo->id]?->effective_rating,
+            'effective'  => ($ratings[$lo->id] ?? null)?->effective_rating,
         ]);
 
         return $this->summarize($rows);
@@ -75,7 +75,7 @@ class CasResultService
             $rows = $unit->activeOutcomes->map(fn ($lo) => [
                 'outcome'    => $lo,
                 'assessment' => $ratings[$lo->id] ?? null,
-                'effective'  => $ratings[$lo->id]?->effective_rating,
+                'effective'  => ($ratings[$lo->id] ?? null)?->effective_rating,
             ]);
             $s = $this->summarize($rows);
             $sum      += $s['sum'];
