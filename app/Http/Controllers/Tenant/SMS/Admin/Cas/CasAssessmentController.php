@@ -9,6 +9,7 @@ use App\Models\Cas\CurriculumUnit;
 use App\Models\ClassModel;
 use App\Models\User;
 use App\Services\Cas\CasResultService;
+use App\Services\Cas\CasSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,7 @@ class CasAssessmentController extends Controller
 
         return view('tenant.sms.admin.cas.assess', [
             'header_title' => 'CAS Assessment Entry',
-            'getClass'     => ClassModel::getClass(),
+            'getClass'     => CasSettings::filterClasses(ClassModel::getClass()),
             'subjects'     => $classId ? $this->subjectsWithUnits($classId) : collect(),
             'units'        => $units,
             'unit'         => $unit,
@@ -58,7 +59,8 @@ class CasAssessmentController extends Controller
             'classId'      => $classId,
             'subjectId'    => $subjectId,
             'sectionId'    => $sectionId,
-            'levels'       => CasAssessment::LEVELS,
+            'levels'       => CasSettings::levelMap(),
+            'supportThreshold' => CasSettings::supportThreshold(),
             'methods'      => CasAssessment::METHODS,
         ]);
     }
@@ -168,7 +170,7 @@ class CasAssessmentController extends Controller
                 ->join('subjects', 'subjects.id', '=', 'curriculum_units.subject_id')
                 ->join('users', 'users.id', '=', 'cas_assessments.student_id')
                 ->where('curriculum_units.class_id', $classId)
-                ->whereRaw('COALESCE(cas_assessments.support_rating, cas_assessments.regular_rating) <= 2')
+                ->whereRaw('COALESCE(cas_assessments.support_rating, cas_assessments.regular_rating) <= ?', [CasSettings::supportThreshold()])
                 ->orderBy('users.roll_number')
                 ->get([
                     'cas_assessments.*',
@@ -181,7 +183,8 @@ class CasAssessmentController extends Controller
 
         return view('tenant.sms.admin.cas.remedial', [
             'header_title' => 'CAS Remedial Worklist',
-            'getClass'     => ClassModel::getClass(),
+            'getClass'     => CasSettings::filterClasses(ClassModel::getClass()),
+            'supportThreshold' => CasSettings::supportThreshold(),
             'classId'      => $classId,
             'rows'         => $rows,
             'session'      => $session,
@@ -203,6 +206,6 @@ class CasAssessmentController extends Controller
         }
         $v = (int) $value;
 
-        return ($v >= 1 && $v <= 4) ? $v : null;
+        return ($v >= 1 && $v <= CasSettings::maxLevel()) ? $v : null;
     }
 }

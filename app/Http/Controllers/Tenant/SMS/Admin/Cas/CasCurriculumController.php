@@ -34,7 +34,7 @@ class CasCurriculumController extends Controller
 
         return view('tenant.sms.admin.cas.curriculum', [
             'header_title' => 'CAS Curriculum',
-            'getClass'     => ClassModel::getClass(),
+            'getClass'     => \App\Services\Cas\CasSettings::filterClasses(ClassModel::getClass()),
             'subjects'     => Subject::where('is_delete', 0)->where('status', 0)->orderBy('name')->get(['id', 'name', 'weekly_periods']),
             'units'        => $units,
             'classId'      => $classId,

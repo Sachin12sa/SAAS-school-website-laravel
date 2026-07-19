@@ -85,7 +85,7 @@ class CasResultService
             return ['unit' => $unit] + $s;
         });
 
-        $percent = $assessed > 0 ? round($sum / (4 * $assessed) * 100, 2) : null;
+        $percent = $assessed > 0 ? round($sum / (CasSettings::maxLevel() * $assessed) * 100, 2) : null;
 
         return [
             'units'    => $unitSummaries,
@@ -180,7 +180,7 @@ class CasResultService
             ->selectRaw('student_id, SUM(COALESCE(support_rating, regular_rating)) as s, COUNT(*) as n')
             ->groupBy('student_id')
             ->get()
-            ->mapWithKeys(fn ($r) => [(int) $r->student_id => round($r->s / (4 * max((int) $r->n, 1)) * 100, 2)])
+            ->mapWithKeys(fn ($r) => [(int) $r->student_id => round($r->s / (CasSettings::maxLevel() * max((int) $r->n, 1)) * 100, 2)])
             ->all();
     }
 
@@ -193,7 +193,7 @@ class CasResultService
         $sum      = (int) $rated->sum('effective');
         $assessed = $rated->count();
         $total    = $rows->count();
-        $percent  = $assessed > 0 ? round($sum / (4 * $assessed) * 100, 2) : null;
+        $percent  = $assessed > 0 ? round($sum / (CasSettings::maxLevel() * $assessed) * 100, 2) : null;
 
         return [
             'rows'     => $rows,
@@ -205,9 +205,10 @@ class CasResultService
         ];
     }
 
-    /** % → letter/GPA/remark via the school's default grade scale. */
+    /** % → letter/GPA/remark via the school's chosen CAS grading system. */
     public function gradeFor(float $percent): array
     {
+        $this->grader->forScale(CasSettings::gradeScaleId());
         $letter = $this->grader->percentageToGrade($percent);
         $band   = collect($this->grader->scaleForClient()['bands'])
             ->first(fn ($b) => $b['name'] === $letter);

@@ -135,11 +135,26 @@ class GradingService
 
     public function calculateGpa(Collection|array $subjectResults): array
     {
-        $results     = collect($subjectResults);
-        $hasNg       = $results->contains(fn ($r) => in_array($r['letter_grade'] ?? null, ['NG', 'Abs'], true));
-        $creditTotal = (float) $results->sum(fn ($r) => (float) ($r['credit_hour'] ?? 0));
+        $results = collect($subjectResults);
+        $hasNg   = $results->contains(fn ($r) => in_array($r['letter_grade'] ?? null, ['NG', 'Abs'], true));
 
-        if ($hasNg || $creditTotal <= 0) {
+        if ($hasNg || $results->isEmpty()) {
+            return ['gpa' => 0.00, 'status' => 'NG'];
+        }
+
+        // The scale's methodology decides HOW subject grade points aggregate.
+        if ($this->methodology() === 'simple') {
+            // Simple Average: every subject counts equally.
+            $gpa = $results->avg(fn ($r) => (float) ($r['grade_point'] ?? 0));
+
+            return ['gpa' => round((float) $gpa, 2), 'status' => 'Graded'];
+        }
+
+        // credit_weighted (NEB) and cgpa: weight by credit hours. gradeSubject()
+        // already resolves credit as (theory+practical credit) with credit_hour
+        // as the fallback, which covers both variants with our data model.
+        $creditTotal = (float) $results->sum(fn ($r) => (float) ($r['credit_hour'] ?? 0));
+        if ($creditTotal <= 0) {
             return ['gpa' => 0.00, 'status' => 'NG'];
         }
 
@@ -148,6 +163,28 @@ class GradingService
         );
 
         return ['gpa' => round($weightedTotal / $creditTotal, 2), 'status' => 'Graded'];
+    }
+
+    /** Methodology cache per scale id for this request. */
+    private array $methodologyCache = [];
+
+    /** The active scale's GPA methodology ('simple' | 'credit_weighted' | 'cgpa'). */
+    private function methodology(): string
+    {
+        $key = $this->scaleId ?? 'default';
+        if (isset($this->methodologyCache[$key])) {
+            return $this->methodologyCache[$key];
+        }
+
+        try {
+            $scale = $this->scaleId !== null
+                ? \App\Models\GradeScale::find($this->scaleId)
+                : \App\Models\GradeScale::defaultScale();
+
+            return $this->methodologyCache[$key] = $scale->methodology ?? 'credit_weighted';
+        } catch (\Throwable) {
+            return $this->methodologyCache[$key] = 'credit_weighted';
+        }
     }
 
     /**

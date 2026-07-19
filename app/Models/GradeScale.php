@@ -17,9 +17,30 @@ class GradeScale extends Model
 
     protected $table = 'grade_scales';
 
+    /** GPA aggregation methodologies the builder offers. */
+    public const METHODOLOGIES = [
+        'simple' => [
+            'label'   => 'Simple Average',
+            'formula' => 'GPA = Σ Grade Points of all subjects ÷ Total No. of Subjects',
+            'hint'    => 'Every subject counts equally — no credit weighting.',
+        ],
+        'credit_weighted' => [
+            'label'   => 'NEB Credit Weighted',
+            'formula' => 'GPA = Σ (GP × (Th Credit + Pr Credit)) ÷ Σ (Th Credit + Pr Credit)',
+            'hint'    => 'NEB style — subjects with more theory + practical credit hours weigh more.',
+        ],
+        'cgpa' => [
+            'label'   => 'CGPA (Total Credit)',
+            'formula' => 'GPA = Σ (Total Credit × Final GP) ÷ Σ Total Credit',
+            'hint'    => 'Weighted by each subject\'s total credit hour.',
+        ],
+    ];
+
     protected $fillable = [
         'tenant_id',
         'name',
+        'description',
+        'methodology',
         'is_default',
         'created_by',
     ];

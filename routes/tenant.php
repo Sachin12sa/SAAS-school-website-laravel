@@ -650,6 +650,12 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::post('generate_position/run', [ExaminationController::class, 'runGeneratePosition'])->name('generate-position.run');
     Route::get('grade_sheet', [ExaminationController::class, 'gradeSheet'])->name('grade-sheet');
 
+    // ── Grading System Builder (Veda-style: systems + methodology + intervals) ──
+    Route::get ('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'index'])->name('grading-system');
+    Route::post('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'store'])->name('grading-system.store');
+    Route::get ('grading-system/{id}/default', [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'setDefault'])->name('grading-system.default');
+    Route::get ('grading-system/{id}/delete',  [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'destroy'])->name('grading-system.delete');
+
     Route::get('marks_grade/list', [ExaminationController::class, 'marks_grade_list'])->name('marks-grade.list');
     Route::post('marks_grade/import-neb', [ExaminationController::class, 'marks_grade_import_neb'])->name('marks-grade.import-neb');
     Route::post('grade_scale/store', [ExaminationController::class, 'grade_scale_store'])->name('grade-scale.store');
@@ -691,6 +697,10 @@ Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->gro
 
     // Optional CAS → exam internal-marks prefill (Marks Register button)
     Route::post  ('exam-prefill', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasExamBridgeController::class, 'prefill'])->name('exam-prefill');
+
+    // School-configurable CAS format: classes, rating levels, grading, threshold
+    Route::get   ('settings', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasSettingsController::class, 'index'])->name('settings');
+    Route::post  ('settings', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasSettingsController::class, 'store'])->name('settings.store');
 });
 
 // ── Staff Payroll & Advanced Finance Reports ────────────────────────────────
