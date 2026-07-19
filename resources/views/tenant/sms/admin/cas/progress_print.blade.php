@@ -31,7 +31,7 @@
 <body>
 <div class="sheet">
     <div class="head">
-        @if(!empty($school['logo']))<img src="{{ url($school['logo']) }}" alt="" style="height:56px; margin-bottom:4px;">@endif
+        @if(!empty($school['logo']))<img src="{{ $school['logo'] }}" alt="" style="height:56px; margin-bottom:4px;">@endif
         <div class="school">{{ $school['name'] }}</div>
         @if(!empty($school['address']))<div class="addr">{{ $school['address'] }}</div>@endif
         <div class="title">प्रगति प्रतिवेदन</div>

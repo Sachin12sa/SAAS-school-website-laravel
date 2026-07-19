@@ -97,6 +97,15 @@ class CasReportController extends Controller
         $student = User::findOrFail($studentId);
         $report  = $this->results->progressReport($studentId, $classId, $session->id);
 
+        // school_logo may be a relative path OR a /storage/... URL — handle both.
+        $rawLogo = SiteSetting::get('school_logo') ?: SiteSetting::get('logo');
+        $logoUrl = '';
+        if ($rawLogo) {
+            $logoUrl = str_starts_with($rawLogo, '/') || str_starts_with($rawLogo, 'http')
+                ? url($rawLogo)
+                : url(\Illuminate\Support\Facades\Storage::url($rawLogo));
+        }
+
         return view('tenant.sms.admin.cas.progress_print', [
             'header_title' => 'प्रगति प्रतिवेदन',
             'student'      => $student,
@@ -105,9 +114,9 @@ class CasReportController extends Controller
             'report'       => $report,
             'overall'      => $this->overallOf($report),
             'school'       => [
-                'name'    => SiteSetting::get('school_name', tenant('name') ?? ''),
+                'name'    => SiteSetting::get('school_name') ?: (tenant('name') ?? ''),
                 'address' => SiteSetting::get('school_address', ''),
-                'logo'    => SiteSetting::get('school_logo', ''),
+                'logo'    => $logoUrl,
             ],
         ]);
     }
