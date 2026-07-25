@@ -156,6 +156,8 @@ Route::middleware('check_feature:website')->group(function () {
 // every other admin page stays reachable so the wizard never traps anyone.
 Route::get('/dashboard', [AdminDashboardController::class, 'index'])
     ->middleware('onboarding.check')->name('dashboard');
+// Birthday wishes — send an in-app + push notification to one person or all of today's
+Route::post('/dashboard/birthday-wish', [AdminDashboardController::class, 'wishBirthday'])->name('dashboard.birthday-wish');
 
 // ── First-login setup wizard (school admin only — see ADMIN_ONLY_PATHS) ───────
 Route::get ('/onboarding',          [\App\Http\Controllers\Tenant\SMS\Admin\OnboardingController::class, 'show'])        ->name('onboarding.show');

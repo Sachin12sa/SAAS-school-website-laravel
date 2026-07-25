@@ -12,10 +12,13 @@ use App\Models\StaffLeaveApplication;
 use App\Models\StudentAttendanceModel;
 use App\Models\StudentFee;
 use App\Models\User;
+use App\Notifications\SchoolAlertNotification;
 use App\Services\Calendar\EventService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Session;
 
 /**
  * Admin dashboard — reformed around what a school office actually needs each
@@ -88,6 +91,32 @@ class AdminDashboardController extends Controller
         // ── Latest notices (quick read) ──────────────────────────────────────
         $recentNotices = NoticeBoardModel::getRecordDashboard();
 
+        // ── Class strength (student count per class) ─────────────────────────
+        $classStrength = ClassModel::query()
+            ->leftJoin('users', function ($join) {
+                $join->on('users.class_id', '=', 'classes.id')
+                    ->where('users.user_type', 3)->where('users.is_delete', 0);
+            })
+            ->where('classes.is_delete', 0)
+            ->select('classes.name', DB::raw('COUNT(users.id) as total'))
+            ->groupBy('classes.id', 'classes.name')
+            ->orderByDesc('total')
+            ->take(8)
+            ->get();
+
+        // ── This month snapshot ──────────────────────────────────────────────
+        $monthSnapshot = [
+            'collected'  => (float) ($money['collected_month'] ?? 0),
+            'pending'    => (float) StudentFee::where('is_delete', 0)
+                ->where('status', '!=', 'paid')
+                ->sum(DB::raw('GREATEST(final_amount - paid_amount, 0)')),
+            'new_admissions' => User::where('user_type', 3)->where('is_delete', 0)
+                ->where('created_at', '>=', now()->startOfMonth())->count(),
+            'attendance_avg' => Schema::hasTable('student_attendances')
+                ? $this->attendanceAvg()
+                : null,
+        ];
+
         return view('tenant.sms.admin.dashboard', compact(
             'stats',
             'currentSession',
@@ -100,7 +129,64 @@ class AdminDashboardController extends Controller
             'eventsUpcoming',
             'recentStudents',
             'recentNotices',
+            'classStrength',
+            'monthSnapshot',
         ));
+    }
+
+    /**
+     * Send a birthday wish (in-app bell + push) to one person, or to everyone
+     * whose birthday is today. Idempotent per day via session so a double-click
+     * doesn't double-notify.
+     */
+    public function wishBirthday(Request $request)
+    {
+        $data = $request->validate([
+            'user_id' => ['nullable', 'integer'],
+            'all'     => ['nullable', 'boolean'],
+        ]);
+
+        $targets = collect();
+        if ($request->boolean('all')) {
+            $targets = $this->birthdays()['today']->pluck('id');
+        } elseif (! empty($data['user_id'])) {
+            $targets = collect([(int) $data['user_id']]);
+        }
+
+        if ($targets->isEmpty()) {
+            return response()->json(['message' => 'No birthday to wish today.'], 422);
+        }
+
+        $wishedKey = 'bday_wished_' . now()->toDateString();
+        $already   = collect(Session::get($wishedKey, []));
+        $toWish    = $targets->reject(fn ($id) => $already->contains($id))->values();
+
+        if ($toWish->isEmpty()) {
+            return response()->json(['message' => 'Already wished today.', 'wished' => 0]);
+        }
+
+        $school = \App\Models\SiteSetting::get('school_name', tenant('name') ?? 'your school');
+        $users  = User::whereIn('id', $toWish)->where('is_delete', 0)->get();
+
+        foreach ($users as $u) {
+            $first = trim(explode(' ', $u->name)[0] ?? $u->name);
+            $u->notify(new SchoolAlertNotification(
+                category: 'general',
+                title:    '🎂 Happy Birthday, ' . $first . '!',
+                body:     'Wishing you a wonderful day from ' . $school . '. Have a great year ahead!',
+                icon:     'bi-gift-fill',
+                tone:     'success',
+            ));
+        }
+
+        Session::put($wishedKey, $already->merge($users->pluck('id'))->unique()->values()->all());
+
+        return response()->json([
+            'message' => $users->count() === 1
+                ? 'Birthday wish sent to ' . $users->first()->name . ' 🎉'
+                : 'Birthday wishes sent to ' . $users->count() . ' people 🎉',
+            'wished'  => $users->count(),
+        ]);
     }
 
     // ── Builders ─────────────────────────────────────────────────────────────
@@ -113,6 +199,22 @@ class AdminDashboardController extends Controller
 
         $daysLeft = $expiry ? now()->startOfDay()->diffInDays($expiry->copy()->startOfDay(), false) : null;
 
+        // Plan usage vs limits (students / staff) — 0 limit = unlimited.
+        $usage = [];
+        if ($plan) {
+            foreach ([
+                ['Students', User::getTotalUser(3), (int) ($plan->student_limit ?? 0)],
+                ['Staff',    User::getTotalUser(2), (int) ($plan->staff_limit ?? 0)],
+            ] as [$label, $used, $limit]) {
+                $usage[] = [
+                    'label'   => $label,
+                    'used'    => $used,
+                    'limit'   => $limit,
+                    'percent' => $limit > 0 ? min(100, (int) round($used * 100 / $limit)) : null,
+                ];
+            }
+        }
+
         return [
             'plan_name'  => $plan?->name ?? ($tenant?->plan ? ucfirst($tenant->plan) : 'No plan'),
             'status'     => $tenant?->subscriptionStatus() ?? 'unknown',
@@ -121,6 +223,7 @@ class AdminDashboardController extends Controller
             'days_left'  => $daysLeft,
             'expiring_soon' => $daysLeft !== null && $daysLeft >= 0 && $daysLeft <= 14,
             'expired'    => $daysLeft !== null && $daysLeft < 0,
+            'usage'      => $usage,
         ];
     }
 
@@ -175,6 +278,7 @@ class AdminDashboardController extends Controller
             }
 
             $entry = [
+                'id'       => $p->id,
                 'name'     => trim($p->name . ' ' . ($p->last_name ?? '')),
                 'role'     => match ((int) $p->user_type) { 1 => 'Admin', 2 => 'Staff', 3 => 'Student', 4 => 'Parent', default => 'Member' },
                 'photo'    => $p->profileUrl(),
@@ -190,6 +294,19 @@ class AdminDashboardController extends Controller
             'today'    => $todayList->sortBy('name')->values(),
             'upcoming' => $upcoming->sortBy(fn ($e) => $e['date']->timestamp)->take(8)->values(),
         ];
+    }
+
+    /** Average daily present-rate over the last 30 days. */
+    private function attendanceAvg(): ?int
+    {
+        $rows = StudentAttendanceModel::where('attendance_date', '>=', now()->subDays(30)->toDateString())
+            ->get(['attendance_type']);
+        if ($rows->isEmpty()) {
+            return null;
+        }
+        $present = $rows->whereIn('attendance_type', [1, 3, 4])->count();
+
+        return (int) round($present * 100 / $rows->count());
     }
 
     private function needsAttention(int $overdueFees): array
