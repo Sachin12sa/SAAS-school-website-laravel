@@ -211,6 +211,20 @@ class LandingController extends Controller
         return view('central.landing_docs', compact('section', 'footer', 'landingSettings'));
     }
 
+    /** SEO cornerstone page for a targeted search cluster (/solutions/{slug}). */
+    public function solution(string $slug)
+    {
+        $page = \App\Support\SolutionPages::find($slug);
+        abort_if($page === null, 404);
+
+        $footer          = LandingSection::where('key', 'footer')->first();
+        $landingSettings = $this->landingSettings();
+        $related         = collect(\App\Support\SolutionPages::index())
+            ->reject(fn ($p) => $p['slug'] === $slug)->values();
+
+        return view('central.landing_solution', compact('page', 'related', 'footer', 'landingSettings'));
+    }
+
     public function sitemap()
     {
         $urls = collect([
@@ -225,6 +239,10 @@ class LandingController extends Controller
             route('landing.faqs'),
             route('landing.contact'),
         ]);
+
+        foreach (\App\Support\SolutionPages::slugs() as $slug) {
+            $urls->push(route('landing.solution', $slug));
+        }
 
         foreach (array_keys(\App\Support\DocsCatalog::guides()) as $slug) {
             $urls->push(route('landing.docs.show', $slug));

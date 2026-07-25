@@ -42,6 +42,7 @@ Route::get('/modules', [LandingController::class, 'modules'])->name('landing.mod
 Route::get('/plans', [LandingController::class, 'plans'])->name('landing.plans');
 Route::get('/getting-started', [LandingController::class, 'docs'])->name('landing.docs');
 Route::get('/faqs', [LandingController::class, 'faqs'])->name('landing.faqs');
+Route::get('/solutions/{slug}', [LandingController::class, 'solution'])->name('landing.solution');
 Route::get('/docs', [LandingController::class, 'docsHub'])->name('landing.docs.hub');
 Route::get('/docs/{slug}', [LandingController::class, 'docsShow'])->name('landing.docs.show');
 Route::get('/contact', [LandingController::class, 'contact'])->name('landing.contact');

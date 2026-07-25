@@ -25,8 +25,21 @@
     // required and must always point at the real pages, even if old CMS
     // content still stores '#' placeholders. Strip any CMS Legal group and
     // append the canonical one.
+    // SEO solution pages — linked site-wide from the footer so Google discovers
+    // and ranks them, and visitors can browse by need. Merged into the Product
+    // group to keep the footer at three tidy columns.
+    $solutionLinks = collect(\App\Support\SolutionPages::index())
+        ->map(fn ($s) => ['label' => $s['keyword'], 'url' => route('landing.solution', $s['slug'])])
+        ->all();
+
     $footerLinks = collect($footerLinks)
         ->reject(fn ($group) => strtolower($group['group'] ?? '') === 'legal')
+        ->map(function ($group) use ($solutionLinks) {
+            if (strtolower($group['group'] ?? '') === 'product') {
+                $group['links'] = array_merge($group['links'] ?? [], $solutionLinks);
+            }
+            return $group;
+        })
         ->push(['group' => 'Legal', 'links' => [
             ['label' => 'Privacy Policy', 'url' => route('landing.privacy')],
             ['label' => 'Terms of Service', 'url' => route('landing.terms')],
