@@ -1,256 +1,299 @@
 @extends('tenant.sms.layouts.app')
 
-@section('page-title', 'Admin Dashboard')
+@section('page-title', 'Dashboard')
 
 @php
-    $stats = $stats ?? [];
-    $feeStats = $feeStats ?? [];
+    use Illuminate\Support\Str;
     $hour = now()->hour;
-    $greeting = $hour < 12 ? 'Good Morning' : ($hour < 17 ? 'Good Afternoon' : 'Good Evening');
-    $statCards = [
-        ['label' => 'Students', 'value' => $stats['students'] ?? 0, 'icon' => 'bi-people-fill', 'tone' => 'blue', 'url' => route('admin.students.index')],
-        ['label' => 'Staff', 'value' => $stats['teachers'] ?? 0, 'icon' => 'bi-person-workspace', 'tone' => 'green', 'url' => route('admin.employees.index')],
-        ['label' => 'Parents', 'value' => $stats['parents'] ?? 0, 'icon' => 'bi-house-heart-fill', 'tone' => 'rose', 'url' => route('admin.parents.index')],
-        ['label' => 'Classes', 'value' => $stats['classes'] ?? 0, 'icon' => 'bi-building-fill', 'tone' => 'cyan', 'url' => route('admin.sms.classes.index')],
-        ['label' => 'Fee Collected', 'value' => 'Rs. '.number_format((float) ($feeStats['collected'] ?? 0), 0), 'icon' => 'bi-cash-coin', 'tone' => 'amber', 'url' => route('admin.fee.list')],
-        ['label' => 'Overdue Fees', 'value' => $feeStats['overdue'] ?? 0, 'icon' => 'bi-exclamation-triangle-fill', 'tone' => 'violet', 'url' => route('admin.fee.list', ['status' => 'overdue'])],
-    ];
+    $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
+    $adminName = auth()->user()->name ?? 'Admin';
+    $money = $money ?? [];
+    $rs = fn ($v) => 'Rs. ' . number_format((float) $v, 0);
+
+    // Quick actions — the things done every day
     $quickActions = [
-        ['label' => 'Add Student', 'icon' => 'bi-person-plus-fill', 'url' => route('admin.students.create')],
-        ['label' => 'Attendance', 'icon' => 'bi-person-check-fill', 'url' => route('admin.attendance.student')],
-        ['label' => 'Add Homework', 'icon' => 'bi-journal-plus', 'url' => route('admin.homework.create')],
-        ['label' => 'Post Notice', 'icon' => 'bi-megaphone-fill', 'url' => route('admin.communicate.notice_board.add')],
-        ['label' => 'Fee Collection', 'icon' => 'bi-receipt', 'url' => route('admin.fee.list')],
-        ['label' => 'Exam Setup', 'icon' => 'bi-mortarboard-fill', 'url' => route('admin.examination.exam.list')],
+        ['label' => 'Mark Attendance', 'url' => route('admin.attendance.student')],
+        ['label' => 'Add Student',     'url' => route('admin.students.create')],
+        ['label' => 'Collect Fee',     'url' => route('admin.fee.list')],
+        ['label' => 'Post Notice',     'url' => route('admin.communicate.notice_board.add')],
     ];
 @endphp
 
 @section('style')
 <style>
-    .admin-dash {
-        --dash-bg:transparent; --dash-surface:var(--vs-glass-bg); --dash-soft:rgba(255,255,255,.34); --dash-border:var(--vs-glass-border);
-        --dash-text:#0f172a; --dash-muted:#52647b; --dash-track:rgba(255,255,255,.52);
-        min-height:calc(100vh - var(--navbar-height, 60px)); padding:24px; color:var(--dash-text); background:var(--dash-bg);
-    }
-    html.dark .admin-dash {
-        --dash-bg:transparent; --dash-surface:rgba(15,23,42,.76); --dash-soft:rgba(255,255,255,.06);
-        --dash-border:rgba(255,255,255,.12); --dash-text:#f8fafc; --dash-muted:rgba(255,255,255,.67); --dash-track:rgba(255,255,255,.1);
-    }
-    .dash-head,.hero,.metric-grid,.main-grid,.lower-grid,.plan-grid { display:grid; gap:16px; }
-    .dash-head { grid-template-columns:1fr auto; align-items:center; margin-bottom:18px; }
-    .dash-head h1 { margin:0; font-size:1.6rem; font-weight:800; }
-    .dash-muted { color:var(--dash-muted); }
-    .hero { grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:24px; border-radius:8px; color:#fff;
-        background:linear-gradient(135deg,#155eef,#0f766e); box-shadow:0 14px 32px rgba(15,23,42,.18); margin-bottom:18px; }
-    .hero h2 { margin:0 0 5px; font-size:1.4rem; font-weight:800; }
-    .hero-actions,.quick-actions,.feature-list { display:flex; flex-wrap:wrap; gap:10px; }
-    .hero a,.quick-actions a { text-decoration:none; }
-    .hero-btn { min-height:38px; padding:0 14px; display:inline-flex; align-items:center; gap:8px; border-radius:7px; color:#fff; border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.12); font-weight:700; }
-    .hero-btn.light { background:#fff; color:#155eef; }
-    .metric-grid { grid-template-columns:repeat(6,minmax(0,1fr)); margin-bottom:18px; }
-    .card {
-        background:var(--dash-surface);
-        border:1px solid var(--dash-border);
-        border-radius:8px;
-        box-shadow:var(--vs-glass-shadow);
-        backdrop-filter:blur(22px) saturate(180%);
-        -webkit-backdrop-filter:blur(22px) saturate(180%);
-        color:var(--dash-text);
-    }
-    .metric { padding:16px; display:grid; gap:12px; text-decoration:none; }
-    .metric-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-    .metric-icon { width:42px; height:42px; border-radius:8px; display:grid; place-items:center; }
-    .tone-blue .metric-icon{color:#2563eb;background:#dbeafe}.tone-green .metric-icon{color:#16a34a;background:#dcfce7}.tone-rose .metric-icon{color:#e11d48;background:#ffe4e6}.tone-cyan .metric-icon{color:#0891b2;background:#cffafe}.tone-amber .metric-icon{color:#d97706;background:#fef3c7}.tone-violet .metric-icon{color:#7c3aed;background:#ede9fe}
-    .metric strong { display:block; font-size:1.45rem; color:var(--dash-text); }
-    .metric span { color:var(--dash-muted); font-weight:700; }
-    .main-grid { grid-template-columns:minmax(0,1.25fr) minmax(360px,.8fr); margin-bottom:18px; }
-    .chart-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,.7fr); }
-    .card-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:16px 18px; border-bottom:1px solid var(--dash-border); }
-    .card-head h3 { margin:0; font-size:1rem; font-weight:800; }
-    .card-body { padding:18px; }
-    .quick-actions a { min-height:42px; padding:0 12px; color:#0891b2; background:rgba(255,255,255,.24); border:1px solid var(--dash-border); border-radius:7px; display:inline-flex; align-items:center; gap:8px; font-weight:700; }
-    .plan-grid { grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:16px; }
-    .usage small { display:flex; justify-content:space-between; gap:8px; color:var(--dash-muted); font-weight:700; }
-    .usage-track { height:8px; margin-top:8px; border-radius:999px; overflow:hidden; background:var(--dash-track); }
-    .usage-fill { height:100%; background:#0f766e; }
-    .feature-pill { padding:7px 10px; border-radius:999px; background:var(--dash-soft); border:1px solid var(--dash-border); font-size:.78rem; font-weight:700; }
-    .lower-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(280px,.72fr); }
-    .list-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:13px 18px; border-bottom:1px solid var(--dash-border); }
-    .list-row:last-child { border-bottom:0; }
-    .list-row strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .class-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; margin-bottom:14px; }
-    .class-track { grid-column:1/-1; height:8px; background:var(--dash-track); border-radius:999px; overflow:hidden; }
-    .class-fill { height:100%; background:#2563eb; }
-    @media(max-width:1280px){.metric-grid{grid-template-columns:repeat(3,1fr)}.main-grid,.lower-grid{grid-template-columns:1fr}.chart-grid{grid-template-columns:1fr}}
-    @media(max-width:768px){.admin-dash{padding:16px}.dash-head,.hero{grid-template-columns:1fr}.metric-grid,.plan-grid{grid-template-columns:1fr}}
+    .db { --card:#fff; --line:#e7ebf0; --ink:#0f172a; --muted:#64748b; --soft:#f8fafc; --accent:#1d4ed8;
+          padding:22px; color:var(--ink); max-width:1320px; margin:0 auto; }
+    html.dark .db { --card:rgba(255,255,255,.04); --line:rgba(255,255,255,.1); --ink:#f1f5f9; --muted:rgba(255,255,255,.6); --soft:rgba(255,255,255,.03); --accent:#60a5fa; }
+
+    .db a { text-decoration:none; color:inherit; }
+    .db-card { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+    .db-h { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 .1rem; }
+
+    /* Greeting */
+    .db-hi { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+    .db-hi h1 { font-size:1.5rem; font-weight:700; margin:0; }
+    .db-hi .sub { color:var(--muted); font-size:.9rem; margin-top:2px; }
+
+    /* Subscription banner */
+    .db-sub { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:14px 18px; margin-bottom:18px; }
+    .db-sub .plan { font-size:1.05rem; font-weight:700; }
+    .db-sub .meta { color:var(--muted); font-size:.85rem; }
+    .db-sub .pill { font-size:.72rem; font-weight:800; padding:.2rem .7rem; border-radius:999px; }
+    .db-sub.warn { border-color:#f59e0b; background:rgba(245,158,11,.06); }
+    .db-sub.danger { border-color:#dc2626; background:rgba(220,38,38,.06); }
+    .db-days { font-size:1.9rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
+    .db-days small { font-size:.72rem; font-weight:700; color:var(--muted); display:block; text-transform:uppercase; letter-spacing:.04em; }
+
+    /* Stat row */
+    .db-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+    .db-stat { padding:14px 16px; }
+    .db-stat .v { font-size:1.6rem; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; }
+    .db-stat .l { color:var(--muted); font-size:.8rem; margin-top:2px; }
+    .db-stat .x { font-size:.74rem; margin-top:4px; }
+
+    /* Two-column layout */
+    .db-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:16px; align-items:start; }
+    @media (max-width:900px){ .db-grid { grid-template-columns:1fr; } }
+    .db-sec { padding:16px 18px; margin-bottom:16px; }
+    .db-sec-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+    .db-sec-h h2 { font-size:1rem; font-weight:700; margin:0; }
+    .db-sec-h a { font-size:.78rem; color:var(--accent); font-weight:600; }
+
+    /* Birthdays */
+    .bday { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+    .bday:last-child { border-bottom:0; }
+    .bday .av { width:38px; height:38px; border-radius:50%; object-fit:cover; flex-shrink:0; background:var(--soft); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--accent); font-size:.85rem; }
+    .bday .nm { font-weight:600; font-size:.9rem; }
+    .bday .rl { color:var(--muted); font-size:.75rem; }
+    .bday .when { margin-left:auto; text-align:right; font-size:.75rem; color:var(--muted); }
+    .bday .when b { color:var(--ink); font-size:.82rem; }
+    .bday-today { background:linear-gradient(90deg, rgba(29,78,216,.06), transparent); border-radius:8px; padding-left:8px; }
+    .cake { font-size:1.1rem; }
+
+    /* Action items */
+    .db-todo { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width:520px){ .db-todo { grid-template-columns:1fr; } }
+    .todo { display:block; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--soft); }
+    .todo:hover { border-color:var(--accent); }
+    .todo .n { font-size:1.5rem; font-weight:800; font-variant-numeric:tabular-nums; }
+    .todo .t { color:var(--muted); font-size:.8rem; }
+    .todo.hot { border-color:#dc2626; background:rgba(220,38,38,.05); }
+    .todo.hot .n { color:#dc2626; }
+    .todo.zero { opacity:.55; }
+    .todo.zero .n { color:#16a34a; }
+
+    /* Lists */
+    .db-list { margin:0; padding:0; }
+    .db-list li { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); list-style:none; }
+    .db-list li:last-child { border-bottom:0; }
+    .db-list .main { font-weight:600; font-size:.88rem; }
+    .db-list .side { margin-left:auto; color:var(--muted); font-size:.78rem; text-align:right; }
+    .db-empty { color:var(--muted); font-size:.85rem; padding:14px 0; text-align:center; }
+    .db-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); flex-shrink:0; }
+
+    /* Quick actions */
+    .db-qa { display:flex; flex-wrap:wrap; gap:10px; }
+    .qa { padding:12px 16px; text-align:center; border:1px solid var(--line); border-radius:10px; font-weight:600; font-size:.88rem; background:var(--card); }
+    .qa:hover { border-color:var(--accent); color:var(--accent); }
 </style>
 @endsection
 
 @section('content')
-<section class="admin-dash">
-    <div class="dash-head">
+<div class="db">
+
+    {{-- Greeting + quick actions --}}
+    <div class="db-hi">
         <div>
-            <h1>Admin Dashboard</h1>
-            <div class="dash-muted">{{ bs_date(now(), 'd M Y') }}@if($currentSession) · Academic session {{ $currentSession->name }}@endif</div>
+            <h1>{{ $greeting }}, {{ Str::of($adminName)->explode(' ')->first() }}</h1>
+            <div class="sub">{{ bs_date(now(), 'd M Y') }} ({{ now()->format('D, d M Y') }}){{ $currentSession ? ' · Session '.$currentSession->name : '' }}</div>
+        </div>
+        <div class="db-qa">
+            @foreach($quickActions as $qa)
+                <a class="qa" href="{{ $qa['url'] }}">{{ $qa['label'] }}</a>
+            @endforeach
         </div>
     </div>
 
-    <div class="hero">
+    {{-- Subscription --}}
+    @php $sub = $subscription; @endphp
+    <div class="db-card db-sub {{ $sub['expired'] ? 'danger' : ($sub['expiring_soon'] ? 'warn' : '') }}">
         <div>
-            <h2>{{ $greeting }}, {{ auth()->user()->name ?? 'Admin' }}</h2>
-            <div style="opacity:.82">Live school operations, finance, attendance, and plan coverage in one place.</div>
-        </div>
-        <div class="hero-actions">
-            <a class="hero-btn light" href="{{ route('admin.attendance.student') }}"><i class="bi bi-person-check-fill"></i>Mark Attendance</a>
-            <a class="hero-btn" href="{{ route('admin.communicate.notice_board.add') }}"><i class="bi bi-megaphone-fill"></i>Post Notice</a>
-        </div>
-    </div>
-
-    <div class="metric-grid">
-        @foreach($statCards as $card)
-            <a href="{{ $card['url'] }}" class="card metric tone-{{ $card['tone'] }}">
-                <div class="metric-top"><span>{{ $card['label'] }}</span><span class="metric-icon"><i class="bi {{ $card['icon'] }}"></i></span></div>
-                <strong>{{ is_numeric($card['value']) ? number_format($card['value']) : $card['value'] }}</strong>
-            </a>
-        @endforeach
-    </div>
-
-    <div class="main-grid">
-        <article class="card">
-            <div class="card-head"><h3>School Trends</h3><span class="dash-muted">Real system data</span></div>
-            <div class="card-body chart-grid">
-                <div id="collectionsChart"></div>
-                <div id="attendanceChart"></div>
+            <div class="plan">{{ $sub['plan_name'] }}
+                <span class="pill" style="background:{{ $sub['badge']['bg'] }};color:{{ $sub['badge']['color'] }}">{{ $sub['badge']['label'] }}</span>
             </div>
-        </article>
-
-        <article class="card">
-            <div class="card-head">
-                <h3>{{ $plan?->name ?? 'No Active Plan' }}</h3>
-                @if($subscriptionBadge)
-                    <span class="badge" style="background:{{ $subscriptionBadge['bg'] }};color:{{ $subscriptionBadge['color'] }}">{{ $subscriptionBadge['label'] }}</span>
+            <div class="meta">
+                @if($sub['expiry'])
+                    {{ $sub['expired'] ? 'Expired on' : 'Renews / expires on' }} {{ bs_date($sub['expiry'], 'd M Y') }} ({{ $sub['expiry']->format('d M Y') }})
+                @else
+                    No expiry date set
                 @endif
             </div>
-            <div class="card-body">
-                <div class="dash-muted">
-                    @if($plan)
-                        {{ $plan->periodLabel() }} · {{ count($plan->features ?? []) }} enabled modules
-                        @if(tenant('subscription_expiry')) · expires @bsDate(tenant('subscription_expiry'), 'd M Y') @endif
-                    @else
-                        This school has no active plan assigned.
-                    @endif
-                </div>
-                <div class="plan-grid">
-                    @foreach($planUsage as $row)
-                        @php $pct = $row['limit'] > 0 ? min(100, round(($row['used'] / $row['limit']) * 100)) : 0; @endphp
-                        <div class="usage">
-                            <small><span>{{ $row['label'] }}</span><span>{{ $row['used'] }}/{{ $row['limit'] ?: '∞' }}</span></small>
-                            <div class="usage-track"><div class="usage-fill" style="width:{{ $row['limit'] ? $pct : 100 }}%"></div></div>
+        </div>
+        <div style="text-align:right">
+            @if($sub['days_left'] !== null)
+                @if($sub['expired'])
+                    <div class="db-days" style="color:#dc2626">{{ abs($sub['days_left']) }}<small>days overdue</small></div>
+                @else
+                    <div class="db-days" style="{{ $sub['expiring_soon'] ? 'color:#f59e0b' : '' }}">{{ $sub['days_left'] }}<small>days left</small></div>
+                @endif
+            @endif
+        </div>
+    </div>
+
+    {{-- Today at a glance --}}
+    <div class="db-stats">
+        <a class="db-card db-stat" href="{{ route('admin.students.index') }}">
+            <div class="v">{{ number_format($stats['students'] ?? 0) }}</div>
+            <div class="l">Students</div>
+        </a>
+        <a class="db-card db-stat" href="{{ route('admin.employees.index') }}">
+            <div class="v">{{ number_format($stats['teachers'] ?? 0) }}</div>
+            <div class="l">Staff</div>
+        </a>
+        <a class="db-card db-stat" href="{{ route('admin.attendance.student') }}">
+            @if($attendanceToday['taken'])
+                <div class="v">{{ $attendanceToday['percent'] }}%</div>
+                <div class="l">Present today</div>
+                <div class="x" style="color:var(--muted)">{{ $attendanceToday['present'] }}/{{ $attendanceToday['marked'] }} marked{{ $attendanceToday['absent'] ? ' · '.$attendanceToday['absent'].' absent' : '' }}</div>
+            @else
+                <div class="v" style="color:#f59e0b">—</div>
+                <div class="l">Attendance today</div>
+                <div class="x" style="color:#f59e0b">Not taken yet</div>
+            @endif
+        </a>
+        <a class="db-card db-stat" href="{{ route('admin.fee.list') }}">
+            <div class="v">{{ $rs($money['collected_today'] ?? 0) }}</div>
+            <div class="l">Collected today</div>
+            <div class="x" style="color:var(--muted)">{{ $rs($money['collected_month'] ?? 0) }} this month</div>
+        </a>
+        <a class="db-card db-stat" href="{{ route('admin.fee.list', ['status' => 'overdue']) }}">
+            <div class="v" style="{{ ($money['overdue_count'] ?? 0) ? 'color:#dc2626' : '' }}">{{ number_format($money['overdue_count'] ?? 0) }}</div>
+            <div class="l">Overdue fees</div>
+            @if(($money['overdue_amount'] ?? 0) > 0)<div class="x" style="color:#dc2626">{{ $rs($money['overdue_amount']) }} outstanding</div>@endif
+        </a>
+    </div>
+
+    <div class="db-grid">
+        {{-- LEFT column --}}
+        <div>
+            {{-- Birthdays --}}
+            <div class="db-card db-sec">
+                <div class="db-sec-h"><h2><span class="cake">🎂</span> Birthdays</h2></div>
+                @if($birthdays['today']->isEmpty() && $birthdays['upcoming']->isEmpty())
+                    <div class="db-empty">No birthdays in the next 7 days.</div>
+                @else
+                    @foreach($birthdays['today'] as $b)
+                        <div class="bday bday-today">
+                            @if($b['photo'])<img class="av" src="{{ $b['photo'] }}" alt="">@else<span class="av">{{ strtoupper(substr($b['name'],0,1)) }}</span>@endif
+                            <div>
+                                <div class="nm">{{ $b['name'] }}</div>
+                                <div class="rl">{{ $b['role'] }}</div>
+                            </div>
+                            <div class="when"><b>Today 🎉</b><br>turns {{ $b['turning'] }}</div>
                         </div>
                     @endforeach
+                    @foreach($birthdays['upcoming'] as $b)
+                        <div class="bday">
+                            @if($b['photo'])<img class="av" src="{{ $b['photo'] }}" alt="">@else<span class="av">{{ strtoupper(substr($b['name'],0,1)) }}</span>@endif
+                            <div>
+                                <div class="nm">{{ $b['name'] }}</div>
+                                <div class="rl">{{ $b['role'] }}</div>
+                            </div>
+                            <div class="when"><b>{{ $b['date']->isTomorrow() ? 'Tomorrow' : $b['date']->format('D, d M') }}</b><br>turns {{ $b['turning'] }}</div>
+                        </div>
+                    @endforeach
+                @endif
+            </div>
+
+            {{-- Needs attention --}}
+            <div class="db-card db-sec">
+                <div class="db-sec-h"><h2>Needs attention</h2></div>
+                <div class="db-todo">
+                    <a class="todo {{ ($needsAttention['overdue_fees'] ?? 0) ? 'hot' : 'zero' }}" href="{{ route('admin.fee.list', ['status' => 'overdue']) }}">
+                        <div class="n">{{ $needsAttention['overdue_fees'] ?? 0 }}</div>
+                        <div class="t">Overdue fees</div>
+                    </a>
+                    <a class="todo {{ ($needsAttention['enquiries'] ?? 0) ? '' : 'zero' }}" href="{{ route('admin.reception.enquiries') }}">
+                        <div class="n">{{ $needsAttention['enquiries'] ?? 0 }}</div>
+                        <div class="t">Admission enquiries</div>
+                    </a>
+                    @if(Route::has('admin.payroll.leaves'))
+                    <a class="todo {{ ($needsAttention['leaves'] ?? 0) ? '' : 'zero' }}" href="{{ route('admin.payroll.leaves') }}">
+                        <div class="n">{{ $needsAttention['leaves'] ?? 0 }}</div>
+                        <div class="t">Pending leave requests</div>
+                    </a>
+                    @endif
+                    <a class="todo {{ ($needsAttention['complaints'] ?? 0) ? '' : 'zero' }}" href="{{ route('admin.reception.complaints') }}">
+                        <div class="n">{{ $needsAttention['complaints'] ?? 0 }}</div>
+                        <div class="t">Open complaints</div>
+                    </a>
                 </div>
-                <div class="feature-list mt-4">
-                    @forelse($planFeatures->take(12) as $feature)
-                        <span class="feature-pill">{{ $feature['label'] }}</span>
+            </div>
+
+            {{-- Recent admissions --}}
+            <div class="db-card db-sec">
+                <div class="db-sec-h"><h2>Recent admissions</h2><a href="{{ route('admin.students.index') }}">All students</a></div>
+                <ul class="db-list">
+                    @forelse($recentStudents as $s)
+                        <li>
+                            <span class="db-dot"></span>
+                            <span class="main">{{ trim($s->name.' '.($s->last_name ?? '')) }}</span>
+                            <span class="side">{{ $s->myClass->name ?? '—' }} · {{ bs_date($s->created_at, 'd M') }}</span>
+                        </li>
                     @empty
-                        <span class="dash-muted">No features enabled.</span>
+                        <li class="db-empty">No new students yet.</li>
                     @endforelse
-                </div>
+                </ul>
             </div>
-        </article>
-    </div>
+        </div>
 
-    <div class="main-grid">
-        <article class="card">
-            <div class="card-head"><h3>Quick Actions</h3></div>
-            <div class="card-body quick-actions">
-                @foreach($quickActions as $action)
-                    <a href="{{ $action['url'] }}"><i class="bi {{ $action['icon'] }}"></i>{{ $action['label'] }}</a>
-                @endforeach
+        {{-- RIGHT column --}}
+        <div>
+            {{-- Today's events --}}
+            <div class="db-card db-sec">
+                <div class="db-sec-h"><h2>Today</h2></div>
+                @if($eventsToday->isEmpty())
+                    <div class="db-empty">Nothing scheduled today.</div>
+                @else
+                    <ul class="db-list">
+                        @foreach($eventsToday as $e)
+                            <li><span class="db-dot" style="background:{{ $e['color'] ?? 'var(--accent)' }}"></span>
+                                <span class="main">{{ $e['title'] ?? 'Event' }}</span></li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
-        </article>
-        <article class="card">
-            <div class="card-head"><h3>Enrollment by Class</h3></div>
-            <div class="card-body">
-                @php $maxClass = max((int) ($classEnrollment->max('students_count') ?? 0), 1); @endphp
-                @forelse($classEnrollment as $class)
-                    <div class="class-row">
-                        <strong>{{ $class->name }}</strong><span>{{ $class->students_count }}</span>
-                        <div class="class-track"><div class="class-fill" style="width:{{ round(($class->students_count / $maxClass) * 100) }}%"></div></div>
-                    </div>
-                @empty
-                    <span class="dash-muted">No class enrollment yet.</span>
-                @endforelse
-            </div>
-        </article>
-    </div>
 
-    <div class="lower-grid">
-        <article class="card">
-            <div class="card-head"><h3>Recent Students</h3></div>
-            @forelse($recentStudents as $student)
-                <div class="list-row"><div><strong>{{ $student->name }} {{ $student->last_name }}</strong><span class="dash-muted">{{ $student->admission_number ?: 'No admission number' }}</span></div><span class="dash-muted">@bsDate($student->created_at, 'short')</span></div>
-            @empty <div class="card-body dash-muted">No students added yet.</div> @endforelse
-        </article>
-        <article class="card">
-            <div class="card-head"><h3>Recent Homework</h3></div>
-            @forelse($recentHomework as $homework)
-                <div class="list-row"><div><strong>{{ $homework->title }}</strong><span class="dash-muted">{{ $homework->classRoom->name ?? 'Class' }} · {{ $homework->subject->name ?? 'Subject' }}</span></div><span class="dash-muted">@bsDate($homework->submission_date, 'short')</span></div>
-            @empty <div class="card-body dash-muted">No homework assigned yet.</div> @endforelse
-        </article>
-        <article class="card">
-            <div class="card-head"><h3>Upcoming Events</h3></div>
-            @forelse($dashboardEvents as $event)
-                <div class="list-row"><div><strong>{{ $event['title'] ?? 'Event' }}</strong><span class="dash-muted">{{ $event['source_label'] ?? 'Calendar' }}</span></div><span class="dash-muted">@bsDate($event['start'], 'short')</span></div>
-            @empty <div class="card-body dash-muted">No upcoming events.</div> @endforelse
-        </article>
+            {{-- Upcoming --}}
+            <div class="db-card db-sec">
+                <div class="db-sec-h"><h2>Coming up</h2></div>
+                @if($eventsUpcoming->isEmpty())
+                    <div class="db-empty">No upcoming events.</div>
+                @else
+                    <ul class="db-list">
+                        @foreach($eventsUpcoming as $e)
+                            <li><span class="db-dot" style="background:{{ $e['color'] ?? 'var(--accent)' }}"></span>
+                                <span class="main">{{ $e['title'] ?? 'Event' }}</span>
+                                <span class="side">{{ isset($e['start']) ? \Carbon\Carbon::parse($e['start'])->format('D, d M') : '' }}</span></li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+
+            {{-- Notices --}}
+            <div class="db-card db-sec">
+                <div class="db-sec-h"><h2>Latest notices</h2><a href="{{ route('admin.communicate.notice_board.add') }}">Post</a></div>
+                <ul class="db-list">
+                    @forelse($recentNotices as $n)
+                        <li><span class="db-dot" style="background:#f59e0b"></span>
+                            <span class="main">{{ Str::limit($n->title ?? 'Notice', 40) }}</span>
+                            <span class="side">{{ $n->created_at ? bs_date($n->created_at, 'd M') : '' }}</span></li>
+                    @empty
+                        <li class="db-empty">No notices yet.</li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
     </div>
-</section>
+</div>
 @endsection
-
-@push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const chartTheme = () => {
-        const dark = document.documentElement.classList.contains('dark');
-        return {
-            text: dark ? '#e5e7eb' : '#475467',
-            grid: dark ? 'rgba(255,255,255,.1)' : '#e5e7eb',
-        };
-    };
-    const theme = chartTheme();
-    const collectionsChart = new ApexCharts(document.querySelector('#collectionsChart'), {
-        chart:{type:'bar',height:260,toolbar:{show:false}},
-        series:[{name:'Collected',data:@json($monthlyCollections->pluck('value'))}],
-        xaxis:{categories:@json($monthlyCollections->pluck('label')),labels:{style:{colors:theme.text}}},
-        yaxis:{labels:{style:{colors:theme.text}}},
-        grid:{borderColor:theme.grid},
-        colors:['#0f766e'],
-        dataLabels:{enabled:false},
-        tooltip:{y:{formatter:value => `Rs. ${Number(value).toLocaleString()}`}}
-    });
-    const attendanceChart = new ApexCharts(document.querySelector('#attendanceChart'), {
-        chart:{type:'donut',height:260},
-        series:@json($attendanceMix->pluck('value')),
-        labels:@json($attendanceMix->pluck('label')),
-        colors:['#16a34a','#e11d48','#d97706','#0891b2'],
-        legend:{position:'bottom',labels:{colors:theme.text}},
-        dataLabels:{enabled:false}
-    });
-    collectionsChart.render();
-    attendanceChart.render();
-
-    new MutationObserver(() => {
-        const next = chartTheme();
-        collectionsChart.updateOptions({
-            xaxis:{labels:{style:{colors:next.text}}},
-            yaxis:{labels:{style:{colors:next.text}}},
-            grid:{borderColor:next.grid},
-        }, false, false);
-        attendanceChart.updateOptions({
-            legend:{labels:{colors:next.text}},
-        }, false, false);
-    }).observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
-});
-</script>
-@endpush
