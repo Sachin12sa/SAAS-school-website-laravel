@@ -346,15 +346,22 @@ function onSectionChange() {
 // inside a sized listbox by most browsers, so we REBUILD its options on every
 // change instead of trying to hide them. Each option is labelled with its
 // batch/level so same-named sections (e.g. two "C"s) are distinguishable.
-(function () {
-    const ALL_SECTIONS = @json($sections->map(fn ($s) => [
+@php
+    // Pre-compute the sections payload for the script below. Building it here (a
+    // plain variable) instead of inline in @json(...) avoids a Blade directive
+    // parser limit: @json() with a multi-line closure + array literal gets its
+    // argument truncated at compile time, producing broken PHP.
+    $adhocSectionsPayload = $sections->map(fn ($s) => [
         'id'         => $s->id,
         'name'       => $s->name,
         'program_id' => $s->program_id,
         'batch_id'   => $s->batch_id,
         'level'      => $s->programLevel->name ?? null,
         'batch'      => $s->batch->name ?? null,
-    ])->values());
+    ])->values();
+@endphp
+(function () {
+    const ALL_SECTIONS = @json($adhocSectionsPayload);
     const OLD_SELECTED = @json(array_map('strval', old('section_ids', [])));
     const BATCHES   = @json($batches);
     const programEl = document.getElementById('adhocProgram');

@@ -66,18 +66,26 @@
                             @endforelse
                         </div>
 
-                        <div class="d-flex gap-2 mt-2">
-                            <button class="btn btn-sm btn-outline-primary flex-fill" onclick='gsbOpen(@json([
-                                "id" => $system->id,
-                                "name" => $system->name,
-                                "description" => $system->description,
-                                "methodology" => $system->methodology ?? "credit_weighted",
-                                "is_default" => $system->is_default,
-                                "intervals" => $system->bands->map(fn ($b) => [
-                                    "from" => (float) $b->percent_from, "to" => (float) ($b->percent_to ?? 100),
-                                    "grade" => $b->name, "gp" => (float) $b->grade_point, "remarks" => $b->remarks,
+                        @php
+                            // Built here (plain variable) rather than inline in @json(...):
+                            // Blade truncates a multi-line closure+array argument at compile time.
+                            $systemPayload = [
+                                'id'          => $system->id,
+                                'name'        => $system->name,
+                                'description' => $system->description,
+                                'methodology' => $system->methodology ?? 'credit_weighted',
+                                'is_default'  => $system->is_default,
+                                'intervals'   => $system->bands->map(fn ($b) => [
+                                    'from'    => (float) $b->percent_from,
+                                    'to'      => (float) ($b->percent_to ?? 100),
+                                    'grade'   => $b->name,
+                                    'gp'      => (float) $b->grade_point,
+                                    'remarks' => $b->remarks,
                                 ])->values(),
-                            ]))'><i class="bi bi-pencil me-1"></i>Manage</button>
+                            ];
+                        @endphp
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="btn btn-sm btn-outline-primary flex-fill" onclick='gsbOpen(@json($systemPayload))'><i class="bi bi-pencil me-1"></i>Manage</button>
                             @unless($system->is_default)
                                 <a class="btn btn-sm btn-outline-success" href="{{ route('admin.examination.grading-system.default', $system->id) }}" title="Make this the tenant default"><i class="bi bi-check2-circle"></i></a>
                                 <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.examination.grading-system.delete', $system->id) }}" onclick="return confirm('Delete grading system \'{{ addslashes($system->name) }}\'?')"><i class="bi bi-trash3"></i></a>
