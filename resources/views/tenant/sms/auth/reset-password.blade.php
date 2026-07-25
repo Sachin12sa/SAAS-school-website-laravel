@@ -14,7 +14,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -38,7 +37,7 @@
 
         body {
             min-height: 100dvh;
-            font-family: 'Outfit', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
             background: var(--bg);
             color: var(--text-hi);
             -webkit-font-smoothing: antialiased;
@@ -219,7 +218,7 @@
             border: 1px solid rgba(100,116,139,.22);
             border-radius: var(--r);
             color: var(--text-hi);
-            font-family: 'Outfit', sans-serif; font-size: .92rem;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif; font-size: .92rem;
             outline: none;
             transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
         }
@@ -271,7 +270,7 @@
             background: linear-gradient(135deg, var(--blue) 0%, #0284c7 100%);
             border: 1px solid rgba(56,189,248,.2);
             border-radius: var(--r);
-            color: #fff; font-family: 'Outfit', sans-serif;
+            color: #fff; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
             font-size: .94rem; font-weight: 600; letter-spacing: .015em;
             cursor: pointer;
             display: flex; align-items: center; justify-content: center; gap: 8px;

@@ -20,7 +20,7 @@
                 </div>
                 <div class="reception-stat">
                     <span class="reception-stat-icon"><i class="bi bi-telephone-inbound"></i></span>
-                    <div><span>Follow Ups</span><strong>{{ $stats['follow_ups'] }}</strong></div>
+                    <div><span>Follow Ups</span><strong>{{ ($stats['follow_ups_today'] ?? 0) + ($stats['follow_ups_overdue'] ?? 0) }}</strong></div>
                 </div>
                 <div class="reception-stat">
                     <span class="reception-stat-icon"><i class="bi bi-chat-left-text"></i></span>

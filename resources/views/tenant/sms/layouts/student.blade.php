@@ -7,8 +7,6 @@
   <title>{{ tenant('name') ?? config('app.name') }}</title>
 
   {{-- Fonts & Icons --}}
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
 
@@ -38,7 +36,7 @@
     html, body {
       margin: 0; padding: 0;
       height: 100%; width: 100%;
-      font-family: 'Outfit', sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
       background: #030810;
       color: var(--vs-text);
       -webkit-font-smoothing: antialiased;
@@ -250,14 +248,14 @@
     .table thead th { color: var(--vs-sub); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
     .form-control, .form-select {
       background: var(--vs-card); border-color: var(--vs-border);
-      color: var(--vs-text); font-family: 'Outfit', sans-serif;
+      color: var(--vs-text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
     }
     .form-control:focus, .form-select:focus {
       background: var(--vs-card); color: var(--vs-text);
       border-color: var(--vs-teal); box-shadow: 0 0 0 2px rgba(0,200,168,0.2);
     }
     .form-control::placeholder { color: var(--vs-muted); }
-    .btn { font-family: 'Outfit', sans-serif; font-weight: 600; }
+    .btn { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif; font-weight: 600; }
     .btn-teal {
       background: var(--vs-teal); color: #07111C;
       border: none; border-radius: 12px; font-weight: 700;

@@ -25,7 +25,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -50,7 +49,7 @@
 
         body {
             min-height: 100dvh;
-            font-family: 'Outfit', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
             background: var(--bg);
             color: var(--text-hi);
             -webkit-font-smoothing: antialiased;
@@ -353,7 +352,7 @@
             background: rgba(255,255,255,.04);
             border: 1px solid rgba(148,163,184,.16);
             border-radius: var(--r);
-            font-family: 'Outfit', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
             font-size: .88rem;
             color: var(--text-hi);
             outline: none;
@@ -439,7 +438,7 @@
             background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
             border: 1px solid rgba(56,189,248,.22);
             border-radius: var(--r);
-            font-family: 'Outfit', sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif;
             font-size: .9rem;
             font-weight: 600;
             color: #fff;

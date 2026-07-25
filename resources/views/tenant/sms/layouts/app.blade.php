@@ -25,13 +25,10 @@
         })();
     </script>
 
-    {{-- ── Fonts ──────────────────────────────────────────────────────── --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css"
-        crossorigin="anonymous" media="print" onload="this.media='all'" />
+    {{-- ── Fonts ──────────────────────────────────────────────────────────
+         Clean, simple system font (Segoe UI / San Francisco / Arial). No
+         external font download — renders instantly and works on any host,
+         including shared hosting where Google Fonts may be blocked. --}}
 
     {{-- ── Third-party CSS ─────────────────────────────────────────────── --}}
     <link rel="preload" href="{{ asset('dist/css/adminlte.css') }}" as="style" />
@@ -66,7 +63,7 @@
 
         body,
         html {
-            font-family: 'Outfit', 'Source Sans 3', sans-serif !important;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif !important;
         }
 
         /* ── CSS Custom Properties ─────────────────────────────────────── */

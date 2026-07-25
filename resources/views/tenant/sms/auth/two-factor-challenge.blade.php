@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Two-Factor Verification</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root { --bg:#060c1a; --accent:#38bdf8; --blue:#1d4ed8; --card:rgba(255,255,255,.06); }
         * { box-sizing:border-box; margin:0; padding:0; }
-        body { font-family:'Outfit',system-ui,sans-serif; min-height:100vh; background:var(--bg);
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, 'Helvetica Neue', sans-serif; min-height:100vh; background:var(--bg);
                display:flex; align-items:center; justify-content:center; padding:20px; color:#e5edff; }
         .card { width:100%; max-width:420px; background:var(--card); backdrop-filter:blur(28px);
                 border:1px solid rgba(255,255,255,.1); border-radius:20px; padding:38px 34px;
