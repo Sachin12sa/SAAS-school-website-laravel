@@ -257,27 +257,35 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: transparent;
-        color: #4b5563;
-        border: none;
-        transition: background .15s, color .15s, transform .1s;
+        background: rgba(15, 23, 42, .04);
+        color: #475569;
+        border: 1px solid rgba(15, 23, 42, .06);
+        transition: background .18s, color .18s, border-color .18s, transform .12s, box-shadow .18s;
         position: relative;
         cursor: pointer;
     }
 
     .nav-icon-btn:hover {
-        background: rgba(55, 48, 163, .10);
+        background: rgba(55, 48, 163, .12);
         color: #3730a3;
+        border-color: rgba(55, 48, 163, .22);
         transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(55, 48, 163, .16);
     }
 
+    .nav-icon-btn:active { transform: translateY(0); }
+
     html.dark .nav-icon-btn {
-        color: rgba(255, 255, 255, .65);
+        background: rgba(255, 255, 255, .05);
+        border-color: rgba(255, 255, 255, .08);
+        color: rgba(255, 255, 255, .70);
     }
 
     html.dark .nav-icon-btn:hover {
-        background: rgba(255, 255, 255, .10);
+        background: rgba(6, 182, 212, .16);
+        border-color: rgba(6, 182, 212, .30);
         color: #fff;
+        box-shadow: 0 6px 16px rgba(6, 182, 212, .18);
     }
 
     /* Dark Mode Toggle special */
