@@ -1810,6 +1810,19 @@
         html:not(.dark) .dropdown-divider {
             border-color: rgba(0, 0, 0, 0.08) !important;
         }
+
+        /* ════════════════════════════════════════════════════════════════
+           TEXT-ONLY UI — decorative icons removed for a clean, simple look.
+           JS (bottom of page) strips decorative bootstrap-icons / font-awesome
+           glyphs while keeping functional icon-only controls usable. This CSS
+           hides the leading sidebar icons instantly (no flash) and collapses
+           any icon container left empty after the glyph is removed.
+           To restore icons: delete this block + the #textOnlyIcons script.
+           ════════════════════════════════════════════════════════════════ */
+        .app-sidebar .nav-icon { display: none !important; }
+        span[class*="icon"]:empty,
+        div[class*="icon"]:empty,
+        .btn > span:empty { display: none !important; }
     </style>
 
     {{-- Per-page styles injected after global CSS so they can override ── --}}
@@ -2121,6 +2134,47 @@
     @auth
         @include('tenant.sms.components.shikshara-bot')
     @endauth
+
+    {{-- ── Text-only UI: strip decorative icons, keep functional ones ──────
+         Removes bootstrap-icons / font-awesome glyphs that sit beside text or
+         stand alone (menus, headers, cards, labels). KEEPS icons that are the
+         sole content of a button/link (edit/delete/close, topbar controls) and
+         submenu expand chevrons — removing those would leave blank, unusable
+         controls. Runs on load and watches for icons added later (modals,
+         datatables, AJAX). Remove this <script> + the CSS block to restore. --}}
+    <script id="textOnlyIcons">
+    (function () {
+        var ICON_SEL = 'i.bi, i.fa, i.fas, i.far, i.fal, i.fab, i[class*="bi-"], i[class*="fa-"]';
+
+        function isDecorative(ic) {
+            if (ic.classList.contains('nav-arrow')) return false;   // submenu chevron — functional
+            var ctrl = ic.closest('a, button, label, .btn');
+            if (!ctrl) return true;                                 // standalone (header/card) — decorative
+            // Icon-only control (no text besides icons) → functional, keep it.
+            return ctrl.textContent.replace(/\s+/g, '').length > 0;
+        }
+
+        function strip(root) {
+            if (!root || !root.querySelectorAll) return;
+            var nodes = root.matches && root.matches(ICON_SEL) ? [root] : root.querySelectorAll(ICON_SEL);
+            nodes.forEach(function (ic) { if (isDecorative(ic)) ic.remove(); });
+        }
+
+        function run() { strip(document.body); }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+        else run();
+
+        // Icons injected after load (modals, datatables, select2, AJAX panels)
+        new MutationObserver(function (muts) {
+            for (var i = 0; i < muts.length; i++) {
+                var added = muts[i].addedNodes;
+                for (var j = 0; j < added.length; j++) {
+                    if (added[j].nodeType === 1) strip(added[j]);
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    })();
+    </script>
 
 </body>
 
