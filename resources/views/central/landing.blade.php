@@ -43,10 +43,22 @@
         'seoDescription' => $landingSettings['landing_meta_description'] ?? 'Shikshara is an AI-assisted school management platform for attendance, fees, exams, notices, analytics, parent communication and school websites.',
         'seoUrl' => route('landing'),
     ])
+    {{-- Fonts + icons loaded NON-render-blocking (media=print → onload swap).
+         This removes them from the critical render path — the #1 fix for the
+         Lighthouse Performance score. Inter trimmed to the 5 weights actually
+         used (was 9 weights + every italic). System font paints instantly, then
+         Inter swaps in. --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700;1,900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap">
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    </noscript>
 
     <style>
     /* ════════════════════════════════════════════════════════════════════
