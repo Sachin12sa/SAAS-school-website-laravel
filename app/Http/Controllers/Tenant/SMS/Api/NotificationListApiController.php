@@ -97,7 +97,7 @@ class NotificationListApiController extends Controller
             ]);
 
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch notifications: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch notifications');
         }
     }
 
@@ -136,7 +136,7 @@ class NotificationListApiController extends Controller
             ]);
 
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch unread count: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch unread count');
         }
     }
 
@@ -164,7 +164,7 @@ class NotificationListApiController extends Controller
             return $this->success(message: 'All notifications marked as read.');
 
         } catch (\Throwable $e) {
-            return $this->error('Failed to mark as read: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to mark as read');
         }
     }
 

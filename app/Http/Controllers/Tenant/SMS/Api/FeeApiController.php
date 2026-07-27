@@ -127,7 +127,7 @@ class FeeApiController extends Controller
 
             $fee->refresh();
         } catch (\Throwable $e) {
-            return $this->error('Payment failed: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Payment failed');
         }
 
         return $this->success([

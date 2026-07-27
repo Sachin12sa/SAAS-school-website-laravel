@@ -43,7 +43,7 @@ class PayslipApiController extends Controller
 
             return $this->success(['payslips' => $data]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch payslips: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch payslips');
         }
     }
 
@@ -93,7 +93,7 @@ class PayslipApiController extends Controller
                 'items'               => $items,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch payslip: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch payslip');
         }
     }
 }

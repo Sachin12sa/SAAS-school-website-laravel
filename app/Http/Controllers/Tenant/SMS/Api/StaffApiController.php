@@ -61,7 +61,69 @@ class StaffApiController extends Controller
                 'file'      => $e->getFile(),
                 'line'      => $e->getLine(),
             ]);
-            return $this->error('Failed to fetch staff: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch staff');
         }
+    }
+
+    /**
+     * GET /api/v1/staff/{id}
+     * Admin / Principal: view a single employee's details.
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        try {
+            $user = $request->user();
+
+            if (! $this->canManageStaff($user)) {
+                return $this->error('Not authorised to view staff.', 403);
+            }
+
+            $staff = User::where('user_type', 2)->where('is_delete', 0)->find($id);
+            if (! $staff) {
+                return $this->error('Staff member not found.', 404);
+            }
+
+            return $this->success(new StaffResource($staff));
+        } catch (\Throwable $e) {
+            return $this->serverError($e, 'Failed to fetch staff member');
+        }
+    }
+
+    /**
+     * DELETE /api/v1/staff/{id}
+     * Admin only: deactivate an employee. Soft delete (is_delete = 1) — the
+     * record is retained and reversible, never permanently destroyed.
+     */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        try {
+            $user = $request->user();
+
+            // Deactivation is stricter than viewing — admins only.
+            if ((int) $user->user_type !== 1) {
+                return $this->error('Only an admin can deactivate staff.', 403);
+            }
+
+            $staff = User::where('user_type', 2)->where('is_delete', 0)->find($id);
+            if (! $staff) {
+                return $this->error('Staff member not found.', 404);
+            }
+            if ((int) $staff->id === (int) $user->id) {
+                return $this->error('You cannot deactivate your own account.', 422);
+            }
+
+            $staff->update(['is_delete' => 1, 'status' => 0]);
+
+            return $this->success(['deactivated' => true], 'Staff member deactivated.');
+        } catch (\Throwable $e) {
+            return $this->serverError($e, 'Failed to deactivate staff member');
+        }
+    }
+
+    /** Admin, or a teacher acting as principal / vice-principal. */
+    private function canManageStaff($user): bool
+    {
+        return in_array((int) $user->user_type, [1, 2])
+            || in_array($user->designation ?? '', ['principal', 'vice_principal']);
     }
 }

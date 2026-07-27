@@ -46,7 +46,7 @@ class VisitorApiController extends Controller
                 'inside'   => $visitors->filter(fn ($v) => ! $v->exit_time)->count(),
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to load visitors: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to load visitors');
         }
     }
 
@@ -97,7 +97,7 @@ class VisitorApiController extends Controller
                 'entry_time' => $visitor->entry_time,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to log visitor: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to log visitor');
         }
     }
 
@@ -126,7 +126,7 @@ class VisitorApiController extends Controller
                 'exit_time' => $visitor->exit_time,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to checkout visitor: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to checkout visitor');
         }
     }
 

@@ -53,7 +53,7 @@ class LibraryApiController extends Controller
 
             return $this->success(['books' => $data, 'total' => $data->count()]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch library books: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch library books');
         }
     }
 
@@ -90,7 +90,7 @@ class LibraryApiController extends Controller
 
             return $this->success(['query' => $q, 'results' => $data, 'count' => $data->count()]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to search books: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to search books');
         }
     }
 
@@ -131,7 +131,7 @@ class LibraryApiController extends Controller
                 ]),
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to load catalog: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to load catalog');
         }
     }
 
@@ -175,7 +175,7 @@ class LibraryApiController extends Controller
                 ]),
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to load issued books: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to load issued books');
         }
     }
 

@@ -112,7 +112,7 @@ class DashboardApiController extends Controller
             'session' => $session ? ['id' => $session->id, 'name' => $session->name] : null,
         ]);
         } catch (\Throwable $e) {
-            return $this->error('Dashboard error: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Dashboard error');
         }
     }
 
@@ -201,7 +201,7 @@ class DashboardApiController extends Controller
             'upcoming_events'          => $upcomingEvents,
         ]);
         } catch (\Throwable $e) {
-            return $this->error('Student dashboard error: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Student dashboard error');
         }
     }
 
@@ -345,7 +345,7 @@ class DashboardApiController extends Controller
                 'recent_notices' => $recentNotices,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Principal dashboard error: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Principal dashboard error');
         }
     }
 
@@ -370,7 +370,7 @@ class DashboardApiController extends Controller
                 'recent_notices'      => $notices,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Receptionist dashboard error: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Receptionist dashboard error');
         }
     }
 
@@ -400,7 +400,7 @@ class DashboardApiController extends Controller
                 'recent_notices'  => $notices,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('General staff dashboard error: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'General staff dashboard error');
         }
     }
 
@@ -437,7 +437,7 @@ class DashboardApiController extends Controller
                 'recent_transactions' => $recentTx,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Accountant dashboard error: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Accountant dashboard error');
         }
     }
 

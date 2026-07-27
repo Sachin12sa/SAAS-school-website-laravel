@@ -232,7 +232,7 @@ class AttendanceApiController extends Controller
                 'recent_records' => $recent,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch attendance overview: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch attendance overview');
         }
     }
 

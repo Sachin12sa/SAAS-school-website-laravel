@@ -45,7 +45,7 @@ class StudentApiController extends Controller
 
             return $this->paginated($students->through(fn ($s) => new StudentResource($s)));
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch students: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch students');
         }
     }
 
@@ -83,7 +83,7 @@ class StudentApiController extends Controller
                 'file'      => $e->getFile(),
                 'line'      => $e->getLine(),
             ]);
-            return $this->error('Failed to fetch student: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch student');
         }
     }
 
@@ -146,7 +146,7 @@ class StudentApiController extends Controller
                 'recent'                => $recent,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch attendance: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch attendance');
         }
     }
 
@@ -201,7 +201,7 @@ class StudentApiController extends Controller
                 'records'      => $records,
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch fees: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch fees');
         }
     }
 

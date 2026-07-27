@@ -102,7 +102,7 @@ class TransportApiController extends Controller
                 'total_students'=> BusAllotment::where('status', 1)->count(),
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to load routes: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to load routes');
         }
     }
 

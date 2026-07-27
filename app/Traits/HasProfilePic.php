@@ -10,10 +10,16 @@ trait HasProfilePic
      */
     public function profileUrl(): string
     {
-        if (!empty($this->profile_pic)
-            && file_exists(storage_path('app/public/' . $this->profile_pic))
-        ) {
-            return url('storage/' . $this->profile_pic);
+        // Storage-agnostic: works on the local 'public' disk AND on S3/Spaces in
+        // production. Always absolute (Rule 5) — url() leaves a cloud disk's own
+        // absolute URL untouched and prefixes the local disk's /storage path.
+        // NOTE: exists() is a cheap stat locally but a network call on cloud
+        // disks — revisit for avatar-heavy lists when moving to Spaces.
+        if (!empty($this->profile_pic)) {
+            $disk = \Illuminate\Support\Facades\Storage::disk('public');
+            if ($disk->exists($this->profile_pic)) {
+                return url($disk->url($this->profile_pic));
+            }
         }
         return url('dist/assets/img/user.jpg');
     }

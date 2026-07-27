@@ -89,7 +89,7 @@ class HigherEdApiController extends Controller
                 'total_faculties'    => $faculties->count(),
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch higher ed overview: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch higher ed overview');
         }
     }
 
@@ -151,7 +151,7 @@ class HigherEdApiController extends Controller
                 'last_page'    => $enrollments->lastPage(),
             ]);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch enrollments: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch enrollments');
         }
     }
 }

@@ -169,6 +169,8 @@ Route::prefix('v1')->group(function () {
 
         // Staff / Employee directory (admin & principal only)
         Route::get('staff',                  [StaffApiController::class, 'index']);
+        Route::get('staff/{id}',             [StaffApiController::class, 'show']);
+        Route::delete('staff/{id}',          [StaffApiController::class, 'destroy']);
 
         // Higher Education
         Route::get('higher-ed/overview',     [HigherEdApiController::class, 'overview']);

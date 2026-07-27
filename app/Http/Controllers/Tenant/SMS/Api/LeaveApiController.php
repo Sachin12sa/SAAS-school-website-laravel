@@ -45,7 +45,7 @@ class LeaveApiController extends Controller
 
             return $this->paginated($data);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch leave applications: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch leave applications');
         }
     }
 
@@ -90,7 +90,7 @@ class LeaveApiController extends Controller
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->error($e->errors(), 422);
         } catch (\Throwable $e) {
-            return $this->error('Failed to submit leave application: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to submit leave application');
         }
     }
 
@@ -128,7 +128,7 @@ class LeaveApiController extends Controller
 
             return $this->paginated($data);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch pending leaves: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch pending leaves');
         }
     }
 
@@ -172,7 +172,7 @@ class LeaveApiController extends Controller
         } catch (\Illuminate\Validation\ValidationException $e) {
             return $this->error($e->errors(), 422);
         } catch (\Throwable $e) {
-            return $this->error('Failed to update leave status: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to update leave status');
         }
     }
 
@@ -192,7 +192,7 @@ class LeaveApiController extends Controller
                 'status' => $c->status,
             ]));
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch leave categories: ' . $e->getMessage(), 500);
+            return $this->serverError($e, 'Failed to fetch leave categories');
         }
     }
 }
