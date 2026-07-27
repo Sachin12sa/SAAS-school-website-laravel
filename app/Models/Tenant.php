@@ -107,9 +107,18 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return ! empty($this->plan) && $this->planModel() !== null;
     }
 
+    /** Request-level memo so repeated planModel() calls hit the DB once, not
+     *  dozens of times (it's read from the layout, dashboard, bot, gates, …). */
+    private array $planModelCache = [];
+
     public function planModel(): ?Plan
     {
-        return Plan::where('slug', $this->plan)->first();
+        $key = (string) $this->plan;
+        if (! array_key_exists($key, $this->planModelCache)) {
+            $this->planModelCache[$key] = Plan::where('slug', $this->plan)->first();
+        }
+
+        return $this->planModelCache[$key];
     }
 
     /**
