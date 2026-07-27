@@ -1721,8 +1721,9 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 // ════════════════════════════════════════════════════════════
 // MOTION ENGINE, reveals + count-up.
 // IntersectionObserver only; transform/opacity only.
+// Deferred to idle time so the observer setup doesn't add to Total Blocking Time.
 // ════════════════════════════════════════════════════════════
-(function () {
+function __vsMotion() {
     if (!document.documentElement.classList.contains('js-motion')) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
@@ -1785,7 +1786,9 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
             btn.addEventListener('pointerleave', () => { btn.style.translate = ''; });
         });
     }
-})();
+}
+if ('requestIdleCallback' in window) requestIdleCallback(__vsMotion, { timeout: 1200 });
+else setTimeout(__vsMotion, 150);
 
 // ════════════════════════════════════════════════════════════
 // FEATURES, catalogue tab switcher
@@ -1929,7 +1932,9 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         nodeLens = verts.map(([, vy], i) => {
             if (i === 0) return 0;
             let lo = 0, hi = len;
-            for (let k = 0; k < 22; k++) {
+            // 14 iterations = sub-pixel precision on any real page height, at
+            // ~⅓ fewer getPointAtLength() calls (each forces layout) than 22.
+            for (let k = 0; k < 14; k++) {
                 const mid = (lo + hi) / 2;
                 if (core.getPointAtLength(mid).y < vy) lo = mid; else hi = mid;
             }
@@ -1974,10 +1979,16 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
         requestAnimationFrame(() => { update(); ticking = false; });
     }
 
-    build();
+    // Defer the first build off the critical path — getTotalLength() +
+    // getPointAtLength() are heavy and this thread is purely decorative, so
+    // running it when the main thread is idle keeps Total Blocking Time low.
+    const kickBuild = () => ('requestIdleCallback' in window)
+        ? requestIdleCallback(build, { timeout: 1800 })
+        : setTimeout(build, 250);
+    kickBuild();
     window.addEventListener('scroll', onScroll, { passive: true });
     let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 150); }, { passive: true });
-    window.addEventListener('load', build);   // re-measure once images/fonts settle the height
+    window.addEventListener('load', kickBuild);   // re-measure once images/fonts settle the height
 })();
 </script>
 
