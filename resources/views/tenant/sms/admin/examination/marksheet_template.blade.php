@@ -1356,6 +1356,11 @@
 @endsection
 
 @section('script')
+    {{-- DataTables loaded here (only this page uses it) instead of globally on
+         every admin page. Renders after jQuery in the layout, before the init. --}}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
     <script>
         $(function() {
             const schoolProfile = {

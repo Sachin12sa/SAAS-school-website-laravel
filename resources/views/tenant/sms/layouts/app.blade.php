@@ -52,7 +52,7 @@
             'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css',
             asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.css'),
             'https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css',
-            'https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css',
+            // DataTables CSS removed — loaded per-page (only marksheet_template uses it).
         ];
     @endphp
     @foreach ($deferredCss as $css)
@@ -2031,8 +2031,8 @@
     {{-- Nepali datepicker — self-hosted (was loaded from a personal domain that
          could go down or be blocked on shared hosting). Files in public/vendor. --}}
     <script src="{{ asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.js') }}"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    {{-- DataTables removed from global — loaded per-page in marksheet_template
+         (the only admin page that uses it), saving ~110KB on every other page. --}}
 
     {{-- Nepal address data — available globally on every page ──────── --}}
     <script src="{{ asset('js/nepal-address.js') }}"></script>
