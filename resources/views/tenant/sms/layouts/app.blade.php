@@ -46,12 +46,14 @@
 
     @php
         // apexcharts + jsvectormap CSS removed — confirmed unused across the app.
+        // Most CSS self-hosted (public/vendor) to drop CDN dependency; only
+        // Font Awesome stays on CDN (used on ~35 pages, needs many font files).
         $deferredCss = [
-            'https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css',
+            asset('vendor/css/overlayscrollbars.min.css'),
             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
-            'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css',
+            asset('vendor/bootstrap-icons/bootstrap-icons.min.css'),
             asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.css'),
-            'https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css',
+            asset('vendor/css/select2.min.css'),
             // DataTables CSS removed — loaded per-page (only marksheet_template uses it).
         ];
     @endphp
@@ -1978,11 +1980,11 @@
     </div>
 
     {{-- ── SCRIPTS ─────────────────────────────────────────────────── --}}
-    <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/browser/overlayscrollbars.browser.es6.min.js"
+    <script src="{{ asset('vendor/js/overlayscrollbars.min.js') }}"
         crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" crossorigin="anonymous">
+    <script src="{{ asset('vendor/js/popper.min.js') }}" crossorigin="anonymous">
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.min.js" crossorigin="anonymous"></script>
+    <script src="{{ asset('vendor/js/bootstrap.min.js') }}" crossorigin="anonymous"></script>
     <script src="{{ asset('dist/js/adminlte.min.js') }}"></script>
 
     <script>
@@ -2003,7 +2005,7 @@
     </script>
 
     {{-- Optional chart libraries (only load on pages that need them) --}}
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js" crossorigin="anonymous"></script>
+    <script src="{{ asset('vendor/js/sortable.min.js') }}" crossorigin="anonymous"></script>
     <script>
         /* ── Sortable — only if the target element exists ─────────────── */
         document.addEventListener('DOMContentLoaded', function() {
@@ -2026,8 +2028,8 @@
          @push('scripts'), never globally. --}}
 
     {{-- ── jQuery (required by Select2, Nepali Datepicker, DataTables) ─ --}}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
+    <script src="{{ asset('vendor/js/jquery.min.js') }}" crossorigin="anonymous"></script>
+    <script src="{{ asset('vendor/js/select2.min.js') }}"></script>
     {{-- Nepali datepicker — self-hosted (was loaded from a personal domain that
          could go down or be blocked on shared hosting). Files in public/vendor. --}}
     <script src="{{ asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.js') }}"></script>
