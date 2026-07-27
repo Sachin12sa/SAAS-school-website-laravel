@@ -30,12 +30,9 @@
          external font download — renders instantly and works on any host,
          including shared hosting where Google Fonts may be blocked. --}}
 
-    {{-- ── Performance: warm up the CDN connections in parallel (DNS + TLS
-         happen early, before the resources are requested). --}}
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    {{-- ── Performance: warm up the one remaining CDN (Font Awesome) early.
+         Everything else is now self-hosted from this domain. --}}
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.datatables.net" crossorigin>
-    <link rel="preconnect" href="https://code.jquery.com" crossorigin>
 
     {{-- ── Third-party CSS ──────────────────────────────────────────────────
          Only AdminLTE core stays render-blocking (it lays out the whole panel).
