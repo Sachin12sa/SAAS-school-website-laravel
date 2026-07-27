@@ -50,7 +50,7 @@
             'https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css',
             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
             'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css',
-            'https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/css/nepali.datepicker.v5.0.6.min.css',
+            asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.css'),
             'https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css',
             'https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css',
         ];
@@ -2028,8 +2028,9 @@
     {{-- ── jQuery (required by Select2, Nepali Datepicker, DataTables) ─ --}}
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
-    <script src="https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/js/nepali.datepicker.v5.0.6.min.js">
-    </script>
+    {{-- Nepali datepicker — self-hosted (was loaded from a personal domain that
+         could go down or be blocked on shared hosting). Files in public/vendor. --}}
+    <script src="{{ asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.js') }}"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
