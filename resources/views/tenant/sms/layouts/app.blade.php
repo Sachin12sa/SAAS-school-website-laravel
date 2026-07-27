@@ -45,12 +45,11 @@
     <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css') }}" />
 
     @php
+        // apexcharts + jsvectormap CSS removed — confirmed unused across the app.
         $deferredCss = [
             'https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css',
             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
             'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css',
-            'https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.css',
-            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css',
             'https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/css/nepali.datepicker.v5.0.6.min.css',
             'https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css',
             'https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css',
@@ -2021,10 +2020,10 @@
         });
     </script>
 
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.min.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js" crossorigin="anonymous">
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js" crossorigin="anonymous"></script>
+    {{-- ApexCharts + jsVectorMap (+ world map, ~650KB total) removed — they were
+         loaded on every page but no page in the app uses them any more. If a
+         future page needs charts, load the library on THAT page via
+         @push('scripts'), never globally. --}}
 
     {{-- ── jQuery (required by Select2, Nepali Datepicker, DataTables) ─ --}}
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" crossorigin="anonymous"></script>
