@@ -30,22 +30,40 @@
          external font download — renders instantly and works on any host,
          including shared hosting where Google Fonts may be blocked. --}}
 
-    {{-- ── Third-party CSS ─────────────────────────────────────────────── --}}
-    <link rel="preload" href="{{ asset('dist/css/adminlte.css') }}" as="style" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css"
-        crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
-        crossorigin="anonymous" />
+    {{-- ── Performance: warm up the CDN connections in parallel (DNS + TLS
+         happen early, before the resources are requested). --}}
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.datatables.net" crossorigin>
+    <link rel="preconnect" href="https://code.jquery.com" crossorigin>
+
+    {{-- ── Third-party CSS ──────────────────────────────────────────────────
+         Only AdminLTE core stays render-blocking (it lays out the whole panel).
+         Everything else — icon fonts + widget styles — loads NON-blocking
+         (media=print → onload swap), so the page paints immediately instead of
+         waiting on 7 external stylesheets. <noscript> keeps them for no-JS. --}}
     <link rel="stylesheet" href="{{ asset('dist/css/adminlte.min.css') }}" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.css"
-        crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css"
-        crossorigin="anonymous" />
-    <link href="https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/css/nepali.datepicker.v5.0.6.min.css"
-        rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+
+    @php
+        $deferredCss = [
+            'https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css',
+            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
+            'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css',
+            'https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.css',
+            'https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css',
+            'https://nepalidatepicker.sajanmaharjan.com.np/v5/nepali.datepicker/css/nepali.datepicker.v5.0.6.min.css',
+            'https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css',
+            'https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css',
+        ];
+    @endphp
+    @foreach ($deferredCss as $css)
+        <link rel="stylesheet" href="{{ $css }}" media="print" onload="this.media='all'" crossorigin="anonymous">
+    @endforeach
+    <noscript>
+        @foreach ($deferredCss as $css)
+            <link rel="stylesheet" href="{{ $css }}" crossorigin="anonymous">
+        @endforeach
+    </noscript>
 
     {{-- ════════════════════════════════════════════════════════════════
          GLOBAL GLASSMORPHISM DESIGN SYSTEM
