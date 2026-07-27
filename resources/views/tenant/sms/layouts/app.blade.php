@@ -30,9 +30,8 @@
          external font download — renders instantly and works on any host,
          including shared hosting where Google Fonts may be blocked. --}}
 
-    {{-- ── Performance: warm up the one remaining CDN (Font Awesome) early.
-         Everything else is now self-hosted from this domain. --}}
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    {{-- All fonts, icons, CSS and JS are now self-hosted from this domain —
+         no external CDN calls, ideal for shared hosting behind Cloudflare. --}}
 
     {{-- ── Third-party CSS ──────────────────────────────────────────────────
          Only AdminLTE core stays render-blocking (it lays out the whole panel).
@@ -43,11 +42,10 @@
 
     @php
         // apexcharts + jsvectormap CSS removed — confirmed unused across the app.
-        // Most CSS self-hosted (public/vendor) to drop CDN dependency; only
-        // Font Awesome stays on CDN (used on ~35 pages, needs many font files).
+        // All CSS now self-hosted from public/vendor — ZERO external CDN loads.
         $deferredCss = [
             asset('vendor/css/overlayscrollbars.min.css'),
-            'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
+            asset('vendor/fontawesome/css/all.min.css'),
             asset('vendor/bootstrap-icons/bootstrap-icons.min.css'),
             asset('vendor/nepali-datepicker/nepali.datepicker.v5.0.6.min.css'),
             asset('vendor/css/select2.min.css'),
