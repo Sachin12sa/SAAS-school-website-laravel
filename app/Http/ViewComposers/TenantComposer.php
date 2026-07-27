@@ -9,6 +9,15 @@ use Illuminate\View\View;
 
 class TenantComposer
 {
+    /**
+     * Request-level memo keyed by tenant id. This composer fires on EVERY
+     * `tenant.*` view — a single admin page renders ~5-10 of them (layout,
+     * header, footer, components), so without this it re-queried the header
+     * menu, footer menu and settings each time (≈16 duplicate queries/page).
+     * Now it queries once per request. Cleared naturally per PHP-FPM request.
+     */
+    private static array $memo = [];
+
     public function compose(View $view): void
     {
         $view->with([
@@ -25,8 +34,12 @@ class TenantComposer
         // so route('admin.news.index') works without passing subdomain manually
         URL::defaults(['subdomain' => tenant('subdomain')]);
 
-        $settings = SiteSetting::pluck('value', 'key')->toArray();
+        $view->with(static::$memo[(string) tenant('id')] ??= $this->load());
+    }
 
+    /** Query the header/footer menus + settings once (memoised above). */
+    private function load(): array
+    {
         // template_key is no longer used for filtering — all visible items show on both templates.
         // Visibility is controlled solely by is_visible toggle on each item.
         $mainMenu = Menu::with([
@@ -48,6 +61,10 @@ class TenantComposer
         ->where('is_active', true)
         ->first();
 
-        $view->with(compact('settings', 'mainMenu', 'footerMenu'));
+        return [
+            'settings'   => SiteSetting::pluck('value', 'key')->toArray(),
+            'mainMenu'   => $mainMenu,
+            'footerMenu' => $footerMenu,
+        ];
     }
 }
