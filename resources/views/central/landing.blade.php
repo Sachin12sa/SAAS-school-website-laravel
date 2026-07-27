@@ -1925,21 +1925,15 @@ else setTimeout(__vsMotion, 150);
         halo.style.strokeDasharray = core.style.strokeDasharray = len;
 
         // node at each bend + its distance along the (curved) path.
-        // y is strictly increasing along the thread, so binary-search the
-        // path length whose point sits at each vertex's y.
         nodesG.replaceChildren();
         nodeEls = [];
-        nodeLens = verts.map(([, vy], i) => {
-            if (i === 0) return 0;
-            let lo = 0, hi = len;
-            // 14 iterations = sub-pixel precision on any real page height, at
-            // ~⅓ fewer getPointAtLength() calls (each forces layout) than 22.
-            for (let k = 0; k < 14; k++) {
-                const mid = (lo + hi) / 2;
-                if (core.getPointAtLength(mid).y < vy) lo = mid; else hi = mid;
-            }
-            return lo;
-        });
+        // Approximate each node's distance along the path as its fraction of the
+        // total Y span. The thread's arc-length grows near-linearly with Y, so
+        // this is visually identical to getPointAtLength() for node lighting —
+        // but avoids the hundreds of layout-forcing geometry calls that were the
+        // single biggest source of Total Blocking Time on this page.
+        const ySpan = Math.max(1, endY - startY);
+        nodeLens = verts.map(([, vy]) => len * Math.max(0, Math.min(1, (vy - startY) / ySpan)));
         verts.forEach(([vx, vy], i) => {
             const c = document.createElementNS(NS, 'circle');
             c.setAttribute('cx', vx.toFixed(1));
