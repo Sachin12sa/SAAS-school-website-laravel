@@ -11,6 +11,7 @@ use App\Http\Controllers\Tenant\GalleryController;
 use App\Http\Controllers\Tenant\HomeController;
 use App\Http\Controllers\Tenant\NewsController;
 use App\Http\Controllers\Tenant\PageController;
+use App\Http\Controllers\Tenant\SitemapController;
 use App\Http\Controllers\Tenant\StudentPortalController;
 use App\Http\Controllers\Tenant\TestimonialController;
 use App\Http\Controllers\Tenant\TeacherController;  // public-facing teacher list
@@ -45,6 +46,14 @@ Route::post('/reset-password',           [\App\Http\Controllers\Tenant\Auth\Forg
 Route::get('/admit-card',   [StudentPortalController::class, 'admitCard'])   ->name('admit-card');
 Route::get('/exam-results', [StudentPortalController::class, 'examResults']) ->name('exam-results');
 Route::get('/certificates', [StudentPortalController::class, 'certificates'])->name('certificates');
+
+// ── Crawler files ───────────────────────────────────────────────────────────
+// Registered before the website group for two reasons: the "/{slug}" catch-all
+// inside it would otherwise match "sitemap.xml", and `website.published` answers
+// 200 with an HTML placeholder, which would be served in place of the XML.
+// SitemapController does its own published check.
+Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('tenant.sitemap');
+Route::get('/robots.txt',  [SitemapController::class, 'robots'])->name('tenant.robots');
 
 // ══════════════════════════════════════════════════════════════════════════════
 // PUBLIC SCHOOL WEBSITE — gated: plan must include `website` AND cms_frontend=enabled

@@ -40,6 +40,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {{-- This placeholder answers HTTP 200, so without noindex every unpublished
+         school subdomain would be indexable as thin, near-duplicate content. --}}
+    <meta name="robots" content="noindex, follow">
     <title>{{ $name }} — {{ $tagline }}</title>
     <meta name="description" content="{{ $name }} — {{ $tagline }}. Student & parent portal, admissions and contact information.">
     <link rel="preconnect" href="https://fonts.googleapis.com">

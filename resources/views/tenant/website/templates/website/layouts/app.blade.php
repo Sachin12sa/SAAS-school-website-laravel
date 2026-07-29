@@ -10,10 +10,48 @@
     <title>@yield('title', $settings['school_name'] ?? config('app.name')) — {{ $settings['school_tagline'] ?? '' }}</title>
     <meta name="description" content="@yield('meta_description', $settings['meta_description'] ?? '')">
     <meta name="keywords" content="@yield('meta_keywords', '')">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:site_name" content="{{ $settings['school_name'] ?? config('app.name') }}">
+    <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:title" content="@yield('title', $settings['school_name'] ?? '')">
     <meta property="og:description" content="@yield('meta_description', $settings['meta_description'] ?? '')">
     <meta property="og:image" content="@yield('og_image', url($settings['meta_image'] ?? ''))">
     <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@yield('title', $settings['school_name'] ?? '')">
+    <meta name="twitter:description" content="@yield('meta_description', $settings['meta_description'] ?? '')">
+    <meta name="twitter:image" content="@yield('og_image', url($settings['meta_image'] ?? ''))">
+
+    {{-- Structured data — identifies the site as a school to search engines.
+         Empty settings are stripped so no blank fields reach schema.org. --}}
+    @php
+        $schoolSchema = array_filter([
+            '@context'    => 'https://schema.org',
+            '@type'       => 'School',
+            'name'        => $settings['school_name'] ?? null,
+            'description' => $settings['meta_description'] ?? ($settings['school_tagline'] ?? null),
+            'url'         => url('/'),
+            'logo'        => !empty($settings['logo']) ? url('storage/' . $settings['logo']) : null,
+            'telephone'   => $settings['phone'] ?? ($settings['mobile_no'] ?? null),
+            'email'       => $settings['school_email'] ?? ($settings['email'] ?? null),
+            'address'     => !empty($settings['address']) ? array_filter([
+                '@type'          => 'PostalAddress',
+                'streetAddress'  => $settings['address'],
+                'addressCountry' => 'NP',
+            ]) : null,
+            'sameAs'      => array_values(array_filter([
+                $settings['facebook_url']  ?? ($settings['facebook']  ?? null),
+                $settings['instagram_url'] ?? ($settings['instagram'] ?? null),
+                $settings['youtube_url']   ?? ($settings['youtube']   ?? null),
+                $settings['linkedin_url']  ?? ($settings['linkedin']  ?? null),
+                $settings['twitter_url']   ?? null,
+            ])) ?: null,
+        ], fn ($v) => $v !== null && $v !== '');
+    @endphp
+    <script type="application/ld+json">
+{!! json_encode($schoolSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}
+    </script>
 
     {{-- Favicon --}}
     @if (!empty($settings['favicon']))
