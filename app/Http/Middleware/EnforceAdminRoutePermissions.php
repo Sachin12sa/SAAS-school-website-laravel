@@ -84,6 +84,10 @@ class EnforceAdminRoutePermissions
         'admin/examination*' => ['exams', 'result', 'cms_marks', 'general_evaluation'],
         // CAS (निरन्तर मूल्याङ्कन) — same permission family as exams
         'admin/cas*' => ['exams', 'result', 'cms_marks', 'general_evaluation'],
+        // Assessment Engine V2 — same permission family. Per-action rights
+        // (calculate/verify/approve/publish/correct) are enforced separately by
+        // AssessmentPolicy; this map only decides who reaches the section.
+        'admin/assessment*' => ['exams', 'result', 'cms_marks', 'general_evaluation'],
         'admin/report-card*' => ['result', 'cms_detail'],
         'admin/report-remarks*' => ['specific_remarks_result', 'selection_remarks_result', 'result'],
 

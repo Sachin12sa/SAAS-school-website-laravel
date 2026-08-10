@@ -683,6 +683,36 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
 });
 
 // ── CAS — Continuous Assessment System (निरन्तर मूल्याङ्कन, CDC मार्गदर्शन २०८३) ──
+/*
+|--------------------------------------------------------------------------
+| Assessment Engine V2
+|--------------------------------------------------------------------------
+| One configurable engine for every assessment type (examination, CAS,
+| evaluation, practical, project, entrance, semester...). Governance actions
+| are POST-only and authorised per action by AssessmentPolicy; the section
+| itself is gated in EnforceAdminRoutePermissions under 'admin/assessment*'.
+*/
+Route::prefix('assessment')->name('assessment.')->middleware('check_feature:examination')->group(function () {
+    $c = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentController::class;
+    $g = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentGovernanceController::class;
+
+    Route::get   ('/',                    [$c, 'index'])  ->name('index');
+    Route::get   ('create',               [$c, 'create']) ->name('create');
+    Route::post  ('/',                    [$c, 'store'])  ->name('store');
+    Route::get   ('{assessment}',         [$c, 'show'])   ->whereNumber('assessment')->name('show');
+    Route::delete('{assessment}',         [$c, 'destroy'])->whereNumber('assessment')->name('destroy');
+
+    // Result processing — every one of these is a state change, so POST only.
+    Route::post('{assessment}/calculate', [$g, 'calculate'])          ->whereNumber('assessment')->name('calculate');
+    Route::post('{assessment}/verify',    [$g, 'verify'])             ->whereNumber('assessment')->name('verify');
+    Route::post('{assessment}/return',    [$g, 'returnForCorrection'])->whereNumber('assessment')->name('return');
+    Route::post('{assessment}/approve',   [$g, 'approve'])            ->whereNumber('assessment')->name('approve');
+    Route::post('{assessment}/publish',   [$g, 'publish'])            ->whereNumber('assessment')->name('publish');
+    Route::post('{assessment}/withhold',  [$g, 'withhold'])           ->whereNumber('assessment')->name('withhold');
+    Route::post('{assessment}/correct',   [$g, 'correct'])            ->whereNumber('assessment')->name('correct');
+    Route::get ('{assessment}/preview-impact', [$g, 'previewImpact']) ->whereNumber('assessment')->name('preview-impact');
+});
+
 Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->group(function () {
     // Curriculum builder: units (विषयक्षेत्र/एकाइ) + learning-outcome indicators
     Route::get   ('curriculum',                     [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'index'])->name('curriculum');
