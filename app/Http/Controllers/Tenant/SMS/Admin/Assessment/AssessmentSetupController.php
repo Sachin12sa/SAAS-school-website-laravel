@@ -10,6 +10,7 @@ use App\Models\Assessment\PassCondition;
 use App\Models\Assessment\PassRule;
 use App\Models\Assessment\RankingRule;
 use App\Models\Assessment\RemarkRule;
+use App\Models\ExamTerm;
 use App\Models\GradeScale;
 use App\Services\Assessment\AuditService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -57,6 +58,7 @@ class AssessmentSetupController extends Controller
             'remarkRules'  => RemarkRule::orderBy('name')->get(),
             'profiles'     => CalculationProfile::orderBy('name')->get(),
             'gradeScales'  => GradeScale::orderByDesc('is_default')->orderBy('name')->get(),
+            'terms'        => ExamTerm::orderBy('sort_order')->orderBy('id')->get(),
             // Usage counts so the screen can show which rules are live.
             'usage'        => $this->usageCounts(),
         ]);
@@ -151,6 +153,45 @@ class AssessmentSetupController extends Controller
         $rule->update(['is_default' => true]);
 
         return back()->with('success', '"'.$rule->name.'" is now the default.');
+    }
+
+    // ── Assessment terms (MODIFY of V1 exam_term — same table, V2 home) ──────
+
+    public function storeTerm(Request $request)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        $data = $request->validate(['name' => ['required', 'string', 'max:100']]);
+
+        ExamTerm::create([
+            'name'       => $data['name'],
+            'sort_order' => (int) ExamTerm::max('sort_order') + 1,
+            'status'     => 1,
+            'created_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Term created.');
+    }
+
+    public function destroyTerm(Request $request, int $id)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        $term = ExamTerm::findOrFail($id);
+
+        // The same table serves V1 exams and V2 assessments — both must be
+        // clear before a term can go.
+        $inUse = Assessment::active()->where('exam_term_id', $id)->count()
+            + \App\Models\ExamModel::where('exam_term_id', $id)->where('is_delete', 0)->count();
+
+        if ($inUse > 0) {
+            return back()->with('error',
+                "\"{$term->name}\" is used by {$inUse} exam(s)/assessment(s) and cannot be deleted.");
+        }
+
+        $term->delete();
+
+        return back()->with('success', 'Term deleted.');
     }
 
     // ── Internals ────────────────────────────────────────────────────────────

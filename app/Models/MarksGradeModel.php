@@ -23,6 +23,26 @@ class MarksGradeModel extends Model
         'created_by',
     ];
 
+    protected static function booted(): void
+    {
+        // Defence in depth for the GradeScale lock: a band belonging to a scale
+        // that has graded published results must not change or vanish through
+        // single-model writes. (Mass query-builder deletes bypass model events,
+        // which is why GradingSystemController also refuses to edit a locked
+        // system before it ever reaches its bands()->delete().)
+        $guard = function (self $band) {
+            if ($band->scale()->withoutGlobalScopes()->first()?->isLocked()) {
+                throw new \RuntimeException(
+                    'This grading band belongs to a locked grading system (it has graded '
+                    .'published results). Create a new version of the system instead.'
+                );
+            }
+        };
+
+        static::updating($guard);
+        static::deleting($guard);
+    }
+
     public function scale(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(GradeScale::class, 'grade_scale_id');

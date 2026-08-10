@@ -52,7 +52,16 @@
                         <div class="d-flex justify-content-between align-items-start mb-1">
                             <div>
                                 <strong class="fs-6">{{ $system->name }}</strong>
+                                <span class="badge text-bg-light ms-1">v{{ $system->version }}</span>
                                 @if($system->is_default)<span class="badge gs-badge-default ms-1">ACTIVE DEFAULT</span>@endif
+                                @if($system->status === \App\Models\GradeScale::STATUS_DRAFT)
+                                    <span class="badge text-bg-warning ms-1">DRAFT</span>
+                                @elseif($system->status === \App\Models\GradeScale::STATUS_ARCHIVED)
+                                    <span class="badge text-bg-secondary ms-1">ARCHIVED</span>
+                                @endif
+                                @if($system->isLocked())
+                                    <span class="badge text-bg-dark ms-1" title="Has graded published results — intervals can no longer change. Create a new version to revise.">🔒 LOCKED</span>
+                                @endif
                                 <div class="text-muted small">{{ $system->description ?: 'No description' }}</div>
                             </div>
                             <span class="gs-meth">{{ \App\Models\GradeScale::METHODOLOGIES[$system->methodology ?? 'credit_weighted']['label'] ?? $system->methodology }}</span>
@@ -85,10 +94,27 @@
                             ];
                         @endphp
                         <div class="d-flex gap-2 mt-2">
-                            <button class="btn btn-sm btn-outline-primary flex-fill" onclick='gsbOpen(@json($systemPayload))'><i class="bi bi-pencil me-1"></i>Manage</button>
+                            @if($system->isLocked())
+                                {{-- A locked system's bands are academic history. The only
+                                     edit path is a fresh version with the bands carried over. --}}
+                                <form method="POST" action="{{ route('admin.examination.grading-system.new-version', $system->id) }}" class="flex-fill">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-layers me-1"></i>New version</button>
+                                </form>
+                            @else
+                                <button class="btn btn-sm btn-outline-primary flex-fill" onclick='gsbOpen(@json($systemPayload))'><i class="bi bi-pencil me-1"></i>Manage</button>
+                            @endif
+                            @if($system->status === \App\Models\GradeScale::STATUS_DRAFT)
+                                <form method="POST" action="{{ route('admin.examination.grading-system.activate', $system->id) }}">
+                                    @csrf
+                                    <button class="btn btn-sm btn-success" title="Activate this version (archives the previous one)"><i class="bi bi-check2-circle"></i> Activate</button>
+                                </form>
+                            @endif
                             @unless($system->is_default)
                                 <a class="btn btn-sm btn-outline-success" href="{{ route('admin.examination.grading-system.default', $system->id) }}" title="Make this the tenant default"><i class="bi bi-check2-circle"></i></a>
-                                <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.examination.grading-system.delete', $system->id) }}" onclick="return confirm('Delete grading system \'{{ addslashes($system->name) }}\'?')"><i class="bi bi-trash3"></i></a>
+                                @unless($system->isLocked())
+                                    <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.examination.grading-system.delete', $system->id) }}" onclick="return confirm('Delete grading system \'{{ addslashes($system->name) }}\'?')"><i class="bi bi-trash3"></i></a>
+                                @endunless
                             @endunless
                         </div>
                     </div>
