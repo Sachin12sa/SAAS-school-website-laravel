@@ -152,10 +152,14 @@
                 </div>
             @endif
 
-            {{-- Enter marks --}}
+            {{-- Enter marks + schedule --}}
             @if ($assessment->subjects->isNotEmpty() && $can['enterMarks'])
                 <a href="{{ route('admin.assessment.entry', $assessment->id) }}"
-                   class="btn btn-outline-primary w-100 mb-3">Enter marks</a>
+                   class="btn btn-outline-primary w-100 mb-2">Enter marks</a>
+            @endif
+            @if ($assessment->subjects->isNotEmpty())
+                <a href="{{ route('admin.assessment.schedule', $assessment->id) }}"
+                   class="btn btn-outline-secondary w-100 mb-3">Exam schedule</a>
             @endif
 
             {{-- Setup summary --}}

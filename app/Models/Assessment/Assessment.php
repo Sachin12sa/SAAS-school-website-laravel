@@ -150,4 +150,33 @@ class Assessment extends Model
     {
         return $this->type->usesIndicatorEntry();
     }
+
+    /**
+     * The students sitting this assessment, from its scope rows. A scope with
+     * no section covers the whole class. Shared by the entry grid, seating and
+     * exam attendance so the three can never disagree about who is in the room.
+     */
+    public function enrolledStudents(): \Illuminate\Support\Collection
+    {
+        $scopes = $this->relationLoaded('scopes') ? $this->scopes : $this->scopes()->get();
+        if ($scopes->isEmpty()) {
+            return collect();
+        }
+
+        return \App\Models\User::where('user_type', 3)
+            ->where('is_delete', 0)
+            ->where(function ($q) use ($scopes) {
+                foreach ($scopes as $scope) {
+                    $q->orWhere(function ($inner) use ($scope) {
+                        $inner->where('class_id', $scope->class_id);
+                        if ($scope->section_id) {
+                            $inner->where('section_id', $scope->section_id);
+                        }
+                    });
+                }
+            })
+            ->orderBy('roll_number')
+            ->orderBy('name')
+            ->get(['id', 'name', 'last_name', 'roll_number', 'admission_number', 'class_id', 'section_id']);
+    }
 }

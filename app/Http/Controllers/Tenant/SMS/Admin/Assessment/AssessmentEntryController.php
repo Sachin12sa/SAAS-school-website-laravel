@@ -47,7 +47,7 @@ class AssessmentEntryController extends Controller
 
         abort_if($subject === null, 404);
 
-        $students = $this->students($assessment);
+        $students = $assessment->enrolledStudents();
 
         // Existing values keyed [student][component-or-0] so the blade can read
         // a cell without another query per row.
@@ -136,31 +136,4 @@ class AssessmentEntryController extends Controller
         );
     }
 
-    /**
-     * Students sitting this assessment, from its scope rows. A scope with no
-     * section covers the whole class.
-     */
-    private function students(Assessment $assessment)
-    {
-        $scopes = $assessment->scopes;
-        if ($scopes->isEmpty()) {
-            return collect();
-        }
-
-        return User::where('user_type', 3)
-            ->where('is_delete', 0)
-            ->where(function ($q) use ($scopes) {
-                foreach ($scopes as $scope) {
-                    $q->orWhere(function ($inner) use ($scope) {
-                        $inner->where('class_id', $scope->class_id);
-                        if ($scope->section_id) {
-                            $inner->where('section_id', $scope->section_id);
-                        }
-                    });
-                }
-            })
-            ->orderBy('roll_number')
-            ->orderBy('name')
-            ->get(['id', 'name', 'last_name', 'roll_number', 'admission_number']);
-    }
 }
