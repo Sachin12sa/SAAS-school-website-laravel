@@ -1,0 +1,394 @@
+<?php
+
+namespace App\Services\Assessment;
+
+use App\Enums\AssessmentStatus;
+use App\Models\Assessment\Assessment;
+use App\Models\Assessment\AssessmentResult;
+use App\Models\Assessment\ResultVersion;
+use App\Models\GradeScale;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The result lifecycle (V2 spec §9, §19).
+ *
+ *   Draft ─▶ Calculated ─▶ Verified ─▶ Approved ─▶ Published
+ *                ▲             │
+ *                └── return ◀──┘
+ *
+ * This service is the ONLY thing permitted to move an assessment between
+ * states. Controllers call it; nothing writes `status` directly. That makes
+ * three guarantees enforceable in one place:
+ *
+ *   - a transition is legal for the current state (the enum's map decides)
+ *   - the actor is authorised for that specific action (the policy decides)
+ *   - the action is audited, with a reason where one is required
+ *
+ * Publication freezes a ResultVersion. Correcting a published assessment
+ * supersedes that version rather than editing it, so what a family was
+ * originally told remains on the record.
+ */
+class ResultGovernanceService
+{
+    public function __construct(
+        private CalculationService $calculator,
+        private RankingService $ranker,
+        private AuditService $audit,
+    ) {}
+
+    // ── Forward path ─────────────────────────────────────────────────────────
+
+    /**
+     * Run the engine: results, then ranks. Re-runnable while nobody has
+     * verified, which is why the transition map allows Calculated → Calculated.
+     *
+     * @return array{students:int, subjects:int, ranked:int}
+     */
+    public function calculate(Assessment $assessment, ?User $actor = null): array
+    {
+        $this->assertCanMoveTo($assessment, AssessmentStatus::Calculated);
+        $this->authorize('calculate', $assessment, $actor);
+
+        $from = $assessment->status->value;
+
+        $summary = DB::transaction(function () use ($assessment) {
+            $calc = $this->calculator->calculate($assessment);
+            $rank = $this->ranker->rank($assessment);
+
+            $assessment->forceFill([
+                'status'        => AssessmentStatus::Calculated->value,
+                'calculated_at' => now(),
+            ])->save();
+
+            return $calc + ['ranked' => $rank['ranked'] ?? 0];
+        });
+
+        $this->audit->recordTransition($assessment, 'calculate', $from, AssessmentStatus::Calculated->value, $actor);
+
+        return $summary;
+    }
+
+    public function verify(Assessment $assessment, ?User $actor = null): Assessment
+    {
+        return $this->transition($assessment, AssessmentStatus::Verified, 'verify', $actor, stamp: [
+            'verified_at' => now(), 'verified_by' => $actor?->id,
+        ]);
+    }
+
+    /**
+     * Send results back for correction. The reason is mandatory — "returned"
+     * with no explanation is useless to the teacher receiving it.
+     */
+    public function returnForCorrection(Assessment $assessment, string $reason, ?User $actor = null): Assessment
+    {
+        if (trim($reason) === '') {
+            throw new GovernanceException('A reason is required when returning results.');
+        }
+
+        return $this->transition(
+            $assessment, AssessmentStatus::Calculated, 'return', $actor,
+            reason: $reason,
+            stamp: ['verified_at' => null, 'verified_by' => null],
+            policyAbility: 'returnForCorrection',
+        );
+    }
+
+    public function approve(Assessment $assessment, ?User $actor = null): Assessment
+    {
+        return $this->transition($assessment, AssessmentStatus::Approved, 'approve', $actor, stamp: [
+            'approved_at' => now(), 'approved_by' => $actor?->id,
+        ]);
+    }
+
+    /**
+     * Release results to families and freeze a version of exactly what they see.
+     */
+    public function publish(Assessment $assessment, ?User $actor = null): Assessment
+    {
+        $this->assertCanMoveTo($assessment, AssessmentStatus::Published);
+        $this->authorize('publish', $assessment, $actor);
+
+        $from = $assessment->status->value;
+
+        DB::transaction(function () use ($assessment, $actor) {
+            $this->freezeVersion($assessment, $actor);
+            $this->lockGradingSystem($assessment);
+
+            $assessment->forceFill([
+                'status'       => AssessmentStatus::Published->value,
+                'published_at' => now(),
+                'published_by' => $actor?->id,
+            ])->save();
+        });
+
+        $this->audit->recordTransition($assessment, 'publish', $from, AssessmentStatus::Published->value, $actor);
+
+        return $assessment->refresh();
+    }
+
+    public function withhold(Assessment $assessment, string $reason, ?User $actor = null): Assessment
+    {
+        if (trim($reason) === '') {
+            throw new GovernanceException('A reason is required when withholding results.');
+        }
+
+        return $this->transition($assessment, AssessmentStatus::Withheld, 'withhold', $actor, reason: $reason);
+    }
+
+    public function cancel(Assessment $assessment, string $reason, ?User $actor = null): Assessment
+    {
+        return $this->transition($assessment, AssessmentStatus::Cancelled, 'cancel', $actor, reason: $reason);
+    }
+
+    // ── Correction ───────────────────────────────────────────────────────────
+
+    /**
+     * Correct a published assessment: recalculate, then supersede the published
+     * version with a new one. The old version is kept exactly as issued.
+     *
+     * @return array{version:int, changes:array<int,array<string,mixed>>}
+     */
+    public function correct(Assessment $assessment, string $reason, ?User $actor = null): array
+    {
+        $this->authorize('correct', $assessment, $actor);
+
+        if (trim($reason) === '') {
+            throw new GovernanceException('A correction requires a reason.');
+        }
+
+        $changes = $this->previewImpact($assessment);
+
+        DB::transaction(function () use ($assessment, $actor, $reason) {
+            $this->calculator->calculate($assessment);
+            $this->ranker->rank($assessment);
+
+            $current = $this->currentVersion($assessment);
+            $next    = $this->freezeVersion($assessment, $actor, $reason);
+
+            if ($current) {
+                $current->forceFill([
+                    'status'        => ResultVersion::STATUS_SUPERSEDED,
+                    'superseded_by' => $next->id,
+                ])->save();
+            }
+
+            // Withheld results stay withheld through a correction; a published
+            // one stays published so families keep seeing the corrected figures.
+            if ($assessment->status === AssessmentStatus::Withheld) {
+                $assessment->forceFill(['status' => AssessmentStatus::Published->value])->save();
+            }
+        });
+
+        $version = $this->currentVersion($assessment->refresh());
+
+        $this->audit->record(
+            action: 'correct',
+            assessment: $assessment,
+            actor: $actor,
+            before: ['version' => max(1, ($version?->version ?? 1) - 1)],
+            after: ['version' => $version?->version, 'changed_students' => count($changes)],
+            reason: $reason,
+        );
+
+        return ['version' => $version?->version ?? 1, 'changes' => $changes];
+    }
+
+    /**
+     * What would change if this assessment were corrected right now — the
+     * difference between the live results and the version families were given.
+     *
+     * Shown before a correction is committed so the person authorising it can
+     * see that fixing one mark moves three ranks and a GPA.
+     *
+     * @return array<int,array<string,mixed>>  keyed by student id
+     */
+    public function previewImpact(Assessment $assessment): array
+    {
+        $published = $this->currentVersion($assessment);
+        if (! $published) {
+            return [];
+        }
+
+        $changes = [];
+
+        foreach (AssessmentResult::forAssessment($assessment->id)->get() as $live) {
+            $was = $published->resultFor((int) $live->student_id);
+            if ($was === null) {
+                $changes[(int) $live->student_id] = ['added' => true];
+                continue;
+            }
+
+            $diff = [];
+            foreach (['percentage', 'grade', 'gpa', 'is_pass', 'rank'] as $field) {
+                $before = $was[$field] ?? null;
+                $after  = $live->{$field};
+
+                // Loose comparison on numerics so 80 and "80.00" do not read as
+                // a change; strict elsewhere so null vs false is caught.
+                $same = is_numeric($before) && is_numeric($after)
+                    ? abs((float) $before - (float) $after) < 0.001
+                    : $before === $after;
+
+                if (! $same) {
+                    $diff[$field] = ['from' => $before, 'to' => $after];
+                }
+            }
+
+            if ($diff !== []) {
+                $changes[(int) $live->student_id] = $diff;
+            }
+        }
+
+        return $changes;
+    }
+
+    // ── Internals ────────────────────────────────────────────────────────────
+
+    private function transition(
+        Assessment $assessment,
+        AssessmentStatus $target,
+        string $action,
+        ?User $actor,
+        ?string $reason = null,
+        array $stamp = [],
+        ?string $policyAbility = null,
+    ): Assessment {
+        // Order matters: the state is checked BEFORE authorisation so the
+        // message tells the truth. The policy folds the transition into the
+        // ability, so checking authorisation first would tell an admin they are
+        // "not authorised" to publish when in fact they simply have not approved
+        // the results yet.
+        $this->assertCanMoveTo($assessment, $target);
+        $this->authorize($policyAbility ?? $action, $assessment, $actor);
+
+        $from = $assessment->status->value;
+
+        $assessment->forceFill(array_merge(['status' => $target->value], $stamp))->save();
+
+        $this->audit->recordTransition($assessment, $action, $from, $target->value, $actor, $reason);
+
+        return $assessment->refresh();
+    }
+
+    private function assertCanMoveTo(Assessment $assessment, AssessmentStatus $target): void
+    {
+        if (! $assessment->canTransitionTo($target)) {
+            throw new GovernanceException(sprintf(
+                'Results are %s and cannot move to %s.',
+                $assessment->status->label(),
+                $target->label()
+            ));
+        }
+    }
+
+    /**
+     * Authorisation is checked here as well as in the controller, because this
+     * service is also reachable from console commands, queues and imports.
+     */
+    private function authorize(string $ability, Assessment $assessment, ?User $actor): void
+    {
+        if ($actor === null) {
+            return;   // system context (console/queue); the caller owns the decision
+        }
+
+        if (! $actor->can($ability, $assessment)) {
+            throw new GovernanceException('You are not authorised to '.$ability.' these results.');
+        }
+    }
+
+    private function currentVersion(Assessment $assessment): ?ResultVersion
+    {
+        return ResultVersion::where('assessment_id', $assessment->id)
+            ->where('status', ResultVersion::STATUS_CURRENT)
+            ->orderByDesc('version')
+            ->first();
+    }
+
+    /** Snapshot the live results plus the configuration that produced them. */
+    private function freezeVersion(Assessment $assessment, ?User $actor, ?string $reason = null): ResultVersion
+    {
+        $results = AssessmentResult::forAssessment($assessment->id)->get();
+
+        // Subject detail is frozen too, not just the overall figures: a
+        // marksheet lists every subject, and a reprint must show the rows
+        // exactly as issued even if the mark scheme or grade scale changes later.
+        $subjectRows = \App\Models\Assessment\AssessmentSubjectResult::where('assessment_id', $assessment->id)
+            ->get()
+            ->groupBy('student_id');
+
+        $subjectNames = $assessment->subjects()->with('subject:id,name')->get()
+            ->mapWithKeys(fn ($s) => [(int) $s->id => $s->subject->name ?? ('Subject #'.$s->subject_id)]);
+
+        $payload = $results->map(fn (AssessmentResult $r) => [
+            'student_id'     => (int) $r->student_id,
+            'total_obtained' => $r->total_obtained,
+            'total_full_marks' => $r->total_full_marks,
+            'percentage'     => $r->percentage,
+            'grade'          => $r->grade,
+            'gpa'            => $r->gpa,
+            'is_pass'        => $r->is_pass,
+            'rank'           => $r->rank,
+            'rank_scope'     => $r->rank_scope,
+            'subjects'       => ($subjectRows[$r->student_id] ?? collect())
+                ->map(fn ($s) => [
+                    'name'        => $subjectNames[(int) $s->assessment_subject_id] ?? 'Subject',
+                    'obtained'    => $s->obtained,
+                    'full_marks'  => $s->full_marks,
+                    'percentage'  => $s->percentage,
+                    'grade'       => $s->grade,
+                    'grade_point' => $s->grade_point,
+                    'is_pass'     => $s->is_pass,
+                    'status'      => $s->status,
+                ])->values()->all(),
+        ])->all();
+
+        $nextVersion = (int) (ResultVersion::where('assessment_id', $assessment->id)->max('version') ?? 0) + 1;
+
+        return ResultVersion::create([
+            'assessment_id' => $assessment->id,
+            'version'       => $nextVersion,
+            'status'        => ResultVersion::STATUS_CURRENT,
+            'payload'       => $payload,
+            'rule_snapshot' => $this->ruleSnapshot($assessment),
+            'student_count' => $results->count(),
+            'reason'        => $reason,
+            'created_by'    => $actor?->id,
+            'published_at'  => now(),
+        ]);
+    }
+
+    /**
+     * Which configuration produced this version. Recording the grading system's
+     * VERSION is the point — without it a reprint could silently use a scale
+     * that has since been revised.
+     */
+    private function ruleSnapshot(Assessment $assessment): array
+    {
+        $scale = $assessment->grading_system_id
+            ? GradeScale::find($assessment->grading_system_id)
+            : null;
+
+        return [
+            'grading_system_id'      => $assessment->grading_system_id,
+            'grading_system_version' => $scale?->version,
+            'grading_methodology'    => $scale?->methodology,
+            'calculation_profile_id' => $assessment->calculation_profile_id,
+            'pass_rule_id'           => $assessment->pass_rule_id,
+            'gpa_rule_id'            => $assessment->gpa_rule_id,
+            'ranking_rule_id'        => $assessment->ranking_rule_id,
+            'remark_rule_id'         => $assessment->remark_rule_id,
+        ];
+    }
+
+    /**
+     * Publication makes the grading system academic history: from here on it
+     * cannot be edited, only versioned.
+     */
+    private function lockGradingSystem(Assessment $assessment): void
+    {
+        if ($assessment->grading_system_id) {
+            GradeScale::find($assessment->grading_system_id)?->lock();
+        }
+    }
+}

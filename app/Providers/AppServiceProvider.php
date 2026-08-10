@@ -70,6 +70,16 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('approve-payroll', [TimetablePolicy::class, 'approveWorkload']);
         Gate::define('view-workload', [TimetablePolicy::class, 'viewWorkload']);
 
+        // Assessment Engine V2 — action-level authorization. Registered
+        // explicitly because the model lives in App\Models\Assessment\ while the
+        // policy sits in App\Policies\, so auto-discovery would not find it.
+        Gate::policy(\App\Models\Assessment\Assessment::class, \App\Policies\AssessmentPolicy::class);
+
+        // Grading systems and result rules are school-wide academic policy
+        // rather than per-assessment settings, so they get their own gate.
+        Gate::define('manage-assessment-configuration',
+            [\App\Policies\AssessmentPolicy::class, 'manageConfiguration']);
+
         $this->configureRateLimiting();
 
         View::composer('tenant.*', TenantComposer::class);

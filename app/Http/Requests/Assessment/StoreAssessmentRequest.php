@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Requests\Assessment;
+
+use App\Enums\AssessmentType;
+use App\Models\Assessment\Assessment;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Creating or updating an assessment.
+ *
+ * Authorization is delegated to AssessmentPolicy rather than repeated here, so
+ * the request, the service and any API path all consult one definition.
+ */
+class StoreAssessmentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        $assessment = $this->route('assessment');
+
+        return $assessment instanceof Assessment
+            ? $this->user()->can('update', $assessment)
+            : $this->user()->can('create', Assessment::class);
+    }
+
+    public function rules(): array
+    {
+        return [
+            'name'                => ['required', 'string', 'max:150'],
+            'type'                => ['required', Rule::in(array_column(AssessmentType::cases(), 'value'))],
+            'code'                => ['nullable', 'string', 'max:40'],
+            'description'         => ['nullable', 'string', 'max:2000'],
+            'exam_term_id'        => ['nullable', 'integer'],
+            'academic_session_id' => ['nullable', 'integer'],
+
+            // Configuration — all optional; null means "engine default".
+            'grading_system_id'      => ['nullable', 'integer'],
+            'calculation_profile_id' => ['nullable', 'integer'],
+            'pass_rule_id'           => ['nullable', 'integer'],
+            'gpa_rule_id'            => ['nullable', 'integer'],
+            'ranking_rule_id'        => ['nullable', 'integer'],
+            'remark_rule_id'         => ['nullable', 'integer'],
+
+            'start_date'  => ['nullable', 'date'],
+            'end_date'    => ['nullable', 'date', 'after_or_equal:start_date'],
+            'result_date' => ['nullable', 'date'],
+
+            // Scope — which classes sit it.
+            'class_ids'   => ['nullable', 'array'],
+            'class_ids.*' => ['integer'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'name.required'         => 'Give the assessment a name, e.g. "First Terminal 2082".',
+            'type.required'         => 'Choose what kind of assessment this is.',
+            'end_date.after_or_equal' => 'The end date cannot be before the start date.',
+        ];
+    }
+}

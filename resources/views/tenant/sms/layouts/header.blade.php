@@ -2284,8 +2284,8 @@
 
                     {{-- ══ MASTER: Exams & Homework ══ --}}
                     @php
-                        $grpExams = request()->is(['admin/examination*','admin/cas*','admin/homework*','admin/assignments*']);
-                        $exA      = request()->is('admin/examination*') || request()->is('admin/cas*');
+                        $grpExams = request()->is(['admin/examination*','admin/cas*','admin/assessment*','admin/homework*','admin/assignments*']);
+                        $exA      = request()->is('admin/examination*') || request()->is('admin/cas*') || request()->is('admin/assessment*');
                         $exMasterA   = request()->is(['admin/examination/exam*','admin/examination/exam_term*','admin/examination/exam_hall*','admin/examination/mark_distribution*']);
                         $exScheduleA = request()->is(['admin/examination/schedule_list*','admin/examination/exam_schedule*','admin/examination/he_exam_schedule*']);
                         $exMarksA    = request()->is(['admin/examination/marks_register*','admin/examination/generate_position*','admin/examination/marks_grade*']);
@@ -2339,6 +2339,13 @@
                                                 <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u) ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
                                             @endforeach
                                         </ul>
+                                    </li>
+                                    {{-- Assessment Engine V2 — one engine for every assessment type.
+                                         Deliberately a single entry: new assessment types must never
+                                         add a nav item, they appear inside Assessments as a type. --}}
+                                    @php $asmA = request()->is('admin/assessment*'); @endphp
+                                    <li class="nav-item">
+                                        <a href="{{ url('admin/assessment') }}" class="nav-link {{ $asmA ? 'active' : '' }}"><i class="nav-icon bi bi-clipboard2-check"></i><p>Assessments</p></a>
                                     </li>
                                     {{-- CAS — निरन्तर मूल्याङ्कन (CDC मार्गदर्शन २०८३) --}}
                                     <li class="nav-item {{ $casA ? 'menu-open' : '' }}">
@@ -2852,7 +2859,7 @@
                     {{-- Exam Master --}}
                     @if ($__u->canAccess('result'))
                         @php
-                            $exE = request()->is('admin/examination*') || request()->is('admin/cas*');
+                            $exE = request()->is('admin/examination*') || request()->is('admin/cas*') || request()->is('admin/assessment*');
                             $exMasterE = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*']);
                             $exScheduleE = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*', 'admin/examination/he_exam_schedule*']);
                             $exMarksE = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);

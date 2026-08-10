@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Models\Assessment;
+
+use App\Enums\AssessmentStatus;
+use App\Enums\AssessmentType;
+use App\Models\AcademicSessionModel;
+use App\Models\ExamTerm;
+use App\Models\GradeScale;
+use App\Models\User;
+use App\Traits\HasTenantScope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * An assessment — the V2 generalisation of a V1 `exam`.
+ *
+ * One row covers any assessment kind (examination, CAS, evaluation, practical,
+ * project, entrance, semester …). The `type` drives which entry model and which
+ * configuration applies; the result pipeline is shared by all of them.
+ *
+ * Status transitions are owned by ResultGovernanceService — never set `status`
+ * directly from a controller.
+ */
+class Assessment extends Model
+{
+    use HasTenantScope;
+
+    protected $table = 'assessments';
+
+    protected $fillable = [
+        'tenant_id', 'type', 'name', 'code', 'description',
+        'academic_session_id', 'exam_term_id',
+        'status', 'calculated_at', 'verified_at', 'approved_at', 'published_at',
+        'verified_by', 'approved_by', 'published_by',
+        'grading_system_id', 'calculation_profile_id', 'pass_rule_id',
+        'gpa_rule_id', 'ranking_rule_id', 'remark_rule_id',
+        'start_date', 'end_date', 'result_date',
+        'created_by', 'is_delete',
+    ];
+
+    /**
+     * Model-level defaults so a freshly instantiated Assessment is already
+     * valid in memory. Relying on the database defaults alone leaves `status`
+     * null until the model is refreshed, which would make every lifecycle check
+     * fall over on a just-created record.
+     */
+    protected $attributes = [
+        'type'      => 'examination',
+        'status'    => 'draft',
+        'is_delete' => false,
+    ];
+
+    protected $casts = [
+        'type'          => AssessmentType::class,
+        'status'        => AssessmentStatus::class,
+        'start_date'    => 'date',
+        'end_date'      => 'date',
+        'result_date'   => 'date',
+        'calculated_at' => 'datetime',
+        'verified_at'   => 'datetime',
+        'approved_at'   => 'datetime',
+        'published_at'  => 'datetime',
+        'is_delete'     => 'boolean',
+    ];
+
+    // ── Relationships ────────────────────────────────────────────────────────
+
+    public function scopes(): HasMany
+    {
+        return $this->hasMany(AssessmentScope::class, 'assessment_id');
+    }
+
+    public function subjects(): HasMany
+    {
+        return $this->hasMany(AssessmentSubject::class, 'assessment_id')
+            ->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function term(): BelongsTo
+    {
+        return $this->belongsTo(ExamTerm::class, 'exam_term_id');
+    }
+
+    public function academicSession(): BelongsTo
+    {
+        return $this->belongsTo(AcademicSessionModel::class, 'academic_session_id');
+    }
+
+    /**
+     * The grading system in force. Points at `grade_scales` today; when the
+     * versioned `grading_systems` table lands this relationship moves with it
+     * and nothing else has to change.
+     */
+    public function gradingSystem(): BelongsTo
+    {
+        return $this->belongsTo(GradeScale::class, 'grading_system_id');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    // ── Scopes ───────────────────────────────────────────────────────────────
+
+    public function scopeActive(Builder $q): Builder
+    {
+        return $q->where('is_delete', false);
+    }
+
+    public function scopeOfType(Builder $q, AssessmentType $type): Builder
+    {
+        return $q->where('type', $type->value);
+    }
+
+    /** Only what students and guardians may see. */
+    public function scopePublished(Builder $q): Builder
+    {
+        return $q->where('status', AssessmentStatus::Published->value);
+    }
+
+    public function scopeForSession(Builder $q, ?int $sessionId): Builder
+    {
+        return $sessionId ? $q->where('academic_session_id', $sessionId) : $q;
+    }
+
+    // ── State helpers (read-only; transitions live in the governance service) ─
+
+    public function isPublished(): bool
+    {
+        return $this->status === AssessmentStatus::Published;
+    }
+
+    /** Entry is frozen once anyone has verified the results. */
+    public function isLockedForEntry(): bool
+    {
+        return $this->status->isLockedForEntry();
+    }
+
+    public function canTransitionTo(AssessmentStatus $target): bool
+    {
+        return $this->status->canTransitionTo($target);
+    }
+
+    /** Indicator/level entry (CAS, Evaluation) vs numeric marks entry. */
+    public function usesIndicatorEntry(): bool
+    {
+        return $this->type->usesIndicatorEntry();
+    }
+}

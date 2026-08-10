@@ -133,6 +133,32 @@ class GradingService
         return $this->resolveBand($percentage, $gradingSystem)['name'];
     }
 
+    /**
+     * The raw grade band for a percentage, with NO pass/fail judgement applied.
+     *
+     * gradeSubject() and percentageToGrade() deliberately fold pass logic in
+     * (returning NG below the line), which is right for the V1 flow. The V2
+     * engine decides pass separately through an optional Pass Rule, so it needs
+     * the band on its own — and must get it from the same resolution everything
+     * else uses rather than reimplementing band lookup.
+     *
+     * @return array{name:string, gp:float, remark:string}
+     */
+    public function bandFor(float $percentage, ?string $gradingSystem = null): array
+    {
+        return $this->resolveBand($percentage, $gradingSystem);
+    }
+
+    /**
+     * The derived pass line — floor of the lowest configured band, else the
+     * school's default_pass_percentage, else 35. Exposed so an optional Pass
+     * Rule can adopt it as its default instead of inventing its own number.
+     */
+    public function derivedPassThreshold(): float
+    {
+        return $this->failThreshold();
+    }
+
     public function calculateGpa(Collection|array $subjectResults): array
     {
         $results = collect($subjectResults);
