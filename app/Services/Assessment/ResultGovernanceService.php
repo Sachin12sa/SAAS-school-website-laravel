@@ -310,15 +310,37 @@ class ResultGovernanceService
     {
         $results = AssessmentResult::forAssessment($assessment->id)->get();
 
+        // Subject detail is frozen too, not just the overall figures: a
+        // marksheet lists every subject, and a reprint must show the rows
+        // exactly as issued even if the mark scheme or grade scale changes later.
+        $subjectRows = \App\Models\Assessment\AssessmentSubjectResult::where('assessment_id', $assessment->id)
+            ->get()
+            ->groupBy('student_id');
+
+        $subjectNames = $assessment->subjects()->with('subject:id,name')->get()
+            ->mapWithKeys(fn ($s) => [(int) $s->id => $s->subject->name ?? ('Subject #'.$s->subject_id)]);
+
         $payload = $results->map(fn (AssessmentResult $r) => [
             'student_id'     => (int) $r->student_id,
             'total_obtained' => $r->total_obtained,
+            'total_full_marks' => $r->total_full_marks,
             'percentage'     => $r->percentage,
             'grade'          => $r->grade,
             'gpa'            => $r->gpa,
             'is_pass'        => $r->is_pass,
             'rank'           => $r->rank,
             'rank_scope'     => $r->rank_scope,
+            'subjects'       => ($subjectRows[$r->student_id] ?? collect())
+                ->map(fn ($s) => [
+                    'name'        => $subjectNames[(int) $s->assessment_subject_id] ?? 'Subject',
+                    'obtained'    => $s->obtained,
+                    'full_marks'  => $s->full_marks,
+                    'percentage'  => $s->percentage,
+                    'grade'       => $s->grade,
+                    'grade_point' => $s->grade_point,
+                    'is_pass'     => $s->is_pass,
+                    'status'      => $s->status,
+                ])->values()->all(),
         ])->all();
 
         $nextVersion = (int) (ResultVersion::where('assessment_id', $assessment->id)->max('version') ?? 0) + 1;

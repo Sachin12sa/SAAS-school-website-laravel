@@ -722,6 +722,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
 
     Route::get ('{assessment}/entry', [$e, 'index'])->whereNumber('assessment')->name('entry');
     Route::post('{assessment}/entry', [$e, 'store'])->whereNumber('assessment')->name('entry.store');
+
+    // Marksheets — rendered from a frozen ResultVersion, never recomputed.
+    $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
+    Route::get('{assessment}/marksheet', [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
 });
 
 Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->group(function () {

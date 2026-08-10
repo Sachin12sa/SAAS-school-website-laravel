@@ -140,6 +140,12 @@
                 </div>
             </div>
 
+            {{-- Marksheets --}}
+            @if ($can['export'] && $results->isNotEmpty())
+                <a href="{{ route('admin.assessment.marksheet', $assessment->id) }}"
+                   class="btn btn-outline-dark w-100 mb-3">Marksheets</a>
+            @endif
+
             {{-- Enter marks --}}
             @if ($assessment->subjects->isNotEmpty() && $can['enterMarks'])
                 <a href="{{ route('admin.assessment.entry', $assessment->id) }}"
