@@ -59,6 +59,34 @@
             </div>
         </div>
 
+        {{-- ── Assessment terms ───────────────────────────────────────────── --}}
+        <div class="col-lg-6">
+            <div class="card su-card">
+                <div class="card-header py-2">Assessment terms <span class="su-meta fw-normal">— First Terminal, Annual, …</span></div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($terms as $term)
+                        <li class="list-group-item su-row d-flex justify-content-between align-items-center">
+                            <span>{{ $term->name }}</span>
+                            <form method="POST" action="{{ route('admin.assessment.setup.terms.destroy', $term->id) }}"
+                                  onsubmit="return confirm('Delete this term?');">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-sm btn-link text-danger p-0 su-meta">delete</button>
+                            </form>
+                        </li>
+                    @empty
+                        <li class="list-group-item su-meta">No terms yet.</li>
+                    @endforelse
+                </ul>
+                <div class="su-form p-3">
+                    <form method="POST" action="{{ route('admin.assessment.setup.terms.store') }}" class="d-flex gap-2">
+                        @csrf
+                        <input name="name" class="form-control form-control-sm" required placeholder="e.g. Second Terminal 2082">
+                        <button class="btn btn-sm btn-primary">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         {{-- ── Pass rules ─────────────────────────────────────────────────── --}}
         <div class="col-lg-6">
             <div class="card su-card">

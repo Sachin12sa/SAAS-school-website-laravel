@@ -82,6 +82,19 @@ class GradingSystemController extends Controller
 
         $makeDefault = $request->boolean('is_default');
 
+        // A locked system has graded published results. Its bands are academic
+        // history — and the wholesale bands()->delete() below is a mass delete
+        // that fires no model events, so the GradeScale lock guard would never
+        // see it. This check is the real protection for the builder path.
+        if (! empty($data['id'])) {
+            $existing = GradeScale::findOrFail($data['id']);
+            if ($existing->isLocked()) {
+                return back()->withInput()->with('error',
+                    "\"{$existing->name}\" (v{$existing->version}) has already graded published results and is locked. "
+                    .'Create a new version instead — the bands carry over and stay editable until first use.');
+            }
+        }
+
         DB::transaction(function () use ($data, $intervals, $makeDefault) {
             $system = ! empty($data['id']) ? GradeScale::findOrFail($data['id']) : new GradeScale();
             $system->fill([
@@ -116,6 +129,47 @@ class GradingSystemController extends Controller
             ->with('success', "Grading system \"{$data['name']}\" saved with {$intervals->count()} interval(s).");
     }
 
+    /**
+     * Version a locked (or any) system: a draft copy with the bands carried
+     * over, editable until it grades somebody. The original stays untouched,
+     * so every marksheet it produced remains reproducible.
+     */
+    public function newVersion(int $id)
+    {
+        $system = GradeScale::findOrFail($id);
+        $draft  = $system->newVersion();
+
+        return back()->with('success',
+            "Version {$draft->version} of \"{$system->name}\" created as a draft. "
+            .'Edit its intervals, then activate it when ready.');
+    }
+
+    /** Promote a draft version: it becomes active, its parent is archived. */
+    public function activate(int $id)
+    {
+        $system = GradeScale::findOrFail($id);
+
+        if ($system->status !== GradeScale::STATUS_DRAFT) {
+            return back()->with('error', 'Only a draft version can be activated.');
+        }
+
+        DB::transaction(function () use ($system) {
+            $parent = $system->parentScale;
+
+            $system->update(['status' => GradeScale::STATUS_ACTIVE]);
+
+            if ($parent) {
+                $wasDefault = $parent->is_default;
+                $parent->update(['status' => GradeScale::STATUS_ARCHIVED, 'is_default' => false]);
+                if ($wasDefault) {
+                    $system->makeDefault();
+                }
+            }
+        });
+
+        return back()->with('success', "\"{$system->name}\" v{$system->version} is now active.");
+    }
+
     public function setDefault(int $id)
     {
         GradeScale::findOrFail($id)->makeDefault();
@@ -130,8 +184,14 @@ class GradingSystemController extends Controller
         if (GradeScale::count() <= 1) {
             return back()->with('error', 'At least one grading system must exist.');
         }
+        if ($system->isLocked()) {
+            return back()->with('error', "\"{$system->name}\" v{$system->version} has graded published results and is academic history — archive it instead of deleting.");
+        }
         if (\App\Models\ExamModel::where('grade_scale_id', $id)->where('is_delete', 0)->exists()) {
             return back()->with('error', "\"{$system->name}\" is used by existing exams — reassign those exams first.");
+        }
+        if (\App\Models\Assessment\Assessment::active()->where('grading_system_id', $id)->exists()) {
+            return back()->with('error', "\"{$system->name}\" is used by existing assessments — reassign those first.");
         }
 
         DB::transaction(function () use ($system) {

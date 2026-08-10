@@ -661,6 +661,8 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::get ('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'index'])->name('grading-system');
     Route::post('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'store'])->name('grading-system.store');
     Route::get ('grading-system/{id}/default', [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'setDefault'])->name('grading-system.default');
+    Route::post('grading-system/{id}/new-version', [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'newVersion'])->name('grading-system.new-version');
+    Route::post('grading-system/{id}/activate',    [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'activate'])->name('grading-system.activate');
     Route::get ('grading-system/{id}/delete',  [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'destroy'])->name('grading-system.delete');
 
     Route::get('marks_grade/list', [ExaminationController::class, 'marks_grade_list'])->name('marks-grade.list');
@@ -703,6 +705,8 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post  ('setup/{type}',               [$su, 'store'])      ->name('setup.store');
     Route::delete('setup/{type}/{id}',          [$su, 'destroy'])    ->whereNumber('id')->name('setup.destroy');
     Route::post  ('setup/{type}/{id}/default',  [$su, 'makeDefault'])->whereNumber('id')->name('setup.default');
+    Route::post  ('setup-terms',                [$su, 'storeTerm'])  ->name('setup.terms.store');
+    Route::delete('setup-terms/{id}',           [$su, 'destroyTerm'])->whereNumber('id')->name('setup.terms.destroy');
 
     // Dashboard first: it is the landing screen for an exam coordinator.
     // Safe above {assessment} because that param is constrained to digits.
