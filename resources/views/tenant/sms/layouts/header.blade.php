@@ -2345,7 +2345,7 @@
                                          add a nav item, they appear inside Assessments as a type. --}}
                                     @php $asmA = request()->is('admin/assessment*'); @endphp
                                     <li class="nav-item">
-                                        <a href="{{ url('admin/assessment') }}" class="nav-link {{ $asmA ? 'active' : '' }}"><i class="nav-icon bi bi-clipboard2-check"></i><p>Assessments</p></a>
+                                        <a href="{{ url('admin/assessment/dashboard') }}" class="nav-link {{ $asmA ? 'active' : '' }}"><i class="nav-icon bi bi-clipboard2-check"></i><p>Assessments</p></a>
                                     </li>
                                     {{-- CAS — निरन्तर मूल्याङ्कन (CDC मार्गदर्शन २०८३) --}}
                                     <li class="nav-item {{ $casA ? 'menu-open' : '' }}">
