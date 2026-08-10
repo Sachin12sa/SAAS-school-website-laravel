@@ -140,6 +140,12 @@
                 </div>
             </div>
 
+            {{-- Enter marks --}}
+            @if ($assessment->subjects->isNotEmpty() && $can['enterMarks'])
+                <a href="{{ route('admin.assessment.entry', $assessment->id) }}"
+                   class="btn btn-outline-primary w-100 mb-3">Enter marks</a>
+            @endif
+
             {{-- Setup summary --}}
             <div class="card mb-3">
                 <div class="card-header py-2 fw-semibold small">Setup</div>
@@ -163,6 +169,84 @@
                         <span>{{ $assessment->ranking_rule_id ? 'On' : 'Off' }}</span>
                     </li>
                 </ul>
+            </div>
+
+            {{-- Subjects: the mark scheme lives here, per subject, so a
+                 100-mark Maths and a 50-mark Health paper can coexist. --}}
+            <div class="card mb-3">
+                <div class="card-header py-2 fw-semibold small d-flex justify-content-between">
+                    <span>Subjects</span>
+                    <span class="text-muted">{{ $assessment->subjects->count() }}</span>
+                </div>
+                <ul class="list-group list-group-flush small">
+                    @forelse ($assessment->subjects as $subject)
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold">{{ $subject->subject->name ?? ('Subject #'.$subject->subject_id) }}</div>
+                                    <div class="asm-meta">
+                                        max {{ rtrim(rtrim(number_format($subject->effectiveFullMarks(), 2), '0'), '.') }}
+                                        @if ($subject->pass_marks !== null)
+                                            &middot; pass {{ rtrim(rtrim(number_format((float) $subject->pass_marks, 2), '0'), '.') }}
+                                        @else
+                                            &middot; <span class="asm-null">no pass mark</span>
+                                        @endif
+                                        @foreach ($subject->components as $component)
+                                            <br><span class="text-muted">{{ $component->name }}: {{ rtrim(rtrim(number_format((float) $component->full_marks, 2), '0'), '.') }}</span>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                @if ($can['update'])
+                                    <form method="POST" action="{{ route('admin.assessment.subjects.destroy', [$assessment->id, $subject->id]) }}"
+                                          onsubmit="return confirm('Remove this subject and its marks?');">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-sm btn-link text-danger p-0">remove</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </li>
+                    @empty
+                        <li class="list-group-item text-muted">No subjects yet — add one below.</li>
+                    @endforelse
+                </ul>
+
+                @if ($can['update'])
+                    <div class="card-body border-top">
+                        <form method="POST" action="{{ route('admin.assessment.subjects.store', $assessment->id) }}">
+                            @csrf
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <label class="form-label small mb-1">Subject</label>
+                                    <select name="subject_id" class="form-select form-select-sm" required>
+                                        <option value="">— choose —</option>
+                                        @foreach (\App\Models\Subject::orderBy('name')->get() as $s)
+                                            <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1">Full marks</label>
+                                    <input type="number" step="0.01" name="full_marks" value="100" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1">Pass marks</label>
+                                    <input type="number" step="0.01" name="pass_marks" class="form-control form-control-sm" placeholder="optional">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1">Theory max</label>
+                                    <input type="number" step="0.01" name="theory_full" class="form-control form-control-sm" placeholder="optional">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small mb-1">Practical max</label>
+                                    <input type="number" step="0.01" name="practical_full" class="form-control form-control-sm" placeholder="optional">
+                                </div>
+                                <div class="col-12">
+                                    <button class="btn btn-sm btn-outline-primary w-100">Add subject</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                @endif
             </div>
 
             @if ($versions->isNotEmpty())

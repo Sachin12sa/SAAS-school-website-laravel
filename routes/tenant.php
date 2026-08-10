@@ -711,6 +711,17 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post('{assessment}/withhold',  [$g, 'withhold'])           ->whereNumber('assessment')->name('withhold');
     Route::post('{assessment}/correct',   [$g, 'correct'])            ->whereNumber('assessment')->name('correct');
     Route::get ('{assessment}/preview-impact', [$g, 'previewImpact']) ->whereNumber('assessment')->name('preview-impact');
+
+    // Subject allocation + marks entry.
+    $s = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentSubjectController::class;
+    $e = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentEntryController::class;
+
+    Route::post  ('{assessment}/subjects',                       [$s, 'store'])         ->whereNumber('assessment')->name('subjects.store');
+    Route::delete('{assessment}/subjects/{subject}',             [$s, 'destroy'])       ->whereNumber(['assessment','subject'])->name('subjects.destroy');
+    Route::post  ('{assessment}/subjects/{subject}/components',  [$s, 'storeComponent'])->whereNumber(['assessment','subject'])->name('subjects.components.store');
+
+    Route::get ('{assessment}/entry', [$e, 'index'])->whereNumber('assessment')->name('entry');
+    Route::post('{assessment}/entry', [$e, 'store'])->whereNumber('assessment')->name('entry.store');
 });
 
 Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->group(function () {
