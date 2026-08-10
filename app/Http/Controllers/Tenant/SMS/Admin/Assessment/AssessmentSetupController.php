@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Http\Controllers\Tenant\SMS\Admin\Assessment;
+
+use App\Http\Controllers\Controller;
+use App\Models\Assessment\Assessment;
+use App\Models\Assessment\CalculationProfile;
+use App\Models\Assessment\GpaRule;
+use App\Models\Assessment\PassCondition;
+use App\Models\Assessment\PassRule;
+use App\Models\Assessment\RankingRule;
+use App\Models\Assessment\RemarkRule;
+use App\Models\GradeScale;
+use App\Services\Assessment\AuditService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+
+/**
+ * Setup — the result rule objects (V2 spec §4).
+ *
+ * This is school-wide academic policy, configured a few times a year by the
+ * admin, so the whole section sits behind the manage-assessment-configuration
+ * gate rather than per-action abilities.
+ *
+ * One deliberate integrity guard: a rule that any assessment references cannot
+ * be deleted. Deleting it would silently strip pass/GPA/ranking behaviour from
+ * an exam that may already have published results — the delete is refused with
+ * a message naming the count instead.
+ */
+class AssessmentSetupController extends Controller
+{
+    use AuthorizesRequests;
+
+    /** type slug → [model, assessments FK column] */
+    private const TYPES = [
+        'pass'    => [PassRule::class,           'pass_rule_id'],
+        'gpa'     => [GpaRule::class,            'gpa_rule_id'],
+        'ranking' => [RankingRule::class,        'ranking_rule_id'],
+        'remark'  => [RemarkRule::class,         'remark_rule_id'],
+        'profile' => [CalculationProfile::class, 'calculation_profile_id'],
+    ];
+
+    public function __construct(private AuditService $audit) {}
+
+    public function index()
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        return view('tenant.sms.admin.assessment.setup', [
+            'header_title' => 'Assessment Setup',
+            'passRules'    => PassRule::with('conditions')->orderBy('name')->get(),
+            'gpaRules'     => GpaRule::orderBy('name')->get(),
+            'rankingRules' => RankingRule::orderBy('name')->get(),
+            'remarkRules'  => RemarkRule::orderBy('name')->get(),
+            'profiles'     => CalculationProfile::orderBy('name')->get(),
+            'gradeScales'  => GradeScale::orderByDesc('is_default')->orderBy('name')->get(),
+            // Usage counts so the screen can show which rules are live.
+            'usage'        => $this->usageCounts(),
+        ]);
+    }
+
+    public function store(Request $request, string $type)
+    {
+        Gate::authorize('manage-assessment-configuration');
+        abort_unless(isset(self::TYPES[$type]), 404);
+
+        $rule = match ($type) {
+            'pass'    => $this->storePassRule($request),
+            'gpa'     => GpaRule::create($request->validate([
+                'name'                      => ['required', 'string', 'max:100'],
+                'methodology'               => ['required', Rule::in(array_keys(GpaRule::METHODOLOGIES))],
+                'decimals'                  => ['nullable', 'integer', 'between:0,4'],
+                'include_optional_subjects' => ['nullable', 'boolean'],
+            ]) + ['created_by' => $request->user()->id]),
+            'ranking' => RankingRule::create($request->validate([
+                'name'           => ['required', 'string', 'max:100'],
+                'population'     => ['required', Rule::in(array_keys(RankingRule::POPULATIONS))],
+                'metric'         => ['required', Rule::in(array_keys(RankingRule::METRICS))],
+                'tie_policy'     => ['required', Rule::in(array_keys(RankingRule::TIE_POLICIES))],
+                'include_failed' => ['nullable', 'boolean'],
+                'include_absent' => ['nullable', 'boolean'],
+            ]) + ['created_by' => $request->user()->id]),
+            'remark'  => RemarkRule::create($request->validate([
+                'name'   => ['required', 'string', 'max:100'],
+                'mode'   => ['required', Rule::in(array_keys(RemarkRule::MODES))],
+                'source' => ['required', Rule::in(array_keys(RemarkRule::SOURCES))],
+            ]) + ['created_by' => $request->user()->id]),
+            'profile' => CalculationProfile::create($request->validate([
+                'name'     => ['required', 'string', 'max:100'],
+                'method'   => ['required', Rule::in(array_keys(CalculationProfile::METHODS))],
+                'rounding' => ['required', Rule::in(CalculationProfile::ROUNDING)],
+                'decimals' => ['nullable', 'integer', 'between:0,4'],
+            ]) + ['created_by' => $request->user()->id]),
+        };
+
+        $this->audit->record(
+            action: 'config_change', actor: $request->user(),
+            after: ['created' => $type.' rule', 'name' => $rule->name],
+            entityType: get_class($rule), entityId: $rule->id,
+        );
+
+        return back()->with('success', ucfirst($type).' rule created.');
+    }
+
+    public function destroy(Request $request, string $type, int $id)
+    {
+        Gate::authorize('manage-assessment-configuration');
+        abort_unless(isset(self::TYPES[$type]), 404);
+
+        [$model, $column] = self::TYPES[$type];
+        $rule = $model::findOrFail($id);
+
+        // The integrity guard: never orphan an assessment's configuration.
+        $inUse = Assessment::active()->where($column, $id)->count();
+        if ($inUse > 0) {
+            return back()->with('error', sprintf(
+                '"%s" is used by %d assessment(s) and cannot be deleted. Detach it from them first.',
+                $rule->name, $inUse
+            ));
+        }
+
+        DB::transaction(function () use ($type, $rule) {
+            if ($type === 'pass') {
+                PassCondition::where('pass_rule_id', $rule->id)->delete();
+            }
+            $rule->delete();
+        });
+
+        $this->audit->record(
+            action: 'config_change', actor: $request->user(),
+            before: ['deleted' => $type.' rule', 'name' => $rule->name],
+            entityType: get_class($rule), entityId: $rule->id,
+        );
+
+        return back()->with('success', 'Rule deleted.');
+    }
+
+    /** Exactly one default per rule type — mirrors GradeScale::makeDefault(). */
+    public function makeDefault(Request $request, string $type, int $id)
+    {
+        Gate::authorize('manage-assessment-configuration');
+        abort_unless(isset(self::TYPES[$type]), 404);
+
+        [$model] = self::TYPES[$type];
+        $rule = $model::findOrFail($id);
+
+        $model::where('id', '!=', $rule->id)->update(['is_default' => false]);
+        $rule->update(['is_default' => true]);
+
+        return back()->with('success', '"'.$rule->name.'" is now the default.');
+    }
+
+    // ── Internals ────────────────────────────────────────────────────────────
+
+    /**
+     * A pass rule arrives with up to a handful of condition rows; blank rows
+     * (no target chosen) are simply ignored so the form needs no JavaScript.
+     */
+    private function storePassRule(Request $request): PassRule
+    {
+        $data = $request->validate([
+            'name'                     => ['required', 'string', 'max:100'],
+            'logic'                    => ['required', Rule::in([PassRule::LOGIC_ALL, PassRule::LOGIC_ANY])],
+            'ng_treatment'             => ['required', Rule::in([PassRule::NG_IGNORE, PassRule::NG_FAIL, PassRule::NG_INCOMPLETE])],
+            'conditions'               => ['nullable', 'array', 'max:6'],
+            'conditions.*.target'      => ['nullable', Rule::in(array_keys(PassCondition::TARGETS))],
+            'conditions.*.component_type' => ['nullable', 'string', 'max:30'],
+            'conditions.*.comparator'  => ['nullable', Rule::in(['gte', 'gt'])],
+            'conditions.*.value_type'  => ['nullable', Rule::in(['marks', 'percent'])],
+            'conditions.*.value'       => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        return DB::transaction(function () use ($data, $request) {
+            $rule = PassRule::create([
+                'name'         => $data['name'],
+                'logic'        => $data['logic'],
+                'ng_treatment' => $data['ng_treatment'],
+                'created_by'   => $request->user()->id,
+            ]);
+
+            $order = 0;
+            foreach ($data['conditions'] ?? [] as $row) {
+                if (($row['target'] ?? '') === '' || ($row['value'] ?? '') === '' || $row['value'] === null) {
+                    continue;   // blank slot in the form
+                }
+
+                PassCondition::create([
+                    'pass_rule_id'   => $rule->id,
+                    'target'         => $row['target'],
+                    'component_type' => $row['target'] === 'component' ? ($row['component_type'] ?? null) : null,
+                    'comparator'     => $row['comparator'] ?? 'gte',
+                    'value_type'     => $row['value_type'] ?? 'marks',
+                    'value'          => (float) $row['value'],
+                    'sort_order'     => $order++,
+                ]);
+            }
+
+            return $rule;
+        });
+    }
+
+    /** @return array<string,array<int,int>> type => [rule id => assessments using it] */
+    private function usageCounts(): array
+    {
+        $usage = [];
+        foreach (self::TYPES as $type => [, $column]) {
+            $usage[$type] = Assessment::active()
+                ->whereNotNull($column)
+                ->select($column, DB::raw('COUNT(*) as n'))
+                ->groupBy($column)
+                ->pluck('n', $column)
+                ->all();
+        }
+
+        return $usage;
+    }
+}

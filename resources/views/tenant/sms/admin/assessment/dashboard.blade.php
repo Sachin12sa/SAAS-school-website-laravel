@@ -29,6 +29,9 @@
             <small class="text-muted">What is coming up, what needs entering, and what is waiting on you.</small>
         </div>
         <div class="d-flex gap-2">
+            @can('manage-assessment-configuration')
+                <a href="{{ route('admin.assessment.setup') }}" class="btn btn-sm btn-outline-secondary">Setup</a>
+            @endcan
             <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">All assessments</a>
             @can('create', \App\Models\Assessment\Assessment::class)
                 <a href="{{ route('admin.assessment.create') }}" class="btn btn-sm btn-primary">Create assessment</a>

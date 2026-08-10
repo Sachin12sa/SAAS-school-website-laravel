@@ -696,6 +696,14 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     $c = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentController::class;
     $g = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentGovernanceController::class;
 
+    // Setup — school-wide result policy (rule objects). Admin-gated inside
+    // the controller via manage-assessment-configuration.
+    $su = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentSetupController::class;
+    Route::get   ('setup',                      [$su, 'index'])      ->name('setup');
+    Route::post  ('setup/{type}',               [$su, 'store'])      ->name('setup.store');
+    Route::delete('setup/{type}/{id}',          [$su, 'destroy'])    ->whereNumber('id')->name('setup.destroy');
+    Route::post  ('setup/{type}/{id}/default',  [$su, 'makeDefault'])->whereNumber('id')->name('setup.default');
+
     // Dashboard first: it is the landing screen for an exam coordinator.
     // Safe above {assessment} because that param is constrained to digits.
     Route::get('dashboard', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentDashboardController::class, 'index'])->name('dashboard');

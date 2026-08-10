@@ -109,7 +109,11 @@
         <div class="card mb-3">
             <div class="card-body">
                 <details class="asm-advanced">
-                    <summary>4 &middot; Result rules <span class="text-muted fw-normal">— optional, defaults apply</span></summary>
+                    <summary>4 &middot; Result rules <span class="text-muted fw-normal">— optional, defaults apply</span>
+                        @can('manage-assessment-configuration')
+                            <a href="{{ route('admin.assessment.setup') }}" class="ms-2 small">manage rules</a>
+                        @endcan
+                    </summary>
 
                     <div class="row g-3 mt-2">
                         <div class="col-md-4">
