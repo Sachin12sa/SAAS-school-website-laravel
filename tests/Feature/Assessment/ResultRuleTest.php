@@ -125,7 +125,7 @@ class ResultRuleTest extends TestCase
         $this->assertTrue($rule->is_enabled);
         $this->assertSame('class', $rule->population);
         $this->assertSame('percentage', $rule->metric);
-        $this->assertSame('dense', $rule->tie_policy, 'V1 ranks 1,1,3');
+        $this->assertSame('standard', $rule->tie_policy, 'V1 ranks 1,1,3');
         $this->assertTrue($rule->include_failed);
         $this->assertFalse($rule->include_absent, 'absent students are not ranked');
     }

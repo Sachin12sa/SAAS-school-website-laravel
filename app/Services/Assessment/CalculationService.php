@@ -52,8 +52,12 @@ class CalculationService
         $gpaRule  = $this->gpaRule($assessment);
 
         $students = $this->studentsWithEntries($assessment, $studentIds);
+        // Class/section are denormalised onto the result so ranking can group
+        // without joining users, and so a later transfer does not silently
+        // re-group a historical result.
+        $placement = $this->studentPlacement($students);
 
-        DB::transaction(function () use ($assessment, $subjects, $students, $grader, $passRule, $gpaRule) {
+        DB::transaction(function () use ($assessment, $subjects, $students, $grader, $passRule, $gpaRule, $placement) {
             foreach ($students as $studentId) {
                 $subjectRows = [];
 
@@ -63,7 +67,10 @@ class CalculationService
                     );
                 }
 
-                $this->calculateOverall($assessment, $studentId, $subjectRows, $grader, $passRule, $gpaRule);
+                $this->calculateOverall(
+                    $assessment, $studentId, $subjectRows, $grader, $passRule, $gpaRule,
+                    $placement[$studentId] ?? ['class_id' => null, 'section_id' => null]
+                );
             }
         });
 
@@ -211,6 +218,7 @@ class CalculationService
         GradingService $grader,
         ?PassRule $passRule,
         ?GpaRule $gpaRule,
+        array $placement = ['class_id' => null, 'section_id' => null],
     ): void {
         $counted = array_filter($subjectRows, fn ($r) => $r['counts_toward_total']);
 
@@ -255,6 +263,8 @@ class CalculationService
                 'student_id'    => $studentId,
             ],
             [
+                'class_id'            => $placement['class_id'] ?? null,
+                'section_id'          => $placement['section_id'] ?? null,
                 'total_obtained'      => $totalObtained,
                 'total_full_marks'    => $totalFull,
                 'percentage'          => $percentage,
@@ -310,6 +320,27 @@ class CalculationService
     private function gpaRule(Assessment $assessment): ?GpaRule
     {
         return $assessment->gpa_rule_id ? GpaRule::find($assessment->gpa_rule_id) : null;
+    }
+
+    /**
+     * Class/section for each student, read once rather than per subject.
+     *
+     * @param  array<int,int>  $studentIds
+     * @return array<int,array{class_id:?int, section_id:?int}>
+     */
+    private function studentPlacement(array $studentIds): array
+    {
+        if ($studentIds === []) {
+            return [];
+        }
+
+        return \App\Models\User::whereIn('id', $studentIds)
+            ->get(['id', 'class_id', 'section_id'])
+            ->mapWithKeys(fn ($u) => [(int) $u->id => [
+                'class_id'   => $u->class_id !== null ? (int) $u->class_id : null,
+                'section_id' => $u->section_id !== null ? (int) $u->section_id : null,
+            ]])
+            ->all();
     }
 
     /** @return array<int,int> */

@@ -34,14 +34,22 @@ class RankingRule extends Model
     ];
 
     /**
-     * dense       1,1,3 — V1 behaviour and the school convention in Nepal
-     * competition 1,1,3 with the gap preserved for later positions
-     * ordinal     1,2,3 — ties broken arbitrarily but deterministically
+     * standard  1, 1, 3 — tied students share a rank and the next position is
+     *           skipped. This is what V1's PositionService actually produces
+     *           (its comment calls it "dense", which is the wrong term for it)
+     *           and it is the usual school convention in Nepal, so it stays the
+     *           default here.
+     * dense     1, 1, 2 — tied students share a rank and no position is skipped.
+     * ordinal   1, 2, 3 — ties broken deterministically, nobody shares a rank.
      */
+    public const TIE_POLICY_STANDARD = 'standard';
+    public const TIE_POLICY_DENSE    = 'dense';
+    public const TIE_POLICY_ORDINAL  = 'ordinal';
+
     public const TIE_POLICIES = [
-        'dense'       => 'Dense (1, 1, 3)',
-        'competition' => 'Competition (1, 1, 3 with gaps)',
-        'ordinal'     => 'Ordinal (1, 2, 3)',
+        self::TIE_POLICY_STANDARD => 'Standard (1, 1, 3)',
+        self::TIE_POLICY_DENSE    => 'Dense (1, 1, 2)',
+        self::TIE_POLICY_ORDINAL  => 'Ordinal (1, 2, 3)',
     ];
 
     protected $fillable = [
@@ -53,7 +61,7 @@ class RankingRule extends Model
         'is_enabled'       => true,
         'population'       => 'class',
         'metric'           => 'percentage',
-        'tie_policy'       => 'dense',
+        'tie_policy'       => self::TIE_POLICY_STANDARD,
         'include_failed'   => true,
         'include_absent'   => false,
         'include_withheld' => false,

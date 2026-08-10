@@ -155,8 +155,9 @@ return new class extends Migration
             $table->string('population', 20)->default('class'); // section|class|program|institution
             // Metric: what is ranked on.
             $table->string('metric', 20)->default('percentage'); // percentage|total|gpa
-            // Tie policy: dense = 1,1,3 (V1 behaviour, kept as the default).
-            $table->string('tie_policy', 20)->default('dense');  // dense|competition|ordinal
+            // Tie policy: standard = 1,1,3 (what V1 actually produces, kept
+            // as the default); dense = 1,1,2; ordinal = 1,2,3.
+            $table->string('tie_policy', 20)->default('standard'); // standard|dense|ordinal
 
             // Eligibility — who takes part at all.
             $table->boolean('include_failed')->default(true);
