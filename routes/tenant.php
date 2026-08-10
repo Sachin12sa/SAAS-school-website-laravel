@@ -696,6 +696,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     $c = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentController::class;
     $g = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentGovernanceController::class;
 
+    // Dashboard first: it is the landing screen for an exam coordinator.
+    // Safe above {assessment} because that param is constrained to digits.
+    Route::get('dashboard', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentDashboardController::class, 'index'])->name('dashboard');
+
     Route::get   ('/',                    [$c, 'index'])  ->name('index');
     Route::get   ('create',               [$c, 'create']) ->name('create');
     Route::post  ('/',                    [$c, 'store'])  ->name('store');
