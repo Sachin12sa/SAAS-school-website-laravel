@@ -140,10 +140,16 @@
                 </div>
             </div>
 
-            {{-- Marksheets --}}
+            {{-- Marksheets + ledgers --}}
             @if ($can['export'] && $results->isNotEmpty())
                 <a href="{{ route('admin.assessment.marksheet', $assessment->id) }}"
-                   class="btn btn-outline-dark w-100 mb-3">Marksheets</a>
+                   class="btn btn-outline-dark w-100 mb-2">Marksheets</a>
+                <div class="d-flex gap-2 mb-3">
+                    <a href="{{ route('admin.assessment.ledger', $assessment->id) }}"
+                       class="btn btn-sm btn-outline-secondary flex-fill">Detail Ledger</a>
+                    <a href="{{ route('admin.assessment.ledger.analysis', $assessment->id) }}"
+                       class="btn btn-sm btn-outline-secondary flex-fill">Analysis</a>
+                </div>
             @endif
 
             {{-- Enter marks --}}
