@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Services\Assessment;
+
+use App\Enums\EntryStatus;
+use App\Models\Assessment\Assessment;
+use App\Models\Assessment\AssessmentEntry;
+use App\Models\Assessment\AssessmentResult;
+use App\Models\Assessment\AssessmentSubject;
+use App\Models\Assessment\AssessmentSubjectResult;
+use App\Models\Assessment\GpaRule;
+use App\Models\Assessment\PassRule;
+use App\Services\GradingService;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Turns entries into results (V2 spec §7).
+ *
+ *   entries → component → subject → overall → percentage → grade
+ *           → pass (if configured) → GPA (if configured) → remarks
+ *
+ * Two rules govern this class:
+ *
+ * 1. **It never decides how a percentage becomes a grade.** That is
+ *    GradingService's job, and this service asks it via bandFor(). Duplicating
+ *    band logic here is exactly how a ledger starts disagreeing with a marksheet.
+ *
+ * 2. **Optional means absent, not zero.** If a school has no pass rule, is_pass
+ *    is null rather than true. If GPA is off, gpa is null rather than 0.00. The
+ *    reports then have something honest to render.
+ */
+class CalculationService
+{
+    public function __construct(private GradingService $grader) {}
+
+    /**
+     * Recalculate an assessment. Safe to re-run: results are upserted, so a
+     * correction followed by a recalculation converges rather than duplicating.
+     *
+     * @param  array<int,int>  $studentIds  limit to these students; empty = all with entries
+     * @return array{students:int, subjects:int}
+     */
+    public function calculate(Assessment $assessment, array $studentIds = []): array
+    {
+        $subjects = $assessment->subjects()->with('components')->get();
+        if ($subjects->isEmpty()) {
+            return ['students' => 0, 'subjects' => 0];
+        }
+
+        $grader   = $this->grader->forScale($assessment->grading_system_id);
+        $passRule = $this->passRule($assessment);
+        $gpaRule  = $this->gpaRule($assessment);
+
+        $students = $this->studentsWithEntries($assessment, $studentIds);
+
+        DB::transaction(function () use ($assessment, $subjects, $students, $grader, $passRule, $gpaRule) {
+            foreach ($students as $studentId) {
+                $subjectRows = [];
+
+                foreach ($subjects as $subject) {
+                    $subjectRows[] = $this->calculateSubject(
+                        $assessment, $subject, $studentId, $grader, $passRule
+                    );
+                }
+
+                $this->calculateOverall($assessment, $studentId, $subjectRows, $grader, $passRule, $gpaRule);
+            }
+        });
+
+        return ['students' => count($students), 'subjects' => $subjects->count()];
+    }
+
+    // ── Subject level ────────────────────────────────────────────────────────
+
+    /**
+     * @return array<string,mixed> the persisted subject result as a plain row,
+     *                             reused for the overall computation
+     */
+    private function calculateSubject(
+        Assessment $assessment,
+        AssessmentSubject $subject,
+        int $studentId,
+        GradingService $grader,
+        ?PassRule $passRule,
+    ): array {
+        $entries = AssessmentEntry::where('assessment_subject_id', $subject->id)
+            ->where('student_id', $studentId)
+            ->get();
+
+        $status     = $this->deriveSubjectStatus($entries);
+        $fullMarks  = $subject->effectiveFullMarks();
+
+        // Absent / exempt / incomplete subjects have no marks and no percentage —
+        // deliberately null so averages can exclude them instead of counting a 0.
+        $scored     = $status === 'entered';
+        $obtained   = $scored
+            ? (float) $entries->sum(fn (AssessmentEntry $e) => $e->contributedValue() ?? 0)
+            : null;
+        $percentage = ($scored && $fullMarks > 0)
+            ? round($obtained / $fullMarks * 100, 2)
+            : null;
+
+        $band = $percentage !== null ? $grader->bandFor($percentage) : null;
+
+        $isPass = null;
+        if ($passRule) {
+            $isPass = $scored
+                ? $passRule->passes($this->passContext($entries, $obtained, $percentage, $fullMarks))
+                : false;   // a pass rule exists and the subject was not sat/completed
+        }
+
+        $row = [
+            'assessment_id'         => $assessment->id,
+            'assessment_subject_id' => $subject->id,
+            'student_id'            => $studentId,
+            'obtained'              => $obtained,
+            'full_marks'            => $fullMarks,
+            'percentage'            => $percentage,
+            'grade'                 => $band['name'] ?? null,
+            'grade_point'           => $band['gp'] ?? null,
+            'credit_hours'          => $subject->credit_hours,
+            'is_pass'               => $isPass,
+            'status'                => $status,
+        ];
+
+        AssessmentSubjectResult::updateOrCreate(
+            [
+                'assessment_subject_id' => $subject->id,
+                'student_id'            => $studentId,
+            ],
+            $row
+        );
+
+        // Carried in memory for the overall pass so we do not re-query.
+        $row['counts_toward_total'] = (bool) $subject->counts_toward_total;
+        $row['counts_toward_gpa']   = (bool) $subject->counts_toward_gpa;
+        $row['is_optional']         = (bool) $subject->is_optional;
+
+        return $row;
+    }
+
+    /**
+     * A subject is absent only when everything in it is absent-like; it is
+     * incomplete while anything is still unentered. Order matters: an untouched
+     * subject must not be reported as absent.
+     */
+    private function deriveSubjectStatus($entries): string
+    {
+        if ($entries->isEmpty()) {
+            return 'incomplete';
+        }
+
+        $statuses = $entries->map(fn (AssessmentEntry $e) => $e->status);
+
+        if ($statuses->contains(fn (EntryStatus $s) => $s === EntryStatus::NotEntered)) {
+            return 'incomplete';
+        }
+        if ($statuses->every(fn (EntryStatus $s) => $s === EntryStatus::Absent)) {
+            return 'absent';
+        }
+        if ($statuses->every(fn (EntryStatus $s) => $s->isAbsentLike())) {
+            return 'exempt';
+        }
+
+        return 'entered';
+    }
+
+    /**
+     * Flatten a subject's entries into the context a pass rule reads:
+     * component-type keys plus their percentages, and the subject total.
+     *
+     * @return array<string,float|null>
+     */
+    private function passContext($entries, ?float $obtained, ?float $percentage, float $fullMarks): array
+    {
+        $context = [
+            'total'         => $obtained,
+            'total_percent' => $percentage,
+            'subject'         => $obtained,
+            'subject_percent' => $percentage,
+        ];
+
+        foreach ($entries as $entry) {
+            $component = $entry->component;
+            if (! $component) {
+                continue;
+            }
+
+            $key   = $component->component_type;
+            $value = $entry->contributedValue();
+            $max   = (float) $component->full_marks;
+
+            $context[$key]           = $value;
+            $context[$key.'_percent'] = ($value !== null && $max > 0)
+                ? round($value / $max * 100, 2)
+                : null;
+        }
+
+        return $context;
+    }
+
+    // ── Overall level ────────────────────────────────────────────────────────
+
+    /**
+     * @param  array<int,array<string,mixed>>  $subjectRows
+     */
+    private function calculateOverall(
+        Assessment $assessment,
+        int $studentId,
+        array $subjectRows,
+        GradingService $grader,
+        ?PassRule $passRule,
+        ?GpaRule $gpaRule,
+    ): void {
+        $counted = array_filter($subjectRows, fn ($r) => $r['counts_toward_total']);
+
+        $totalObtained = 0.0;
+        $totalFull     = 0.0;
+        $failed = $absent = $incomplete = 0;
+
+        foreach ($counted as $row) {
+            if ($row['status'] === 'absent')     { $absent++; }
+            if ($row['status'] === 'incomplete') { $incomplete++; }
+            if ($row['is_pass'] === false)       { $failed++; }
+
+            if ($row['status'] === 'entered') {
+                $totalObtained += (float) $row['obtained'];
+                $totalFull     += (float) $row['full_marks'];
+            }
+        }
+
+        $percentage = $totalFull > 0 ? round($totalObtained / $totalFull * 100, 2) : null;
+        $grade      = $percentage !== null ? ($grader->bandFor($percentage)['name'] ?? null) : null;
+
+        // Pass: null when the school has no pass concept; otherwise every
+        // counted subject must pass. A single failed practical therefore fails
+        // the student even on a high total — which is the real-world rule.
+        $isPass = $passRule ? ($failed === 0 && $incomplete === 0) : null;
+
+        // GPA only when switched on, and only from subjects that count toward it.
+        $gpa = null;
+        if ($gpaRule && $gpaRule->is_enabled) {
+            $gpaRows = array_values(array_filter(
+                $subjectRows,
+                fn ($r) => $r['counts_toward_gpa']
+                    && ($gpaRule->include_optional_subjects || ! $r['is_optional'])
+            ));
+
+            $gpa = $this->computeGpa($gpaRows, $grader, $gpaRule);
+        }
+
+        AssessmentResult::updateOrCreate(
+            [
+                'assessment_id' => $assessment->id,
+                'student_id'    => $studentId,
+            ],
+            [
+                'total_obtained'      => $totalObtained,
+                'total_full_marks'    => $totalFull,
+                'percentage'          => $percentage,
+                'grade'               => $grade,
+                'gpa'                 => $gpa,
+                'is_pass'             => $isPass,
+                'subjects_counted'    => count($counted),
+                'subjects_failed'     => $failed,
+                'subjects_absent'     => $absent,
+                'subjects_incomplete' => $incomplete,
+                'calculated_at'       => now(),
+            ]
+        );
+    }
+
+    /**
+     * GPA via GradingService so the methodology (simple / credit-weighted /
+     * CGPA) stays defined in exactly one place.
+     *
+     * @param  array<int,array<string,mixed>>  $rows
+     */
+    private function computeGpa(array $rows, GradingService $grader, GpaRule $gpaRule): ?float
+    {
+        if ($rows === []) {
+            return null;
+        }
+
+        $payload = array_map(fn ($r) => [
+            'letter_grade' => $r['grade'] ?? 'NG',
+            'grade_point'  => (float) ($r['grade_point'] ?? 0),
+            'credit_hour'  => (float) ($r['credit_hours'] ?? 0),
+        ], $rows);
+
+        $result = $grader->calculateGpa($payload);
+
+        return round((float) ($result['gpa'] ?? 0), $gpaRule->decimals);
+    }
+
+    // ── Configuration resolution ─────────────────────────────────────────────
+
+    /** Null = this assessment has no pass concept at all. */
+    private function passRule(Assessment $assessment): ?PassRule
+    {
+        if (! $assessment->pass_rule_id) {
+            return null;
+        }
+
+        $rule = PassRule::with('conditions')->find($assessment->pass_rule_id);
+
+        return ($rule && $rule->is_enabled) ? $rule : null;
+    }
+
+    private function gpaRule(Assessment $assessment): ?GpaRule
+    {
+        return $assessment->gpa_rule_id ? GpaRule::find($assessment->gpa_rule_id) : null;
+    }
+
+    /** @return array<int,int> */
+    private function studentsWithEntries(Assessment $assessment, array $studentIds): array
+    {
+        $query = AssessmentEntry::where('assessment_id', $assessment->id);
+
+        if ($studentIds !== []) {
+            $query->whereIn('student_id', $studentIds);
+        }
+
+        return $query->distinct()->pluck('student_id')->map(fn ($id) => (int) $id)->all();
+    }
+}
