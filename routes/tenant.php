@@ -738,6 +738,12 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // Marksheets — rendered from a frozen ResultVersion, never recomputed.
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
     Route::get('{assessment}/marksheet', [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
+
+    // Ledgers — Detail, Analysis, Comparative on the V2 result tables.
+    $an = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentAnalyticsController::class;
+    Route::get('ledger/comparative',        [$an, 'comparative'])->name('ledger.comparative');
+    Route::get('{assessment}/ledger',          [$an, 'detail'])  ->whereNumber('assessment')->name('ledger');
+    Route::get('{assessment}/ledger/analysis', [$an, 'analysis'])->whereNumber('assessment')->name('ledger.analysis');
 });
 
 Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->group(function () {
