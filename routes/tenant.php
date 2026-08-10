@@ -743,6 +743,17 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
     Route::get('{assessment}/marksheet', [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
 
+    // Exam sessions — the routine, seat plans and exam-day attendance.
+    $sc = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class;
+    Route::get   ('{assessment}/schedule',                                   [$sc, 'index'])          ->whereNumber('assessment')->name('schedule');
+    Route::post  ('{assessment}/schedule',                                   [$sc, 'store'])          ->whereNumber('assessment')->name('schedule.store');
+    Route::delete('{assessment}/schedule/{session}',                         [$sc, 'destroy'])        ->whereNumber(['assessment','session'])->name('schedule.destroy');
+    Route::post  ('{assessment}/schedule/{session}/seats',                   [$sc, 'allocateSeats'])  ->whereNumber(['assessment','session'])->name('schedule.seats.allocate');
+    Route::get   ('{assessment}/schedule/{session}/seats',                   [$sc, 'seats'])          ->whereNumber(['assessment','session'])->name('schedule.seats');
+    Route::get   ('{assessment}/schedule/{session}/attendance',              [$sc, 'attendance'])     ->whereNumber(['assessment','session'])->name('schedule.attendance');
+    Route::post  ('{assessment}/schedule/{session}/attendance',              [$sc, 'storeAttendance'])->whereNumber(['assessment','session'])->name('schedule.attendance.store');
+    Route::post  ('{assessment}/schedule/{session}/attendance/apply',        [$sc, 'applyAttendance'])->whereNumber(['assessment','session'])->name('schedule.attendance.apply');
+
     // Ledgers — Detail, Analysis, Comparative on the V2 result tables.
     $an = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentAnalyticsController::class;
     Route::get('ledger/comparative',        [$an, 'comparative'])->name('ledger.comparative');
