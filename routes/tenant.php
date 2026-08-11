@@ -753,6 +753,7 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::get   ('{assessment}/schedule/{session}/attendance',              [$sc, 'attendance'])     ->whereNumber(['assessment','session'])->name('schedule.attendance');
     Route::post  ('{assessment}/schedule/{session}/attendance',              [$sc, 'storeAttendance'])->whereNumber(['assessment','session'])->name('schedule.attendance.store');
     Route::post  ('{assessment}/schedule/{session}/attendance/apply',        [$sc, 'applyAttendance'])->whereNumber(['assessment','session'])->name('schedule.attendance.apply');
+    Route::post  ('{assessment}/schedule/notify',                            [$sc, 'notify'])         ->whereNumber('assessment')->name('schedule.notify');
 
     // Ledgers — Detail, Analysis, Comparative on the V2 result tables.
     $an = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentAnalyticsController::class;

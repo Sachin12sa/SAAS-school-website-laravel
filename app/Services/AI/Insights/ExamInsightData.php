@@ -41,6 +41,13 @@ class ExamInsightData
      */
     public static function collect(): array
     {
+        // ── Prefer the V2 engine when it has results ───────────────────────
+        // (replacement map row 12). Same output shape either way, so the
+        // prompt is untouched; V1 stays the fallback until retirement.
+        if ($v2 = self::collectFromAssessments()) {
+            return $v2;
+        }
+
         // ── Pick the most recent exam ──────────────────────────────────────
         $exam = ExamModel::orderByDesc('id')->first();
 
@@ -154,6 +161,72 @@ class ExamInsightData
             'class_wise'         => $classWise,
             'top_performers'     => $topPerformers,
             'at_risk'            => $atRisk,
+        ];
+    }
+
+    /**
+     * The same stats from the V2 result tables — real pass judgements instead
+     * of the 40% heuristic, and percentages instead of raw mark sums. Returns
+     * null when no V2 assessment has results yet, so V1 remains the source.
+     */
+    private static function collectFromAssessments(): ?array
+    {
+        $assessment = \App\Models\Assessment\Assessment::active()
+            ->whereNotIn('status', ['draft', 'cancelled'])
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $assessment) {
+            return null;
+        }
+
+        $results = \App\Models\Assessment\AssessmentResult::forAssessment($assessment->id)->get();
+        if ($results->isEmpty()) {
+            return null;
+        }
+
+        $scored = $results->filter(fn ($r) => $r->percentage !== null);
+        $judged = $results->whereNotNull('is_pass');
+
+        // Real judgements when a pass rule ran; the V1 40% heuristic on
+        // percentage otherwise — the prompt expects a number either way.
+        $passRate = $judged->isNotEmpty()
+            ? round($judged->where('is_pass', true)->count() / $judged->count() * 100, 1)
+            : ($scored->isNotEmpty()
+                ? round($scored->where('percentage', '>=', 40)->count() / $scored->count() * 100, 1)
+                : 0.0);
+
+        $classNames = ClassModel::whereIn('id', $results->pluck('class_id')->filter()->unique())
+            ->pluck('name', 'id');
+
+        $classWise = $results->groupBy('class_id')->map(function ($rows, $classId) use ($classNames) {
+            $avg = $rows->pluck('percentage')->filter(fn ($v) => $v !== null);
+
+            return [
+                'class'    => $classNames[$classId] ?? "Class #{$classId}",
+                'students' => $rows->count(),
+                'avg'      => $avg->isEmpty() ? 0.0 : round((float) $avg->avg(), 1),
+                'absent'   => $rows->where('subjects_absent', '>', 0)->count(),
+            ];
+        })->sortByDesc('avg')->values()->toArray();
+
+        $names = User::whereIn('id', $results->pluck('student_id'))->pluck('name', 'id');
+        $row   = fn ($r) => [
+            'name'  => $names[$r->student_id] ?? "Student #{$r->student_id}",
+            'marks' => round((float) $r->percentage, 1),
+        ];
+
+        return [
+            'has_data'            => true,
+            'exam_name'           => $assessment->name,
+            'total_students'      => $results->count(),
+            'total_marks_entries' => \App\Models\Assessment\AssessmentSubjectResult::where('assessment_id', $assessment->id)->count(),
+            'absent_count'        => $results->where('subjects_absent', '>', 0)->count(),
+            'average_score'       => $scored->isEmpty() ? 0.0 : round((float) $scored->avg('percentage'), 1),
+            'pass_rate'           => $passRate,
+            'class_wise'          => $classWise,
+            'top_performers'      => $scored->sortByDesc('percentage')->take(self::PERFORMER_LIMIT)->map($row)->values()->toArray(),
+            'at_risk'             => $scored->sortBy('percentage')->take(self::PERFORMER_LIMIT)->map($row)->values()->toArray(),
         ];
     }
 }

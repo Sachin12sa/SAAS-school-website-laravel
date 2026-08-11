@@ -92,6 +92,11 @@ Route::prefix('v1')->group(function () {
         Route::get('exams',               [ExamApiController::class, 'index']);
         Route::get('exams/results',       [ExamApiController::class, 'results']);
 
+        // Assessment Engine V2 — additive; V1 shapes above stay untouched.
+        // Only PUBLISHED assessments are visible through these endpoints.
+        Route::get('assessments/results',  [\App\Http\Controllers\Tenant\SMS\Api\AssessmentApiController::class, 'results']);
+        Route::get('assessments/schedule', [\App\Http\Controllers\Tenant\SMS\Api\AssessmentApiController::class, 'schedule']);
+
         // Homework / Academic Tasks
         Route::get('homework',                                         [HomeworkApiController::class, 'index']);
         Route::post('homework',                                        [HomeworkApiController::class, 'store']);
