@@ -705,6 +705,7 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post  ('setup/{type}',               [$su, 'store'])      ->name('setup.store');
     Route::delete('setup/{type}/{id}',          [$su, 'destroy'])    ->whereNumber('id')->name('setup.destroy');
     Route::post  ('setup/{type}/{id}/default',  [$su, 'makeDefault'])->whereNumber('id')->name('setup.default');
+    Route::post  ('setup-preset',               [$su, 'applyPreset'])->name('setup.preset');
     Route::post  ('setup-terms',                [$su, 'storeTerm'])  ->name('setup.terms.store');
     Route::delete('setup-terms/{id}',           [$su, 'destroyTerm'])->whereNumber('id')->name('setup.terms.destroy');
 
@@ -742,6 +743,13 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // Marksheets — rendered from a frozen ResultVersion, never recomputed.
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
     Route::get('{assessment}/marksheet', [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
+
+    // Combined assessments — base exam, sources, method, contributions.
+    $so = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentSourceController::class;
+    Route::get   ('{assessment}/sources',           [$so, 'index'])  ->whereNumber('assessment')->name('sources');
+    Route::post  ('{assessment}/sources',           [$so, 'store'])  ->whereNumber('assessment')->name('sources.store');
+    Route::put   ('{assessment}/sources',           [$so, 'update']) ->whereNumber('assessment')->name('sources.update');
+    Route::delete('{assessment}/sources/{source}',  [$so, 'destroy'])->whereNumber(['assessment','source'])->name('sources.destroy');
 
     // Exam sessions — the routine, seat plans and exam-day attendance.
     $sc = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class;
