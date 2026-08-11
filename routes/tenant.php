@@ -744,6 +744,13 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
     Route::get('{assessment}/marksheet', [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
 
+    // Supplementary / improvement sittings + the transcript.
+    $rt = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentRetakeController::class;
+    Route::get ('transcript/{student}',        [$rt, 'transcript'])->whereNumber('student')->name('transcript');
+    Route::get ('{assessment}/retake',         [$rt, 'index'])     ->whereNumber('assessment')->name('retake');
+    Route::post('{assessment}/retake',         [$rt, 'store'])     ->whereNumber('assessment')->name('retake.store');
+    Route::post('{assessment}/retake/reconcile',[$rt, 'reconcile'])->whereNumber('assessment')->name('retake.reconcile');
+
     // Combined assessments — base exam, sources, method, contributions.
     $so = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentSourceController::class;
     Route::get   ('{assessment}/sources',           [$so, 'index'])  ->whereNumber('assessment')->name('sources');

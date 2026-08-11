@@ -26,6 +26,7 @@ class AssessmentResult extends Model
         'tenant_id', 'assessment_id', 'student_id', 'class_id', 'section_id',
         'total_obtained', 'total_full_marks', 'percentage',
         'grade', 'gpa', 'is_pass', 'rank', 'rank_scope', 'remark',
+        'superseded_by_assessment_id', 'is_retake_result',
         'subjects_counted', 'subjects_failed', 'subjects_absent', 'subjects_incomplete',
         'calculated_at',
     ];
@@ -45,6 +46,7 @@ class AssessmentResult extends Model
         'percentage'       => 'decimal:2',
         'gpa'              => 'decimal:2',
         'is_pass'          => 'boolean',
+        'is_retake_result' => 'boolean',
         'calculated_at'    => 'datetime',
     ];
 

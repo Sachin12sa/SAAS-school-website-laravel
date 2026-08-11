@@ -152,6 +152,14 @@
                 </div>
             @endif
 
+            {{-- Supplementary / improvement sittings. --}}
+            @if ($assessment->isPublished() || $assessment->isRetake())
+                <a href="{{ route('admin.assessment.retake', $assessment->id) }}"
+                   class="btn btn-outline-warning w-100 mb-3">
+                    {{ $assessment->isRetake() ? 'Retake details' : 'Supplementary / improvement' }}
+                </a>
+            @endif
+
             {{-- A combined assessment has no marks of its own — it configures sources. --}}
             @if ($assessment->type->usesSourceAssessments())
                 <a href="{{ route('admin.assessment.sources', $assessment->id) }}"
