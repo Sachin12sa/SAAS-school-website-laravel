@@ -42,6 +42,7 @@ class Assessment extends Model
     protected $fillable = [
         'tenant_id', 'type', 'name', 'code', 'description',
         'academic_session_id', 'exam_term_id', 'combination_method',
+        'parent_assessment_id', 'retake_kind', 'retake_policy',
         'status', 'calculated_at', 'verified_at', 'approved_at', 'published_at',
         'verified_by', 'approved_by', 'published_by',
         'grading_system_id', 'calculation_profile_id', 'pass_rule_id',
@@ -93,6 +94,23 @@ class Assessment extends Model
     public function dependents(): HasMany
     {
         return $this->hasMany(AssessmentSource::class, 'source_assessment_id');
+    }
+
+    /** The sitting this assessment repeats, when it is a supplementary/improvement. */
+    public function parentAssessment(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_assessment_id');
+    }
+
+    /** Retakes of this sitting. */
+    public function retakes(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_assessment_id');
+    }
+
+    public function isRetake(): bool
+    {
+        return $this->parent_assessment_id !== null;
     }
 
     public function subjects(): HasMany
