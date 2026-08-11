@@ -19,7 +19,16 @@
             <h5 class="mb-0 fw-bold">Exam Schedule</h5>
             <div class="sc-meta">{{ $assessment->name }} — one sitting per subject; clashing students, halls or invigilators are refused.</div>
         </div>
-        <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">Back</a>
+        <div class="d-flex gap-2">
+            @if ($canManage && $sessions->isNotEmpty())
+                <form method="POST" action="{{ route('admin.assessment.schedule.notify', $assessment->id) }}"
+                      onsubmit="return confirm('Send the routine to every student in this assessment\'s classes?');">
+                    @csrf
+                    <button class="btn btn-sm btn-primary">Notify families</button>
+                </form>
+            @endif
+            <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">Back</a>
+        </div>
     </div>
 
     <div class="card mb-3">

@@ -98,6 +98,39 @@ class AssessmentScheduleController extends Controller
         return back()->with('success', 'Session removed.');
     }
 
+    /**
+     * Tell the families: routine published. Uses the same notification channel
+     * as V1 (in-app + push through SchoolNotificationService), aimed at the
+     * assessment's own cohort. Post parent-merge, guardians read the student
+     * account, so notifying the students reaches the family.
+     */
+    public function notify(Request $request, Assessment $assessment)
+    {
+        $this->authorize('update', $assessment);
+
+        $students = $assessment->enrolledStudents();
+        if ($students->isEmpty()) {
+            return back()->with('error', 'No students in this assessment\'s classes.');
+        }
+
+        $count = ExamSession::where('assessment_id', $assessment->id)->count();
+        if ($count === 0) {
+            return back()->with('error', 'Schedule at least one session before notifying.');
+        }
+
+        app(\App\Services\Notifications\SchoolNotificationService::class)->alert(
+            recipients: \App\Models\User::whereIn('id', $students->pluck('id'))->get(),
+            category:   'exam',
+            title:      '🗓️ Exam routine published: '.$assessment->name,
+            body:       $count.' session(s) scheduled — check your exam timetable.',
+            url:        url('/sms/student/my_exam_timetable'),
+            icon:       'bi-calendar-check',
+            tone:       'info',
+        );
+
+        return back()->with('success', 'Routine sent to '.$students->count().' student(s) and their families.');
+    }
+
     // ── Seating ──────────────────────────────────────────────────────────────
 
     public function allocateSeats(Request $request, Assessment $assessment, ExamSession $session)
