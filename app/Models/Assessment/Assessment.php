@@ -30,9 +30,18 @@ class Assessment extends Model
 
     protected $table = 'assessments';
 
+    /** How a combined assessment folds its sources together (V2 spec §12). */
+    public const COMBINATION_METHODS = [
+        'weighted'         => 'Weighted (e.g. base 30% + current 70%)',
+        'aggregate'        => 'Aggregate (add the marks together)',
+        'average'          => 'Average of the sources',
+        'best_of'          => 'Best of the sources',
+        'current_previous' => 'Current, falling back to previous',
+    ];
+
     protected $fillable = [
         'tenant_id', 'type', 'name', 'code', 'description',
-        'academic_session_id', 'exam_term_id',
+        'academic_session_id', 'exam_term_id', 'combination_method',
         'status', 'calculated_at', 'verified_at', 'approved_at', 'published_at',
         'verified_by', 'approved_by', 'published_by',
         'grading_system_id', 'calculation_profile_id', 'pass_rule_id',
@@ -71,6 +80,19 @@ class Assessment extends Model
     public function scopes(): HasMany
     {
         return $this->hasMany(AssessmentScope::class, 'assessment_id');
+    }
+
+    /** The assessments feeding this one, when it is a combined assessment. */
+    public function sources(): HasMany
+    {
+        return $this->hasMany(AssessmentSource::class, 'assessment_id')
+            ->orderByDesc('is_base')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** Combined assessments that consume THIS one — used to cascade corrections. */
+    public function dependents(): HasMany
+    {
+        return $this->hasMany(AssessmentSource::class, 'source_assessment_id');
     }
 
     public function subjects(): HasMany

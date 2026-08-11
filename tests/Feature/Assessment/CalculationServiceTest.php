@@ -50,7 +50,7 @@ class CalculationServiceTest extends TestCase
         tenancy()->initialize($this->tenant);
 
         $this->entries = new EntryService();
-        $this->calc    = new CalculationService(new GradingService(), app(\App\Services\Assessment\EvaluationResultBridge::class));
+        $this->calc    = new CalculationService(new GradingService(), app(\App\Services\Assessment\EvaluationResultBridge::class), app(\App\Services\Assessment\CombinedAssessmentService::class));
         $this->teacher = $this->createTenantUser($this->tenant, ['user_type' => 2]);
 
         // A grading scale so bands are the school's, not the NEB fallback.
