@@ -31,7 +31,10 @@ use Illuminate\Support\Facades\DB;
  */
 class CalculationService
 {
-    public function __construct(private GradingService $grader) {}
+    public function __construct(
+        private GradingService $grader,
+        private EvaluationResultBridge $evaluation,
+    ) {}
 
     /**
      * Recalculate an assessment. Safe to re-run: results are upserted, so a
@@ -42,6 +45,16 @@ class CalculationService
      */
     public function calculate(Assessment $assessment, array $studentIds = []): array
     {
+        // CAS/Evaluation types read indicator ratings instead of marks entries.
+        // Everything downstream — ranking, governance, versioning, marksheets,
+        // ledgers, the published-only API — is identical, which is the whole
+        // point of one pipeline.
+        if ($this->evaluation->handles($assessment)) {
+            $out = $this->evaluation->calculate($assessment);
+
+            return ['students' => $out['students'], 'subjects' => $out['subjects']];
+        }
+
         $subjects = $assessment->subjects()->with('components')->get();
         if ($subjects->isEmpty()) {
             return ['students' => 0, 'subjects' => 0];
