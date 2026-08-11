@@ -1,0 +1,93 @@
+@extends('tenant.sms.layouts.app')
+
+@section('style')
+<style>
+    .hb-card { border:1px solid #e2e8f0; border-radius:10px; background:#fff; margin-bottom:.75rem; }
+    .hb-head { padding:.55rem .9rem; border-bottom:1px solid #f1f5f9; font-size:.78rem;
+               font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:#64748b; }
+    .hb-head.is-action { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+    .hb-row  { font-size:.83rem; padding:.5rem .9rem; border-bottom:1px solid #f8fafc; }
+    .hb-row:last-child { border-bottom:0; }
+    .hb-meta { font-size:.7rem; color:#94a3b8; }
+    .hb-empty { font-size:.78rem; color:#cbd5e1; padding:.75rem .9rem; }
+</style>
+@endsection
+
+@section('content')
+<div class="container-fluid">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h5 class="mb-0 fw-bold">Results</h5>
+            <small class="text-muted">Calculate → verify → approve → publish. Grouped by what each one needs next.</small>
+        </div>
+        <a href="{{ route('admin.assessment.dashboard') }}" class="btn btn-sm btn-outline-secondary">Dashboard</a>
+    </div>
+
+    @unless ($hasAnyAction)
+        <div class="alert alert-light border py-2 px-3" style="font-size:.82rem">
+            Nothing here is waiting on you. You can still open any result to read it.
+        </div>
+    @endunless
+
+    <div class="row g-3">
+        @foreach ($groups as $status => $group)
+            @php $actionable = collect($group['rows'])->contains(fn ($r) => in_array(true, $r['can'], true)); @endphp
+            <div class="col-lg-6">
+                <div class="hb-card">
+                    <div class="hb-head {{ $actionable ? 'is-action' : '' }}">
+                        {{ $group['label'] }} ({{ count($group['rows']) }})
+                    </div>
+
+                    @forelse ($group['rows'] as $row)
+                        @php $a = $row['assessment']; $can = $row['can']; @endphp
+                        <div class="hb-row d-flex justify-content-between align-items-center gap-2">
+                            <div class="flex-grow-1">
+                                <a href="{{ route('admin.assessment.show', $a->id) }}" class="text-decoration-none">{{ $a->name }}</a>
+                                <div class="hb-meta">
+                                    {{ $a->type->label() }}
+                                    @if ($a->published_at) &middot; published {{ $a->published_at->format('d M Y') }} @endif
+                                </div>
+                            </div>
+
+                            {{-- Buttons come from the policy, which checks the
+                                 right AND the lifecycle. A reader who may not
+                                 act simply sees the row. --}}
+                            <div class="d-flex gap-1">
+                                @if ($can['calculate'])
+                                    <form method="POST" action="{{ route('admin.assessment.calculate', $a->id) }}">
+                                        @csrf<button class="btn btn-sm btn-outline-primary py-0">Calculate</button>
+                                    </form>
+                                @endif
+                                @if ($can['verify'])
+                                    <form method="POST" action="{{ route('admin.assessment.verify', $a->id) }}">
+                                        @csrf<button class="btn btn-sm btn-outline-primary py-0">Verify</button>
+                                    </form>
+                                @endif
+                                @if ($can['approve'])
+                                    <form method="POST" action="{{ route('admin.assessment.approve', $a->id) }}">
+                                        @csrf<button class="btn btn-sm btn-outline-primary py-0">Approve</button>
+                                    </form>
+                                @endif
+                                @if ($can['publish'])
+                                    <form method="POST" action="{{ route('admin.assessment.publish', $a->id) }}">
+                                        @csrf<button class="btn btn-sm btn-primary py-0">Publish</button>
+                                    </form>
+                                @endif
+                                @if ($can['withhold'])
+                                    <form method="POST" action="{{ route('admin.assessment.withhold', $a->id) }}">
+                                        @csrf<button class="btn btn-sm btn-outline-danger py-0">Withhold</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <div class="hb-empty">None.</div>
+                    @endforelse
+                </div>
+            </div>
+        @endforeach
+    </div>
+
+</div>
+@endsection
