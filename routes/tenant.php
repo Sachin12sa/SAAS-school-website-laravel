@@ -713,6 +713,16 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // Safe above {assessment} because that param is constrained to digits.
     Route::get('dashboard', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentDashboardController::class, 'index'])->name('dashboard');
 
+    // The four workspace hubs. These are the destinations for four of the seven
+    // sidebar items — without them Marks, Results, Reports and Analytics would
+    // be labels with nowhere to point. Each only lists; the actions they link to
+    // are authorised at their destination.
+    $w = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentWorkspaceController::class;
+    Route::get('marks',     [$w, 'marks'])    ->name('marks');
+    Route::get('results',   [$w, 'results'])  ->name('results');
+    Route::get('reports',   [$w, 'reports'])  ->name('reports');
+    Route::get('analytics', [$w, 'analytics'])->name('analytics');
+
     Route::get   ('/',                    [$c, 'index'])  ->name('index');
     Route::get   ('create',               [$c, 'create']) ->name('create');
     Route::post  ('/',                    [$c, 'store'])  ->name('store');
