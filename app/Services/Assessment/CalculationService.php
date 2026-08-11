@@ -34,6 +34,7 @@ class CalculationService
     public function __construct(
         private GradingService $grader,
         private EvaluationResultBridge $evaluation,
+        private CombinedAssessmentService $combined,
     ) {}
 
     /**
@@ -53,6 +54,14 @@ class CalculationService
             $out = $this->evaluation->calculate($assessment);
 
             return ['students' => $out['students'], 'subjects' => $out['subjects']];
+        }
+
+        // A combined assessment has no entries of its own — it folds other
+        // assessments' results. Downstream is identical again.
+        if ($this->combined->handles($assessment)) {
+            $out = $this->combined->calculate($assessment);
+
+            return ['students' => $out['students'], 'subjects' => $out['sources']];
         }
 
         $subjects = $assessment->subjects()->with('components')->get();
@@ -86,6 +95,10 @@ class CalculationService
                 );
             }
         });
+
+        // V2 section 15: a corrected source must not leave a combined result
+        // disagreeing with the exam it was built from.
+        $this->combined->recalculateDependents($assessment);
 
         return ['students' => count($students), 'subjects' => $subjects->count()];
     }

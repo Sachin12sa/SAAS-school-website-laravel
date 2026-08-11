@@ -114,6 +114,7 @@ class EvaluationPipelineTest extends TestCase
         return new CalculationService(
             new GradingService(),
             new EvaluationResultBridge(new CasResultService(new GradingService())),
+            app(\App\Services\Assessment\CombinedAssessmentService::class),
         );
     }
 
