@@ -31,6 +31,37 @@
         <a href="{{ route('admin.assessment.dashboard') }}" class="btn btn-sm btn-outline-secondary">Dashboard</a>
     </div>
 
+    {{-- Templates over blank pages: one click configures a coherent set of
+         rules, all editable afterwards. --}}
+    <div class="card su-card mb-3">
+        <div class="card-header py-2">Quick setup <span class="su-meta fw-normal">— apply a preset, then adjust anything</span></div>
+        <div class="card-body">
+            <div class="row g-2">
+                @foreach ($presets as $key => $preset)
+                    <div class="col-md-6 col-xl-4">
+                        <div class="border rounded p-2 h-100 d-flex flex-column">
+                            <div class="fw-semibold" style="font-size:.84rem">{{ $preset['label'] }}</div>
+                            <div class="su-meta flex-grow-1 my-1">{{ $preset['description'] }}</div>
+                            <ul class="su-meta mb-2 ps-3">
+                                @foreach ($preset['creates'] as $line)
+                                    <li>{{ $line }}</li>
+                                @endforeach
+                            </ul>
+                            <form method="POST" action="{{ route('admin.assessment.setup.preset') }}">
+                                @csrf
+                                <input type="hidden" name="preset" value="{{ $key }}">
+                                <button class="btn btn-sm btn-outline-primary w-100">Apply</button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+            <div class="su-meta mt-2">
+                Presets only add what is missing — applying one twice, or applying two, never deletes existing rules.
+            </div>
+        </div>
+    </div>
+
     <div class="row g-3">
 
         {{-- ── Grading systems (managed in the existing builder) ─────────── --}}

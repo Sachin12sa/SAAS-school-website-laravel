@@ -13,6 +13,7 @@ use App\Models\Assessment\RemarkRule;
 use App\Models\ExamTerm;
 use App\Models\GradeScale;
 use App\Services\Assessment\AuditService;
+use App\Services\Assessment\PresetService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +62,7 @@ class AssessmentSetupController extends Controller
             'terms'        => ExamTerm::orderBy('sort_order')->orderBy('id')->get(),
             // Usage counts so the screen can show which rules are live.
             'usage'        => $this->usageCounts(),
+            'presets'      => PresetService::catalogue(),
         ]);
     }
 
@@ -153,6 +155,34 @@ class AssessmentSetupController extends Controller
         $rule->update(['is_default' => true]);
 
         return back()->with('success', '"'.$rule->name.'" is now the default.');
+    }
+
+    /**
+     * Apply a setup preset — "templates over blank pages". Additive and
+     * idempotent by name, so pressing twice (or applying two presets) can never
+     * destroy configuration the school already has.
+     */
+    public function applyPreset(Request $request, PresetService $presets)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        $data = $request->validate([
+            'preset' => ['required', Rule::in(array_keys(PresetService::catalogue()))],
+        ]);
+
+        $created = $presets->apply($data['preset'], $request->user());
+
+        $this->audit->record(
+            action: 'config_change', actor: $request->user(),
+            after: ['preset' => $data['preset'], 'created' => $created],
+        );
+
+        return back()->with(
+            'success',
+            $created === []
+                ? 'Everything in that preset already exists — nothing changed.'
+                : 'Preset applied: '.implode('; ', $created).'.'
+        );
     }
 
     // ── Assessment terms (MODIFY of V1 exam_term — same table, V2 home) ──────

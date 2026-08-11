@@ -152,6 +152,12 @@
                 </div>
             @endif
 
+            {{-- A combined assessment has no marks of its own — it configures sources. --}}
+            @if ($assessment->type->usesSourceAssessments())
+                <a href="{{ route('admin.assessment.sources', $assessment->id) }}"
+                   class="btn btn-outline-primary w-100 mb-3">Configure sources</a>
+            @endif
+
             {{-- Enter marks + schedule --}}
             @if ($assessment->subjects->isNotEmpty() && $can['enterMarks'])
                 <a href="{{ route('admin.assessment.entry', $assessment->id) }}"
