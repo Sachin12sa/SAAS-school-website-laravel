@@ -54,7 +54,7 @@ class ResultGovernanceTest extends TestCase
 
         $this->entries = new EntryService();
         $this->gov     = new ResultGovernanceService(
-            new CalculationService(new GradingService()),
+            new CalculationService(new GradingService(), app(\App\Services\Assessment\EvaluationResultBridge::class)),
             new RankingService(),
             new AuditService(),
         );
@@ -224,7 +224,7 @@ class ResultGovernanceTest extends TestCase
         // A mark is corrected upward but not yet recalculated/committed.
         $this->assessment->fresh()->forceFill(['status' => AssessmentStatus::Draft->value])->save();
         $this->enter(2, 95.0);
-        (new CalculationService(new GradingService()))->calculate($this->assessment->fresh());
+        (new CalculationService(new GradingService(), app(\App\Services\Assessment\EvaluationResultBridge::class)))->calculate($this->assessment->fresh());
 
         $changes = $this->gov->previewImpact($this->assessment->fresh());
 

@@ -55,7 +55,7 @@ class AssessmentReportTest extends TestCase
         $this->reports = new ReportService();
         $this->entries = new EntryService();
         $this->gov     = new ResultGovernanceService(
-            new CalculationService(new GradingService()),
+            new CalculationService(new GradingService(), app(\App\Services\Assessment\EvaluationResultBridge::class)),
             new RankingService(),
             new AuditService(),
         );
