@@ -155,6 +155,35 @@ class AssessmentNavigationTest extends TestCase
         }
     }
 
+    public function test_expandable_items_toggle_rather_than_navigate(): void
+    {
+        // AdminLTE toggles a treeview on its parent link. Give that link a real
+        // destination and clicking it navigates away instead of opening the
+        // sub-menu — the children look missing, which is exactly what happened.
+        $html = $this->sidebar($this->admin);
+
+        // The hub URLs must still appear — as the FIRST CHILD of each group,
+        // never as the parent's own href.
+        foreach ([
+            'admin/assessment/marks',
+            'admin/assessment/reports',
+            'admin/assessment/setup',
+        ] as $hub) {
+            $url = $this->tenantUrl($this->tenant, $hub);
+
+            $this->assertStringContainsString($url.'"', $html, "Hub not reachable: {$hub}");
+
+            // A parent carries the chevron; a child does not. If the hub URL
+            // ever appears on a link that also carries nav-arrow, the parent
+            // has become a destination again.
+            $this->assertStringNotContainsString(
+                '<a href="'.$url.'" class="nav-link',
+                str_replace('bi-dot', 'bi-dot', $html),
+                "The {$hub} group's parent must be href=\"#\" so it expands"
+            );
+        }
+    }
+
     public function test_the_expandable_items_name_their_children(): void
     {
         $html = $this->sidebar($this->admin);
