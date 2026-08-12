@@ -193,6 +193,9 @@
             @if ($can['export'] && $results->isNotEmpty())
                 <a href="{{ route('admin.assessment.marksheet', $assessment->id) }}"
                    class="btn btn-outline-dark w-100 mb-2">Marksheets</a>
+                {{-- The branded document, from the school's own design. --}}
+                <a href="{{ route('admin.assessment.report-card', $assessment->id) }}"
+                   target="_blank" class="btn btn-dark w-100 mb-2">Report cards</a>
                 <div class="d-flex gap-2 mb-3">
                     <a href="{{ route('admin.assessment.ledger', $assessment->id) }}"
                        class="btn btn-sm btn-outline-secondary flex-fill">Detail Ledger</a>
