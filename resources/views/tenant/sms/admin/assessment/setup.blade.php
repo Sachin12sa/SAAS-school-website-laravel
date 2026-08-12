@@ -118,6 +118,41 @@
             </div>
         </div>
 
+        {{-- ── Evaluation curriculum (CAS) ────────────────────────────────
+             Indicator types are rated against learning outcomes rather than
+             marked out of a total, so their "mark scheme" is a curriculum. It
+             is school-wide policy, which is why it belongs in Setup. --}}
+        <div class="col-lg-6">
+            <div class="card su-card">
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                    <span>Evaluation curriculum <span class="su-meta fw-normal">— CAS units &amp; learning outcomes</span></span>
+                    <a href="{{ route('admin.cas.curriculum') }}" class="btn btn-sm btn-outline-primary py-0">Open builder</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item su-row d-flex justify-content-between align-items-center">
+                        <span>
+                            Learning outcomes
+                            <span class="su-meta">rated by CAS / Evaluation assessments</span>
+                        </span>
+                        <span class="su-badge {{ $outcomeCount > 0 ? 'su-inuse' : '' }}">
+                            {{ $outcomeCount }}
+                        </span>
+                    </li>
+                    <li class="list-group-item su-row d-flex justify-content-between align-items-center">
+                        <span>CAS format <span class="su-meta">classes, rating levels, support threshold</span></span>
+                        <a href="{{ route('admin.cas.settings') }}" class="btn btn-sm btn-link p-0 su-meta">configure</a>
+                    </li>
+                </ul>
+                @if ($outcomeCount === 0)
+                    <div class="su-form p-3 su-meta">
+                        No outcomes yet — an Evaluation or CAS assessment cannot be
+                        calculated until the curriculum exists. The builder can load
+                        the CDC pack in one step.
+                    </div>
+                @endif
+            </div>
+        </div>
+
         {{-- ── Exam halls ─────────────────────────────────────────────────
              The physical inventory exam sessions and seat plans draw on. V2
              consumed halls from day one but could not create one, so the engine

@@ -27,11 +27,15 @@ class AssessmentNavigationTest extends TestCase
     use RefreshDatabase;
     use CreatesTenants;
 
-    /** The seven items, in the order the plan puts them. */
+    /** The Examination items, in the order the plan puts them. */
     private const V2_ITEMS = [
         'admin/assessment/dashboard',
         'admin/assessment',
         'admin/assessment/marks',
+        // Scheduling earned its own item: building a routine is a distinct job,
+        // not an assessment type, so this does not breach the "types never add
+        // nav items" rule.
+        'admin/assessment/schedule',
         'admin/assessment/results',
         'admin/assessment/reports',
         'admin/assessment/analytics',
@@ -51,12 +55,23 @@ class AssessmentNavigationTest extends TestCase
         'admin/examination/grading-system',
         'admin/examination/ledger',
         'admin/report-card/print',
-        'admin/cas/curriculum',
-        'admin/cas/assess',
-        'admin/cas/remedial',
-        'admin/cas/report/unit-sheet',
-        'admin/cas/report/progress',
-        'admin/cas/settings',
+    ];
+
+    /**
+     * CAS screens, which have MOVED rather than been retired.
+     *
+     * They are absorbed into the engine as the Evaluation type — reachable from
+     * the item whose job they do (entry and remedial from Marks & Evaluation,
+     * the CDC annexes from Reports, curriculum and format from Setup) — and the
+     * old admin/cas/* URLs redirect. Nothing was taken away.
+     */
+    private const CAS_SCREENS = [
+        'admin/assessment/evaluation/curriculum',
+        'admin/assessment/evaluation/assess',
+        'admin/assessment/evaluation/remedial',
+        'admin/assessment/evaluation/report/unit-sheet',
+        'admin/assessment/evaluation/report/progress',
+        'admin/assessment/evaluation/settings',
     ];
 
     private Tenant $tenant;
@@ -102,7 +117,7 @@ class AssessmentNavigationTest extends TestCase
         $html = $this->sidebar($this->admin);
 
         foreach ([
-            'Dashboard', 'Assessments', 'Marks &amp; Evaluation',
+            'Dashboard', 'Assessments', 'Marks &amp; Evaluation', 'Schedule',
             'Results', 'Reports', 'Analytics', 'Setup',
         ] as $label) {
             $this->assertStringContainsString($label, $html, "Missing nav label: {$label}");
@@ -120,6 +135,67 @@ class AssessmentNavigationTest extends TestCase
                 "A V1 screen was dropped from the sidebar before its replacement exists: {$path}"
             );
         }
+    }
+
+    public function test_the_cas_screens_are_reachable_through_the_engine(): void
+    {
+        // CAS left the Legacy menu because it is now an assessment TYPE. It must
+        // still be reachable — from the items whose job it does.
+        $marks = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/marks'))
+            ->assertOk()->getContent();
+        $reports = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/reports'))
+            ->assertOk()->getContent();
+        $setup = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/setup'))
+            ->assertOk()->getContent();
+
+        foreach (['assess', 'remedial'] as $screen) {
+            $this->assertStringContainsString(
+                $this->tenantUrl($this->tenant, 'admin/assessment/evaluation/'.$screen).'"',
+                $marks,
+                "Marks & Evaluation should reach the evaluation {$screen} screen"
+            );
+        }
+        foreach (['report/unit-sheet', 'report/progress'] as $screen) {
+            $this->assertStringContainsString(
+                $this->tenantUrl($this->tenant, 'admin/assessment/evaluation/'.$screen).'"',
+                $reports,
+                "Reports should reach the CDC {$screen}"
+            );
+        }
+        foreach (['curriculum', 'settings'] as $screen) {
+            $this->assertStringContainsString(
+                $this->tenantUrl($this->tenant, 'admin/assessment/evaluation/'.$screen).'"',
+                $setup,
+                "Setup should reach the evaluation {$screen}"
+            );
+        }
+    }
+
+    public function test_every_cas_screen_still_opens(): void
+    {
+        foreach (self::CAS_SCREENS as $path) {
+            $this->actingAs($this->admin)
+                ->get($this->tenantUrl($this->tenant, $path))
+                ->assertOk();
+        }
+    }
+
+    public function test_the_old_cas_urls_redirect_rather_than_breaking(): void
+    {
+        // Bookmarks and muscle memory survive the move.
+        $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/cas/assess'))
+            ->assertRedirect('/admin/assessment/evaluation/assess');
+    }
+
+    public function test_cas_no_longer_appears_as_its_own_sidebar_section(): void
+    {
+        // The whole point of absorbing it: a new assessment type must not add a
+        // nav item, and CAS is a type.
+        $this->assertStringNotContainsString('CAS Assessment', $this->sidebar($this->admin));
     }
 
     public function test_the_legacy_section_is_labelled_as_legacy(): void
@@ -153,15 +229,14 @@ class AssessmentNavigationTest extends TestCase
             );
         }
 
-        // And the staff legacy section survived the restructure too.
+        // And the staff legacy section survived the restructure too. CAS is no
+        // longer in it — it moved into the engine, and is asserted separately.
         $this->assertStringContainsString('Exam Master (Legacy)', $html);
-        foreach (['admin/examination/marks_register', 'admin/cas/assess'] as $path) {
-            $this->assertStringContainsString(
-                $this->tenantUrl($this->tenant, $path).'"',
-                $html,
-                "A V1 screen was dropped from the staff sidebar: {$path}"
-            );
-        }
+        $this->assertStringContainsString(
+            $this->tenantUrl($this->tenant, 'admin/examination/marks_register').'"',
+            $html,
+            'A V1 screen was dropped from the staff sidebar'
+        );
     }
 
     public function test_setup_is_hidden_from_staff_who_may_not_change_school_policy(): void

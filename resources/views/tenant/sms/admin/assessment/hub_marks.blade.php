@@ -37,6 +37,21 @@
         </form>
     </div>
 
+    {{-- Evaluation work. CAS is an assessment TYPE, not a separate module, so
+         its daily screens belong to the item whose job they do — this one. --}}
+    <div class="hb-card">
+        <div class="hb-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="fw-semibold">Continuous assessment (CAS / Evaluation)</span>
+                <div class="hb-meta">Rate students against learning outcomes, and see who needs support.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ route('admin.cas.assess') }}" class="btn btn-sm btn-outline-primary py-0">Assessment entry</a>
+                <a href="{{ route('admin.cas.remedial') }}" class="btn btn-sm btn-outline-secondary py-0">Remedial worklist</a>
+            </div>
+        </div>
+    </div>
+
     @forelse ($queue as $item)
         @php $a = $item['assessment']; @endphp
         <div class="hb-card">

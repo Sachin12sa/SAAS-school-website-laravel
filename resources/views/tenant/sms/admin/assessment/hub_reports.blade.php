@@ -20,6 +20,21 @@
         <small class="text-muted">Marksheets from published results, and a student's full transcript.</small>
     </div>
 
+    {{-- The CDC evaluation reports. Same section as marksheets and
+         transcripts, because to a school they are all "the report I print". --}}
+    <div class="hb-card mb-3">
+        <div class="hb-head d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="fw-semibold">Evaluation reports (CDC)</span>
+                <div class="hb-meta">Annex 3 unit record and the Annex 4 progress report.</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ route('admin.cas.report.unit-sheet') }}" class="btn btn-sm btn-outline-primary py-0">Unit records</a>
+                <a href="{{ route('admin.cas.report.progress') }}" class="btn btn-sm btn-outline-primary py-0">Progress reports</a>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-3">
         {{-- Marksheets --}}
         <div class="col-lg-7">

@@ -824,7 +824,21 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::get('{assessment}/ledger/analysis', [$an, 'analysis'])->whereNumber('assessment')->name('ledger.analysis');
 });
 
-Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->group(function () {
+/*
+|--------------------------------------------------------------------------
+| Evaluation / CAS — निरन्तर मूल्याङ्कन (CDC मार्गदर्शन २०८३)
+|--------------------------------------------------------------------------
+| Absorbed into the Assessment engine (map row 14). CAS is an assessment
+| TYPE, not a separate module: its ratings already flow through
+| EvaluationResultBridge into the one result pipeline — governance,
+| versioning, marksheets, the published-only family surface.
+|
+| These screens now live under admin/assessment/evaluation/* so the engine
+| owns them. The route NAMES are deliberately unchanged (admin.cas.*): the
+| views reference them by name, so moving the URL costs nothing, and the old
+| admin/cas/* URLs redirect below for bookmarks.
+*/
+Route::prefix('assessment/evaluation')->name('cas.')->middleware('check_feature:examination')->group(function () {
     // Curriculum builder: units (विषयक्षेत्र/एकाइ) + learning-outcome indicators
     Route::get   ('curriculum',                     [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'index'])->name('curriculum');
     Route::post  ('curriculum/unit',                [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasCurriculumController::class, 'unitStore'])->name('curriculum.unit.store');
@@ -850,6 +864,16 @@ Route::prefix('cas')->name('cas.')->middleware('check_feature:examination')->gro
     Route::get   ('settings', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasSettingsController::class, 'index'])->name('settings');
     Route::post  ('settings', [\App\Http\Controllers\Tenant\SMS\Admin\Cas\CasSettingsController::class, 'store'])->name('settings.store');
 });
+
+// Old CAS URLs → their new home under the assessment engine. Muscle memory and
+// bookmarks survive the move; nothing 404s.
+foreach ([
+    'curriculum', 'assess', 'remedial', 'settings',
+    'report/unit-sheet', 'report/progress',
+] as $__casPath) {
+    Route::redirect('cas/'.$__casPath, '/admin/assessment/evaluation/'.$__casPath);
+}
+Route::redirect('cas', '/admin/assessment/evaluation/assess');
 
 // ── Staff Payroll & Advanced Finance Reports ────────────────────────────────
 Route::middleware('check_feature:human_resource')->group(function () {

@@ -66,6 +66,10 @@ class AssessmentSetupController extends Controller
             // Halls and mark distributions moved here from V1 so Setup owns
             // everything the engine needs — V2 no longer depends on a V1 screen.
             'halls'        => ExamHall::orderBy('hall_no')->get(),
+            // Evaluation/CAS types rate against learning outcomes rather than
+            // marks, so the curriculum is their mark scheme — school-wide
+            // policy, and therefore Setup's business.
+            'outcomeCount' => \App\Models\Cas\LearningOutcome::count(),
             'distributions'=> ExamMarkDistribution::orderBy('sort_order')->orderBy('id')->get(),
             // Usage counts so the screen can show which rules are live.
             'usage'        => $this->usageCounts(),
