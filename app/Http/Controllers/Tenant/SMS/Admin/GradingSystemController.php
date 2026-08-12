@@ -125,7 +125,7 @@ class GradingSystemController extends Controller
             }
         });
 
-        return redirect()->route('admin.examination.grading-system')
+        return redirect()->route('admin.assessment.grading')
             ->with('success', "Grading system \"{$data['name']}\" saved with {$intervals->count()} interval(s).");
     }
 

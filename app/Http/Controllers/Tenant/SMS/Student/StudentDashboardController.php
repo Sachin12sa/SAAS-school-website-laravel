@@ -18,6 +18,7 @@ use App\Models\StudentCategory;
 use App\Models\StudentFee;
 use App\Models\StudentHealthRecord;
 use App\Models\WeekModel;
+use App\Services\Assessment\FamilyResultService;
 use App\Services\GradingService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -154,71 +155,26 @@ class StudentDashboardController extends Controller
         ]);
     }
 
-    public function examTimetable()
+    /**
+     * The exam routine — V2 sessions and the V1 schedule, one list.
+     *
+     * Both come from FamilyResultService so this screen, the parent's copy and
+     * the mobile app can never disagree about what a family may see.
+     */
+    public function examTimetable(FamilyResultService $family)
     {
         return view('tenant.sms.student.my_exam_timetable', [
             'header_title' => 'My Exam Timetable',
-            'getRecord' => $this->examTimetableData(),
+            'getRecord' => $family->schedule((int) Auth::id())->all(),
         ]);
     }
 
-    public function examResult()
+    /** Published results only — the service is the single gate. */
+    public function examResult(FamilyResultService $family)
     {
-        $result = [];
-        $grader = app(GradingService::class);
-
-        foreach (MarksRegisterModel::getExam(Auth::id()) as $exam) {
-            $subjects = [];
-            $totalFullMarks = 0;
-            $totalObtainedMarks = 0;
-            $isFailed = false;
-
-            foreach (MarksRegisterModel::getExamSubject($exam->exam_id, $exam->student_id) as $mark) {
-                $grade = $grader->gradeSubject(
-                    (float) ($mark->theory_obtained ?? $mark->exam ?? 0),
-                    (float) ($mark->practical_obtained ?? $mark->test_work ?? 0),
-                    (float) ($mark->theory_full_marks ?? 75),
-                    (float) ($mark->practical_full_marks ?? 25),
-                    (float) ((($mark->theory_credit_hour ?? 0) + ($mark->practical_credit_hour ?? 0)) ?: ($mark->credit_hour ?? 4)),
-                    (bool) ($mark->is_absent ?? false),
-                    (float) ($mark->theory_pass_marks ?? (($mark->theory_full_marks ?? 75) * .35)),
-                    (float) ($mark->practical_pass_marks ?? (($mark->practical_full_marks ?? 25) * .40))
-                );
-                $subjectTotal = $grade['total'];
-                $fullMark = (int) ($mark->full_mark ?? 0);
-                $passingMark = (int) ($mark->passing_mark ?? 0);
-
-                $subjects[] = [
-                    'subject_name' => $mark->subject_name,
-                    'class_work' => $mark->class_work,
-                    'home_work' => $mark->home_work,
-                    'test_work' => $mark->test_work,
-                    'exam' => $mark->exam,
-                    'total_score' => $subjectTotal,
-                    'full_mark' => $fullMark,
-                    'passing_mark' => $passingMark,
-                    'letter_grade' => $grade['letter_grade'],
-                    'grade_point' => $grade['grade_point'],
-                ];
-
-                $isFailed = $isFailed || ! $grade['passed'];
-                $totalFullMarks += $fullMark;
-                $totalObtainedMarks += $subjectTotal;
-            }
-
-            $result[] = [
-                'exam_name' => $exam->exam_name,
-                'subject' => $subjects,
-                'total_full_marks' => $totalFullMarks,
-                'total_obtained_marks' => $totalObtainedMarks,
-                'percentage' => $totalFullMarks > 0 ? ($totalObtainedMarks / $totalFullMarks) * 100 : 0,
-                'final_result' => $isFailed ? 'Fail' : 'Pass',
-            ];
-        }
-
         return view('tenant.sms.student.my_exam_result', [
             'header_title' => 'My Exam Result',
-            'getRecord' => $result,
+            'getRecord' => $family->results((int) Auth::id())->all(),
         ]);
     }
 
@@ -430,37 +386,16 @@ class StudentDashboardController extends Controller
         return ClassSubjectModel::mySubject($student->class_id, $student->section_id);
     }
 
+    /**
+     * The calendar's exam widget reads the same source as the timetable page —
+     * a student seeing one routine on their calendar and a different one on
+     * their timetable would be worse than showing neither.
+     *
+     * Higher-Ed students have no class_id; the service returns nothing for
+     * them rather than guessing.
+     */
     private function examTimetableData(): array
     {
-        $classId = Auth::user()->class_id;
-        $result = [];
-
-        // Higher-Ed students have no class_id → no class-based exam timetable.
-        if (! $classId) {
-            return $result;
-        }
-
-        foreach (ExamScheduleModel::getExam($classId) as $exam) {
-            $subjects = [];
-
-            foreach (ExamScheduleModel::getExamTimetable($exam->exam_id, $classId) as $schedule) {
-                $subjects[] = [
-                    'subject_name' => $schedule->subject_name,
-                    'exam_date' => $schedule->exam_date,
-                    'start_time' => $schedule->start_time,
-                    'end_time' => $schedule->end_time,
-                    'room_number' => $schedule->room_number,
-                    'full_mark' => $schedule->full_mark,
-                    'passing_mark' => $schedule->passing_mark,
-                ];
-            }
-
-            $result[] = [
-                'name' => $exam->exam_name,
-                'exam' => $subjects,
-            ];
-        }
-
-        return $result;
+        return app(FamilyResultService::class)->schedule((int) Auth::id())->all();
     }
 }

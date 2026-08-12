@@ -74,24 +74,33 @@ class AssessmentWorkspaceController extends Controller
             ->get()
             ->keyBy('assessment_subject_id');
 
-        $queue = $open->map(function (Assessment $assessment) use ($counts) {
-            $subjects = $assessment->subjects->map(function ($subject) use ($counts) {
-                $row     = $counts[$subject->id] ?? null;
-                $total   = (int) ($row->total ?? 0);
-                $pending = (int) ($row->pending ?? 0);
+        $user = $request->user();
 
-                return [
-                    'subject'  => $subject,
-                    'name'     => $subject->subject->name ?? ('Subject #'.$subject->subject_id),
-                    'total'    => $total,
-                    'done'     => $total - $pending,
-                    // A subject nobody has opened has no rows at all. That is
-                    // "not started", which is not the same as 0% of a started
-                    // job — the view says so rather than drawing an empty bar.
-                    'started'  => $total > 0,
-                    'percent'  => $total > 0 ? (int) round(($total - $pending) / $total * 100) : 0,
-                ];
-            });
+        $queue = $open->map(function (Assessment $assessment) use ($counts, $user) {
+            $subjects = $assessment->subjects
+                // A teacher's work queue is their own papers. Showing subjects
+                // they cannot open would make the outstanding counts a list of
+                // other people's work.
+                ->filter(fn ($subject) => $user->can('enterMarksForSubject', $subject))
+                ->values()
+                ->map(function ($subject) use ($counts) {
+                    $row     = $counts[$subject->id] ?? null;
+                    $total   = (int) ($row->total ?? 0);
+                    $pending = (int) ($row->pending ?? 0);
+
+                    return [
+                        'subject'  => $subject,
+                        'name'     => $subject->subject->name ?? ('Subject #'.$subject->subject_id),
+                        'total'    => $total,
+                        'done'     => $total - $pending,
+                        // A subject nobody has opened has no rows at all. That
+                        // is "not started", which is not the same as 0% of a
+                        // started job — the view says so rather than drawing an
+                        // empty bar.
+                        'started'  => $total > 0,
+                        'percent'  => $total > 0 ? (int) round(($total - $pending) / $total * 100) : 0,
+                    ];
+                });
 
             return [
                 'assessment' => $assessment,

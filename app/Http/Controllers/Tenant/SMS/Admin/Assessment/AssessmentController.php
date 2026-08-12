@@ -18,6 +18,7 @@ use App\Models\Assessment\RemarkRule;
 use App\Models\Assessment\ResultVersion;
 use App\Models\ClassModel;
 use App\Models\ExamTerm;
+use App\Models\Subject;
 use App\Models\GradeScale;
 use App\Services\Assessment\AuditService;
 use Illuminate\Http\Request;
@@ -113,10 +114,28 @@ class AssessmentController extends Controller
             ->orderByDesc('percentage')
             ->get();
 
+        $assessment->load(['subjects.components', 'subjects.subject', 'scopes.classRoom', 'term']);
+
         return view('tenant.sms.admin.assessment.show', [
             'header_title' => $assessment->name,
-            'assessment'   => $assessment->load(['subjects.components', 'scopes.classRoom', 'term']),
+            'assessment'   => $assessment,
             'results'      => $results,
+            // What this type still needs, and why. Same source the Calculate
+            // guard refuses on, so the checklist and the rule agree.
+            'readiness'    => app(\App\Services\Assessment\ReadinessService::class)->check($assessment),
+            // Queried here, not in the blade: the view had its own
+            // Subject::orderBy()->get() with no active/deleted filter.
+            'subjectOptions' => Subject::where('is_delete', 0)
+                                    ->whereNotIn('id', $assessment->subjects->pluck('subject_id'))
+                                    ->orderBy('name')
+                                    ->get(['id', 'name', 'code',
+                                           'theory_full_marks', 'theory_pass_marks',
+                                           'practical_full_marks', 'practical_pass_marks',
+                                           'theory_credit_hour', 'practical_credit_hour',
+                                           'credit_hour', 'calculate_marks']),
+            'classOptions'   => ClassModel::getClass(),
+            'sectionOptions' => \App\Models\ClassSectionModel::where('is_delete', 0)
+                                    ->orderBy('name')->get(['id', 'name', 'class_id']),
             'versions'     => ResultVersion::where('assessment_id', $assessment->id)
                                 ->orderByDesc('version')->get(),
             // Which buttons to show — the policy decides, not the view.
@@ -153,7 +172,8 @@ class AssessmentController extends Controller
     {
         $abilities = [
             'update', 'delete', 'enterMarks', 'calculate', 'verify',
-            'returnForCorrection', 'approve', 'publish', 'withhold', 'correct', 'export',
+            'returnForCorrection', 'approve', 'publish', 'withhold', 'correct',
+            'cancel', 'export',
         ];
 
         return collect($abilities)

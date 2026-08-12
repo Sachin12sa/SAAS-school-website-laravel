@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Enums\AssessmentStatus;
 use App\Models\Assessment\Assessment;
+use App\Models\Assessment\AssessmentSubject;
 use App\Models\User;
 
 /**
@@ -105,6 +106,62 @@ class AssessmentPolicy
     {
         return $user->canAccessAny(['exams'])
             && ! $assessment->status->isLockedForEntry();
+    }
+
+    /**
+     * May this user enter marks for THIS subject?
+     *
+     * V1 had two mark registers: an admin one showing every subject, and a
+     * teacher one scoped to the classes and subjects that teacher was actually
+     * assigned. V2 shipped only the admin grid, so any holder of the `exams`
+     * permission could enter marks for a paper they do not teach. This closes
+     * that: entry is per subject, not per assessment.
+     *
+     * The authority tier keeps full access — an exam coordinator entering a
+     * missing mark at midnight is a real and legitimate case, and blocking it
+     * would push schools back to sharing the admin login.
+     *
+     * A teacher qualifies two ways, both read from existing assignment data:
+     *   - they teach that subject to one of the assessment's scoped classes
+     *     (`class_subject_timetables.teacher_id`), or
+     *   - they are class teacher of a scoped class/section, which in a Nepali
+     *     school means they collect the whole class's results.
+     */
+    public function enterMarksForSubject(User $user, AssessmentSubject $subject): bool
+    {
+        $assessment = $subject->assessment;
+
+        if (! $assessment || ! $this->enterMarks($user, $assessment)) {
+            return false;
+        }
+
+        if ($this->isAuthority($user)) {
+            return true;
+        }
+
+        $scope  = $user->teacherScope();
+        $scopes = $assessment->scopes;
+
+        // An assessment with no class scope is not restricted to anybody's
+        // class, so subject teaching is the only test that can apply.
+        if ($scopes->isEmpty()) {
+            return in_array((int) $subject->subject_id, $scope->assignedSubjectIds(), true);
+        }
+
+        foreach ($scopes as $classScope) {
+            $classId   = (int) $classScope->class_id;
+            $sectionId = $classScope->section_id !== null ? (int) $classScope->section_id : null;
+
+            if ($scope->isClassTeacherOf($classId, $sectionId)) {
+                return true;
+            }
+
+            if (in_array((int) $subject->subject_id, $scope->assignedSubjectIds($classId), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ── Governance ───────────────────────────────────────────────────────────

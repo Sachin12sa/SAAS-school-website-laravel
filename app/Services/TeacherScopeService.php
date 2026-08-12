@@ -141,4 +141,52 @@ class TeacherScopeService
     {
         return $this->classTeacherSections()->isNotEmpty();
     }
+
+    /**
+     * Subjects this teacher actually teaches, optionally within one class.
+     *
+     * Subject-level teaching assignment lives on the timetable
+     * (`class_subject_timetables.teacher_id`), not on `assign_class_teachers`,
+     * which is class/section level only. Mark entry needs the finer one: a
+     * teacher should not be able to enter marks for a paper they do not teach.
+     *
+     * @return array<int,int>
+     */
+    public function assignedSubjectIds(?int $classId = null): array
+    {
+        return DB::table('class_subject_timetables')
+            ->where('teacher_id', $this->user->id)
+            ->where('tenant_id', tenant('id'))
+            // NOT whereNull(): `is_break` is `boolean default(false)`, so a real
+            // slot stores 0, never NULL. timetableSections() above still uses
+            // whereNull and therefore matches nothing — a pre-existing defect
+            // that silently gives subject teachers no section scope at all.
+            // Fixing that widens access across attendance, students and chat,
+            // so it is deliberately left alone here and reported separately.
+            ->where('is_break', false)
+            ->when($classId !== null, fn ($q) => $q->where('class_id', $classId))
+            ->whereNotNull('subject_id')
+            ->distinct()
+            ->pluck('subject_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Is this teacher the class teacher of the given class (any section, or the
+     * exact section when one is given)?
+     *
+     * A class teacher enters marks for every subject of their own class — the
+     * usual arrangement in a Nepali school, where one teacher collects the
+     * whole class's results.
+     */
+    public function isClassTeacherOf(int $classId, ?int $sectionId = null): bool
+    {
+        return $this->classTeacherSections()->contains(
+            fn ($row) => (int) $row->class_id === $classId
+                && ($sectionId === null
+                    || $row->section_id === null
+                    || (int) $row->section_id === $sectionId)
+        );
+    }
 }

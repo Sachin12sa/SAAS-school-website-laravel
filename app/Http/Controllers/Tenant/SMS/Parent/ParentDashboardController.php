@@ -17,6 +17,7 @@ use App\Models\StudentHealthRecord;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\WeekModel;
+use App\Services\Assessment\FamilyResultService;
 use App\Services\GradingService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -145,76 +146,31 @@ class ParentDashboardController extends Controller
         ]);
     }
 
-    public function examTimetable(User $student)
+    /**
+     * A guardian sees exactly what the child sees — same service, after the
+     * child-ownership check. Two separate implementations of "which results are
+     * visible" is how a draft result eventually leaks on one portal after being
+     * fixed on the other.
+     */
+    public function examTimetable(User $student, FamilyResultService $family)
     {
         $student = $this->authorizeChild($student);
 
         return view('tenant.sms.parent.my_exam_timetable', [
             'header_title' => 'Exam Timetable',
             'getStudent' => $student,
-            'getRecord' => $this->examTimetableData($student),
+            'getRecord' => $family->schedule((int) $student->id)->all(),
         ]);
     }
 
-    public function examResult(User $student)
+    public function examResult(User $student, FamilyResultService $family)
     {
         $student = $this->authorizeChild($student);
-        $result = [];
-        $grader = app(GradingService::class);
-
-        foreach (MarksRegisterModel::getExam($student->id) as $exam) {
-            $subjects = [];
-            $totalFullMarks = 0;
-            $totalObtainedMarks = 0;
-            $isFailed = false;
-
-            foreach (MarksRegisterModel::getExamSubject($exam->exam_id, $student->id) as $mark) {
-                $grade = $grader->gradeSubject(
-                    (float) ($mark->theory_obtained ?? $mark->exam ?? 0),
-                    (float) ($mark->practical_obtained ?? $mark->test_work ?? 0),
-                    (float) ($mark->theory_full_marks ?? 75),
-                    (float) ($mark->practical_full_marks ?? 25),
-                    (float) ((($mark->theory_credit_hour ?? 0) + ($mark->practical_credit_hour ?? 0)) ?: ($mark->credit_hour ?? 4)),
-                    (bool) ($mark->is_absent ?? false),
-                    (float) ($mark->theory_pass_marks ?? (($mark->theory_full_marks ?? 75) * .35)),
-                    (float) ($mark->practical_pass_marks ?? (($mark->practical_full_marks ?? 25) * .40))
-                );
-                $subjectTotal = $grade['total'];
-                $fullMark = (int) ($mark->full_mark ?? 0);
-                $passingMark = (int) ($mark->passing_mark ?? 0);
-
-                $subjects[] = [
-                    'subject_name' => $mark->subject_name,
-                    'class_work' => $mark->class_work,
-                    'home_work' => $mark->home_work,
-                    'test_work' => $mark->test_work,
-                    'exam' => $mark->exam,
-                    'total_score' => $subjectTotal,
-                    'full_mark' => $fullMark,
-                    'passing_mark' => $passingMark,
-                    'letter_grade' => $grade['letter_grade'],
-                    'grade_point' => $grade['grade_point'],
-                ];
-
-                $isFailed = $isFailed || ! $grade['passed'];
-                $totalFullMarks += $fullMark;
-                $totalObtainedMarks += $subjectTotal;
-            }
-
-            $result[] = [
-                'exam_name' => $exam->exam_name,
-                'subject' => $subjects,
-                'total_full_marks' => $totalFullMarks,
-                'total_obtained_marks' => $totalObtainedMarks,
-                'percentage' => $totalFullMarks > 0 ? ($totalObtainedMarks / $totalFullMarks) * 100 : 0,
-                'final_result' => $isFailed ? 'Fail' : 'Pass',
-            ];
-        }
 
         return view('tenant.sms.parent.my_exam_result', [
             'header_title' => 'Exam Result',
             'getStudent' => $student,
-            'getRecord' => $result,
+            'getRecord' => $family->results((int) $student->id)->all(),
         ]);
     }
 
@@ -440,31 +396,12 @@ class ParentDashboardController extends Controller
         return $total > 0 ? (int) round(($present / $total) * 100) : 0;
     }
 
+    /**
+     * Same source as the guardian's timetable page — a calendar widget that
+     * disagreed with the timetable would be worse than no widget.
+     */
     private function examTimetableData(User $student): array
     {
-        $result = [];
-
-        foreach (ExamScheduleModel::getExam($student->class_id) as $exam) {
-            $subjects = [];
-
-            foreach (ExamScheduleModel::getExamTimetable($exam->exam_id, $student->class_id) as $schedule) {
-                $subjects[] = [
-                    'subject_name' => $schedule->subject_name,
-                    'exam_date' => $schedule->exam_date,
-                    'start_time' => $schedule->start_time,
-                    'end_time' => $schedule->end_time,
-                    'room_number' => $schedule->room_number,
-                    'full_mark' => $schedule->full_mark,
-                    'passing_mark' => $schedule->passing_mark,
-                ];
-            }
-
-            $result[] = [
-                'name' => $exam->exam_name,
-                'exam' => $subjects,
-            ];
-        }
-
-        return $result;
+        return app(FamilyResultService::class)->schedule((int) $student->id)->all();
     }
 }

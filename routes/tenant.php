@@ -657,13 +657,12 @@ Route::prefix('examination')->name('examination.')->middleware('check_feature:ex
     Route::get('ledger/analysis',    [\App\Http\Controllers\Tenant\SMS\Admin\ExamLedgerController::class, 'analysis'])->name('ledger.analysis');
     Route::get('ledger/comparative', [\App\Http\Controllers\Tenant\SMS\Admin\ExamLedgerController::class, 'comparative'])->name('ledger.comparative');
 
-    // ── Grading System Builder (Veda-style: systems + methodology + intervals) ──
-    Route::get ('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'index'])->name('grading-system');
-    Route::post('grading-system',              [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'store'])->name('grading-system.store');
-    Route::get ('grading-system/{id}/default', [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'setDefault'])->name('grading-system.default');
-    Route::post('grading-system/{id}/new-version', [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'newVersion'])->name('grading-system.new-version');
-    Route::post('grading-system/{id}/activate',    [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'activate'])->name('grading-system.activate');
-    Route::get ('grading-system/{id}/delete',  [\App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class, 'destroy'])->name('grading-system.delete');
+    // ── Grading System Builder — MOVED to the V2 Setup section ──────────────
+    // V2's Setup screen used to link at these V1 URLs, which meant the new
+    // engine could not be configured without a V1 screen. The builder now lives
+    // under admin/assessment/setup/grading-system; these redirect so bookmarks
+    // and the legacy sidebar keep working.
+    Route::redirect('grading-system', '/admin/assessment/setup/grading-system')->name('grading-system');
 
     Route::get('marks_grade/list', [ExaminationController::class, 'marks_grade_list'])->name('marks-grade.list');
     Route::post('marks_grade/import-neb', [ExaminationController::class, 'marks_grade_import_neb'])->name('marks-grade.import-neb');
@@ -702,12 +701,29 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // the controller via manage-assessment-configuration.
     $su = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentSetupController::class;
     Route::get   ('setup',                      [$su, 'index'])      ->name('setup');
+
+    // Registered BEFORE setup/{type}: that wildcard matches 'grading-system'
+    // and would 404 it as an unknown rule type. Specific before generic.
+    $gs = \App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class;
+    Route::get   ('setup/grading-system',                  [$gs, 'index'])     ->name('grading');
+    Route::post  ('setup/grading-system',                  [$gs, 'store'])     ->name('grading.store');
+    Route::get   ('setup/grading-system/{id}/default',     [$gs, 'setDefault'])->whereNumber('id')->name('grading.default');
+    Route::post  ('setup/grading-system/{id}/new-version', [$gs, 'newVersion'])->whereNumber('id')->name('grading.new-version');
+    Route::post  ('setup/grading-system/{id}/activate',    [$gs, 'activate'])  ->whereNumber('id')->name('grading.activate');
+    Route::get   ('setup/grading-system/{id}/delete',      [$gs, 'destroy'])   ->whereNumber('id')->name('grading.delete');
     Route::post  ('setup/{type}',               [$su, 'store'])      ->name('setup.store');
     Route::delete('setup/{type}/{id}',          [$su, 'destroy'])    ->whereNumber('id')->name('setup.destroy');
     Route::post  ('setup/{type}/{id}/default',  [$su, 'makeDefault'])->whereNumber('id')->name('setup.default');
     Route::post  ('setup-preset',               [$su, 'applyPreset'])->name('setup.preset');
     Route::post  ('setup-terms',                [$su, 'storeTerm'])  ->name('setup.terms.store');
     Route::delete('setup-terms/{id}',           [$su, 'destroyTerm'])->whereNumber('id')->name('setup.terms.destroy');
+
+    // Halls and mark distributions live in Setup now, so the engine no longer
+    // needs a V1 screen to be configurable.
+    Route::post  ('setup-halls',                [$su, 'storeHall'])         ->name('setup.halls.store');
+    Route::delete('setup-halls/{id}',           [$su, 'destroyHall'])       ->whereNumber('id')->name('setup.halls.destroy');
+    Route::post  ('setup-distributions',        [$su, 'storeDistribution']) ->name('setup.distributions.store');
+    Route::delete('setup-distributions/{id}',   [$su, 'destroyDistribution'])->whereNumber('id')->name('setup.distributions.destroy');
 
     // Dashboard first: it is the landing screen for an exam coordinator.
     // Safe above {assessment} because that param is constrained to digits.
@@ -737,11 +753,22 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post('{assessment}/publish',   [$g, 'publish'])            ->whereNumber('assessment')->name('publish');
     Route::post('{assessment}/withhold',  [$g, 'withhold'])           ->whereNumber('assessment')->name('withhold');
     Route::post('{assessment}/correct',   [$g, 'correct'])            ->whereNumber('assessment')->name('correct');
+    // Cancel keeps the assessment and its audit trail; delete (draft-only)
+    // removes it. Both exist because "it did not happen" and "it was created by
+    // mistake" are different facts a school needs to record.
+    Route::post('{assessment}/cancel',    [$g, 'cancel'])             ->whereNumber('assessment')->name('cancel');
     Route::get ('{assessment}/preview-impact', [$g, 'previewImpact']) ->whereNumber('assessment')->name('preview-impact');
 
     // Subject allocation + marks entry.
     $s = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentSubjectController::class;
     $e = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentEntryController::class;
+
+    // Which classes an assessment covers — editable after creation, because an
+    // assessment created without one has no students and can never produce a
+    // result. Same `update` gate as the rest of setup.
+    $sc2 = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScopeController::class;
+    Route::post  ('{assessment}/scopes',          [$sc2, 'store'])  ->whereNumber('assessment')->name('scopes.store');
+    Route::delete('{assessment}/scopes/{scope}',  [$sc2, 'destroy'])->whereNumber(['assessment','scope'])->name('scopes.destroy');
 
     Route::post  ('{assessment}/subjects',                       [$s, 'store'])         ->whereNumber('assessment')->name('subjects.store');
     Route::delete('{assessment}/subjects/{subject}',             [$s, 'destroy'])       ->whereNumber(['assessment','subject'])->name('subjects.destroy');

@@ -75,6 +75,12 @@ class AppServiceProvider extends ServiceProvider
         // policy sits in App\Policies\, so auto-discovery would not find it.
         Gate::policy(\App\Models\Assessment\Assessment::class, \App\Policies\AssessmentPolicy::class);
 
+        // The same policy also answers for AssessmentSubject, because mark-entry
+        // rights are per subject (`enterMarksForSubject`) and Laravel resolves
+        // the policy from the class of the model it is handed. Without this the
+        // ability silently returns false for everyone, including admins.
+        Gate::policy(\App\Models\Assessment\AssessmentSubject::class, \App\Policies\AssessmentPolicy::class);
+
         // Grading systems and result rules are school-wide academic policy
         // rather than per-assessment settings, so they get their own gate.
         Gate::define('manage-assessment-configuration',

@@ -97,7 +97,7 @@
                             @if($system->isLocked())
                                 {{-- A locked system's bands are academic history. The only
                                      edit path is a fresh version with the bands carried over. --}}
-                                <form method="POST" action="{{ route('admin.examination.grading-system.new-version', $system->id) }}" class="flex-fill">
+                                <form method="POST" action="{{ route('admin.assessment.grading.new-version', $system->id) }}" class="flex-fill">
                                     @csrf
                                     <button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-layers me-1"></i>New version</button>
                                 </form>
@@ -105,15 +105,15 @@
                                 <button class="btn btn-sm btn-outline-primary flex-fill" onclick='gsbOpen(@json($systemPayload))'><i class="bi bi-pencil me-1"></i>Manage</button>
                             @endif
                             @if($system->status === \App\Models\GradeScale::STATUS_DRAFT)
-                                <form method="POST" action="{{ route('admin.examination.grading-system.activate', $system->id) }}">
+                                <form method="POST" action="{{ route('admin.assessment.grading.activate', $system->id) }}">
                                     @csrf
                                     <button class="btn btn-sm btn-success" title="Activate this version (archives the previous one)"><i class="bi bi-check2-circle"></i> Activate</button>
                                 </form>
                             @endif
                             @unless($system->is_default)
-                                <a class="btn btn-sm btn-outline-success" href="{{ route('admin.examination.grading-system.default', $system->id) }}" title="Make this the tenant default"><i class="bi bi-check2-circle"></i></a>
+                                <a class="btn btn-sm btn-outline-success" href="{{ route('admin.assessment.grading.default', $system->id) }}" title="Make this the tenant default"><i class="bi bi-check2-circle"></i></a>
                                 @unless($system->isLocked())
-                                    <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.examination.grading-system.delete', $system->id) }}" onclick="return confirm('Delete grading system \'{{ addslashes($system->name) }}\'?')"><i class="bi bi-trash3"></i></a>
+                                    <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.assessment.grading.delete', $system->id) }}" onclick="return confirm('Delete grading system \'{{ addslashes($system->name) }}\'?')"><i class="bi bi-trash3"></i></a>
                                 @endunless
                             @endunless
                         </div>
@@ -132,7 +132,7 @@
 {{-- ── Builder modal ──────────────────────────────────────────────────────── --}}
 <div class="modal fade" id="gsbModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <form class="modal-content" method="POST" action="{{ route('admin.examination.grading-system.store') }}" id="gsbForm">
+        <form class="modal-content" method="POST" action="{{ route('admin.assessment.grading.store') }}" id="gsbForm">
             @csrf
             <input type="hidden" name="id" id="gsbId">
             <div class="modal-header">
