@@ -352,6 +352,26 @@
                     @endforelse
                 </ul>
 
+                @if ($can['update'] && $availableFromClass->isNotEmpty())
+                    {{-- The class already has a subject list. Adding it by hand,
+                         one subject at a time, is what made this screen painful:
+                         ten classes of eight subjects is eighty round trips. --}}
+                    <div class="card-body border-top bg-light py-2">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="small fw-semibold">{{ $availableFromClass->count() }} subject(s) from this assessment's classes</span>
+                                <div class="asm-meta">
+                                    {{ $availableFromClass->take(5)->pluck('subject_name')->implode(', ') }}@if ($availableFromClass->count() > 5) …@endif
+                                </div>
+                            </div>
+                            <form method="POST" action="{{ route('admin.assessment.subjects.sync', $assessment->id) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-primary py-0 flex-shrink-0">Add all</button>
+                            </form>
+                        </div>
+                    </div>
+                @endif
+
                 @if ($can['update'])
                     <div class="card-body border-top">
                         <form method="POST" action="{{ route('admin.assessment.subjects.store', $assessment->id) }}">

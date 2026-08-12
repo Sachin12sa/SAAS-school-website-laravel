@@ -122,6 +122,44 @@ class AssessmentWorkspaceController extends Controller
     }
 
     /**
+     * Schedule — every upcoming sitting, across all assessments.
+     *
+     * Scheduling had no home in the navigation: it was reachable only from
+     * inside one assessment, so a coordinator could not answer "what is on this
+     * week?" without opening each exam in turn.
+     */
+    public function schedule(Request $request)
+    {
+        $this->authorize('viewAny', Assessment::class);
+
+        $sessions = \App\Models\Assessment\ExamSession::with([
+                'assessment:id,name,type,status',
+                'assessmentSubject.subject:id,name',
+                'hall',
+                'invigilator:id,name,last_name',
+            ])
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('session_date', '>=', $request->string('from')))
+            ->when(! $request->filled('from'), fn ($q) => $q->whereDate('session_date', '>=', now()->toDateString()))
+            ->orderBy('session_date')->orderBy('starts_at')
+            ->get()
+            ->groupBy(fn ($session) => $session->session_date?->toDateString());
+
+        return view('tenant.sms.admin.assessment.hub_schedule', [
+            'header_title' => 'Exam Schedule',
+            'days'         => $sessions,
+            // Assessments that have subjects but nothing scheduled — the queue
+            // this screen exists to clear.
+            'unscheduled'  => Assessment::active()
+                ->whereNotIn('status', [AssessmentStatus::Cancelled->value, AssessmentStatus::Published->value])
+                ->withCount('subjects')
+                ->having('subjects_count', '>', 0)
+                ->get()
+                ->reject(fn ($a) => \App\Models\Assessment\ExamSession::where('assessment_id', $a->id)->exists())
+                ->values(),
+        ]);
+    }
+
+    /**
      * Results — the governance queue.
      *
      * Grouped by lifecycle stage rather than by date, because the stage IS the

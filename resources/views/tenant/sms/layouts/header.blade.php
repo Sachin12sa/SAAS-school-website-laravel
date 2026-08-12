@@ -2322,6 +2322,7 @@
                                 $v2Key = match (true) {
                                     $v2Seg === 'dashboard'                       => 'dashboard',
                                     $v2Seg === 'marks'                           => 'marks',
+                                    $v2Seg === 'schedule'                        => 'schedule',
                                     $v2Seg === 'results'                         => 'results',
                                     in_array($v2Seg, ['reports', 'transcript'])   => 'reports',
                                     in_array($v2Seg, ['analytics', 'ledger'])     => 'analytics',
@@ -2342,6 +2343,8 @@
                                         ['dashboard', 'admin.assessment.dashboard', 'bi-speedometer2',      'Dashboard'],
                                         ['index',     'admin.assessment.index',     'bi-clipboard2-check',  'Assessments'],
                                         ['marks',     'admin.assessment.marks',     'bi-pencil-fill',       'Marks & Evaluation'],
+                                    ['schedule',  'admin.assessment.schedule.hub','bi-calendar-week',    'Schedule'],
+                                        ['schedule',  'admin.assessment.schedule.hub','bi-calendar-week',    'Schedule'],
                                         ['results',   'admin.assessment.results',   'bi-patch-check-fill',  'Results'],
                                         ['reports',   'admin.assessment.reports',   'bi-file-earmark-text', 'Reports'],
                                         ['analytics', 'admin.assessment.analytics', 'bi-graph-up-arrow',    'Analytics'],
@@ -2928,6 +2931,7 @@
                             $v2KeyE = match (true) {
                                 $v2SegE === 'dashboard'                      => 'dashboard',
                                 $v2SegE === 'marks'                          => 'marks',
+                                $v2SegE === 'schedule'                       => 'schedule',
                                 $v2SegE === 'results'                        => 'results',
                                 in_array($v2SegE, ['reports', 'transcript'])  => 'reports',
                                 in_array($v2SegE, ['analytics', 'ledger'])    => 'analytics',

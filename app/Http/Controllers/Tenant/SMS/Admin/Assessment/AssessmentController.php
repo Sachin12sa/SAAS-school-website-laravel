@@ -133,6 +133,9 @@ class AssessmentController extends Controller
                                            'practical_full_marks', 'practical_pass_marks',
                                            'theory_credit_hour', 'practical_credit_hour',
                                            'credit_hour', 'calculate_marks']),
+            // The school already records which subjects each class studies —
+            // offer them rather than making an exam officer retype the list.
+            'availableFromClass' => app(\App\Services\Assessment\SubjectSyncService::class)->available($assessment),
             'classOptions'   => ClassModel::getClass(),
             'sectionOptions' => \App\Models\ClassSectionModel::where('is_delete', 0)
                                     ->orderBy('name')->get(['id', 'name', 'class_id']),
