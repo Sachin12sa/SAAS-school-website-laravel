@@ -2310,68 +2310,13 @@
                                  V1 is deliberately still present below as "Legacy" — nothing has
                                  been retired, because CAS, the report templates and the tenant
                                  web portal still run on it. --}}
-                            @php
-                                $v2A = request()->is('admin/assessment*');
-
-                                // Which of the seven a URL belongs to. Every per-assessment
-                                // screen (/assessment/12/entry, /12/ledger, /12/retake…) must
-                                // still light up the item its work belongs to, so this maps the
-                                // path rather than matching each item's own URL.
-                                $v2Seg = request()->segment(3);
-                                $v2Key = match (true) {
-                                    $v2Seg === 'dashboard'                       => 'dashboard',
-                                    $v2Seg === 'marks'                           => 'marks',
-                                    $v2Seg === 'schedule'                        => 'schedule',
-                                    // CAS/Evaluation screens live under
-                                    // assessment/evaluation/* and belong to the
-                                    // item whose job they do.
-                                    $v2Seg === 'evaluation'                      => match (request()->segment(4)) {
-                                        'curriculum', 'settings'                 => 'setup',
-                                        'report'                                 => 'reports',
-                                        default                                  => 'marks',
-                                    },
-                                    $v2Seg === 'results'                         => 'results',
-                                    in_array($v2Seg, ['reports', 'transcript'])   => 'reports',
-                                    in_array($v2Seg, ['analytics', 'ledger'])     => 'analytics',
-                                    str_starts_with((string) $v2Seg, 'setup')     => 'setup',
-                                    // No third segment, /create, or a numeric id — all of these
-                                    // are "an assessment".
-                                    default                                      => 'index',
-                                };
-                            @endphp
-                            <li class="nav-item nav-section {{ $v2A ? 'menu-open' : '' }}">
-                                <a href="#" class="nav-link {{ $v2A ? 'active' : '' }}">
+                            <li class="nav-item nav-section {{ request()->is('admin/assessment*') ? 'menu-open' : '' }}">
+                                <a href="#" class="nav-link {{ request()->is('admin/assessment*') ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-clipboard2-check-fill"></i>
                                     <p><span class="nav-sec-title">Examination</span></p>
                                     <i class="nav-arrow bi bi-chevron-right"></i>
                                 </a>
-                                <ul class="nav nav-treeview">
-                                    @foreach ([
-                                        ['dashboard', 'admin.assessment.dashboard', 'bi-speedometer2',      'Dashboard'],
-                                        ['index',     'admin.assessment.index',     'bi-clipboard2-check',  'Assessments'],
-                                        ['marks',     'admin.assessment.marks',     'bi-pencil-fill',       'Marks & Evaluation'],
-                                        ['schedule',  'admin.assessment.schedule.hub','bi-calendar-week',    'Schedule'],
-                                        ['results',   'admin.assessment.results',   'bi-patch-check-fill',  'Results'],
-                                        ['reports',   'admin.assessment.reports',   'bi-file-earmark-text', 'Reports'],
-                                        ['analytics', 'admin.assessment.analytics', 'bi-graph-up-arrow',    'Analytics'],
-                                    ] as [$k,$r,$i,$l])
-                                        <li class="nav-item">
-                                            <a href="{{ route($r) }}" class="nav-link {{ $v2A && $v2Key === $k ? 'active' : '' }}">
-                                                <i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p>
-                                            </a>
-                                        </li>
-                                    @endforeach
-                                    {{-- Setup is visited a few times a year and changes school-wide
-                                         academic policy, so it sits last and is admin-gated by the
-                                         same gate the controller enforces. --}}
-                                    @can('manage-assessment-configuration')
-                                        <li class="nav-item">
-                                            <a href="{{ route('admin.assessment.setup') }}" class="nav-link {{ $v2A && $v2Key === 'setup' ? 'active' : '' }}">
-                                                <i class="nav-icon bi bi-sliders"></i><p>Setup</p>
-                                            </a>
-                                        </li>
-                                    @endcan
-                                </ul>
+                                @include('tenant.sms.partials.examination_nav')
                             </li>
 
                             {{-- ── Legacy exam screens (V1) ──────────────────────────────────
@@ -2918,48 +2863,16 @@
                         </li>
                     @endif
 
-                    {{-- ── Examination (V2 engine) — the same seven items staff see ──── --}}
+                    {{-- ── Examination (V2 engine) ──────────────────────────────────
+                         Same menu as the admin sidebar, from the same partial —
+                         two hand-maintained copies had already drifted twice. --}}
                     @if ($__u->canAccessAny(['exams', 'result']))
-                        @php
-                            $v2E   = request()->is('admin/assessment*');
-                            $v2SegE = request()->segment(3);
-                            $v2KeyE = match (true) {
-                                $v2SegE === 'dashboard'                      => 'dashboard',
-                                $v2SegE === 'marks'                          => 'marks',
-                                $v2SegE === 'schedule'                       => 'schedule',
-                                $v2SegE === 'evaluation'                     => match (request()->segment(4)) {
-                                    'curriculum', 'settings'                 => 'setup',
-                                    'report'                                 => 'reports',
-                                    default                                  => 'marks',
-                                },
-                                $v2SegE === 'results'                        => 'results',
-                                in_array($v2SegE, ['reports', 'transcript'])  => 'reports',
-                                in_array($v2SegE, ['analytics', 'ledger'])    => 'analytics',
-                                str_starts_with((string) $v2SegE, 'setup')    => 'setup',
-                                default                                      => 'index',
-                            };
-                        @endphp
-                        <li class="nav-item {{ $v2E ? 'menu-open' : '' }}">
-                            <a href="#" class="nav-link {{ $v2E ? 'active' : '' }}">
+                        <li class="nav-item {{ request()->is('admin/assessment*') ? 'menu-open' : '' }}">
+                            <a href="#" class="nav-link {{ request()->is('admin/assessment*') ? 'active' : '' }}">
                                 <i class="nav-icon bi bi-clipboard2-check-fill"></i>
                                 <p>Examination <i class="nav-arrow bi bi-chevron-right"></i></p>
                             </a>
-                            <ul class="nav nav-treeview">
-                                @foreach ([
-                                    ['dashboard', 'admin.assessment.dashboard', 'bi-speedometer2',      'Dashboard'],
-                                    ['index',     'admin.assessment.index',     'bi-clipboard2-check',  'Assessments'],
-                                    ['marks',     'admin.assessment.marks',     'bi-pencil-fill',       'Marks & Evaluation'],
-                                    ['schedule',  'admin.assessment.schedule.hub','bi-calendar-week',    'Schedule'],
-                                    ['results',   'admin.assessment.results',   'bi-patch-check-fill',  'Results'],
-                                    ['reports',   'admin.assessment.reports',   'bi-file-earmark-text', 'Reports'],
-                                    ['analytics', 'admin.assessment.analytics', 'bi-graph-up-arrow',    'Analytics'],
-                                ] as [$k,$r,$i,$l])
-                                    <li class="nav-item"><a href="{{ route($r) }}" class="nav-link {{ $v2E && $v2KeyE === $k ? 'active' : '' }}"><i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p></a></li>
-                                @endforeach
-                                @can('manage-assessment-configuration')
-                                    <li class="nav-item"><a href="{{ route('admin.assessment.setup') }}" class="nav-link {{ $v2E && $v2KeyE === 'setup' ? 'active' : '' }}"><i class="nav-icon bi bi-sliders"></i><p>Setup</p></a></li>
-                                @endcan
-                            </ul>
+                            @include('tenant.sms.partials.examination_nav')
                         </li>
                     @endif
 
