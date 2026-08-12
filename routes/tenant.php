@@ -705,6 +705,14 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // Registered BEFORE setup/{type}: that wildcard matches 'grading-system'
     // and would 404 it as an unknown rule type. Specific before generic.
     $gs = \App\Http\Controllers\Tenant\SMS\Admin\GradingSystemController::class;
+    // The Report Card Builder — school-wide output policy, so it belongs in
+    // Setup. Registered ABOVE setup/{type} for the same reason as the grading
+    // builder: that wildcard would match "report-templates" and 404 it.
+    $rt = \App\Http\Controllers\Tenant\SMS\Admin\ExaminationController::class;
+    Route::get   ('setup/report-templates',             [$rt, 'marksheetTemplate'])      ->name('templates');
+    Route::post  ('setup/report-templates',             [$rt, 'marksheetTemplateStore']) ->name('templates.store');
+    Route::get   ('setup/report-templates/{id}/delete', [$rt, 'marksheetTemplateDelete'])->whereNumber('id')->name('templates.delete');
+
     Route::get   ('setup/grading-system',                  [$gs, 'index'])     ->name('grading');
     Route::post  ('setup/grading-system',                  [$gs, 'store'])     ->name('grading.store');
     Route::get   ('setup/grading-system/{id}/default',     [$gs, 'setDefault'])->whereNumber('id')->name('grading.default');
@@ -786,7 +794,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
 
     // Marksheets — rendered from a frozen ResultVersion, never recomputed.
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
-    Route::get('{assessment}/marksheet', [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
+    Route::get('{assessment}/marksheet',   [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');
+    // The branded document a school actually issues, from a design it already
+    // made. Reads the frozen ResultVersion, like every other V2 report.
+    Route::get('{assessment}/report-card', [$r, 'reportCard'])->whereNumber('assessment')->name('report-card');
 
     // Supplementary / improvement sittings + the transcript.
     $rt = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentRetakeController::class;

@@ -70,6 +70,7 @@ class AssessmentSetupController extends Controller
             // marks, so the curriculum is their mark scheme — school-wide
             // policy, and therefore Setup's business.
             'outcomeCount' => \App\Models\Cas\LearningOutcome::count(),
+            'reportTemplates' => \App\Models\MarksheetTemplate::orderByDesc('status')->orderBy('name')->get(),
             'distributions'=> ExamMarkDistribution::orderBy('sort_order')->orderBy('id')->get(),
             // Usage counts so the screen can show which rules are live.
             'usage'        => $this->usageCounts(),

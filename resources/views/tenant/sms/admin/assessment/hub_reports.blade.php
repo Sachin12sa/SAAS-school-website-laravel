@@ -49,9 +49,13 @@
                                 @if ($a->published_at) &middot; published {{ $a->published_at->format('d M Y') }} @endif
                             </div>
                         </div>
-                        <a href="{{ route('admin.assessment.marksheet', $a->id) }}" class="btn btn-sm btn-outline-primary py-0">
-                            Marksheets
-                        </a>
+                        <div class="d-flex gap-1">
+                            <a href="{{ route('admin.assessment.marksheet', $a->id) }}" class="btn btn-sm btn-outline-primary py-0">
+                                Marksheets
+                            </a>
+                            <a href="{{ route('admin.assessment.report-card', $a->id) }}" target="_blank"
+                               class="btn btn-sm btn-dark py-0">Report cards</a>
+                        </div>
                     </div>
                 @empty
                     {{-- Only published assessments appear: a marksheet printed

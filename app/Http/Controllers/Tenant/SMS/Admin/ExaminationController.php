@@ -425,9 +425,15 @@ class ExaminationController extends Controller
 
     public function marksheetTemplate(Request $request)
     {
-        $routeBase = $request->routeIs('admin.examination.*')
-            ? 'admin.examination.marksheet-template'
-            : 'admin.report-card.templates';
+        // The builder is reachable from three homes and must post back to the
+        // one it was opened from — V2's Setup, V1's Examination menu, or the
+        // Report Card section. Getting this wrong bounces a school out of the
+        // engine mid-edit.
+        $routeBase = match (true) {
+            $request->routeIs('admin.assessment.*')  => 'admin.assessment.templates',
+            $request->routeIs('admin.examination.*') => 'admin.examination.marksheet-template',
+            default                                  => 'admin.report-card.templates',
+        };
 
         return view('tenant.sms.admin.examination.marksheet_template', [
             'header_title' => 'Report Card Builder',
@@ -511,9 +517,11 @@ class ExaminationController extends Controller
     {
         $route = (string) $request->input('_redirect_route', 'admin.report-card.templates');
 
-        return in_array($route, ['admin.report-card.templates', 'admin.examination.marksheet-template'], true)
-            ? $route
-            : 'admin.report-card.templates';
+        return in_array($route, [
+            'admin.assessment.templates',
+            'admin.report-card.templates',
+            'admin.examination.marksheet-template',
+        ], true) ? $route : 'admin.report-card.templates';
     }
 
     private function marksheetTemplateSections(): array

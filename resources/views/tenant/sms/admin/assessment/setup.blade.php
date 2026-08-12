@@ -118,6 +118,35 @@
             </div>
         </div>
 
+        {{-- ── Report card designs ────────────────────────────────────────
+             What a school actually hands a parent: letterhead, logo,
+             signatures, page size. The engine's marksheet is a table for
+             checking a result; this is the document that gets signed. --}}
+        <div class="col-lg-6">
+            <div class="card su-card">
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                    <span>Report card designs</span>
+                    <a href="{{ route('admin.assessment.templates') }}" class="btn btn-sm btn-outline-primary py-0">Open builder</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($reportTemplates as $tpl)
+                        <li class="list-group-item su-row d-flex justify-content-between align-items-center">
+                            <span>
+                                {{ $tpl->name }}
+                                <span class="su-meta">{{ $tpl->page_layout === 'a4_landscape' ? 'A4 landscape' : 'A4 portrait' }}</span>
+                            </span>
+                            @if ($tpl->status) <span class="su-badge su-default">Active</span> @endif
+                        </li>
+                    @empty
+                        <li class="list-group-item su-meta">
+                            No design yet — results can still be printed as a plain marksheet,
+                            but a branded report card needs one.
+                        </li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
+
         {{-- ── Evaluation curriculum (CAS) ────────────────────────────────
              Indicator types are rated against learning outcomes rather than
              marked out of a total, so their "mark scheme" is a curriculum. It
