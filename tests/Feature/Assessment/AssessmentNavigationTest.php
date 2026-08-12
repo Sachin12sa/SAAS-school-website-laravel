@@ -137,6 +137,67 @@ class AssessmentNavigationTest extends TestCase
         }
     }
 
+    /**
+     * Absorbing CAS made it invisible: it had no nav entry at all, and a school
+     * simply could not find it. Reachable-from-a-hub is not the same as
+     * findable, and a feature nobody can find is not shipped.
+     */
+    public function test_every_cas_screen_is_visible_in_the_sidebar(): void
+    {
+        $html = $this->sidebar($this->admin);
+
+        foreach (self::CAS_SCREENS as $path) {
+            $this->assertStringContainsString(
+                $this->tenantUrl($this->tenant, $path).'"',
+                $html,
+                "CAS screen is not findable in the sidebar: {$path}"
+            );
+        }
+    }
+
+    public function test_the_expandable_items_name_their_children(): void
+    {
+        $html = $this->sidebar($this->admin);
+
+        foreach ([
+            'CAS / Evaluation entry',
+            'Remedial worklist',
+            'Unit records (Annex 3)',
+            'Progress reports (Annex 4)',
+            'Evaluation curriculum',
+            'CAS format',
+            'Grading systems',
+            'Report card designs',
+        ] as $label) {
+            $this->assertStringContainsString($label, $html, "Missing sub-item label: {$label}");
+        }
+    }
+
+    public function test_both_sidebars_render_from_the_same_source(): void
+    {
+        // The two sidebars used to keep hand-maintained copies of this menu and
+        // drifted twice — an item added to admin only, a section removed from
+        // one and not the other. One partial now feeds both, so a staff user
+        // must see exactly the same item URLs an admin does (minus Setup,
+        // which is admin-gated).
+        $coordinator = $this->createTenantUser($this->tenant, [
+            'user_type' => 2, 'staff_role' => 'teacher', 'permissions' => ['exams', 'result'],
+        ]);
+
+        $staff = $this->sidebar($coordinator);
+
+        foreach (array_merge(
+            array_diff(self::V2_ITEMS, ['admin/assessment/setup']),
+            ['admin/assessment/evaluation/assess', 'admin/assessment/evaluation/report/progress'],
+        ) as $path) {
+            $this->assertStringContainsString(
+                $this->tenantUrl($this->tenant, $path).'"',
+                $staff,
+                "The staff sidebar drifted from the admin one: {$path}"
+            );
+        }
+    }
+
     public function test_the_cas_screens_are_reachable_through_the_engine(): void
     {
         // CAS left the Legacy menu because it is now an assessment TYPE. It must
@@ -245,10 +306,27 @@ class AssessmentNavigationTest extends TestCase
             'user_type' => 2, 'staff_role' => 'teacher', 'permissions' => ['exams', 'result'],
         ]);
 
+        $html = $this->sidebar($coordinator);
+
         $this->assertStringNotContainsString(
             $this->tenantUrl($this->tenant, 'admin/assessment/setup').'"',
-            $this->sidebar($coordinator),
+            $html,
             'Setup changes school-wide academic policy and must not appear for non-admins.'
         );
+
+        // Its children are the same policy, so hiding only the parent would be
+        // theatre — the sub-items must go with it.
+        foreach ([
+            'admin/assessment/setup/grading-system',
+            'admin/assessment/setup/report-templates',
+            'admin/assessment/evaluation/curriculum',
+            'admin/assessment/evaluation/settings',
+        ] as $path) {
+            $this->assertStringNotContainsString(
+                $this->tenantUrl($this->tenant, $path).'"',
+                $html,
+                "A Setup sub-item leaked to a non-admin: {$path}"
+            );
+        }
     }
 }
