@@ -12,6 +12,7 @@ use App\Services\Assessment\EntryService;
 use App\Services\Assessment\ScheduleConflictException;
 use App\Services\Assessment\ScheduleService;
 use App\Services\Assessment\SeatingService;
+use App\Services\Assessment\SubjectSyncService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 
@@ -33,29 +34,153 @@ class AssessmentScheduleController extends Controller
         private EntryService $entries,
     ) {}
 
-    public function index(Assessment $assessment)
+    /**
+     * The routine, class first.
+     *
+     * V1 asked for exam → class → section and then showed that class's
+     * subjects as a grid. V2 asked for an *assessment subject*, which meant the
+     * screen was useless until subjects had been added by hand, and then
+     * scheduled one subject per form submission. A school building a ten-paper
+     * routine does not want ten round trips.
+     *
+     * So: choose a class, get one row per subject, fill the whole routine, save
+     * once. Existing sessions pre-fill their rows.
+     */
+    public function index(Request $request, Assessment $assessment)
     {
         $this->authorize('view', $assessment);
+
+        $scopes = $assessment->scopes()->with('classRoom')->get();
+
+        $scopeId = $request->integer('scope') ?: $scopes->first()?->id;
+        $scope   = $scopes->firstWhere('id', $scopeId);
 
         $sessions = ExamSession::with(['assessmentSubject.subject:id,name', 'hall', 'invigilator:id,name,last_name'])
             ->where('assessment_id', $assessment->id)
             ->orderBy('session_date')->orderBy('starts_at')
             ->get();
 
-        $scheduledSubjectIds = $sessions->pluck('assessment_subject_id');
+        // One row per subject of the chosen class, carrying any session it
+        // already has. Subjects are the assessment's own — pulled from the
+        // class by SubjectSyncService, not retyped.
+        $bySubject = $sessions->keyBy('assessment_subject_id');
+
+        $rows = $assessment->subjects()->with('subject:id,name')->orderBy('sort_order')->get()
+            ->map(fn ($subject) => [
+                'subject' => $subject,
+                'name'    => $subject->subject->name ?? ('Subject #'.$subject->subject_id),
+                'session' => $bySubject[$subject->id] ?? null,
+            ]);
 
         return view('tenant.sms.admin.assessment.schedule', [
-            'header_title' => 'Schedule — '.$assessment->name,
-            'assessment'   => $assessment,
-            'sessions'     => $sessions,
-            'unscheduled'  => $assessment->subjects()->with('subject:id,name')->get()
-                                ->reject(fn ($s) => $scheduledSubjectIds->contains($s->id)),
-            'halls'        => ExamHall::where('status', 1)->orderBy('hall_no')->get(),
-            'invigilators' => User::where('user_type', 2)->where('is_delete', 0)
-                                ->orderBy('name')->get(['id', 'name', 'last_name']),
-            'canManage'    => request()->user()->can('update', $assessment),
-            'canAttend'    => request()->user()->can('enterMarks', $assessment),
+            'header_title'  => 'Exam Routine — '.$assessment->name,
+            'assessment'    => $assessment,
+            'scopes'        => $scopes,
+            'scope'         => $scope,
+            'rows'          => $rows,
+            'sessions'      => $sessions,
+            'halls'         => ExamHall::where('status', 1)->orderBy('hall_no')->get(),
+            'invigilators'  => User::where('user_type', 2)->where('is_delete', 0)
+                                 ->orderBy('name')->get(['id', 'name', 'last_name']),
+            // Offered when the assessment has classes but no subjects yet.
+            'available'     => app(SubjectSyncService::class)->available($assessment),
+            'canManage'     => $request->user()->can('update', $assessment),
+            'canAttend'     => $request->user()->can('enterMarks', $assessment),
         ]);
+    }
+
+    /**
+     * Save the whole routine in one request.
+     *
+     * A bad row must not discard the rest of the timetable, so each row is
+     * attempted independently and every failure is reported together — the
+     * same shape EntryService::saveMany() uses for marks.
+     */
+    public function storeRoutine(Request $request, Assessment $assessment)
+    {
+        $this->authorize('update', $assessment);
+
+        $rows = $request->input('rows', []);
+        $saved = 0;
+        $errors = [];
+
+        foreach ($rows as $subjectId => $row) {
+            // A row left blank is simply not scheduled yet — not an error.
+            if (($row['session_date'] ?? '') === '' || ($row['starts_at'] ?? '') === '' || ($row['ends_at'] ?? '') === '') {
+                continue;
+            }
+
+            $subject = $assessment->subjects()->find((int) $subjectId);
+            if (! $subject) {
+                continue;
+            }
+
+            $name = $subject->subject->name ?? ('Subject #'.$subject->subject_id);
+
+            // Rescheduling replaces the existing sitting rather than stacking a
+            // second one on the same paper.
+            $existing = ExamSession::where('assessment_id', $assessment->id)
+                ->where('assessment_subject_id', $subject->id)
+                ->first();
+
+            try {
+                if ($existing) {
+                    $this->scheduler->reschedule($existing, [
+                        'session_date'   => $row['session_date'],
+                        'starts_at'      => $row['starts_at'],
+                        'ends_at'        => $row['ends_at'],
+                        'exam_hall_id'   => ($row['exam_hall_id'] ?? '') ?: null,
+                        'invigilator_id' => ($row['invigilator_id'] ?? '') ?: null,
+                    ], $request->user());
+                } else {
+                    $this->scheduler->schedule($assessment, [
+                        'assessment_subject_id' => $subject->id,
+                        'session_date'          => $row['session_date'],
+                        'starts_at'             => $row['starts_at'],
+                        'ends_at'               => $row['ends_at'],
+                        'exam_hall_id'          => ($row['exam_hall_id'] ?? '') ?: null,
+                        'invigilator_id'        => ($row['invigilator_id'] ?? '') ?: null,
+                    ], $request->user());
+                }
+                $saved++;
+            } catch (ScheduleConflictException $e) {
+                $errors[] = $name.': '.implode(' ', $e->conflicts);
+            }
+        }
+
+        if ($errors !== []) {
+            return back()->with('error', sprintf(
+                'Saved %d sitting(s). %d could not be scheduled — %s',
+                $saved, count($errors), implode(' | ', array_slice($errors, 0, 3))
+            ));
+        }
+
+        return back()->with('success', $saved > 0
+            ? "Routine saved — {$saved} sitting(s)."
+            : 'Nothing to save: fill a date and time for at least one subject.');
+    }
+
+    /** Pull the scoped classes' subjects onto the assessment. */
+    public function syncSubjects(Request $request, Assessment $assessment, SubjectSyncService $sync)
+    {
+        $this->authorize('update', $assessment);
+
+        $out = $sync->sync($assessment);
+
+        if ($out['added'] === 0) {
+            return back()->with('error',
+                'No new subjects found. Check that the assessment has classes and that those classes have subjects assigned.');
+        }
+
+        $message = sprintf('Added %d subject(s) from the class.', $out['added']);
+        if ($out['skipped'] > 0) {
+            $message .= sprintf(' %d were already on the assessment.', $out['skipped']);
+        }
+        if ($out['conflicts'] !== []) {
+            $message .= ' '.implode(' ', $out['conflicts']);
+        }
+
+        return back()->with($out['conflicts'] === [] ? 'success' : 'error', $message);
     }
 
     public function store(Request $request, Assessment $assessment)

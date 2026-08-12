@@ -10,6 +10,9 @@
     'container' => '',
     'icon' => 'bi-calendar-event',
     'iconColor' => 'text-primary',
+    // Grid mode: no label, no bottom margin, no A.D. echo line. Same
+    // conversion and the same submit guard — only the chrome is dropped.
+    'compact' => false,
 ])
 
 @php
@@ -27,7 +30,7 @@
     }
 @endphp
 
-<div class="mb-3">
+<div class="{{ $compact ? '' : 'mb-3' }}">
     @if ($label)
         <label for="{{ $uid }}" class="form-label fw-semibold small text-secondary mb-1">
             {{ $label }}
@@ -55,8 +58,9 @@
     <input type="hidden" id="{{ $hiddenId }}_bs" name="{{ $name }}_bs_raw" value="{{ $bsDisplay }}">
 
     {{-- Feedback / Validation Area --}}
-    <div id="{{ $uid }}_info" class="mt-1" style="min-height: 1.2rem;">
-        @if ($adValue)
+    <div id="{{ $uid }}_info" class="{{ $compact ? '' : 'mt-1' }}"
+         style="min-height: {{ $compact ? '0' : '1.2rem' }};">
+        @if ($adValue && ! $compact)
             <small class="text-success fw-medium">
                 <i class="bi bi-check-circle-fill me-1"></i>A.D. Date: {{ $adValue }}
             </small>

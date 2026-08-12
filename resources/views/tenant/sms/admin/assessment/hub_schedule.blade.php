@@ -1,0 +1,76 @@
+@extends('tenant.sms.layouts.app')
+
+@section('style')
+<style>
+    .hb-card { border:1px solid #e2e8f0; border-radius:10px; background:#fff; margin-bottom:.75rem; }
+    .hb-head { padding:.55rem .9rem; border-bottom:1px solid #f1f5f9; font-size:.78rem;
+               font-weight:700; letter-spacing:.02em; color:#1d4ed8; background:#eff6ff; }
+    .hb-row  { font-size:.83rem; padding:.5rem .9rem; border-bottom:1px solid #f8fafc; }
+    .hb-row:last-child { border-bottom:0; }
+    .hb-meta { font-size:.7rem; color:#94a3b8; }
+    .hb-empty { font-size:.82rem; color:#94a3b8; padding:1.5rem; text-align:center; }
+</style>
+@endsection
+
+@section('content')
+<div class="container-fluid">
+
+    <div class="mb-3">
+        <h5 class="mb-0 fw-bold">Exam Schedule</h5>
+        <small class="text-muted">Every upcoming sitting, across all assessments — soonest first.</small>
+    </div>
+
+    {{-- The work queue: exams with papers but no routine yet. --}}
+    @if ($unscheduled->isNotEmpty())
+        <div class="hb-card border-warning">
+            <div class="hb-head" style="background:#fffbeb;color:#92400e;">
+                {{ $unscheduled->count() }} assessment(s) have subjects but no routine
+            </div>
+            @foreach ($unscheduled as $assessment)
+                <div class="hb-row d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                        <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="text-decoration-none">{{ $assessment->name }}</a>
+                        <div class="hb-meta">{{ $assessment->type->label() }} &middot; {{ $assessment->subjects_count }} subject(s)</div>
+                    </div>
+                    <a href="{{ route('admin.assessment.schedule', $assessment->id) }}"
+                       class="btn btn-sm btn-outline-primary py-0">Build routine</a>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    @forelse ($days as $date => $sessions)
+        <div class="hb-card">
+            {{-- Nepali date: schools publish routines in B.S. --}}
+            <div class="hb-head">@bsDate($date, 'd M Y') <span class="hb-meta">({{ \Carbon\Carbon::parse($date)->format('D, d M Y') }})</span></div>
+            @foreach ($sessions as $session)
+                <div class="hb-row d-flex justify-content-between align-items-center gap-2">
+                    <div>
+                        <span class="fw-semibold">
+                            {{ $session->assessmentSubject->subject->name ?? 'Subject' }}
+                        </span>
+                        <div class="hb-meta">
+                            <a href="{{ route('admin.assessment.show', $session->assessment_id) }}" class="text-decoration-none">
+                                {{ $session->assessment->name ?? 'Assessment' }}
+                            </a>
+                            @if ($session->hall) &middot; {{ $session->hall->hall_no }} @endif
+                            @if ($session->invigilator)
+                                &middot; {{ trim($session->invigilator->name.' '.$session->invigilator->last_name) }}
+                            @else
+                                &middot; <span class="text-warning">no invigilator</span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-semibold">{{ substr($session->starts_at, 0, 5) }}–{{ substr($session->ends_at, 0, 5) }}</div>
+                        <a href="{{ route('admin.assessment.schedule', $session->assessment_id) }}" class="hb-meta text-decoration-none">edit routine</a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @empty
+        <div class="hb-card"><div class="hb-empty">Nothing scheduled from today onwards.</div></div>
+    @endforelse
+
+</div>
+@endsection

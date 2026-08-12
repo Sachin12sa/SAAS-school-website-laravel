@@ -738,6 +738,9 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::get('results',   [$w, 'results'])  ->name('results');
     Route::get('reports',   [$w, 'reports'])  ->name('reports');
     Route::get('analytics', [$w, 'analytics'])->name('analytics');
+    // Scheduling had no home in the navigation — it was reachable only from
+    // inside one assessment, so nobody could answer "what is on this week?".
+    Route::get('schedule',  [$w, 'schedule']) ->name('schedule.hub');
 
     Route::get   ('/',                    [$c, 'index'])  ->name('index');
     Route::get   ('create',               [$c, 'create']) ->name('create');
@@ -771,6 +774,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::delete('{assessment}/scopes/{scope}',  [$sc2, 'destroy'])->whereNumber(['assessment','scope'])->name('scopes.destroy');
 
     Route::post  ('{assessment}/subjects',                       [$s, 'store'])         ->whereNumber('assessment')->name('subjects.store');
+    // The school already records which subjects each class studies; this reads
+    // class_subjects rather than making an exam officer retype eighty rows.
+    Route::post  ('{assessment}/subjects/sync', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'syncSubjects'])
+        ->whereNumber('assessment')->name('subjects.sync');
     Route::delete('{assessment}/subjects/{subject}',             [$s, 'destroy'])       ->whereNumber(['assessment','subject'])->name('subjects.destroy');
     Route::post  ('{assessment}/subjects/{subject}/components',  [$s, 'storeComponent'])->whereNumber(['assessment','subject'])->name('subjects.components.store');
 
@@ -798,6 +805,9 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // Exam sessions — the routine, seat plans and exam-day attendance.
     $sc = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class;
     Route::get   ('{assessment}/schedule',                                   [$sc, 'index'])          ->whereNumber('assessment')->name('schedule');
+    // The whole routine in one request — a ten-paper timetable should not cost
+    // ten round trips, and a clash on one row must not discard the other nine.
+    Route::post  ('{assessment}/schedule/routine',                           [$sc, 'storeRoutine'])   ->whereNumber('assessment')->name('schedule.routine');
     Route::post  ('{assessment}/schedule',                                   [$sc, 'store'])          ->whereNumber('assessment')->name('schedule.store');
     Route::delete('{assessment}/schedule/{session}',                         [$sc, 'destroy'])        ->whereNumber(['assessment','session'])->name('schedule.destroy');
     Route::post  ('{assessment}/schedule/{session}/seats',                   [$sc, 'allocateSeats'])  ->whereNumber(['assessment','session'])->name('schedule.seats.allocate');

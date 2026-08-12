@@ -63,6 +63,47 @@ class ScheduleService
     }
 
     /**
+     * Move an existing sitting.
+     *
+     * The session being moved is excluded from its own conflict check —
+     * otherwise a paper would always clash with itself and could never be
+     * rescheduled by a minute.
+     *
+     * @param  array{session_date:string, starts_at:string, ends_at:string,
+     *               exam_hall_id?:?int, invigilator_id?:?int}  $data
+     */
+    public function reschedule(ExamSession $session, array $data, ?User $actor = null): ExamSession
+    {
+        if ($data['ends_at'] <= $data['starts_at']) {
+            throw new ScheduleConflictException(['The session must end after it starts.']);
+        }
+
+        $conflicts = $this->conflictsFor(
+            $session->assessment,
+            $data['session_date'],
+            $data['starts_at'],
+            $data['ends_at'],
+            $data['exam_hall_id'] ?? null,
+            $data['invigilator_id'] ?? null,
+            ignoreSessionId: $session->id,
+        );
+
+        if ($conflicts !== []) {
+            throw new ScheduleConflictException($conflicts);
+        }
+
+        $session->forceFill([
+            'session_date'   => $data['session_date'],
+            'starts_at'      => self::normaliseTime($data['starts_at']),
+            'ends_at'        => self::normaliseTime($data['ends_at']),
+            'exam_hall_id'   => $data['exam_hall_id'] ?? null,
+            'invigilator_id' => $data['invigilator_id'] ?? null,
+        ])->save();
+
+        return $session;
+    }
+
+    /**
      * Every conflict a proposed sitting would cause.
      *
      * @return array<int,string>
