@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Tenant\SMS\Api;
 
 use App\Enums\AssessmentStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Assessment\Assessment;
-use App\Models\Assessment\AssessmentResult;
-use App\Models\Assessment\AssessmentSubjectResult;
 use App\Models\Assessment\ExamSession;
+use App\Services\Assessment\FamilyResultService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +25,8 @@ use Illuminate\Http\Request;
 class AssessmentApiController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private FamilyResultService $family) {}
 
     /**
      * GET /api/v1/assessments/results
@@ -54,42 +54,37 @@ class AssessmentApiController extends Controller
             return $this->error('student_id is required.', 422);
         }
 
-        $published = Assessment::published()->active()->pluck('name', 'id');
-
-        $results = AssessmentResult::whereIn('assessment_id', $published->keys())
-            ->where('student_id', $studentId)
-            ->orderByDesc('assessment_id')
-            ->get();
-
-        $subjectRows = AssessmentSubjectResult::whereIn('assessment_id', $published->keys())
-            ->where('student_id', $studentId)
-            ->with('assessmentSubject.subject:id,name')
-            ->get()
-            ->groupBy('assessment_id');
-
-        $payload = $results->map(fn (AssessmentResult $r) => [
-            'assessment_id'   => (int) $r->assessment_id,
-            'assessment_name' => $published[$r->assessment_id] ?? 'Assessment',
-            'total_obtained'  => $r->total_obtained,
-            'total_full_marks'=> $r->total_full_marks,
-            'percentage'      => $r->percentage,
-            'grade'           => $r->grade,
-            // null stays null: "no GPA configured" and "no pass concept" must
-            // survive the JSON boundary — the app renders them as absent.
-            'gpa'             => $r->gpa,
-            'is_pass'         => $r->is_pass,
-            'rank'            => $r->rank,
-            'subjects'        => ($subjectRows[$r->assessment_id] ?? collect())->map(fn ($s) => [
-                'name'       => $s->assessmentSubject->subject->name
-                    ?? ('Subject #'.($s->assessmentSubject->subject_id ?? '?')),
-                'obtained'   => $s->obtained,
-                'full_marks' => $s->full_marks,
-                'percentage' => $s->percentage,
-                'grade'      => $s->grade,
-                'is_pass'    => $s->is_pass,
-                'status'     => $s->status,
-            ])->values(),
-        ]);
+        // The published-only rule lives in FamilyResultService, shared with both
+        // web portals, so this endpoint cannot drift from what a guardian sees
+        // in a browser. V1 history is filtered out here: the shipped app's
+        // /exams* endpoints already serve it in their own shape, and returning
+        // it twice would double every result in the app's list.
+        $payload = $this->family->results($studentId)
+            ->where('source', 'v2')
+            ->map(fn (array $row) => [
+                'assessment_id'   => $row['assessment_id'],
+                'assessment_name' => $row['name'],
+                'total_obtained'  => $row['total_obtained'],
+                'total_full_marks'=> $row['total_full_marks'],
+                'percentage'      => $row['percentage'],
+                'grade'           => $row['grade'],
+                // null stays null: "no GPA configured" and "no pass concept"
+                // must survive the JSON boundary — the app renders them absent.
+                'gpa'             => $row['gpa'],
+                'is_pass'         => $row['is_pass'],
+                'rank'            => $row['rank'],
+                'is_retake'       => $row['is_retake'],
+                'superseded'      => $row['superseded'],
+                'subjects'        => collect($row['subjects'])->map(fn (array $s) => [
+                    'name'       => $s['subject_name'],
+                    'obtained'   => $s['obtained'],
+                    'full_marks' => $s['full_marks'],
+                    'percentage' => $s['percentage'],
+                    'grade'      => $s['grade'],
+                    'is_pass'    => $s['is_pass'],
+                    'status'     => $s['status'],
+                ])->values(),
+            ])->values();
 
         return $this->success(['results' => $payload]);
     }
@@ -114,21 +109,12 @@ class AssessmentApiController extends Controller
             return $this->success(['sessions' => []]);
         }
 
-        $sessions = ExamSession::with([
-                'assessment.scopes', 'assessmentSubject.subject:id,name', 'hall',
-            ])
-            ->whereDate('session_date', '>=', now()->toDateString())
-            ->orderBy('session_date')->orderBy('starts_at')
-            ->get()
-            // The session applies when its assessment's scope covers this
-            // student's class (whole class) or their exact section.
-            ->filter(function (ExamSession $session) use ($student) {
-                return $session->assessment?->scopes->contains(function ($scope) use ($student) {
-                    return (int) $scope->class_id === (int) $student->class_id
-                        && ($scope->section_id === null
-                            || (int) $scope->section_id === (int) $student->section_id);
-                }) ?? false;
-            })
+        // Scope matching lives in the service, shared with the web portals —
+        // getting it wrong shows a child another section's routine. The
+        // upcoming-only filter and the flat shape stay here, because they are
+        // this endpoint's published contract with the shipped app.
+        $sessions = $this->family->sessionsFor($student)
+            ->filter(fn (ExamSession $session) => $session->session_date?->toDateString() >= now()->toDateString())
             ->values()
             ->map(fn (ExamSession $session) => [
                 'assessment' => $session->assessment->name ?? '',
