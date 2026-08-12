@@ -69,7 +69,7 @@
             <div class="card su-card">
                 <div class="card-header py-2 d-flex justify-content-between align-items-center">
                     <span>Grading systems</span>
-                    <a href="{{ url('admin/examination/grading-system') }}" class="btn btn-sm btn-outline-primary py-0">Open builder</a>
+                    <a href="{{ route('admin.assessment.grading') }}" class="btn btn-sm btn-outline-primary py-0">Open builder</a>
                 </div>
                 <ul class="list-group list-group-flush">
                     @forelse ($gradeScales as $scale)
@@ -112,6 +112,83 @@
                     <form method="POST" action="{{ route('admin.assessment.setup.terms.store') }}" class="d-flex gap-2">
                         @csrf
                         <input name="name" class="form-control form-control-sm" required placeholder="e.g. Second Terminal 2082">
+                        <button class="btn btn-sm btn-primary">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- ── Exam halls ─────────────────────────────────────────────────
+             The physical inventory exam sessions and seat plans draw on. V2
+             consumed halls from day one but could not create one, so the engine
+             still needed a V1 screen to function. Same table, V2 home. --}}
+        <div class="col-lg-6">
+            <div class="card su-card">
+                <div class="card-header py-2">Exam halls <span class="su-meta fw-normal">— rooms used for sittings &amp; seat plans</span></div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($halls as $hall)
+                        <li class="list-group-item su-row d-flex justify-content-between align-items-center">
+                            <span>{{ $hall->hall_no }}<span class="su-meta">{{ $hall->no_of_seats }} seat(s)</span></span>
+                            <form method="POST" action="{{ route('admin.assessment.setup.halls.destroy', $hall->id) }}"
+                                  onsubmit="return confirm('Delete this hall?');">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-sm btn-link text-danger p-0 su-meta">delete</button>
+                            </form>
+                        </li>
+                    @empty
+                        <li class="list-group-item su-meta">No halls yet — add one before scheduling a sitting.</li>
+                    @endforelse
+                </ul>
+                <div class="su-form p-3">
+                    <form method="POST" action="{{ route('admin.assessment.setup.halls.store') }}" class="d-flex gap-2">
+                        @csrf
+                        <input name="hall_no" class="form-control form-control-sm" required placeholder="Hall / room no.">
+                        <input name="no_of_seats" type="number" min="1" class="form-control form-control-sm"
+                               style="max-width:110px" required placeholder="Seats">
+                        <button class="btn btn-sm btn-primary">Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- ── Mark distribution ──────────────────────────────────────────
+             Named, reusable component defaults. Subjects still define their own
+             components; this stops a school retyping the same four rows for
+             every subject of every exam. --}}
+        <div class="col-lg-6">
+            <div class="card su-card">
+                <div class="card-header py-2">Mark distribution <span class="su-meta fw-normal">— reusable component defaults</span></div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($distributions as $dist)
+                        <li class="list-group-item su-row d-flex justify-content-between align-items-center">
+                            <span>
+                                {{ $dist->name }}
+                                <span class="su-meta">{{ ucfirst($dist->component) }} &middot;
+                                    {{ rtrim(rtrim(number_format((float) $dist->full_marks, 2), '0'), '.') }} full,
+                                    {{ rtrim(rtrim(number_format((float) $dist->pass_marks, 2), '0'), '.') }} pass</span>
+                            </span>
+                            <form method="POST" action="{{ route('admin.assessment.setup.distributions.destroy', $dist->id) }}"
+                                  onsubmit="return confirm('Delete this distribution?');">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-sm btn-link text-danger p-0 su-meta">delete</button>
+                            </form>
+                        </li>
+                    @empty
+                        <li class="list-group-item su-meta">None yet.</li>
+                    @endforelse
+                </ul>
+                <div class="su-form p-3">
+                    <form method="POST" action="{{ route('admin.assessment.setup.distributions.store') }}" class="d-flex gap-2 flex-wrap">
+                        @csrf
+                        <input name="name" class="form-control form-control-sm" style="max-width:150px" required placeholder="e.g. Theory">
+                        <select name="component" class="form-select form-select-sm" style="max-width:120px">
+                            <option value="theory">Theory</option>
+                            <option value="practical">Practical</option>
+                        </select>
+                        <input name="full_marks" type="number" step="0.01" min="0" class="form-control form-control-sm"
+                               style="max-width:90px" required placeholder="Full">
+                        <input name="pass_marks" type="number" step="0.01" min="0" class="form-control form-control-sm"
+                               style="max-width:90px" required placeholder="Pass">
                         <button class="btn btn-sm btn-primary">Add</button>
                     </form>
                 </div>

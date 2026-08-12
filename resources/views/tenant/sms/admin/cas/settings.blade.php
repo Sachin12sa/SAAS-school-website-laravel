@@ -51,7 +51,7 @@
                                     <option value="{{ $gs->id }}" @selected($gradeScaleId === $gs->id)>{{ $gs->name }}{{ $gs->is_default ? ' (default)' : '' }}</option>
                                 @endforeach
                             </select>
-                            <div class="form-text mb-3">Build or edit systems in <a href="{{ route('admin.examination.grading-system') }}">Grading System</a>.</div>
+                            <div class="form-text mb-3">Build or edit systems in <a href="{{ route('admin.assessment.grading') }}">Grading System</a>.</div>
 
                             <label class="form-label small fw-semibold text-secondary">Remedial threshold — students at or below this level need सुधारात्मक सिकाइ + re-assessment</label>
                             <input type="number" class="form-control" name="support_threshold" value="{{ $threshold }}" min="1" max="9" required>

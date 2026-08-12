@@ -34,17 +34,33 @@ class AssessmentEntryController extends Controller
     {
         $this->authorize('view', $assessment);
 
-        $subjects = $assessment->subjects()->with('components')->get();
-        if ($subjects->isEmpty()) {
+        $all = $assessment->subjects()->with('components')->get();
+        if ($all->isEmpty()) {
             return redirect()
                 ->route('admin.assessment.show', $assessment->id)
                 ->with('error', 'Add at least one subject before entering marks.');
+        }
+
+        // Only the subjects this user may actually enter. A subject teacher sees
+        // their own papers; the authority tier sees all of them. Filtering here
+        // is a courtesy — store() re-checks, because a hidden option in a form
+        // is not an access control.
+        $subjects = $all->filter(
+            fn ($s) => $request->user()->can('enterMarksForSubject', $s)
+        )->values();
+
+        if ($subjects->isEmpty()) {
+            return redirect()
+                ->route('admin.assessment.show', $assessment->id)
+                ->with('error', 'You are not assigned to any subject in this assessment.');
         }
 
         $subject = $request->filled('subject')
             ? $subjects->firstWhere('id', (int) $request->integer('subject'))
             : $subjects->first();
 
+        // 404 rather than 403 when the id exists but is not theirs: a teacher
+        // probing ids should not learn which subjects exist in the assessment.
         abort_if($subject === null, 404);
 
         $students = $assessment->enrolledStudents();
@@ -90,6 +106,11 @@ class AssessmentEntryController extends Controller
 
         $subject = AssessmentSubject::where('assessment_id', $assessment->id)
             ->findOrFail($data['subject_id']);
+
+        // The real gate. index() hides subjects a teacher may not enter, but a
+        // hidden <option> stops nobody who can post a form, so the subject is
+        // authorised again here on the write path.
+        $this->authorize('enterMarksForSubject', $subject);
 
         $components = $subject->components;
         $saved = 0;

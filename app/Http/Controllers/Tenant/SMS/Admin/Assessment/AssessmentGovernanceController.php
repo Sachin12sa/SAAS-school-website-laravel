@@ -74,6 +74,28 @@ class AssessmentGovernanceController extends Controller
     }
 
     /**
+     * Cancel an assessment outright.
+     *
+     * The lifecycle has always had this state and ResultGovernanceService has
+     * always implemented it — it simply had no route, so `Cancelled` was
+     * unreachable from the product. Cancelling is how a school records that an
+     * exam did not happen (postponed sitting, paper leak, duplicate created by
+     * mistake) WITHOUT deleting it: the assessment, its entries and its audit
+     * trail all survive, marked cancelled.
+     *
+     * That is the difference from Delete, which is admin-only and draft-only.
+     * A cancelled exam is part of the record; a deleted draft never existed.
+     */
+    public function cancel(Request $request, Assessment $assessment)
+    {
+        $reason = $this->requireReason($request, 'Say why this assessment is being cancelled.');
+
+        return $this->run(fn () => $this->governance->cancel($assessment, $reason, $request->user()),
+            fn () => 'Assessment cancelled. It stays on the record with its reason.'
+        );
+    }
+
+    /**
      * Show what a correction would change before anyone commits to it.
      */
     public function previewImpact(Request $request, Assessment $assessment)

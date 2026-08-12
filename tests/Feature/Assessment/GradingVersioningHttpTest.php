@@ -19,6 +19,11 @@ use Tests\TestCase;
  * bands()->delete(), which fires no model events — so without the controller
  * guard, a locked system's intervals could be silently rewritten and every
  * issued marksheet would re-grade on reprint.
+ *
+ * URLs note: the grading builder moved from admin/examination/grading-system to
+ * admin/assessment/setup/grading-system in increment 22 — V2's Setup screen used
+ * to link at the V1 URL, which meant the new engine could not be configured
+ * without a V1 screen. The old GET still redirects for bookmarks.
  */
 class GradingVersioningHttpTest extends TestCase
 {
@@ -72,7 +77,7 @@ class GradingVersioningHttpTest extends TestCase
     public function test_an_unlocked_system_can_still_be_edited_through_the_builder(): void
     {
         $this->actingAs($this->admin)
-            ->post($this->url('admin/examination/grading-system'), $this->builderPayload())
+            ->post($this->url('admin/assessment/setup/grading-system'), $this->builderPayload())
             ->assertSessionHas('success');
 
         $this->assertSame('X', $this->scale->fresh()->bands()->first()->name);
@@ -83,7 +88,7 @@ class GradingVersioningHttpTest extends TestCase
         $this->scale->lock();
 
         $this->actingAs($this->admin)
-            ->post($this->url('admin/examination/grading-system'), $this->builderPayload())
+            ->post($this->url('admin/assessment/setup/grading-system'), $this->builderPayload())
             ->assertSessionHas('error');
 
         $bands = $this->scale->fresh()->bands;
@@ -107,7 +112,7 @@ class GradingVersioningHttpTest extends TestCase
         $this->scale->lock();
 
         $this->actingAs($this->admin)
-            ->post($this->url('admin/examination/grading-system/'.$this->scale->id.'/new-version'))
+            ->post($this->url('admin/assessment/setup/grading-system/'.$this->scale->id.'/new-version'))
             ->assertSessionHas('success');
 
         $draft = GradeScale::where('parent_scale_id', $this->scale->id)->firstOrFail();
@@ -118,7 +123,7 @@ class GradingVersioningHttpTest extends TestCase
 
         // And the draft IS editable through the builder.
         $this->actingAs($this->admin)
-            ->post($this->url('admin/examination/grading-system'), $this->builderPayload(['id' => $draft->id]))
+            ->post($this->url('admin/assessment/setup/grading-system'), $this->builderPayload(['id' => $draft->id]))
             ->assertSessionHas('success');
         $this->assertSame('X', $draft->fresh()->bands()->first()->name);
     }
@@ -130,7 +135,7 @@ class GradingVersioningHttpTest extends TestCase
         $draft = $this->scale->fresh()->newVersion();
 
         $this->actingAs($this->admin)
-            ->post($this->url('admin/examination/grading-system/'.$draft->id.'/activate'))
+            ->post($this->url('admin/assessment/setup/grading-system/'.$draft->id.'/activate'))
             ->assertSessionHas('success');
 
         $this->assertSame(GradeScale::STATUS_ACTIVE, $draft->fresh()->status);
@@ -142,7 +147,7 @@ class GradingVersioningHttpTest extends TestCase
     public function test_only_a_draft_can_be_activated(): void
     {
         $this->actingAs($this->admin)
-            ->post($this->url('admin/examination/grading-system/'.$this->scale->id.'/activate'))
+            ->post($this->url('admin/assessment/setup/grading-system/'.$this->scale->id.'/activate'))
             ->assertSessionHas('error');
     }
 
@@ -154,7 +159,7 @@ class GradingVersioningHttpTest extends TestCase
         $this->scale->lock();
 
         $this->actingAs($this->admin)
-            ->get($this->url('admin/examination/grading-system/'.$this->scale->id.'/delete'))
+            ->get($this->url('admin/assessment/setup/grading-system/'.$this->scale->id.'/delete'))
             ->assertSessionHas('error');
 
         $this->assertNotNull(GradeScale::find($this->scale->id));
@@ -166,7 +171,7 @@ class GradingVersioningHttpTest extends TestCase
         Assessment::create(['name' => 'Terminal', 'grading_system_id' => $this->scale->id]);
 
         $this->actingAs($this->admin)
-            ->get($this->url('admin/examination/grading-system/'.$this->scale->id.'/delete'))
+            ->get($this->url('admin/assessment/setup/grading-system/'.$this->scale->id.'/delete'))
             ->assertSessionHas('error');
 
         $this->assertNotNull(GradeScale::find($this->scale->id));

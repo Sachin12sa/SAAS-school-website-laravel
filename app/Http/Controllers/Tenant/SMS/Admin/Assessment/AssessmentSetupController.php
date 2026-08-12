@@ -10,6 +10,9 @@ use App\Models\Assessment\PassCondition;
 use App\Models\Assessment\PassRule;
 use App\Models\Assessment\RankingRule;
 use App\Models\Assessment\RemarkRule;
+use App\Models\Assessment\ExamSession;
+use App\Models\ExamHall;
+use App\Models\ExamMarkDistribution;
 use App\Models\ExamTerm;
 use App\Models\GradeScale;
 use App\Services\Assessment\AuditService;
@@ -60,6 +63,10 @@ class AssessmentSetupController extends Controller
             'profiles'     => CalculationProfile::orderBy('name')->get(),
             'gradeScales'  => GradeScale::orderByDesc('is_default')->orderBy('name')->get(),
             'terms'        => ExamTerm::orderBy('sort_order')->orderBy('id')->get(),
+            // Halls and mark distributions moved here from V1 so Setup owns
+            // everything the engine needs — V2 no longer depends on a V1 screen.
+            'halls'        => ExamHall::orderBy('hall_no')->get(),
+            'distributions'=> ExamMarkDistribution::orderBy('sort_order')->orderBy('id')->get(),
             // Usage counts so the screen can show which rules are live.
             'usage'        => $this->usageCounts(),
             'presets'      => PresetService::catalogue(),
@@ -222,6 +229,98 @@ class AssessmentSetupController extends Controller
         $term->delete();
 
         return back()->with('success', 'Term deleted.');
+    }
+
+    // ── Exam halls (MODIFY of V1 exam_hall — same table, V2 home) ────────────
+
+    /**
+     * Halls are the physical inventory that exam sessions and seat plans draw
+     * on. V2 consumed them from day one but had no way to create one, so the
+     * engine still depended on a V1 screen to function. This is that screen's
+     * V2 home; the table is unchanged, so existing halls carry over untouched.
+     */
+    public function storeHall(Request $request)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        $data = $request->validate([
+            'id'          => ['nullable', 'integer'],
+            'hall_no'     => ['required', 'string', 'max:50'],
+            'no_of_seats' => ['required', 'integer', 'min:1', 'max:2000'],
+        ]);
+
+        $hall = $request->filled('id')
+            ? tap(ExamHall::findOrFail((int) $data['id']))->update($data)
+            : ExamHall::create($data + ['status' => 1, 'created_by' => $request->user()->id]);
+
+        $this->audit->record(
+            action: 'config_change', actor: $request->user(),
+            after: ['hall' => $hall->hall_no, 'seats' => $hall->no_of_seats],
+            entityType: ExamHall::class, entityId: $hall->id,
+        );
+
+        return back()->with('success', 'Exam hall saved.');
+    }
+
+    public function destroyHall(Request $request, int $id)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        $hall = ExamHall::findOrFail($id);
+
+        // A hall already used by a scheduled session must not vanish — the
+        // session would then name a room that no longer exists, and the seat
+        // plan printed for it would be unexplainable.
+        $inUse = ExamSession::where('exam_hall_id', $id)->count();
+        if ($inUse > 0) {
+            return back()->with('error', sprintf(
+                'Hall "%s" is used by %d exam session(s) and cannot be deleted.',
+                $hall->hall_no, $inUse
+            ));
+        }
+
+        $hall->delete();
+
+        return back()->with('success', 'Exam hall deleted.');
+    }
+
+    // ── Mark distribution (MODIFY of V1 mark_distribution) ───────────────────
+
+    /**
+     * A named, reusable component definition — "Theory 75/26", "Practical
+     * 25/10". V2 defines components per assessment, which is right, but with no
+     * library a school retypes the same four rows for every subject of every
+     * exam. These are the defaults those rows are built from.
+     */
+    public function storeDistribution(Request $request)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        $data = $request->validate([
+            'id'         => ['nullable', 'integer'],
+            'name'       => ['required', 'string', 'max:80'],
+            'component'  => ['required', Rule::in(['theory', 'practical'])],
+            'full_marks' => ['required', 'numeric', 'min:0', 'max:999'],
+            'pass_marks' => ['required', 'numeric', 'min:0', 'lte:full_marks'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:255'],
+        ]);
+
+        $request->filled('id')
+            ? ExamMarkDistribution::findOrFail((int) $data['id'])->update($data)
+            : ExamMarkDistribution::create($data + ['status' => true, 'created_by' => $request->user()->id]);
+
+        return back()->with('success', 'Mark distribution saved.');
+    }
+
+    public function destroyDistribution(Request $request, int $id)
+    {
+        Gate::authorize('manage-assessment-configuration');
+
+        // Nothing references these by id — they are copied into a subject's
+        // components at creation time — so deleting one cannot orphan anything.
+        ExamMarkDistribution::findOrFail($id)->delete();
+
+        return back()->with('success', 'Mark distribution deleted.');
     }
 
     // ── Internals ────────────────────────────────────────────────────────────

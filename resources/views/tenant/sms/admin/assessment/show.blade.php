@@ -46,6 +46,35 @@
         <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
     </div>
 
+    {{-- Setup checklist — what THIS type still needs, and why.
+         Rendered from ReadinessService, the same source the Calculate guard
+         refuses on, so the page and the rule can never disagree. --}}
+    @php $hardBlockers = collect($readiness['blockers'])->where('hard', true); @endphp
+    @unless ($readiness['ready'])
+        <div class="card border-warning mb-3">
+            <div class="card-header py-2 bg-warning-subtle fw-semibold small">
+                {{ $hardBlockers->isEmpty() ? 'Worth checking' : 'Not ready yet' }} —
+                {{ count($readiness['blockers']) }} thing(s) to look at
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach ($readiness['blockers'] as $blocker)
+                    <li class="list-group-item py-2">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <span class="fw-semibold small">{{ $blocker['label'] }}</span>
+                                <div class="asm-meta">{{ $blocker['detail'] }}</div>
+                            </div>
+                            @if ($blocker['route'])
+                                <a href="{{ route($blocker['route'], $assessment->id) }}"
+                                   class="btn btn-sm btn-outline-primary py-0 flex-shrink-0">Fix</a>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endunless
+
     {{-- Lifecycle --}}
     <div class="card card-body py-2 mb-3">
         <div class="asm-flow">
@@ -70,7 +99,13 @@
                 <div class="card-header py-2 fw-semibold small">Result processing</div>
                 <div class="card-body d-grid gap-2">
 
-                    @if ($can['calculate'])
+                    @if ($can['calculate'] && $hardBlockers->isNotEmpty())
+                        <div class="alert alert-light border py-2 px-2 mb-2 small">
+                            Finish the setup above before calculating — calculating now would
+                            produce an empty result.
+                        </div>
+                    @endif
+                    @if ($can['calculate'] && $hardBlockers->isEmpty())
                         <form method="POST" action="{{ route('admin.assessment.calculate', $assessment->id) }}">
                             @csrf
                             <button class="btn btn-sm btn-primary w-100">Calculate results</button>
@@ -129,6 +164,20 @@
                             <input type="text" name="reason" class="form-control form-control-sm mb-1"
                                    placeholder="Reason for the correction…" required>
                             <button class="btn btn-sm btn-warning w-100">Apply correction</button>
+                        </form>
+                    @endif
+
+                    @if ($can['cancel'])
+                        <hr class="my-1">
+                        {{-- Cancel is not Delete. A cancelled exam stays on the
+                             record with its reason and audit trail; a deleted
+                             draft never existed. Schools need both. --}}
+                        <form method="POST" action="{{ route('admin.assessment.cancel', $assessment->id) }}"
+                              onsubmit="return confirm('Cancel this assessment? It stays on the record, marked cancelled, and can no longer be marked or published.');">
+                            @csrf
+                            <input type="text" name="reason" class="form-control form-control-sm mb-1"
+                                   placeholder="Reason for cancelling…" required>
+                            <button class="btn btn-sm btn-outline-dark w-100">Cancel assessment</button>
                         </form>
                     @endif
 
@@ -201,6 +250,69 @@
                 </ul>
             </div>
 
+            {{-- Classes — who is being assessed.
+                 This was settable only on the create form, so an assessment
+                 created without a class had no students, could never produce a
+                 result, and could not be repaired short of starting again. --}}
+            <div class="card mb-3">
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold small">Classes</span>
+                    <span class="asm-meta">{{ $assessment->enrolledStudents()->count() }} student(s)</span>
+                </div>
+                <ul class="list-group list-group-flush small">
+                    @forelse ($assessment->scopes as $scope)
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                {{ $scope->classRoom->name ?? ('Class #'.$scope->class_id) }}
+                                @if ($scope->section_id)
+                                    <span class="asm-meta">&middot; section {{ optional($sectionOptions->firstWhere('id', $scope->section_id))->name ?? $scope->section_id }}</span>
+                                @else
+                                    <span class="asm-meta">&middot; whole class</span>
+                                @endif
+                            </span>
+                            @if ($can['update'])
+                                <form method="POST" action="{{ route('admin.assessment.scopes.destroy', [$assessment->id, $scope->id]) }}"
+                                      onsubmit="return confirm('Remove this class from the assessment?');">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-link text-danger p-0">remove</button>
+                                </form>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="list-group-item text-muted">
+                            No classes yet — add one, or this assessment has nobody to assess.
+                        </li>
+                    @endforelse
+                </ul>
+
+                @if ($can['update'])
+                    <div class="card-body border-top">
+                        <form method="POST" action="{{ route('admin.assessment.scopes.store', $assessment->id) }}"
+                              class="row g-2">
+                            @csrf
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Class</label>
+                                <select name="class_id" id="asm-class" class="form-select form-select-sm" required>
+                                    <option value="">— choose —</option>
+                                    @foreach ($classOptions as $class)
+                                        <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Section</label>
+                                <select name="section_id" id="asm-section" class="form-select form-select-sm">
+                                    <option value="">Whole class</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <button class="btn btn-sm btn-outline-primary w-100">Add class</button>
+                            </div>
+                        </form>
+                    </div>
+                @endif
+            </div>
+
             {{-- Subjects: the mark scheme lives here, per subject, so a
                  100-mark Maths and a 50-mark Health paper can coexist. --}}
             <div class="card mb-3">
@@ -247,29 +359,57 @@
                             <div class="row g-2">
                                 <div class="col-12">
                                     <label class="form-label small mb-1">Subject</label>
-                                    <select name="subject_id" class="form-select form-select-sm" required>
+                                    {{-- Options come from the controller, filtered to this
+                                         school's active subjects and excluding ones already
+                                         added. Each carries its own mark scheme so the fields
+                                         below fill themselves — the school described this
+                                         subject once already. --}}
+                                    <select name="subject_id" id="asm-subject" class="form-select form-select-sm" required>
                                         <option value="">— choose —</option>
-                                        @foreach (\App\Models\Subject::orderBy('name')->get() as $s)
-                                            <option value="{{ $s->id }}">{{ $s->name }}</option>
+                                        @foreach ($subjectOptions as $option)
+                                            <option value="{{ $option->id }}"
+                                                data-theory-full="{{ $option->theory_full_marks }}"
+                                                data-theory-pass="{{ $option->theory_pass_marks }}"
+                                                data-practical-full="{{ $option->practical_full_marks }}"
+                                                data-practical-pass="{{ $option->practical_pass_marks }}"
+                                                data-credits="{{ (float) ($option->theory_credit_hour ?? 0) + (float) ($option->practical_credit_hour ?? 0) ?: $option->credit_hour }}"
+                                                data-counts="{{ $option->calculate_marks ? 1 : 0 }}">
+                                                {{ $option->name }}@if ($option->code) ({{ $option->code }})@endif
+                                            </option>
                                         @endforeach
                                     </select>
+                                    <div class="asm-meta mt-1" id="asm-subject-hint">
+                                        Marks are taken from the subject's own setup. Change them here
+                                        only if this exam differs.
+                                    </div>
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Full marks</label>
-                                    <input type="number" step="0.01" name="full_marks" value="100" class="form-control form-control-sm" required>
+                                    <input type="number" step="0.01" name="full_marks" id="asm-full"
+                                           class="form-control form-control-sm" placeholder="from subject">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Pass marks</label>
-                                    <input type="number" step="0.01" name="pass_marks" class="form-control form-control-sm" placeholder="optional">
+                                    <input type="number" step="0.01" name="pass_marks" id="asm-pass"
+                                           class="form-control form-control-sm" placeholder="optional">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Theory max</label>
-                                    <input type="number" step="0.01" name="theory_full" class="form-control form-control-sm" placeholder="optional">
+                                    <input type="number" step="0.01" name="theory_full" id="asm-theory"
+                                           class="form-control form-control-sm" placeholder="from subject">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Practical max</label>
-                                    <input type="number" step="0.01" name="practical_full" class="form-control form-control-sm" placeholder="optional">
+                                    <input type="number" step="0.01" name="practical_full" id="asm-practical"
+                                           class="form-control form-control-sm" placeholder="from subject">
                                 </div>
+                                @if ($assessment->type->usesCredits())
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Credit hours</label>
+                                        <input type="number" step="0.01" name="credit_hours" id="asm-credits"
+                                               class="form-control form-control-sm" placeholder="from subject">
+                                    </div>
+                                @endif
                                 <div class="col-12">
                                     <button class="btn btn-sm btn-outline-primary w-100">Add subject</button>
                                 </div>
@@ -371,4 +511,66 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('script')
+<script>
+// Two small conveniences, both showing the user what the system already knows
+// rather than doing it invisibly at save time.
+(function () {
+    // 1) Picking a subject fills its mark scheme from the subject's own setup.
+    //    The values are EDITABLE — an exam that differs from the subject's
+    //    default is legitimate, it just should not be the thing you type first.
+    var subject = document.getElementById('asm-subject');
+    if (subject) {
+        subject.addEventListener('change', function () {
+            var o = this.options[this.selectedIndex];
+            if (!o || !o.value) { return; }
+
+            var num = function (v) { return (v && parseFloat(v) > 0) ? parseFloat(v) : ''; };
+            var theory    = num(o.dataset.theoryFull);
+            var practical = num(o.dataset.practicalFull);
+            var tPass     = num(o.dataset.theoryPass);
+            var pPass     = num(o.dataset.practicalPass);
+
+            var set = function (id, val) {
+                var el = document.getElementById(id);
+                if (el) { el.value = val === '' ? '' : val; }
+            };
+
+            set('asm-theory', theory);
+            set('asm-practical', practical);
+            set('asm-full', (theory || 0) + (practical || 0) || '');
+            set('asm-pass', (tPass || 0) + (pPass || 0) || '');
+            set('asm-credits', num(o.dataset.credits));
+
+            var hint = document.getElementById('asm-subject-hint');
+            if (hint) {
+                hint.textContent = o.dataset.counts === '1'
+                    ? 'Filled from the subject\'s setup. Edit if this exam differs.'
+                    : 'This subject is marked "do not calculate in result" — it will be recorded but excluded from totals, GPA and rank.';
+            }
+        });
+    }
+
+    // 2) Sections belong to a class, so only offer that class's sections.
+    var classSel   = document.getElementById('asm-class');
+    var sectionSel = document.getElementById('asm-section');
+    var sections   = @json($sectionOptions ?? []);
+
+    if (classSel && sectionSel) {
+        classSel.addEventListener('change', function () {
+            var chosen = this.value;
+            sectionSel.innerHTML = '<option value="">Whole class</option>';
+            sections.filter(function (s) { return String(s.class_id) === String(chosen); })
+                .forEach(function (s) {
+                    var opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = s.name;
+                    sectionSel.appendChild(opt);
+                });
+        });
+    }
+})();
+</script>
 @endsection
