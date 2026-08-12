@@ -54,11 +54,10 @@ class AssessmentReportTest extends TestCase
 
         $this->reports = new ReportService();
         $this->entries = new EntryService();
-        $this->gov     = new ResultGovernanceService(
-            new CalculationService(new GradingService(), app(\App\Services\Assessment\EvaluationResultBridge::class), app(\App\Services\Assessment\CombinedAssessmentService::class)),
-            new RankingService(),
-            new AuditService(),
-        );
+        // Resolved through the container rather than hand-built: the service's
+        // collaborators are an implementation detail, and hand-wiring them means
+        // every test breaks the day one is added.
+        $this->gov     = app(ResultGovernanceService::class);
 
         $this->admin   = $this->createTenantUser($this->tenant, ['user_type' => 1]);
         $this->student = $this->createTenantUser($this->tenant, [

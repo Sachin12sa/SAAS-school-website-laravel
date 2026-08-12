@@ -42,6 +42,28 @@ class AssessmentEntryHttpTest extends TestCase
 
         $this->admin = $this->createTenantUser($this->tenant, ['user_type' => 1]);
 
+        // These have to be REAL subjects now: an assessment subject is validated
+        // against the school's subject master, and its mark scheme is inherited
+        // from there rather than typed per exam.
+        //   9  — theory + practical, to prove a split is honoured
+        //   10 — theory only (practical 0), to prove no practical means no column
+        //   11 — no marks at all, to prove pass marks may be omitted
+        foreach ([
+            [1,  'Maths',     75, 26, 25, 10],   // the subject setUp attaches below
+            [9,  'Science',   75, 26, 25, 10],
+            [10, 'Nepali',    50, 18, 0, 0],
+            [11, 'Social',    0,  0,  0, 0],
+        ] as [$id, $name, $tf, $tp, $pf, $pp]) {
+            \Illuminate\Support\Facades\DB::table('subjects')->insert([
+                'id' => $id, 'tenant_id' => $this->tenant->id, 'name' => $name,
+                'theory_full_marks' => $tf, 'theory_pass_marks' => $tp,
+                'practical_full_marks' => $pf, 'practical_pass_marks' => $pp,
+                'calculate_marks' => 1, 'status' => 0, 'is_delete' => 0,
+                'created_by' => $this->admin->id,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
         $this->assessment = Assessment::create(['name' => 'First Terminal']);
         AssessmentScope::create(['assessment_id' => $this->assessment->id, 'class_id' => 7]);
 
@@ -211,6 +233,8 @@ class AssessmentEntryHttpTest extends TestCase
 
     public function test_a_subject_without_a_practical_gets_no_practical_component(): void
     {
+        // Subject 10 is theory-only in the subject master, so nothing supplies a
+        // practical and no practical column appears.
         $this->actingAs($this->admin)->post(
             $this->url('admin/assessment/'.$this->assessment->id.'/subjects'),
             ['subject_id' => 10, 'full_marks' => 50, 'theory_full' => 50]
@@ -218,6 +242,23 @@ class AssessmentEntryHttpTest extends TestCase
 
         $subject = AssessmentSubject::where('subject_id', 10)->firstOrFail();
         $this->assertSame(1, $subject->components()->count(), 'no practical means no practical column');
+    }
+
+    public function test_a_subject_with_a_practical_in_its_master_gets_one_without_retyping(): void
+    {
+        // Subject 9 is 75 theory + 25 practical in the master. Adding it with
+        // nothing but its id must reproduce that split — the school described
+        // this subject once already.
+        $this->actingAs($this->admin)->post(
+            $this->url('admin/assessment/'.$this->assessment->id.'/subjects'),
+            ['subject_id' => 9]
+        )->assertSessionHas('success');
+
+        $subject = AssessmentSubject::where('subject_id', 9)->firstOrFail();
+
+        $this->assertSame(2, $subject->components()->count());
+        $this->assertEquals(100.0, $subject->effectiveFullMarks());
+        $this->assertEquals(36.0, (float) $subject->pass_marks);   // 26 + 10
     }
 
     public function test_pass_marks_may_be_omitted_when_adding_a_subject(): void

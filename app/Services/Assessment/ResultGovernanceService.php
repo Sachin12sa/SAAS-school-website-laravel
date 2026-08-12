@@ -35,6 +35,7 @@ class ResultGovernanceService
         private CalculationService $calculator,
         private RankingService $ranker,
         private AuditService $audit,
+        private ReadinessService $readiness,
     ) {}
 
     // ── Forward path ─────────────────────────────────────────────────────────
@@ -49,6 +50,16 @@ class ResultGovernanceService
     {
         $this->assertCanMoveTo($assessment, AssessmentStatus::Calculated);
         $this->authorize('calculate', $assessment, $actor);
+
+        // Refuse to manufacture a "Calculated" state out of nothing. Without
+        // this an assessment with no classes and no subjects calculated
+        // happily, produced zero results, and could then be verified, approved
+        // and PUBLISHED — a school would have released an empty exam. The
+        // reason comes from ReadinessService, the same source the detail
+        // screen's checklist renders, so the page and the rule cannot disagree.
+        if ($reason = $this->readiness->blockingReason($assessment)) {
+            throw new GovernanceException('Cannot calculate yet. '.$reason);
+        }
 
         $from = $assessment->status->value;
 
