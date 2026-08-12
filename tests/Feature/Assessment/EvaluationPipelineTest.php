@@ -120,7 +120,7 @@ class EvaluationPipelineTest extends TestCase
 
     private function governance(): ResultGovernanceService
     {
-        return new ResultGovernanceService($this->calculator(), new RankingService(), new AuditService());
+        return app(ResultGovernanceService::class);
     }
 
     // ── The bridge carries the CDC arithmetic faithfully ────────────────────
