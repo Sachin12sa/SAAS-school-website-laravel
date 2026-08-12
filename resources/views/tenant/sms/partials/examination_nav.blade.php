@@ -7,18 +7,14 @@
     item was added to admin only, and later a whole section was removed from one
     and not the other. One source, both callers.
 
-    Structure: eight items, ordered by how often they are used — daily work at
-    the top, yearly setup last. Three of them expand, because they own screens a
-    school needs to reach directly:
+    Structure: eight flat items, ordered by how often they are used — daily
+    work at the top, yearly setup last.
 
-      Marks & Evaluation   marks grid · CAS entry · remedial worklist
-      Reports              marksheets · CDC Annex 3 · CDC Annex 4
-      Setup                rules · grading · report cards · curriculum · CAS format
-
-    Expanding those is not a breach of the rule that a new assessment TYPE must
-    never add a nav item. It adds none: CAS gained no top-level entry. What it
-    fixes is the opposite failure — absorbing CAS so thoroughly that nobody
-    could find it. A feature that exists but cannot be found is not shipped.
+    CAS is NOT in here. It keeps its own section in Exam Master, where schools
+    already know to look. Folding it in was an architectural preference of mine
+    that cost three rounds of breakage and made a working feature hard to find;
+    the engine still treats CAS as an assessment type internally, which is what
+    actually matters, and the navigation now matches what people expect.
 --}}
 @php
     $v2A   = request()->is('admin/assessment*');
@@ -54,31 +50,20 @@
     $v2Items = [
         ['dashboard', 'admin.assessment.dashboard',  'bi-speedometer2',      'Dashboard',          []],
         ['index',     'admin.assessment.index',      'bi-clipboard2-check',  'Assessments',        []],
-        ['marks',     'admin.assessment.marks',      'bi-pencil-fill',       'Marks & Evaluation', [
-            ['admin.assessment.marks', 'Marks entry',            'admin/assessment/marks'],
-            ['admin.cas.assess',       'CAS / Evaluation entry', 'admin/assessment/evaluation/assess'],
-            ['admin.cas.remedial',     'Remedial worklist',      'admin/assessment/evaluation/remedial'],
-        ]],
+        ['marks',     'admin.assessment.marks',      'bi-pencil-fill',       'Marks & Evaluation', []],
         ['schedule',  'admin.assessment.schedule.hub','bi-calendar-week',    'Schedule',           []],
         ['results',   'admin.assessment.results',    'bi-patch-check-fill',  'Results',            []],
-        ['reports',   'admin.assessment.reports',    'bi-file-earmark-text', 'Reports',            [
-            ['admin.assessment.reports',    'Marksheets & transcripts', 'admin/assessment/reports'],
-            ['admin.cas.report.unit-sheet', 'Unit records (Annex 3)',   'admin/assessment/evaluation/report/unit-sheet'],
-            ['admin.cas.report.progress',   'Progress reports (Annex 4)','admin/assessment/evaluation/report/progress'],
-        ]],
+        ['reports',   'admin.assessment.reports',    'bi-file-earmark-text', 'Reports',            []],
         ['analytics', 'admin.assessment.analytics',  'bi-graph-up-arrow',    'Analytics',          []],
     ];
 
     // Setup changes school-wide academic policy, so it sits last and is
     // admin-gated by the same gate its controller enforces.
     if ($canConfigure) {
-        $v2Items[] = ['setup', 'admin.assessment.setup', 'bi-sliders', 'Setup', [
-            ['admin.assessment.setup',      'Result rules & presets', 'admin/assessment/setup'],
-            ['admin.assessment.grading',    'Grading systems',        'admin/assessment/setup/grading-system'],
-            ['admin.assessment.templates',  'Report card designs',    'admin/assessment/setup/report-templates'],
-            ['admin.cas.curriculum',        'Evaluation curriculum',  'admin/assessment/evaluation/curriculum'],
-            ['admin.cas.settings',          'CAS format',             'admin/assessment/evaluation/settings'],
-        ]];
+        // Grading systems, report card designs, curriculum and CAS format are
+        // all reachable from the Setup page itself, which lists them with
+        // context. They do not need to be nav items too.
+        $v2Items[] = ['setup', 'admin.assessment.setup', 'bi-sliders', 'Setup', []];
     }
 @endphp
 
