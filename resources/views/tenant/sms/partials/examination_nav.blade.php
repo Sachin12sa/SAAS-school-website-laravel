@@ -94,7 +94,13 @@
             </li>
         @else
             <li class="nav-item {{ $isHere ? 'menu-open' : '' }}">
-                <a href="{{ route($r) }}" class="nav-link {{ $isHere ? 'active' : '' }}">
+                {{-- href="#", not the hub's URL: AdminLTE's treeview toggles on
+                     the parent link, so giving it a real destination navigates
+                     away instead of opening the sub-menu — the children then
+                     look missing. Every other expandable section in this
+                     sidebar is written the same way. The hub itself is the
+                     first child, so it is still one click. --}}
+                <a href="#" class="nav-link {{ $isHere ? 'active' : '' }}">
                     <i class="nav-icon bi {{ $i }}"></i>
                     <p>{{ $l }} <i class="nav-arrow bi bi-chevron-right"></i></p>
                 </a>
