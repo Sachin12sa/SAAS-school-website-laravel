@@ -2323,7 +2323,7 @@
                                  Still live and still linked. CAS, report templates and the family
                                  portal have not migrated yet, so retiring these would take away
                                  working screens with no replacement. --}}
-                            @php $exLegacyA = request()->is('admin/examination*'); @endphp
+                            @php $exLegacyA = request()->is('admin/examination*') || request()->is('admin/cas*') || request()->is('admin/assessment/evaluation*'); @endphp
                             <li class="nav-item nav-section {{ $exLegacyA ? 'menu-open' : '' }}">
                                 <a href="#" class="nav-link {{ $exLegacyA ? 'active' : '' }}">
                                     <i class="nav-icon bi bi-archive"></i>
@@ -2351,6 +2351,20 @@
                                         <a href="#" class="nav-link {{ $exMarksA ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a>
                                         <ul class="nav nav-treeview">
                                             @foreach ([['admin/examination/marks_register','Mark Entries'],['admin/examination/generate_position','Generate Position'],['admin/examination/grading-system','Grading System'],['admin/report-card/print','Report Cards']] as [$u,$l])
+                                                <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
+                                            @endforeach
+                                        </ul>
+                                    </li>
+                                    {{-- CAS — निरन्तर मूल्याङ्कन (CDC मार्गदर्शन २०८३).
+                                         Kept as its own section, where schools already know to
+                                         look. The engine treats CAS as an assessment type
+                                         internally; that is what matters. Moving the MENU only
+                                         made a working feature hard to find. --}}
+                                    @php $casA = request()->is('admin/cas*') || request()->is('admin/assessment/evaluation*'); @endphp
+                                    <li class="nav-item {{ $casA ? 'menu-open' : '' }}">
+                                        <a href="#" class="nav-link {{ $casA ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks-grid"></i><p>CAS Assessment <i class="nav-arrow bi bi-chevron-right"></i></p></a>
+                                        <ul class="nav nav-treeview">
+                                            @foreach ([['admin/assessment/evaluation/curriculum','Curriculum'],['admin/assessment/evaluation/assess','Assessment Entry'],['admin/assessment/evaluation/remedial','Remedial Worklist'],['admin/assessment/evaluation/report/unit-sheet','Unit Records'],['admin/assessment/evaluation/report/progress','Progress Reports'],['admin/assessment/evaluation/settings','CAS Settings']] as [$u,$l])
                                                 <li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u.'*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>
                                             @endforeach
                                         </ul>
@@ -2880,7 +2894,7 @@
                          family portal have not migrated, so nothing is retired here. --}}
                     @if ($__u->canAccess('result'))
                         @php
-                            $exE = request()->is('admin/examination*');
+                            $exE = request()->is('admin/examination*') || request()->is('admin/cas*') || request()->is('admin/assessment/evaluation*');
                             $exMasterE = request()->is(['admin/examination/exam*', 'admin/examination/exam_term*', 'admin/examination/exam_hall*', 'admin/examination/mark_distribution*']);
                             $exScheduleE = request()->is(['admin/examination/schedule_list*', 'admin/examination/exam_schedule*', 'admin/examination/he_exam_schedule*']);
                             $exMarksE = request()->is(['admin/examination/marks_register*', 'admin/examination/generate_position*', 'admin/examination/marks_grade*']);
@@ -2893,6 +2907,8 @@
                             <ul class="nav nav-treeview">
                                 <li class="nav-item {{ $exMasterE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMasterE ? 'active' : '' }}"><i class="nav-icon bi bi-flask-fill"></i><p>Exam <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/exam_term', 'Exam Term'], ['admin/examination/exam_hall', 'Exam Hall'], ['admin/examination/mark_distribution', 'Distribution'], ['admin/examination/exam/list', 'Exam Setup']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                                 <li class="nav-item {{ $exScheduleE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exScheduleE ? 'active' : '' }}"><i class="nav-icon bi bi-hourglass-split"></i><p>Exam Schedule <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/schedule_list', 'Schedule'], ['admin/examination/exam_schedule', 'Add Schedule']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
+                                @php $casE = request()->is('admin/cas*') || request()->is('admin/assessment/evaluation*'); @endphp
+                                <li class="nav-item {{ $casE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $casE ? 'active' : '' }}"><i class="nav-icon bi bi-ui-checks-grid"></i><p>CAS Assessment <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/assessment/evaluation/curriculum', 'Curriculum'], ['admin/assessment/evaluation/assess', 'Assessment Entry'], ['admin/assessment/evaluation/remedial', 'Remedial Worklist'], ['admin/assessment/evaluation/report/unit-sheet', 'Unit Records'], ['admin/assessment/evaluation/report/progress', 'Progress Reports'], ['admin/assessment/evaluation/settings', 'CAS Settings']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                                 <li class="nav-item {{ $exMarksE ? 'menu-open' : '' }}"><a href="#" class="nav-link {{ $exMarksE ? 'active' : '' }}"><i class="nav-icon bi bi-pencil-fill"></i><p>Marks <i class="nav-arrow bi bi-chevron-right"></i></p></a><ul class="nav nav-treeview">@foreach ([['admin/examination/marks_register', 'Mark Entries'], ['admin/examination/generate_position', 'Generate Position'], ['admin/examination/grading-system', 'Grading System'], ['admin/examination/ledger', 'Detail Ledger'], ['admin/examination/ledger/analysis', 'Result Analysis'], ['admin/examination/ledger/comparative', 'Comparative'], ['admin/report-card/print', 'Report Cards']] as [$u, $l])<li class="nav-item"><a href="{{ url($u) }}" class="nav-link {{ request()->is($u . '*') ? 'active' : '' }}"><i class="nav-icon bi bi-dot"></i><p>{{ $l }}</p></a></li>@endforeach</ul></li>
                             </ul>
                         </li>

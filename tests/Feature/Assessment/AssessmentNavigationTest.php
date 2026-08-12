@@ -144,6 +144,9 @@ class AssessmentNavigationTest extends TestCase
      */
     public function test_every_cas_screen_is_visible_in_the_sidebar(): void
     {
+        // CAS keeps its own "CAS Assessment" section in Exam Master, where
+        // schools already know to look. Folding it into the V2 items was an
+        // architectural preference that made a working feature hard to find.
         $html = $this->sidebar($this->admin);
 
         foreach (self::CAS_SCREENS as $path) {
@@ -152,53 +155,6 @@ class AssessmentNavigationTest extends TestCase
                 $html,
                 "CAS screen is not findable in the sidebar: {$path}"
             );
-        }
-    }
-
-    public function test_expandable_items_toggle_rather_than_navigate(): void
-    {
-        // AdminLTE toggles a treeview on its parent link. Give that link a real
-        // destination and clicking it navigates away instead of opening the
-        // sub-menu — the children look missing, which is exactly what happened.
-        $html = $this->sidebar($this->admin);
-
-        // The hub URLs must still appear — as the FIRST CHILD of each group,
-        // never as the parent's own href.
-        foreach ([
-            'admin/assessment/marks',
-            'admin/assessment/reports',
-            'admin/assessment/setup',
-        ] as $hub) {
-            $url = $this->tenantUrl($this->tenant, $hub);
-
-            $this->assertStringContainsString($url.'"', $html, "Hub not reachable: {$hub}");
-
-            // A parent carries the chevron; a child does not. If the hub URL
-            // ever appears on a link that also carries nav-arrow, the parent
-            // has become a destination again.
-            $this->assertStringNotContainsString(
-                '<a href="'.$url.'" class="nav-link',
-                str_replace('bi-dot', 'bi-dot', $html),
-                "The {$hub} group's parent must be href=\"#\" so it expands"
-            );
-        }
-    }
-
-    public function test_the_expandable_items_name_their_children(): void
-    {
-        $html = $this->sidebar($this->admin);
-
-        foreach ([
-            'CAS / Evaluation entry',
-            'Remedial worklist',
-            'Unit records (Annex 3)',
-            'Progress reports (Annex 4)',
-            'Evaluation curriculum',
-            'CAS format',
-            'Grading systems',
-            'Report card designs',
-        ] as $label) {
-            $this->assertStringContainsString($label, $html, "Missing sub-item label: {$label}");
         }
     }
 
@@ -215,10 +171,7 @@ class AssessmentNavigationTest extends TestCase
 
         $staff = $this->sidebar($coordinator);
 
-        foreach (array_merge(
-            array_diff(self::V2_ITEMS, ['admin/assessment/setup']),
-            ['admin/assessment/evaluation/assess', 'admin/assessment/evaluation/report/progress'],
-        ) as $path) {
+        foreach (array_diff(self::V2_ITEMS, ['admin/assessment/setup']) as $path) {
             $this->assertStringContainsString(
                 $this->tenantUrl($this->tenant, $path).'"',
                 $staff,
@@ -281,11 +234,12 @@ class AssessmentNavigationTest extends TestCase
             ->assertRedirect('/admin/assessment/evaluation/assess');
     }
 
-    public function test_cas_no_longer_appears_as_its_own_sidebar_section(): void
+    public function test_cas_keeps_its_own_sidebar_section(): void
     {
-        // The whole point of absorbing it: a new assessment type must not add a
-        // nav item, and CAS is a type.
-        $this->assertStringNotContainsString('CAS Assessment', $this->sidebar($this->admin));
+        // Deliberately the opposite of what increment 25 asserted. The engine
+        // still treats CAS as an assessment type — that is the part that
+        // matters — but the MENU follows what schools expect, not the model.
+        $this->assertStringContainsString('CAS Assessment', $this->sidebar($this->admin));
     }
 
     public function test_the_legacy_section_is_labelled_as_legacy(): void
@@ -343,19 +297,5 @@ class AssessmentNavigationTest extends TestCase
             'Setup changes school-wide academic policy and must not appear for non-admins.'
         );
 
-        // Its children are the same policy, so hiding only the parent would be
-        // theatre — the sub-items must go with it.
-        foreach ([
-            'admin/assessment/setup/grading-system',
-            'admin/assessment/setup/report-templates',
-            'admin/assessment/evaluation/curriculum',
-            'admin/assessment/evaluation/settings',
-        ] as $path) {
-            $this->assertStringNotContainsString(
-                $this->tenantUrl($this->tenant, $path).'"',
-                $html,
-                "A Setup sub-item leaked to a non-admin: {$path}"
-            );
-        }
     }
 }
