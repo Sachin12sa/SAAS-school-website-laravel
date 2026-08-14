@@ -55,6 +55,19 @@ class AssessmentEntryController extends Controller
                 ->with('error', 'You are not assigned to any subject in this assessment.');
         }
 
+        // ── All-subjects mode (V1 parity) ────────────────────────────────────
+        // V1's marks register put EVERY subject of the class on one grid, which
+        // is how an exam officer copying from paper mark sheets works: one
+        // student, straight across. V2 shipped only the per-subject grid, which
+        // is right for a subject teacher and slow for whoever enters the lot.
+        //
+        // Both now exist. The subject list is already filtered by what this
+        // user may enter, so a teacher's "all" is only their own papers — the
+        // mode changes the layout, never the authorization.
+        if ($request->boolean('all')) {
+            return $this->allSubjects($request, $assessment, $subjects);
+        }
+
         $subject = $request->filled('subject')
             ? $subjects->firstWhere('id', (int) $request->integer('subject'))
             : $subjects->first();
@@ -85,6 +98,110 @@ class AssessmentEntryController extends Controller
             'canEnter'     => $request->user()->can('enterMarks', $assessment),
             'progress'     => $this->entries->progress($assessment, $subject->id),
         ]);
+    }
+
+    /**
+     * One row per student, one column per subject — V1's marks register.
+     *
+     * Only subjects WITHOUT components appear as a single editable column; a
+     * subject split into theory and practical cannot be honestly represented by
+     * one cell, so those are linked out to their own grid rather than being
+     * flattened into a number that means nothing.
+     */
+    private function allSubjects(Request $request, Assessment $assessment, $subjects)
+    {
+        $students = $assessment->enrolledStudents();
+
+        // One column needs one number. A subject with a single component (a
+        // theory-only paper) still qualifies; only a genuine split does not.
+        $simple  = $subjects->filter(fn ($s) => $s->components->count() <= 1)->values();
+        $complex = $subjects->filter(fn ($s) => $s->components->count() > 1)->values();
+
+        // One query for the whole grid rather than one per subject. Marks live
+        // on the component when a subject has one, and on the subject when it
+        // has none, so both are loaded and keyed by subject.
+        $existing = AssessmentEntry::whereIn('assessment_subject_id', $simple->pluck('id'))
+            ->get()
+            ->groupBy('student_id')
+            ->map(fn ($rows) => $rows->keyBy('assessment_subject_id'));
+
+        return view('tenant.sms.admin.assessment.entry_all', [
+            'header_title' => 'Marks Register — '.$assessment->name,
+            'assessment'   => $assessment,
+            'subjects'     => $simple,
+            'splitSubjects'=> $complex,
+            'students'     => $students,
+            'existing'     => $existing,
+            'statuses'     => EntryStatus::options(),
+            'locked'       => $assessment->isLockedForEntry(),
+            'canEnter'     => $request->user()->can('enterMarks', $assessment),
+        ]);
+    }
+
+    /**
+     * Save the all-subjects grid: cells[student][assessmentSubject] = mark.
+     *
+     * Every cell still goes through EntryService and every subject is still
+     * authorised individually, so the wider layout grants nothing the
+     * per-subject screen would not. A refused cell reports itself and the rest
+     * of the register still saves.
+     */
+    public function storeAll(Request $request, Assessment $assessment)
+    {
+        $this->authorize('enterMarks', $assessment);
+
+        $cells = $request->input('cells', []);
+
+        $subjects = $assessment->subjects()->with('components')->get()->keyBy('id');
+        $saved = 0;
+        $errors = [];
+        $denied = 0;
+
+        foreach ($cells as $studentId => $row) {
+            foreach ($row as $subjectId => $cell) {
+                $subject = $subjects[(int) $subjectId] ?? null;
+                if (! $subject || $subject->components->count() > 1) {
+                    continue;   // genuinely split subjects use their own grid
+                }
+
+                if (! $request->user()->can('enterMarksForSubject', $subject)) {
+                    $denied++;
+                    continue;
+                }
+
+                $value  = $cell['value'] ?? null;
+                $status = ($cell['status'] ?? '') !== ''
+                    ? EntryStatus::from($cell['status'])
+                    : (($value === null || $value === '') ? EntryStatus::NotEntered : EntryStatus::Entered);
+
+                try {
+                    // Record against the single component when there is one —
+                    // that is where the mark actually belongs, and the maximum
+                    // guard reads its full_marks.
+                    $this->entries->record(
+                        $subject->components->first() ?: $subject,
+                        (int) $studentId,
+                        $status->expectsValue() ? (float) $value : null,
+                        $status,
+                        $request->user(),
+                    );
+                    $saved++;
+                } catch (\App\Services\Assessment\EntryException $e) {
+                    $errors[] = ($subject->subject->name ?? 'Subject').': '.$e->getMessage();
+                }
+            }
+        }
+
+        if ($errors !== [] || $denied > 0) {
+            return back()->with('error', trim(sprintf(
+                'Saved %d mark(s). %s%s',
+                $saved,
+                $errors !== [] ? count($errors).' refused — '.implode(' | ', array_slice($errors, 0, 3)).'. ' : '',
+                $denied > 0 ? $denied.' cell(s) were for subjects you are not assigned to.' : ''
+            )));
+        }
+
+        return back()->with('success', "Saved {$saved} mark(s).");
     }
 
     public function store(Request $request, Assessment $assessment)

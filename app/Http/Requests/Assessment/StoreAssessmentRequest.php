@@ -42,6 +42,13 @@ class StoreAssessmentRequest extends FormRequest
             'ranking_rule_id'        => ['nullable', 'integer'],
             'remark_rule_id'         => ['nullable', 'integer'],
 
+            // Optional assessment-wide mark scheme (V1 parity). When given, it
+            // becomes every subject's default; each subject can still override.
+            'default_theory_full'    => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'default_theory_pass'    => ['nullable', 'numeric', 'min:0', 'lte:default_theory_full'],
+            'default_practical_full' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'default_practical_pass' => ['nullable', 'numeric', 'min:0', 'lte:default_practical_full'],
+
             'start_date'  => ['nullable', 'date'],
             'end_date'    => ['nullable', 'date', 'after_or_equal:start_date'],
             'result_date' => ['nullable', 'date'],

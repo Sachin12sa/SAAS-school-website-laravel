@@ -60,7 +60,7 @@ class AssessmentSubjectController extends Controller
         // The school already described this subject once — theory/practical
         // full and pass marks, credit hours, and whether it counts toward the
         // result. Inherit all of it; anything typed on the form wins.
-        $data = $this->inheritFromSubject($data);
+        $data = $this->inheritFromSubject($data, $assessment);
 
         DB::transaction(function () use ($assessment, $data) {
             $subject = AssessmentSubject::create([
@@ -152,9 +152,37 @@ class AssessmentSubjectController extends Controller
      * @param  array<string,mixed>  $data
      * @return array<string,mixed>
      */
-    private function inheritFromSubject(array $data): array
+    private function inheritFromSubject(array $data, ?Assessment $assessment = null): array
     {
         $subject = Subject::find($data['subject_id']);
+
+        // The assessment's own default scheme comes FIRST, before the subject
+        // master — matching V1. "This term's unit test is out of 25" has to
+        // override "Maths is normally out of 100", or a uniform assessment
+        // means overriding every subject one at a time.
+        $scheme = $assessment?->defaultMarkScheme();
+        if ($scheme !== null) {
+            $anyTyped = false;
+            foreach (['theory_full', 'practical_full', 'full_marks'] as $field) {
+                if (isset($data[$field]) && $data[$field] !== '' && $data[$field] !== null) {
+                    $anyTyped = true;
+                }
+            }
+
+            // Wholesale, not field by field: a scheme of "theory 25" must not
+            // inherit the subject master's practical and total 50. Anything
+            // typed on the form still wins over the whole scheme.
+            if (! $anyTyped) {
+                $data['theory_full']    = $scheme['theory_full'];
+                $data['theory_pass']    = $scheme['theory_pass'];
+                $data['practical_full'] = $scheme['practical_full'];
+                $data['practical_pass'] = $scheme['practical_pass'];
+                $data['full_marks']     = ($scheme['theory_full'] ?? 0) + ($scheme['practical_full'] ?? 0);
+                $data['pass_marks']     = (($scheme['theory_pass'] ?? 0) + ($scheme['practical_pass'] ?? 0)) ?: null;
+
+                return $data;
+            }
+        }
 
         if (! $subject) {
             $data['full_marks'] = $data['full_marks'] ?? 100;

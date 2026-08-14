@@ -60,7 +60,12 @@ class SubjectSyncService
         $added = 0;
         $skipped = 0;
 
-        DB::transaction(function () use ($rows, $assessment, $existing, &$added, &$skipped) {
+        // The assessment's own scheme wins over the class/subject marks, the
+        // same precedence the manual add uses and the same V1 had: a uniform
+        // assessment is configured once, not per subject.
+        $scheme = $assessment->defaultMarkScheme();
+
+        DB::transaction(function () use ($rows, $assessment, $existing, $scheme, &$added, &$skipped) {
             $order = (int) AssessmentSubject::where('assessment_id', $assessment->id)->max('sort_order');
 
             foreach ($rows as $row) {
@@ -69,10 +74,21 @@ class SubjectSyncService
                     continue;
                 }
 
-                $theoryFull    = $this->num($row->theory_full_marks);
-                $practicalFull = $this->num($row->practical_full_marks);
-                $theoryPass    = $this->num($row->theory_pass_marks);
-                $practicalPass = $this->num($row->practical_pass_marks);
+                // A default scheme replaces the subject's marks WHOLESALE. Merging
+                // field by field would let "this test is out of 25 theory" quietly
+                // keep the subject master's 25 practical and total 50 — the exact
+                // opposite of what the school asked for.
+                if ($scheme !== null) {
+                    $theoryFull    = $scheme['theory_full'];
+                    $practicalFull = $scheme['practical_full'];
+                    $theoryPass    = $scheme['theory_pass'];
+                    $practicalPass = $scheme['practical_pass'];
+                } else {
+                    $theoryFull    = $this->num($row->theory_full_marks);
+                    $practicalFull = $this->num($row->practical_full_marks);
+                    $theoryPass    = $this->num($row->theory_pass_marks);
+                    $practicalPass = $this->num($row->practical_pass_marks);
+                }
 
                 $full = ($theoryFull ?? 0) + ($practicalFull ?? 0);
                 $pass = ($theoryPass ?? 0) + ($practicalPass ?? 0);

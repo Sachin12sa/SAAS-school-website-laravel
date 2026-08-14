@@ -791,6 +791,9 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
 
     Route::get ('{assessment}/entry', [$e, 'index'])->whereNumber('assessment')->name('entry');
     Route::post('{assessment}/entry', [$e, 'store'])->whereNumber('assessment')->name('entry.store');
+    // V1's marks register: every subject on one grid. Same EntryService, same
+    // per-subject authorization — only the layout is wider.
+    Route::post('{assessment}/entry/all', [$e, 'storeAll'])->whereNumber('assessment')->name('entry.store-all');
 
     // Marksheets — rendered from a frozen ResultVersion, never recomputed.
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;

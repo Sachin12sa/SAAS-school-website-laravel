@@ -45,6 +45,8 @@ class Assessment extends Model
         'parent_assessment_id', 'retake_kind', 'retake_policy',
         'status', 'calculated_at', 'verified_at', 'approved_at', 'published_at',
         'verified_by', 'approved_by', 'published_by',
+        'default_theory_full', 'default_theory_pass',
+        'default_practical_full', 'default_practical_pass',
         'grading_system_id', 'calculation_profile_id', 'pass_rule_id',
         'gpa_rule_id', 'ranking_rule_id', 'remark_rule_id',
         'start_date', 'end_date', 'result_date',
@@ -75,6 +77,42 @@ class Assessment extends Model
         'published_at'  => 'datetime',
         'is_delete'     => 'boolean',
     ];
+
+    /**
+     * The mark scheme every subject of this assessment falls back to.
+     *
+     * V1's ExamModel::markScheme() in V2 terms. Returns null when the school
+     * has not set one, in which case each subject uses its own marks from the
+     * subject master — the increment-23 behaviour, unchanged.
+     *
+     * Pass marks derive at the Nepali conventional rates when a full mark is
+     * given without one: 35% theory, 40% practical, exactly as V1 did.
+     *
+     * @return array{theory_full:?float, theory_pass:?float, practical_full:?float, practical_pass:?float}|null
+     */
+    public function defaultMarkScheme(): ?array
+    {
+        $tFull = $this->default_theory_full;
+        $pFull = $this->default_practical_full;
+
+        if ($tFull === null && $pFull === null) {
+            return null;
+        }
+
+        $tFull = $tFull !== null ? (float) $tFull : null;
+        $pFull = $pFull !== null ? (float) $pFull : null;
+
+        return [
+            'theory_full'    => $tFull,
+            'theory_pass'    => $this->default_theory_pass !== null
+                ? (float) $this->default_theory_pass
+                : ($tFull !== null ? round($tFull * 0.35, 2) : null),
+            'practical_full' => $pFull,
+            'practical_pass' => $this->default_practical_pass !== null
+                ? (float) $this->default_practical_pass
+                : ($pFull !== null ? round($pFull * 0.40, 2) : null),
+        ];
+    }
 
     // ── Relationships ────────────────────────────────────────────────────────
 

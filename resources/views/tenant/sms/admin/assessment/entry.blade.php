@@ -28,7 +28,9 @@
             <h5 class="mb-0 fw-bold">Marks Entry</h5>
             <div class="mk-meta">{{ $assessment->name }} &middot; {{ $assessment->type->label() }}</div>
         </div>
-        <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">
+        <a href="{{ route('admin.assessment.entry', $assessment->id) }}?all=1"
+                   class="btn btn-sm btn-outline-primary">All subjects</a>
+                <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">
             Back to assessment
         </a>
     </div>

@@ -179,6 +179,48 @@
         </div>
 
         <div class="d-flex gap-2">
+            {{-- Optional assessment-wide mark scheme.
+                 V1 asked for this once on the exam and every subject used it —
+                 a unit test out of 25 was one entry. Leave it blank and each
+                 subject keeps its own marks from the subject master instead. --}}
+            <div class="card mb-3">
+                <div class="card-header py-2 fw-semibold small">
+                    Default mark scheme
+                    <span class="text-muted fw-normal">— optional; applies to every subject unless the subject overrides it</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">Theory full</label>
+                            <input type="number" step="0.01" min="0" name="default_theory_full"
+                                   value="{{ old('default_theory_full') }}"
+                                   class="form-control form-control-sm" placeholder="e.g. 75">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">Theory pass</label>
+                            <input type="number" step="0.01" min="0" name="default_theory_pass"
+                                   value="{{ old('default_theory_pass') }}"
+                                   class="form-control form-control-sm" placeholder="35% if blank">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">Practical full</label>
+                            <input type="number" step="0.01" min="0" name="default_practical_full"
+                                   value="{{ old('default_practical_full') }}"
+                                   class="form-control form-control-sm" placeholder="e.g. 25">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small mb-1">Practical pass</label>
+                            <input type="number" step="0.01" min="0" name="default_practical_pass"
+                                   value="{{ old('default_practical_pass') }}"
+                                   class="form-control form-control-sm" placeholder="40% if blank">
+                        </div>
+                    </div>
+                    <div class="text-muted mt-2" style="font-size:.72rem">
+                        Pass marks are derived at the usual 35% theory / 40% practical when left blank.
+                    </div>
+                </div>
+            </div>
+
             <button type="submit" class="btn btn-primary">Create assessment</button>
             <a href="{{ route('admin.assessment.index') }}" class="btn btn-outline-secondary">Cancel</a>
         </div>
