@@ -28,7 +28,7 @@ class AssessmentScope extends Model
     protected $fillable = [
         'tenant_id', 'assessment_id',
         'class_id', 'section_id',
-        'program_id', 'batch_id', 'he_section_id',
+        'program_id', 'program_level_id', 'batch_id', 'he_section_id',
     ];
 
     public function assessment(): BelongsTo
@@ -49,7 +49,30 @@ class AssessmentScope extends Model
     /** Higher-education scopes are addressed by programme/batch, not class. */
     public function isHigherEd(): bool
     {
-        return $this->program_id !== null;
+        return $this->program_id !== null || $this->program_level_id !== null;
+    }
+
+    public function programLevel(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\HigherEd\ProgramLevel::class, 'program_level_id');
+    }
+
+    /**
+     * What to call this scope on screen.
+     *
+     * One label for both kinds, because every screen that lists what an exam
+     * covers wants to say it the same way whether it is Class 10 or the second
+     * semester of a Bachelor's.
+     */
+    public function label(): string
+    {
+        if ($this->program_level_id) {
+            $level = $this->programLevel;
+
+            return trim(($level?->program->name ?? 'Programme').' — '.($level?->label ?? 'Level'));
+        }
+
+        return $this->classRoom->name ?? ('Class #'.$this->class_id);
     }
 
     /** Null section = the entire class sits this assessment. */

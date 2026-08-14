@@ -36,13 +36,27 @@ class AssessmentScopeController extends Controller
     {
         $this->authorize('update', $assessment);
 
+        // A scope is EITHER a school class or a higher-education level. Both
+        // answer the same two questions — who sits this exam, and which papers
+        // exist — so they are one concept with two shapes, not two features.
         $data = $request->validate([
-            // This school's own classes and sections only.
-            'class_id'   => ['required', 'integer', Rule::exists('classes', 'id')
-                                ->where('tenant_id', tenant('id'))->where('is_delete', 0)],
-            'section_id' => ['nullable', 'integer', Rule::exists('class_sections', 'id')
-                                ->where('tenant_id', tenant('id'))->where('is_delete', 0)],
+            'class_id'         => ['nullable', 'required_without:program_level_id', 'integer',
+                                    Rule::exists('classes', 'id')
+                                        ->where('tenant_id', tenant('id'))->where('is_delete', 0)],
+            'section_id'       => ['nullable', 'integer', Rule::exists('class_sections', 'id')
+                                        ->where('tenant_id', tenant('id'))->where('is_delete', 0)],
+            'program_level_id' => ['nullable', 'required_without:class_id', 'integer',
+                                    Rule::exists('program_levels', 'id')->where('tenant_id', tenant('id'))],
+            'batch_id'         => ['nullable', 'integer', Rule::exists('batches', 'id')->where('tenant_id', tenant('id'))],
+            'he_section_id'    => ['nullable', 'integer', Rule::exists('he_sections', 'id')->where('tenant_id', tenant('id'))],
+        ], [], [
+            'class_id'         => 'class',
+            'program_level_id' => 'programme level',
         ]);
+
+        if (! empty($data['program_level_id'])) {
+            return $this->storeHigherEd($request, $assessment, $data);
+        }
 
         $sectionId = $data['section_id'] ?? null;
 
@@ -93,6 +107,47 @@ class AssessmentScopeController extends Controller
                 $synced['added']
             )
             : 'Class added, but it has no subjects assigned yet — set them under Academics → Class Subjects.');
+    }
+
+    /**
+     * A higher-education level, optionally narrowed to one batch or section.
+     *
+     * Kept separate from the class branch rather than threaded through it with
+     * conditionals: the duplicate-check asks a different question (same level?
+     * same batch?) and merging the two made both harder to read than either.
+     */
+    private function storeHigherEd(Request $request, Assessment $assessment, array $data)
+    {
+        $exists = AssessmentScope::where('assessment_id', $assessment->id)
+            ->where('program_level_id', $data['program_level_id'])
+            ->where(fn ($q) => empty($data['batch_id'])
+                ? $q->whereNull('batch_id')
+                : $q->where('batch_id', $data['batch_id']))
+            ->exists();
+
+        if ($exists) {
+            return back()->with('error', 'That programme level is already on this assessment.');
+        }
+
+        AssessmentScope::create([
+            'assessment_id'    => $assessment->id,
+            'program_level_id' => $data['program_level_id'],
+            'batch_id'         => $data['batch_id'] ?? null,
+            'he_section_id'    => $data['he_section_id'] ?? null,
+        ]);
+
+        $assessment->load('scopes');
+        $synced = $this->subjects->sync($assessment);
+
+        $this->audit->record(
+            action: 'config_change', assessment: $assessment, actor: $request->user(),
+            after: ['added_level' => $data['program_level_id'], 'batch' => $data['batch_id'] ?? null],
+            entityType: 'assessment_scope',
+        );
+
+        return back()->with('success', $synced['added'] > 0
+            ? sprintf('Level added with %d subject(s). Enrolled students are picked up automatically.', $synced['added'])
+            : 'Level added, but no subjects are assigned to it yet — set a subject\'s programme level under Academics → Subjects.');
     }
 
     public function destroy(Request $request, Assessment $assessment, AssessmentScope $scope)

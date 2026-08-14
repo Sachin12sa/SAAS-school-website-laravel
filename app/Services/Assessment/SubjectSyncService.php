@@ -42,7 +42,7 @@ class SubjectSyncService
         $existing = $this->existingKeys($assessment);
 
         return $this->fromScopes($assessment)
-            ->reject(fn ($row) => $this->covered($existing, $row->class_id, $row->subject_id))
+            ->reject(fn ($row) => $this->covered($existing, $row->class_id, $row->subject_id, $row->program_level_id ?? null))
             ->values();
     }
 
@@ -72,7 +72,7 @@ class SubjectSyncService
             $order = (int) AssessmentSubject::where('assessment_id', $assessment->id)->max('sort_order');
 
             foreach ($rows as $row) {
-                if ($this->covered($existing, $row->class_id, $row->subject_id)) {
+                if ($this->covered($existing, $row->class_id, $row->subject_id, $row->program_level_id ?? null)) {
                     $skipped++;
                     continue;
                 }
@@ -100,8 +100,9 @@ class SubjectSyncService
 
                 $subject = AssessmentSubject::create([
                     'assessment_id' => $assessment->id,
-                    'class_id'      => (int) $row->class_id,
-                    'subject_id'    => (int) $row->subject_id,
+                    'class_id'         => $row->class_id !== null ? (int) $row->class_id : null,
+                    'program_level_id' => isset($row->program_level_id) ? (int) $row->program_level_id : null,
+                    'subject_id'       => (int) $row->subject_id,
                     // A subject with no marks recorded anywhere falls back to
                     // 100 — but only then, and the screen shows the number so
                     // it can be corrected rather than discovered at results time.
@@ -121,7 +122,7 @@ class SubjectSyncService
                 $this->component($subject->id, 'Theory', 'theory', $theoryFull, $theoryPass, 1);
                 $this->component($subject->id, 'Practical', 'practical', $practicalFull, $practicalPass, 2);
 
-                $existing[] = $this->key($row->class_id, $row->subject_id);
+                $existing[] = $this->key($row->class_id, $row->subject_id, $row->program_level_id ?? null);
                 $added++;
             }
         });
@@ -183,11 +184,14 @@ class SubjectSyncService
      */
     public function prune(Assessment $assessment): array
     {
-        $classIds = $assessment->scopes()->pluck('class_id')->map(fn ($id) => (int) $id)->all();
+        $scopes   = $assessment->scopes()->get();
+        $classIds = $scopes->pluck('class_id')->filter()->map(fn ($id) => (int) $id)->all();
+        $levelIds = $scopes->pluck('program_level_id')->filter()->map(fn ($id) => (int) $id)->all();
 
         $orphans = AssessmentSubject::where('assessment_id', $assessment->id)
-            ->whereNotNull('class_id')
-            ->whereNotIn('class_id', $classIds)
+            ->where(fn ($q) => $q
+                ->where(fn ($k) => $k->whereNotNull('class_id')->whereNotIn('class_id', $classIds ?: [0]))
+                ->orWhere(fn ($l) => $l->whereNotNull('program_level_id')->whereNotIn('program_level_id', $levelIds ?: [0])))
             ->with('subject:id,name')
             ->get();
 
@@ -225,14 +229,51 @@ class SubjectSyncService
         $rows = collect();
 
         foreach ($assessment->scopes as $scope) {
-            foreach ($this->subjectsOfClass((int) $scope->class_id, $scope->section_id) as $row) {
+            $found = $scope->program_level_id
+                ? $this->subjectsOfLevel((int) $scope->program_level_id)
+                : $this->subjectsOfClass((int) $scope->class_id, $scope->section_id);
+
+            foreach ($found as $row) {
                 $rows->push($row);
             }
         }
 
-        // One row per (class, subject): a class whose sections each list the
+        // One row per (scope, subject): a class whose sections each list the
         // same subject must not put it on the exam twice.
-        return $rows->unique(fn ($row) => $this->key($row->class_id, $row->subject_id))->values();
+        return $rows->unique(fn ($row) => $this->key($row->class_id, $row->subject_id, $row->program_level_id ?? null))->values();
+    }
+
+    /**
+     * The subjects a higher-education level teaches.
+     *
+     * Simpler than the school side because higher education has no per-class
+     * override table: a subject belongs to a level directly, and its marks come
+     * from the subject master. Shaped to match mySubject()'s rows so the caller
+     * cannot tell the two apart.
+     *
+     * @return Collection<int,object>
+     */
+    private function subjectsOfLevel(int $levelId): Collection
+    {
+        return \App\Models\Subject::where('program_level_id', $levelId)
+            ->where('is_delete', 0)
+            ->where('status', 0)          // 0 is ACTIVE here, as everywhere else
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($subject) => (object) [
+                'subject_id'            => $subject->id,
+                'class_id'              => null,
+                'program_level_id'      => $levelId,
+                'subject_name'          => $subject->name,
+                'theory_full_marks'     => $subject->theory_full_marks,
+                'theory_pass_marks'     => $subject->theory_pass_marks,
+                'practical_full_marks'  => $subject->practical_full_marks,
+                'practical_pass_marks'  => $subject->practical_pass_marks,
+                'theory_credit_hour'    => $subject->theory_credit_hour,
+                'practical_credit_hour' => $subject->practical_credit_hour,
+                'credit_hour'           => $subject->credit_hour,
+                'calculate_marks'       => $subject->calculate_marks,
+            ]);
     }
 
     /**
@@ -289,17 +330,17 @@ class SubjectSyncService
     private function existingKeys(Assessment $assessment): array
     {
         return AssessmentSubject::where('assessment_id', $assessment->id)
-            ->get(['class_id', 'subject_id'])
-            ->flatMap(fn ($row) => $row->class_id === null
+            ->get(['class_id', 'program_level_id', 'subject_id'])
+            ->flatMap(fn ($row) => ($row->class_id === null && $row->program_level_id === null)
                 ? [$this->wildcard($row->subject_id)]
-                : [$this->key($row->class_id, $row->subject_id)])
+                : [$this->key($row->class_id, $row->subject_id, $row->program_level_id)])
             ->all();
     }
 
     /** True when this (class, subject) is already on the exam, either way. */
-    private function covered(array $existing, mixed $classId, mixed $subjectId): bool
+    private function covered(array $existing, mixed $classId, mixed $subjectId, mixed $levelId = null): bool
     {
-        return in_array($this->key($classId, $subjectId), $existing, true)
+        return in_array($this->key($classId, $subjectId, $levelId), $existing, true)
             || in_array($this->wildcard($subjectId), $existing, true);
     }
 
@@ -308,9 +349,9 @@ class SubjectSyncService
         return '*:'.((int) $subjectId);
     }
 
-    private function key(mixed $classId, mixed $subjectId): string
+    private function key(mixed $classId, mixed $subjectId, mixed $levelId = null): string
     {
-        return ((int) $classId).':'.((int) $subjectId);
+        return ((int) $classId).':'.((int) $levelId).':'.((int) $subjectId);
     }
 
     /**

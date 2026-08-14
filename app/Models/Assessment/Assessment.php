@@ -299,6 +299,14 @@ class Assessment extends Model
             ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->where(function ($q) use ($scopes) {
                 foreach ($scopes as $scope) {
+                    // A higher-ed student has no class_id at all, so the school
+                    // -class branch would compare class_id to null and match
+                    // nobody. They are reached through their enrolment instead.
+                    if ($scope->program_level_id) {
+                        $q->orWhereIn('id', $this->higherEdStudentIds($scope));
+                        continue;
+                    }
+
                     $q->orWhere(function ($inner) use ($scope) {
                         $inner->where('class_id', $scope->class_id);
                         if ($scope->section_id) {
@@ -309,5 +317,29 @@ class Assessment extends Model
             })
             ->orderBy('roll_number')
             ->orderBy('name');
+    }
+
+    /**
+     * The students enrolled on one higher-education level.
+     *
+     * A sub-query rather than a join, so it slots into the same orWhere chain
+     * as the school-class branch and an assessment can legitimately cover both
+     * — a school running Class 12 and a Bachelor's first semester in the same
+     * exam week is ordinary here.
+     *
+     * Only current enrolments: a student who withdrew from the level is not
+     * sitting its papers, and listing them would produce a roster the exam hall
+     * disagrees with.
+     */
+    private function higherEdStudentIds(AssessmentScope $scope): \Illuminate\Database\Query\Builder
+    {
+        return \Illuminate\Support\Facades\DB::table('level_enrollments')
+            ->join('program_enrollments', 'program_enrollments.id', '=', 'level_enrollments.program_enrollment_id')
+            ->where('level_enrollments.program_level_id', $scope->program_level_id)
+            ->where('level_enrollments.status', 'enrolled')
+            ->where('program_enrollments.status', 'active')
+            ->when($scope->batch_id, fn ($q) => $q->where('program_enrollments.batch_id', $scope->batch_id))
+            ->when($scope->he_section_id, fn ($q) => $q->where('program_enrollments.he_section_id', $scope->he_section_id))
+            ->select('program_enrollments.student_id');
     }
 }

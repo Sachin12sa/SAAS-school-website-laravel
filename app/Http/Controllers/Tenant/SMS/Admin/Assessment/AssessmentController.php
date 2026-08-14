@@ -191,7 +191,10 @@ class AssessmentController extends Controller
             ->orderByDesc('percentage')
             ->get();
 
-        $assessment->load(['subjects.components', 'subjects.subject', 'scopes.classRoom', 'term']);
+        $assessment->load([
+            'subjects.components', 'subjects.subject',
+            'scopes.classRoom', 'scopes.programLevel.program', 'term',
+        ]);
 
         return view('tenant.sms.admin.assessment.show', [
             'header_title' => $assessment->name,
@@ -204,6 +207,11 @@ class AssessmentController extends Controller
             // offer them rather than making an exam officer retype the list.
             'availableFromClass' => app(\App\Services\Assessment\SubjectSyncService::class)->available($assessment),
             'classOptions'   => ClassModel::getClass(),
+            // Only where the school actually runs programmes — an ordinary
+            // school should never see a "programme level" control it cannot use.
+            'levelOptions'   => \App\Models\HigherEd\ProgramLevel::with('program')
+                                    ->orderBy('program_id')->orderBy('level_number')->get(),
+            'batchOptions'   => \App\Models\HigherEd\Batch::orderBy('name')->get(['id', 'name']),
             'sectionOptions' => \App\Models\ClassSectionModel::where('is_delete', 0)
                                     ->orderBy('name')->get(['id', 'name', 'class_id']),
             'versions'     => ResultVersion::where('assessment_id', $assessment->id)

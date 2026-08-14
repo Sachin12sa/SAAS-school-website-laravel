@@ -51,7 +51,7 @@ class AssessmentScheduleController extends Controller
     {
         $this->authorize('view', $assessment);
 
-        $scopes = $assessment->scopes()->with('classRoom')->get();
+        $scopes = $assessment->scopes()->with(['classRoom', 'programLevel.program'])->get();
 
         // Chosen by class id (the shared selector's vocabulary), falling back to
         // the scope id the old screen used so existing links keep working.
@@ -76,7 +76,7 @@ class AssessmentScheduleController extends Controller
         $bySubject = $sessions->keyBy('assessment_subject_id');
 
         $rows = $assessment->subjects()
-            ->forClass($scope?->class_id)
+            ->forScope($scope?->class_id, $scope?->program_level_id)
             ->with(['subject:id,name', 'components'])
             ->orderBy('sort_order')
             ->get()
@@ -91,7 +91,14 @@ class AssessmentScheduleController extends Controller
             'assessment'    => $assessment,
             'scopes'        => $scopes,
             'scope'         => $scope,
-            'classes'       => $scopes->pluck('classRoom')->filter()->unique('id')->values(),
+            // One list of what this exam covers, whichever kind each is —
+            // the screen asks "which group?" and does not care that some are
+            // school classes and some are programme levels.
+            'classes'       => $scopes->map(fn ($sc) => (object) [
+                                    'id'   => $sc->class_id ?: null,
+                                    'name' => $sc->label(),
+                                    'scope_id' => $sc->id,
+                               ])->values(),
             'classId'       => $scope?->class_id,
             'sections'      => collect(),
             'sectionId'     => null,

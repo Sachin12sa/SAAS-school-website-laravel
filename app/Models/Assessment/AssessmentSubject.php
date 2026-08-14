@@ -25,7 +25,7 @@ class AssessmentSubject extends Model
     protected $table = 'assessment_subjects';
 
     protected $fillable = [
-        'tenant_id', 'assessment_id', 'class_id', 'section_id', 'subject_id',
+        'tenant_id', 'assessment_id', 'class_id', 'section_id', 'program_level_id', 'subject_id',
         'full_marks', 'pass_marks', 'credit_hours',
         'is_optional', 'counts_toward_total', 'counts_toward_gpa', 'counts_toward_rank',
         'sort_order',
@@ -43,6 +43,7 @@ class AssessmentSubject extends Model
 
     protected $casts = [
         'class_id'            => 'integer',
+        'program_level_id'    => 'integer',
         'section_id'          => 'integer',
         'full_marks'          => 'decimal:2',
         'pass_marks'          => 'decimal:2',
@@ -77,9 +78,47 @@ class AssessmentSubject extends Model
      */
     public function scopeForClass($query, ?int $classId)
     {
-        return $classId === null
-            ? $query
-            : $query->where(fn ($q) => $q->where('class_id', $classId)->orWhereNull('class_id'));
+        if ($classId === null) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q
+            ->where('class_id', $classId)
+            // A row with neither a class nor a level is a legacy "every class
+            // on this exam" row and still belongs here. One with a LEVEL is a
+            // higher-ed paper and does not — it also has a null class_id, and
+            // being lenient about that would put a Bachelor's paper on a Class
+            // 10 marks grid.
+            ->orWhere(fn ($legacy) => $legacy->whereNull('class_id')->whereNull('program_level_id')));
+    }
+
+    /**
+     * Subjects belonging to one higher-education level of the exam.
+     *
+     * Deliberately strict where forClass() is lenient: there are no legacy
+     * level-less HE rows to be kind to, so a null level means "not an HE
+     * subject" rather than "every level".
+     */
+    public function scopeForLevel($query, ?int $levelId)
+    {
+        return $levelId === null ? $query : $query->where('program_level_id', $levelId);
+    }
+
+    /**
+     * Whichever of the two a screen is looking at.
+     *
+     * Every screen that shows subjects — routine, marks grid, ledger — asks the
+     * same question in the same words, so neither branch can drift.
+     */
+    public function scopeForScope($query, ?int $classId, ?int $levelId = null)
+    {
+        return $levelId ? $query->forLevel($levelId) : $query->forClass($classId);
+    }
+
+    /** The programme level whose subject this is, when it is an HE paper. */
+    public function programLevel(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\HigherEd\ProgramLevel::class, 'program_level_id');
     }
 
     public function subject(): BelongsTo

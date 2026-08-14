@@ -40,7 +40,11 @@ class AssessmentEntryController extends Controller
         $sectionId = $request->integer('section') ?: null;
         $classId   = $request->integer('class') ?: null;
 
-        $all = $assessment->subjects()->forClass($classId)->with('components')->get();
+        // A higher-ed exam is chosen by level, not class; the screen carries
+        // whichever the scope uses.
+        $levelId = $request->integer('level') ?: null;
+
+        $all = $assessment->subjects()->forScope($classId, $levelId)->with('components')->get();
 
         if ($all->isEmpty()) {
             // Distinguish the two reasons, because the fix is different: an

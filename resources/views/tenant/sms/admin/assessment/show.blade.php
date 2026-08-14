@@ -310,7 +310,7 @@
                     @forelse ($assessment->scopes as $scope)
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <span>
-                                {{ $scope->classRoom->name ?? ('Class #'.$scope->class_id) }}
+                                {{ $scope->label() }}
                                 @if ($scope->section_id)
                                     <span class="asm-meta">&middot; section {{ optional($sectionOptions->firstWhere('id', $scope->section_id))->name ?? $scope->section_id }}</span>
                                 @else
@@ -334,28 +334,86 @@
 
                 @if ($can['update'])
                     <div class="card-body border-top">
-                        <form method="POST" action="{{ route('admin.assessment.scopes.store', $assessment->id) }}"
-                              class="row g-2">
-                            @csrf
-                            <div class="col-6">
-                                <label class="form-label small mb-1">Class</label>
-                                <select name="class_id" id="asm-class" class="form-select form-select-sm" required>
-                                    <option value="">— choose —</option>
-                                    @foreach ($classOptions as $class)
-                                        <option value="{{ $class->id }}">{{ $class->name }}</option>
-                                    @endforeach
-                                </select>
+                        {{-- A school class and a higher-education level answer
+                             the same two questions — who sits this exam, and
+                             which papers exist — so they are one control with
+                             two shapes, not two features. The level tab only
+                             appears where the school actually runs programmes. --}}
+                        @if ($levelOptions->isNotEmpty())
+                            <ul class="nav nav-pills nav-fill mb-2" style="font-size:.78rem;">
+                                <li class="nav-item">
+                                    <a class="nav-link active py-1" href="#asm-scope-class" data-bs-toggle="tab">School class</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link py-1" href="#asm-scope-he" data-bs-toggle="tab">Programme level</a>
+                                </li>
+                            </ul>
+                        @endif
+
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="asm-scope-class">
+                                <form method="POST" action="{{ route('admin.assessment.scopes.store', $assessment->id) }}"
+                                      class="row g-2">
+                                    @csrf
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Class</label>
+                                        <select name="class_id" id="asm-class" class="form-select form-select-sm" required>
+                                            <option value="">— choose —</option>
+                                            @foreach ($classOptions as $class)
+                                                <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Section</label>
+                                        <select name="section_id" id="asm-section" class="form-select form-select-sm">
+                                            <option value="">Whole class</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <button class="btn btn-sm btn-outline-primary w-100">Add class</button>
+                                    </div>
+                                </form>
                             </div>
-                            <div class="col-6">
-                                <label class="form-label small mb-1">Section</label>
-                                <select name="section_id" id="asm-section" class="form-select form-select-sm">
-                                    <option value="">Whole class</option>
-                                </select>
-                            </div>
-                            <div class="col-12">
-                                <button class="btn btn-sm btn-outline-primary w-100">Add class</button>
-                            </div>
-                        </form>
+
+                            @if ($levelOptions->isNotEmpty())
+                                <div class="tab-pane fade" id="asm-scope-he">
+                                    <form method="POST" action="{{ route('admin.assessment.scopes.store', $assessment->id) }}"
+                                          class="row g-2">
+                                        @csrf
+                                        <div class="col-12">
+                                            <label class="form-label small mb-1">Programme level</label>
+                                            <select name="program_level_id" class="form-select form-select-sm" required>
+                                                <option value="">— choose —</option>
+                                                @foreach ($levelOptions as $level)
+                                                    <option value="{{ $level->id }}">
+                                                        {{ $level->program->name ?? 'Programme' }} — {{ $level->label }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label small mb-1">
+                                                Batch <span class="text-muted" style="font-size:.7rem;">(optional)</span>
+                                            </label>
+                                            <select name="batch_id" class="form-select form-select-sm">
+                                                <option value="">Every batch on this level</option>
+                                                @foreach ($batchOptions as $batch)
+                                                    <option value="{{ $batch->id }}">{{ $batch->name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <button class="btn btn-sm btn-outline-primary w-100">Add level</button>
+                                        </div>
+                                    </form>
+                                    <div class="asm-meta mt-2">
+                                        Students come from who is enrolled on the level. Papers come from the
+                                        subjects assigned to it under Academics → Subjects.
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </div>
@@ -378,8 +436,15 @@
                 @php
                     // Class 10 sits Accountancy and Class 11 sits Physics — one
                     // flat list would read as if every class sat everything.
-                    $byClass = $assessment->subjects->groupBy('class_id');
-                    $classNames = $assessment->scopes->pluck('classRoom.name', 'class_id');
+                    // Grouped by whichever scope owns each paper. A school
+                    // class and a programme level are the same idea here: the
+                    // group whose students sit it.
+                    $byClass = $assessment->subjects->groupBy(
+                        fn ($s) => $s->program_level_id ? 'L'.$s->program_level_id : ($s->class_id ?: '')
+                    );
+                    $groupNames = $assessment->scopes->mapWithKeys(fn ($sc) => [
+                        ($sc->program_level_id ? 'L'.$sc->program_level_id : ($sc->class_id ?: '')) => $sc->label(),
+                    ]);
                 @endphp
 
                 <ul class="list-group list-group-flush small">
@@ -387,7 +452,7 @@
                         <li class="list-group-item bg-light py-1">
                             <span class="fw-semibold text-primary" style="font-size:.75rem;">
                                 <i class="bi bi-building me-1"></i>
-                                {{ $classId ? ($classNames[$classId] ?? 'Class #'.$classId) : 'Every class on this exam' }}
+                                {{ $classId === '' ? 'Every class on this exam' : ($groupNames[$classId] ?? 'Group '.$classId) }}
                             </span>
                             <span class="asm-meta">&middot; {{ $group->count() }} paper(s)</span>
                         </li>
