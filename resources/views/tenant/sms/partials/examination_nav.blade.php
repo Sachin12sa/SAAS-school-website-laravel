@@ -26,14 +26,12 @@
     $v2Key = match (true) {
         $v2Seg === 'dashboard'                      => 'dashboard',
         $v2Seg === 'marks'                          => 'marks',
-        $v2Seg === 'corrections'                    => 'corrections',
-        $v2Seg === 'positions'                      => 'positions',
+        in_array($v2Seg, ['corrections', 'positions', 'results']) => 'marks',
         $v2Seg === 'schedule'                       => 'schedule',
         // CAS is its own destination now, not something scattered across
         // Marks, Reports and Setup. Every /evaluation/* screen lights up the
         // one group that owns it.
         $v2Seg === 'evaluation'                     => 'cas',
-        $v2Seg === 'results'                        => 'results',
         in_array($v2Seg, ['reports', 'transcript']) => 'reports',
         in_array($v2Seg, ['analytics', 'ledger'])   => 'analytics',
         str_starts_with((string) $v2Seg, 'setup')   => 'setup',
@@ -57,11 +55,16 @@
 
         ['schedule', 'bi-calendar-week', 'Schedule', 'admin.assessment.schedule.hub', []],
 
-        ['marks', 'bi-pencil-square', 'Marks Entry', 'admin.assessment.marks', []],
-
-        // "What is waiting on me?" is a question you ask without an assessment
-        // in mind, so it is a destination rather than an action inside one.
-        ['corrections', 'bi-arrow-repeat', 'Corrections', 'admin.assessment.corrections', []],
+        // Marks & Results grouped like CAS is: everything you do WITH marks,
+        // in one place, rather than four siblings scattered down the menu.
+        // "What is waiting on me?" and "who came first?" are both questions you
+        // ask without an assessment in mind, so they are destinations.
+        ['marks', 'bi-pencil-square', 'Marks & Results', null, [
+            ['admin.assessment.marks',       'Marks entry',        'admin/assessment/marks'],
+            ['admin.assessment.results',     'Result approval',    'admin/assessment/results'],
+            ['admin.assessment.positions',   'Positions',          'admin/assessment/positions'],
+            ['admin.assessment.corrections', 'Correction requests','admin/assessment/corrections'],
+        ]],
 
         // CAS is a parallel way of assessing a child, not a corner of the marks
         // screen: continuous ratings against learning indicators, its own
@@ -77,12 +80,7 @@
             ['admin.cas.settings',          'CAS rules (CDC / own)',     'admin/assessment/evaluation/settings'],
         ]],
 
-        ['results', 'bi-patch-check-fill', 'Results', 'admin.assessment.results', []],
 
-        // The list a school posts on the noticeboard. Exam Master had it as
-        // "Generate Position"; the ranking has always run inside calculation,
-        // so this is where you read, re-run and print it.
-        ['positions', 'bi-trophy', 'Positions', 'admin.assessment.positions', []],
 
         ['reports', 'bi-file-earmark-text', 'Reports', 'admin.assessment.reports', []],
     ];

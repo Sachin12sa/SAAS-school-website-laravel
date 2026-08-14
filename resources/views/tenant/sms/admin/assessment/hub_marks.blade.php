@@ -51,8 +51,14 @@
         title="Enter Marks"
         load-text="Open Marks Entry" />
 
-    <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
-        <div>
+    {{-- The filter sat inside an unclosed justify-content-end flex box, so the
+         work queue below was laid out as flex children pinned to the right —
+         two cards floating in a field of empty space. It is a plain header row
+         now, and the queue is a grid. --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="hb-meta">
+            {{ $queue->count() }} assessment(s) open for entry
+        </div>
         <form class="d-flex gap-2" method="GET">
             <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm"
                    style="max-width:180px" placeholder="Search name">
@@ -66,9 +72,11 @@
         </form>
     </div>
 
+    <div class="row g-3">
     @forelse ($queue as $item)
         @php $a = $item['assessment']; @endphp
-        <div class="hb-card">
+        <div class="col-12 col-xl-6">
+        <div class="hb-card h-100">
             <div class="hb-head d-flex justify-content-between align-items-start">
                 <div>
                     <a href="{{ route('admin.assessment.show', $a->id) }}" class="fw-semibold text-decoration-none">{{ $a->name }}</a>
@@ -106,12 +114,18 @@
                     @endif
                 </div>
             @empty
-                <div class="hb-sub text-muted">No subjects added yet.</div>
+                <div class="hb-sub text-muted">
+                    No subjects yet — they come from what this exam's classes study.
+                </div>
             @endforelse
         </div>
+        </div>
     @empty
-        <div class="hb-card"><div class="hb-empty">Nothing is open for entry right now.</div></div>
+        <div class="col-12">
+            <div class="hb-card"><div class="hb-empty">Nothing is open for entry right now.</div></div>
+        </div>
     @endforelse
+    </div>
 
         </div>
     </div>

@@ -117,8 +117,8 @@ class AssessmentNavigationTest extends TestCase
         $html = $this->sidebar($this->admin);
 
         foreach ([
-            'Dashboard', 'Assessments', 'Marks Entry', 'CAS / Evaluation', 'Schedule',
-            'Results', 'Reports', 'Analytics', 'Setup',
+            'Dashboard', 'Assessments', 'Marks &amp; Results', 'CAS / Evaluation', 'Schedule',
+            'Reports', 'Analytics', 'Setup',
         ] as $label) {
             $this->assertStringContainsString($label, $html, "Missing nav label: {$label}");
         }
@@ -238,6 +238,7 @@ class AssessmentNavigationTest extends TestCase
         // A group parent carries the chevron. Its hub URL must appear as a
         // CHILD link, never as the parent's own href.
         foreach ([
+            'admin/assessment/marks',
             'admin/assessment/setup',
             'admin/assessment',
         ] as $hub) {
