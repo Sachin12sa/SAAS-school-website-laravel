@@ -1,35 +1,32 @@
 {{--
     The Examination menu — rendered identically in the admin sidebar and the
-    staff one.
+    staff one, from this single file. The two sidebars used to keep
+    hand-maintained copies and drifted twice.
 
-    It lives in one file because the two sidebars carry near-identical copies of
-    this list, and keeping them in step by hand has already failed twice: an
-    item was added to admin only, and later a whole section was removed from one
-    and not the other. One source, both callers.
+    Grouped like Exam Master, and every sub-item is a REAL standalone screen.
+    Nothing here links to a per-assessment action (verify, publish, marksheet):
+    those need an assessment chosen first, and a nav item that leads to "which
+    one?" is worse than no nav item.
 
-    Structure: eight flat items, ordered by how often they are used — daily
-    work at the top, yearly setup last.
+    CAS is NAMED in the groups whose job it does — CAS / Evaluation entry and
+    Remedial worklist under Marks, the CDC annexes under Reports, curriculum and
+    format under Setup. Absorbing it silently made a working feature unfindable;
+    naming it is the fix.
 
-    CAS is NOT in here. It keeps its own section in Exam Master, where schools
-    already know to look. Folding it in was an architectural preference of mine
-    that cost three rounds of breakage and made a working feature hard to find;
-    the engine still treats CAS as an assessment type internally, which is what
-    actually matters, and the navigation now matches what people expect.
+    AdminLTE toggles a treeview on its parent link, so a parent with children is
+    href="#". Giving it a real destination navigates away instead of opening,
+    and the children look missing.
 --}}
 @php
     $v2A   = request()->is('admin/assessment*');
     $v2Seg = request()->segment(3);
 
-    // Which top-level item a URL belongs to. Every per-assessment screen
-    // (/assessment/12/entry, /12/ledger, /12/report-card…) still lights up the
-    // item its work belongs to, so this maps the path rather than each item's
-    // own URL.
+    // Which group a URL belongs to. Per-assessment screens (/assessment/12/entry,
+    // /12/ledger, /12/report-card…) still light up the group whose work they are.
     $v2Key = match (true) {
         $v2Seg === 'dashboard'                      => 'dashboard',
         $v2Seg === 'marks'                          => 'marks',
         $v2Seg === 'schedule'                       => 'schedule',
-        // CAS/Evaluation screens live under assessment/evaluation/* and belong
-        // to the item whose job they do.
         $v2Seg === 'evaluation'                     => match (request()->segment(4)) {
             'curriculum', 'settings'                => 'setup',
             'report'                                => 'reports',
@@ -39,55 +36,82 @@
         in_array($v2Seg, ['reports', 'transcript']) => 'reports',
         in_array($v2Seg, ['analytics', 'ledger'])   => 'analytics',
         str_starts_with((string) $v2Seg, 'setup')   => 'setup',
-        // No third segment, /create, or a numeric id — all "an assessment".
         default                                     => 'index',
     };
 
+    // CAS lives under admin/cas/* only as redirects now, but a redirect lands
+    // on the new URL, so the group still opens correctly.
     $canConfigure = auth()->user()?->can('manage-assessment-configuration') ?? false;
+    $hasAiInsight = tenant()?->hasFeature('ai_exam_insight') ?? false;
 
-    // [key, route, icon, label, children]
+    // [key, icon, label, route|null, children[]]
     // children: [route name, label, url pattern that marks it active]
     $v2Items = [
-        ['dashboard', 'admin.assessment.dashboard',  'bi-speedometer2',      'Dashboard',          []],
-        ['index',     'admin.assessment.index',      'bi-clipboard2-check',  'Assessments',        []],
-        ['marks',     'admin.assessment.marks',      'bi-pencil-fill',       'Marks & Evaluation', []],
-        ['schedule',  'admin.assessment.schedule.hub','bi-calendar-week',    'Schedule',           []],
-        ['results',   'admin.assessment.results',    'bi-patch-check-fill',  'Results',            []],
-        ['reports',   'admin.assessment.reports',    'bi-file-earmark-text', 'Reports',            []],
-        ['analytics', 'admin.assessment.analytics',  'bi-graph-up-arrow',    'Analytics',          []],
+        ['dashboard', 'bi-speedometer2', 'Dashboard', 'admin.assessment.dashboard', []],
+
+        ['index', 'bi-clipboard2-check', 'Assessments', null, [
+            ['admin.assessment.index',  'All assessments', 'admin/assessment'],
+            ['admin.assessment.create', 'Create new',      'admin/assessment/create'],
+        ]],
+
+        ['schedule', 'bi-calendar-week', 'Schedule', 'admin.assessment.schedule.hub', []],
+
+        ['marks', 'bi-pencil-square', 'Marks & Evaluation', null, [
+            ['admin.assessment.marks', 'Marks register',        'admin/assessment/marks'],
+            ['admin.cas.assess',       'CAS / Evaluation entry','admin/assessment/evaluation/assess'],
+            ['admin.cas.remedial',     'Remedial worklist',     'admin/assessment/evaluation/remedial'],
+        ]],
+
+        ['results', 'bi-patch-check-fill', 'Results', 'admin.assessment.results', []],
+
+        ['reports', 'bi-file-earmark-text', 'Reports', null, [
+            ['admin.assessment.reports',    'Marksheets & transcripts',  'admin/assessment/reports'],
+            ['admin.cas.report.unit-sheet', 'Unit records (Annex 3)',    'admin/assessment/evaluation/report/unit-sheet'],
+            ['admin.cas.report.progress',   'Progress reports (Annex 4)','admin/assessment/evaluation/report/progress'],
+        ]],
     ];
 
+    $analytics = [
+        ['admin.assessment.analytics',        'Ledgers',    'admin/assessment/analytics'],
+        ['admin.assessment.ledger.comparative','Comparative','admin/assessment/ledger/comparative'],
+    ];
+    if ($hasAiInsight) {
+        $analytics[] = ['admin.examination.ai-insight', 'AI Exam Insight', 'admin/examination/ai-insight'];
+    }
+    $v2Items[] = ['analytics', 'bi-graph-up-arrow', 'Analytics', null, $analytics];
+
     // Setup changes school-wide academic policy, so it sits last and is
-    // admin-gated by the same gate its controller enforces.
+    // admin-gated by the same gate its controller enforces — children included,
+    // because hiding the parent while leaking the children would be theatre.
     if ($canConfigure) {
-        // Grading systems, report card designs, curriculum and CAS format are
-        // all reachable from the Setup page itself, which lists them with
-        // context. They do not need to be nav items too.
-        $v2Items[] = ['setup', 'admin.assessment.setup', 'bi-sliders', 'Setup', []];
+        $v2Items[] = ['setup', 'bi-sliders', 'Setup', null, [
+            ['admin.assessment.setup',     'Result rules & presets', 'admin/assessment/setup'],
+            ['admin.assessment.grading',   'Grading systems',        'admin/assessment/setup/grading-system'],
+            ['admin.assessment.templates', 'Report card designs',    'admin/assessment/setup/report-templates'],
+            ['admin.cas.curriculum',       'Evaluation curriculum',  'admin/assessment/evaluation/curriculum'],
+            ['admin.cas.settings',         'CAS format',             'admin/assessment/evaluation/settings'],
+        ]];
     }
 @endphp
 
 <ul class="nav nav-treeview">
-    @foreach ($v2Items as [$k, $r, $i, $l, $children])
+    @foreach ($v2Items as [$k, $icon, $label, $route, $children])
         @php $isHere = $v2A && $v2Key === $k; @endphp
 
         @if ($children === [])
             <li class="nav-item">
-                <a href="{{ route($r) }}" class="nav-link {{ $isHere ? 'active' : '' }}">
-                    <i class="nav-icon bi {{ $i }}"></i><p>{{ $l }}</p>
+                <a href="{{ route($route) }}" class="nav-link {{ $isHere ? 'active' : '' }}">
+                    <i class="nav-icon bi {{ $icon }}"></i><p>{{ $label }}</p>
                 </a>
             </li>
         @else
             <li class="nav-item {{ $isHere ? 'menu-open' : '' }}">
-                {{-- href="#", not the hub's URL: AdminLTE's treeview toggles on
-                     the parent link, so giving it a real destination navigates
-                     away instead of opening the sub-menu — the children then
-                     look missing. Every other expandable section in this
-                     sidebar is written the same way. The hub itself is the
-                     first child, so it is still one click. --}}
+                {{-- href="#": AdminLTE toggles the treeview on this link. A real
+                     destination here navigates away instead of expanding, and
+                     the children then look as if they were never added. --}}
                 <a href="#" class="nav-link {{ $isHere ? 'active' : '' }}">
-                    <i class="nav-icon bi {{ $i }}"></i>
-                    <p>{{ $l }} <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    <i class="nav-icon bi {{ $icon }}"></i>
+                    <p>{{ $label }} <i class="nav-arrow bi bi-chevron-right"></i></p>
                 </a>
                 <ul class="nav nav-treeview">
                     @foreach ($children as [$childRoute, $childLabel, $childPath])
