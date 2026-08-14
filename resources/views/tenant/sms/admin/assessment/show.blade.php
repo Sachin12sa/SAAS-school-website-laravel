@@ -418,15 +418,21 @@
                 @endif
             </div>
 
-            {{-- Subjects, grouped by the class that studies them.
+            @if ($can['update'])
+                <div class="d-grid mb-3">
+                    <a href="{{ route('admin.assessment.edit', $assessment->id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil me-1"></i>Edit assessment details
+                    </a>
+                </div>
+            @endif
 
-                 They are NOT typed here. The school already recorded which
-                 subjects each class takes, and what each is marked out of, in
-                 Academics → Class Subjects; this screen reads that. The form
-                 that used to sit at the bottom asked for all of it a second
-                 time, which is both eighty rows of work for a ten-class exam
-                 and the commonest way a paper ends up marked out of the wrong
-                 total. --}}
+            {{-- Subjects: a SUMMARY, not an editor.
+
+                 Editing them belongs on the routine, where a class is already
+                 chosen and the date, the hall and what each paper is out of
+                 are set together. Two screens editing the same thing is how
+                 they end up disagreeing, and this one had no class context to
+                 edit them sensibly in. --}}
             <div class="card mb-3">
                 <div class="card-header py-2 fw-semibold small d-flex justify-content-between">
                     <span>Subjects</span>
@@ -434,12 +440,7 @@
                 </div>
 
                 @php
-                    // Class 10 sits Accountancy and Class 11 sits Physics — one
-                    // flat list would read as if every class sat everything.
-                    // Grouped by whichever scope owns each paper. A school
-                    // class and a programme level are the same idea here: the
-                    // group whose students sit it.
-                    $byClass = $assessment->subjects->groupBy(
+                    $byGroup = $assessment->subjects->groupBy(
                         fn ($s) => $s->program_level_id ? 'L'.$s->program_level_id : ($s->class_id ?: '')
                     );
                     $groupNames = $assessment->scopes->mapWithKeys(fn ($sc) => [
@@ -448,51 +449,31 @@
                 @endphp
 
                 <ul class="list-group list-group-flush small">
-                    @forelse ($byClass as $classId => $group)
-                        <li class="list-group-item bg-light py-1">
-                            <span class="fw-semibold text-primary" style="font-size:.75rem;">
-                                <i class="bi bi-building me-1"></i>
-                                {{ $classId === '' ? 'Every class on this exam' : ($groupNames[$classId] ?? 'Group '.$classId) }}
-                            </span>
-                            <span class="asm-meta">&middot; {{ $group->count() }} paper(s)</span>
-                        </li>
-
-                        @foreach ($group as $subject)
-                            <li class="list-group-item">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <div class="fw-semibold">{{ $subject->subject->name ?? ('Subject #'.$subject->subject_id) }}</div>
-                                        <div class="asm-meta">
-                                            max {{ rtrim(rtrim(number_format($subject->effectiveFullMarks(), 2), '0'), '.') }}
-                                            @if ($subject->pass_marks !== null)
-                                                &middot; pass {{ rtrim(rtrim(number_format((float) $subject->pass_marks, 2), '0'), '.') }}
-                                            @else
-                                                &middot; <span class="asm-null">no pass mark</span>
-                                            @endif
-                                            @foreach ($subject->components as $component)
-                                                <br><span class="text-muted">{{ $component->name }}: {{ rtrim(rtrim(number_format((float) $component->full_marks, 2), '0'), '.') }}</span>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                    @if ($can['update'])
-                                        <form method="POST" action="{{ route('admin.assessment.subjects.destroy', [$assessment->id, $subject->id]) }}"
-                                              onsubmit="return confirm('Remove this subject and its marks?');">
-                                            @csrf @method('DELETE')
-                                            <button class="btn btn-sm btn-link text-danger p-0">remove</button>
-                                        </form>
-                                    @endif
+                    @forelse ($byGroup as $groupId => $group)
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold">
+                                    {{ $groupId === '' ? 'Every class on this exam' : ($groupNames[$groupId] ?? 'Group '.$groupId) }}
+                                </span>
+                                <div class="asm-meta">
+                                    {{ $group->count() }} paper(s) &middot;
+                                    {{ $group->take(4)->map(fn ($s) => $s->subject->name ?? 'Subject')->implode(', ') }}@if ($group->count() > 4) … @endif
                                 </div>
-                            </li>
-                        @endforeach
+                            </div>
+                            @if ($can['update'] && ! $groupId === '')
+                                <span></span>
+                            @endif
+                            <a class="btn btn-sm btn-outline-primary py-0 flex-shrink-0"
+                               href="{{ route('admin.assessment.schedule', ['assessment' => $assessment->id, 'class' => is_numeric($groupId) ? $groupId : null]) }}">
+                                Edit
+                            </a>
+                        </li>
                     @empty
                         <li class="list-group-item">
                             <div class="text-muted">No subjects on this exam.</div>
-                            {{-- Say why, because the reason is always the same
-                                 one and it is not on this screen. --}}
                             <div class="asm-meta mt-1">
-                                They are taken from what each class studies. If this is empty, the
-                                classes on this exam have no <strong>active</strong> subject
-                                assignments yet.
+                                They are taken from what each class studies. If this is empty, the classes
+                                on this exam have no <strong>active</strong> subject assignments yet.
                             </div>
                         </li>
                     @endforelse
@@ -500,40 +481,19 @@
 
                 @if ($can['update'])
                     <div class="card-body border-top bg-light py-2">
+                        <div class="asm-meta">
+                            Subjects, their marks and their exam dates are all edited together on the
+                            <strong>routine</strong> — a class at a time, which is the only context in
+                            which "what is this paper out of" has one answer.
+                        </div>
                         @if ($availableFromClass->isNotEmpty())
-                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                                <div>
-                                    <span class="small fw-semibold">{{ $availableFromClass->count() }} subject(s) on these classes are not here yet</span>
-                                    <div class="asm-meta">
-                                        {{ $availableFromClass->take(5)->pluck('subject_name')->implode(', ') }}@if ($availableFromClass->count() > 5) …@endif
-                                    </div>
-                                </div>
-                                <form method="POST" action="{{ route('admin.assessment.subjects.sync', $assessment->id) }}">
-                                    @csrf
-                                    <button class="btn btn-sm btn-primary py-0 flex-shrink-0">Add them</button>
-                                </form>
-                            </div>
-                        @endif
-
-                        <div class="d-flex flex-wrap gap-2 align-items-center">
-                            <a href="{{ route('admin.assign-subjects.index') }}" class="btn btn-sm btn-outline-secondary py-0">
-                                <i class="bi bi-pencil me-1"></i>Edit class subjects
-                            </a>
-                            {{-- For an exam built before subjects were keyed by
-                                 class, or one whose class lists were corrected
-                                 afterwards. Anything with marks entered is kept. --}}
-                            <form method="POST" action="{{ route('admin.assessment.subjects.rebuild', $assessment->id) }}"
-                                  onsubmit="return confirm('Take the subject list from the classes again? Subjects that already have marks are kept.');">
+                            <form method="POST" action="{{ route('admin.assessment.subjects.sync', $assessment->id) }}" class="mt-2">
                                 @csrf
-                                <button class="btn btn-sm btn-outline-primary py-0">
-                                    <i class="bi bi-arrow-repeat me-1"></i>Rebuild from classes
+                                <button class="btn btn-sm btn-primary py-0">
+                                    Add {{ $availableFromClass->count() }} subject(s) these classes study
                                 </button>
                             </form>
-                        </div>
-                        <div class="asm-meta mt-2">
-                            Subjects and their marks come from Academics → Class Subjects.
-                            Change them there and rebuild, so the exam and the timetable never disagree.
-                        </div>
+                        @endif
                     </div>
                 @endif
             </div>

@@ -756,6 +756,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::match(['get','post'], 'export', [$c, 'export'])->name('export')->middleware('audit:export,assessments');
     Route::post  ('/',                    [$c, 'store'])  ->name('store');
     Route::get   ('{assessment}',         [$c, 'show'])   ->whereNumber('assessment')->name('show');
+    // Editing an assessment's own details. There was no way to fix a typo in a
+    // name short of deleting the exam and its marks with it.
+    Route::get   ('{assessment}/edit',    [$c, 'edit'])   ->whereNumber('assessment')->name('edit');
+    Route::put   ('{assessment}',         [$c, 'update']) ->whereNumber('assessment')->name('update');
     Route::delete('{assessment}',         [$c, 'destroy'])->whereNumber('assessment')->name('destroy');
 
     // Result processing — every one of these is a state change, so POST only.
@@ -802,6 +806,9 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
         ->whereNumber('assessment')->name('subjects.rebuild');
     // Add a missing paper to the CLASS from the routine screen. Writes to
     // class_subjects, so the timetable and the next exam agree with this one.
+    // Apply one of the school's own mark schemes to a class's papers.
+    Route::post  ('{assessment}/subjects/apply-scheme', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'applyScheme'])
+        ->whereNumber('assessment')->name('subjects.apply-scheme');
     Route::post  ('{assessment}/subjects/add-to-class', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'addClassSubject'])
         ->whereNumber('assessment')->name('subjects.add-to-class');
     Route::delete('{assessment}/subjects/{subject}',             [$s, 'destroy'])       ->whereNumber(['assessment','subject'])->name('subjects.destroy');

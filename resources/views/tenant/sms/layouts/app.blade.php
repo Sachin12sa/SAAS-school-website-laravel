@@ -1983,12 +1983,34 @@
     <script src="{{ asset('dist/js/adminlte.min.js') }}"></script>
 
     <script>
-        /* ── OverlayScrollbars ─────────────────────────────────────────── */
+        /* ── OverlayScrollbars, and a sidebar that stays where you left it ──
+         *
+         * Every page load reset the sidebar to the top. On a menu this long
+         * that means a click near the bottom — Examination, Finance, Library —
+         * throws you back to the top and you scroll down again to reach the
+         * next item. It is the single most repeated piece of pointless work in
+         * the whole product.
+         *
+         * The position is kept in sessionStorage rather than localStorage: it
+         * belongs to this browsing session, and a new tab tomorrow should start
+         * at the top rather than somewhere you left off last week.
+         *
+         * Restoring is fiddly for one reason worth writing down: once
+         * OverlayScrollbars is initialised it moves the scrolling to its OWN
+         * viewport element, so setting scrollTop on .sidebar-wrapper silently
+         * does nothing. We restore through the instance when there is one and
+         * fall back to the raw element on mobile, where OS is never started.
+         */
         document.addEventListener('DOMContentLoaded', function() {
             const sidebarWrapper = document.querySelector('.sidebar-wrapper');
+            if (!sidebarWrapper) { return; }
+
+            const KEY = 'shk.sidebarScroll';
             const isMobile = window.innerWidth <= 992;
-            if (sidebarWrapper && !isMobile && OverlayScrollbarsGlobal?.OverlayScrollbars) {
-                OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {
+            let osInstance = null;
+
+            if (!isMobile && OverlayScrollbarsGlobal?.OverlayScrollbars) {
+                osInstance = OverlayScrollbarsGlobal.OverlayScrollbars(sidebarWrapper, {
                     scrollbars: {
                         theme: 'os-theme-light',
                         autoHide: 'leave',
@@ -1996,6 +2018,32 @@
                     },
                 });
             }
+
+            // The element that actually scrolls, whichever mode we are in.
+            const scroller = osInstance
+                ? (osInstance.elements().viewport || sidebarWrapper)
+                : sidebarWrapper;
+
+            const saved = parseInt(sessionStorage.getItem(KEY) || '0', 10);
+            if (saved > 0) {
+                // After paint: the treeview that is open on this page changes
+                // the menu's height, and restoring before that lands short.
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () { scroller.scrollTop = saved; });
+                });
+            }
+
+            // Save on the way out rather than on every scroll event — a menu
+            // being scrolled fires hundreds of those, and only the last one
+            // ever mattered.
+            const remember = function () {
+                try { sessionStorage.setItem(KEY, String(scroller.scrollTop)); } catch (e) { /* private mode */ }
+            };
+
+            window.addEventListener('beforeunload', remember);
+            // beforeunload is unreliable on mobile Safari; a link click is the
+            // moment that actually matters, so catch that too.
+            sidebarWrapper.addEventListener('click', remember);
         });
     </script>
 

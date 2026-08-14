@@ -137,6 +137,65 @@
                 @endif
             @endif
 
+            {{-- Mark scheme, from the school's own library.
+
+                 The grid below has two fixed boxes, theory and practical,
+                 because that is what most papers are. An exam marked out of
+                 Theory + Internal + Attendance is three parts, and there was
+                 no way to say so — components have always been a list in the
+                 database; only the screen insisted there were two. --}}
+            @if ($canManage && $schemes->isNotEmpty() && $rows->isNotEmpty())
+                <details class="card mb-3">
+                    <summary class="card-body py-2 small fw-semibold" style="cursor:pointer;">
+                        <i class="bi bi-sliders me-1"></i>
+                        Marked differently this time? Apply a mark scheme
+                    </summary>
+                    <div class="card-body border-top py-2">
+                        <form method="POST" action="{{ route('admin.assessment.subjects.apply-scheme', $assessment->id) }}">
+                            @csrf
+                            <input type="hidden" name="class" value="{{ $classId }}">
+                            <input type="hidden" name="level" value="{{ $scope?->program_level_id }}">
+
+                            <div class="sch-meta mb-2">
+                                Tick the parts each paper is marked out of. They come from
+                                <a href="{{ route('admin.examination.mark-distribution') }}">Mark Distribution</a>,
+                                and apply to every subject of this class at once.
+                            </div>
+
+                            <div class="row g-2">
+                                @foreach ($schemes as $part)
+                                    <div class="col-md-4 col-lg-3">
+                                        <label class="d-flex align-items-start gap-2 border rounded p-2 h-100"
+                                               style="cursor:pointer;font-size:.82rem;">
+                                            <input type="checkbox" name="parts[]" value="{{ $part->id }}"
+                                                   class="form-check-input mt-1 flex-shrink-0">
+                                            <span>
+                                                <span class="fw-semibold">{{ $part->name }}</span>
+                                                <span class="sch-meta d-block">
+                                                    {{ rtrim(rtrim(number_format((float) $part->full_marks, 2), '0'), '.') }}
+                                                    @if ((float) $part->pass_marks > 0)
+                                                        / pass {{ rtrim(rtrim(number_format((float) $part->pass_marks, 2), '0'), '.') }}
+                                                    @endif
+                                                    &middot; {{ $part->component }}
+                                                </span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <button class="btn btn-sm btn-outline-primary mt-2"
+                                    onclick="return confirm('Replace the mark scheme for every subject of this class? Subjects that already have marks are left alone.');">
+                                Apply to this class
+                            </button>
+                            <span class="sch-meta ms-2">
+                                Replaces what each paper is out of. Subjects with marks already entered are left alone.
+                            </span>
+                        </form>
+                    </div>
+                </details>
+            @endif
+
             {{-- (2) The grid — V1's columns, on V2 tables. --}}
             @if ($rows->isNotEmpty())
                 <form method="POST" action="{{ route('admin.assessment.schedule.routine', $assessment->id) }}">

@@ -1,4 +1,10 @@
 @extends('tenant.sms.layouts.app')
+
+@php
+    // Declared once, above every use: the page header reads it before the
+    // form does, and a default set beside the form comes too late.
+    $editing = $editing ?? false;
+@endphp
 @php $header_title = 'Create Assessment'; @endphp
 
 @section('style')
@@ -19,7 +25,7 @@
                         <i class="bi bi-clipboard2-check-fill"></i>
                     </div>
                     <div>
-                        <h4 class="mb-0 fw-semibold">Create Assessment</h4>
+                        <h4 class="mb-0 fw-semibold">{{ $editing ? 'Save changes' : 'Create Assessment' }}</h4>
                         <span class="text-muted small">Examination, CAS, evaluation, practical or a combined result</span>
                     </div>
                 </div>
@@ -41,12 +47,19 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('admin.assessment.store') }}" id="assessmentForm">
+            {{-- One form, two jobs. A separate edit blade would be a near
+                 copy of this one, and the two would drift the first time
+                 either was touched. --}}
+            <form method="POST" id="assessmentForm"
+                  action="{{ $editing
+                        ? route('admin.assessment.update', $assessment->id)
+                        : route('admin.assessment.store') }}">
+                @if ($editing) @method('PUT') @endif
                 @csrf
 
                 {{-- The pickers below are visual; these carry the actual values. --}}
-                <input type="hidden" name="type"              id="hiddenType"    value="{{ old('type', 'examination') }}">
-                <input type="hidden" name="grading_system_id" id="hiddenGrading"  value="{{ old('grading_system_id') }}">
+                <input type="hidden" name="type"              id="hiddenType"    value="{{ old('type', $assessment->type?->value ?? 'examination') }}">
+                <input type="hidden" name="grading_system_id" id="hiddenGrading"  value="{{ old('grading_system_id', $assessment->grading_system_id) }}">
                 <input type="hidden" name="scope_mode"        id="hiddenScope"    value="{{ old('scope_mode', 'k12') }}">
 
                 <div class="row g-3">
@@ -195,7 +208,7 @@
 
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">Name <span class="text-danger">*</span></label>
-                                <input type="text" name="name" value="{{ old('name') }}" required
+                                <input type="text" name="name" value="{{ old('name', $assessment->name) }}" required
                                        class="form-control" placeholder="e.g. First Terminal 2082">
                             </div>
 
@@ -212,15 +225,15 @@
                             <div class="mb-0">
                                 <label class="form-label small fw-semibold">Description</label>
                                 <textarea name="description" rows="2" class="form-control"
-                                          placeholder="What this assessment covers.">{{ old('description') }}</textarea>
+                                          placeholder="What this assessment covers.">{{ old('description', $assessment->description) }}</textarea>
                             </div>
                         </div>
 
                         <div class="exam-section">
                             <div class="exam-section-title"><i class="bi bi-calendar-event-fill"></i> Dates</div>
                             {{-- Bikram Sambat, like every date in the system. --}}
-                            <x-bs-date-input name="start_date"  label="Starts"      :value="old('start_date')" />
-                            <x-bs-date-input name="end_date"    label="Ends"        :value="old('end_date')" />
+                            <x-bs-date-input name="start_date"  label="Starts"      :value="old('start_date', $assessment->start_date)" />
+                            <x-bs-date-input name="end_date"    label="Ends"        :value="old('end_date', $assessment->end_date)" />
                             <x-bs-date-input name="result_date" label="Result date" :value="old('result_date')" />
                         </div>
 
@@ -236,22 +249,22 @@
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Theory full</label>
                                     <input type="number" step="0.01" min="0" name="default_theory_full"
-                                           value="{{ old('default_theory_full') }}" class="form-control form-control-sm" placeholder="75">
+                                           value="{{ old('default_theory_full', $assessment->default_theory_full) }}" class="form-control form-control-sm" placeholder="75">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Theory pass</label>
                                     <input type="number" step="0.01" min="0" name="default_theory_pass"
-                                           value="{{ old('default_theory_pass') }}" class="form-control form-control-sm" placeholder="35%">
+                                           value="{{ old('default_theory_pass', $assessment->default_theory_pass) }}" class="form-control form-control-sm" placeholder="35%">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Practical full</label>
                                     <input type="number" step="0.01" min="0" name="default_practical_full"
-                                           value="{{ old('default_practical_full') }}" class="form-control form-control-sm" placeholder="25">
+                                           value="{{ old('default_practical_full', $assessment->default_practical_full) }}" class="form-control form-control-sm" placeholder="25">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small mb-1">Practical pass</label>
                                     <input type="number" step="0.01" min="0" name="default_practical_pass"
-                                           value="{{ old('default_practical_pass') }}" class="form-control form-control-sm" placeholder="40%">
+                                           value="{{ old('default_practical_pass', $assessment->default_practical_pass) }}" class="form-control form-control-sm" placeholder="40%">
                                 </div>
                             </div>
                             <div class="text-muted mt-2" style="font-size:.72rem">

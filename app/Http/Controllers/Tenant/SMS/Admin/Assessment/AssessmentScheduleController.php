@@ -12,6 +12,7 @@ use App\Services\Assessment\EntryService;
 use App\Services\Assessment\ScheduleConflictException;
 use App\Services\Assessment\ScheduleService;
 use App\Services\Assessment\SeatingService;
+use App\Services\Assessment\MarkSchemeService;
 use App\Services\Assessment\SubjectSyncService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -117,6 +118,8 @@ class AssessmentScheduleController extends Controller
                     ->whereNotIn('id', $rows->pluck('subject.subject_id'))
                     ->orderBy('name')->get(['id', 'name', 'code'])
                 : collect(),
+            // The school's own mark schemes, for the picker.
+            'schemes'       => app(MarkSchemeService::class)->library(),
             'canManage'     => $request->user()->can('update', $assessment),
             'canAttend'     => $request->user()->can('enterMarks', $assessment),
         ]);
@@ -377,6 +380,45 @@ class AssessmentScheduleController extends Controller
         return back()->with('success', $out['added'] > 0
             ? 'Subject added to the class and put on this exam.'
             : 'Subject added to the class. It was already on this exam.');
+    }
+
+    /**
+     * Apply one of the school's mark schemes to a class's papers.
+     *
+     * The routine offered exactly two boxes, theory and practical, so an exam
+     * marked out of Theory + Internal + Attendance could not be described at
+     * all. A school's schemes are already written down; this applies them.
+     */
+    public function applyScheme(Request $request, Assessment $assessment, MarkSchemeService $schemes)
+    {
+        $this->authorize('update', $assessment);
+
+        $data = $request->validate([
+            'parts'   => ['required', 'array', 'min:1'],
+            'parts.*' => ['integer'],
+            'class'   => ['nullable', 'integer'],
+            'level'   => ['nullable', 'integer'],
+        ], [], ['parts' => 'mark scheme']);
+
+        $out = $schemes->applyToClass(
+            $assessment,
+            $data['class'] ?? null,
+            $data['level'] ?? null,
+            $data['parts'],
+        );
+
+        if ($out['applied'] === 0) {
+            return back()->with('error',
+                'Nothing changed — every subject here already has marks entered, so its scheme is fixed.');
+        }
+
+        $message = sprintf('Mark scheme applied to %d subject(s).', $out['applied']);
+
+        if ($out['skipped'] !== []) {
+            $message .= ' Left alone because marks are already entered: '.implode(', ', $out['skipped']).'.';
+        }
+
+        return back()->with('success', $message);
     }
 
     public function store(Request $request, Assessment $assessment)

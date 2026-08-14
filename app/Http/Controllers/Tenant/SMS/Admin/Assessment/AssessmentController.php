@@ -126,6 +126,56 @@ class AssessmentController extends Controller
         ]);
     }
 
+    /**
+     * Edit an assessment's own details.
+     *
+     * There was no way to do this at all: a typo in the name, the wrong term,
+     * a date that moved — any of them meant deleting the assessment and
+     * building it again, taking its subjects and any entered marks with it.
+     *
+     * Scope and subjects are NOT edited here. They have their own screens on
+     * the assessment page and the routine, because changing who sits an exam
+     * is a different decision from correcting its name.
+     */
+    public function edit(Assessment $assessment)
+    {
+        $this->authorize('update', $assessment);
+
+        return view('tenant.sms.admin.assessment.create', $this->formData() + [
+            'header_title' => 'Edit — '.$assessment->name,
+            'assessment'   => $assessment,
+            'editing'      => true,
+        ]);
+    }
+
+    public function update(StoreAssessmentRequest $request, Assessment $assessment)
+    {
+        $this->authorize('update', $assessment);
+
+        $before = $assessment->only(['name', 'code', 'exam_term_id', 'start_date', 'end_date']);
+
+        // type is deliberately NOT updated. It decides which engine calculates
+        // the results, and switching it under an assessment that already has
+        // entries would reinterpret marks that were entered under different
+        // rules. Changing the KIND of an exam means making a new one.
+        $assessment->update($request->safe()->except([
+            'class_ids', 'scope_mode', 'sources', 'type',
+        ]));
+
+        $this->audit->record(
+            action: 'config_change',
+            assessment: $assessment,
+            actor: $request->user(),
+            before: $before,
+            after: $assessment->only(['name', 'code', 'exam_term_id', 'start_date', 'end_date']),
+            reason: 'Assessment details edited',
+        );
+
+        return redirect()
+            ->route('admin.assessment.show', $assessment->id)
+            ->with('success', 'Assessment updated.');
+    }
+
     public function store(StoreAssessmentRequest $request)
     {
         $assessment = DB::transaction(function () use ($request) {
