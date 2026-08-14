@@ -801,6 +801,9 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // The branded document a school actually issues, from a design it already
     // made. Reads the frozen ResultVersion, like every other V2 report.
     Route::get('{assessment}/report-card', [$r, 'reportCard'])->whereNumber('assessment')->name('report-card');
+    // Admit cards — the school's existing design, the V2 routine behind it.
+    Route::get('{assessment}/admit-card',  [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentAdmitCardController::class, 'print'])
+        ->whereNumber('assessment')->name('admit-card');
 
     // Supplementary / improvement sittings + the transcript.
     $rt = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentRetakeController::class;

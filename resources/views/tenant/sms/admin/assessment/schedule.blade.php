@@ -184,6 +184,8 @@
             <div class="card-header py-2 fw-semibold small d-flex justify-content-between align-items-center">
                 <span>Full routine ({{ $sessions->count() }} sitting(s))</span>
                 @if ($canManage)
+                    <a href="{{ route('admin.assessment.admit-card', $assessment->id) }}" target="_blank"
+                       class="btn btn-sm btn-outline-dark py-0 me-1">Admit cards</a>
                     <form method="POST" action="{{ route('admin.assessment.schedule.notify', $assessment->id) }}"
                           onsubmit="return confirm('Send the routine to students and their families?');">
                         @csrf
