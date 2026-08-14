@@ -106,6 +106,11 @@ class ReportService
         $subjectRows = AssessmentSubjectResult::where('assessment_id', $assessment->id)
             ->get()->groupBy('student_id');
 
+        // Shaped identically to a frozen row, components included — a
+        // provisional preview that shows a different marksheet from the one
+        // that will be issued is worse than no preview.
+        $components = $this->componentDetail($assessment);
+
         return AssessmentResult::forAssessment($assessment->id)->get()
             ->map(fn (AssessmentResult $r) => [
                 'student_id'       => (int) $r->student_id,
@@ -125,8 +130,23 @@ class ReportService
                     'grade_point' => $s->grade_point,
                     'is_pass'     => $s->is_pass,
                     'status'      => $s->status,
+                    'components'  => $components[$r->student_id][(int) $s->assessment_subject_id] ?? [],
                 ])->values()->all(),
             ]);
+    }
+
+    /**
+     * Per-component marks, indexed [student][subject].
+     *
+     * Deliberately the same derivation the freeze uses. Two copies of "what
+     * does theory/practical look like" is exactly how a provisional marksheet
+     * starts disagreeing with the published one.
+     *
+     * @return array<int,array<int,array<int,array<string,mixed>>>>
+     */
+    private function componentDetail(Assessment $assessment): array
+    {
+        return app(ResultGovernanceService::class)->componentDetailFor($assessment);
     }
 
     /** @param array<int,int> $ids */

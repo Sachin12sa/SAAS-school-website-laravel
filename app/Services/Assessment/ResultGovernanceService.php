@@ -329,6 +329,55 @@ class ResultGovernanceService
     // ── Internals ────────────────────────────────────────────────────────────
 
     /**
+     * Per-component marks, indexed [student][subject].
+     *
+     * Read once for the whole assessment rather than per student: freezing a
+     * 1,200-student exam should not cost a query per child, which is the shape
+     * of defect this module has already had to fix once.
+     *
+     * Absent and exempt carry no number here either — the status travels with
+     * the row so a marksheet prints "AB" rather than a zero that would be
+     * averaged by whoever reads it next.
+     *
+     * @return array<int,array<int,array<int,array<string,mixed>>>>
+     */
+    public function componentDetailFor(Assessment $assessment): array
+    {
+        $names = \App\Models\Assessment\AssessmentComponent::whereIn(
+            'assessment_subject_id',
+            $assessment->subjects()->pluck('id')
+        )->get(['id', 'name', 'component_type', 'full_marks', 'sort_order']);
+
+        if ($names->isEmpty()) {
+            return [];
+        }
+
+        $byId = $names->keyBy('id');
+
+        return \App\Models\Assessment\AssessmentEntry::where('assessment_id', $assessment->id)
+            ->whereNotNull('assessment_component_id')
+            ->get(['student_id', 'assessment_subject_id', 'assessment_component_id', 'obtained', 'status'])
+            ->groupBy('student_id')
+            ->map(fn ($rows) => $rows->groupBy('assessment_subject_id')
+                ->map(fn ($entries) => $entries
+                    ->map(function ($entry) use ($byId) {
+                        $component = $byId[$entry->assessment_component_id] ?? null;
+
+                        return [
+                            'name'       => $component->name ?? 'Component',
+                            'type'       => $component->component_type ?? null,
+                            'obtained'   => $entry->status->expectsValue() ? $entry->obtained : null,
+                            'full_marks' => $component->full_marks ?? null,
+                            'status'     => $entry->status->value,
+                            'sort_order' => $component->sort_order ?? 0,
+                        ];
+                    })
+                    ->sortBy('sort_order')->values()->all())
+                ->all())
+            ->all();
+    }
+
+    /**
      * Run the calculation with a record around it, and refuse to run two at once.
      *
      * The row is written BEFORE the work, so a run that crashes leaves evidence
@@ -461,6 +510,13 @@ class ResultGovernanceService
         $subjectNames = $assessment->subjects()->with('subject:id,name')->get()
             ->mapWithKeys(fn ($s) => [(int) $s->id => $s->subject->name ?? ('Subject #'.$s->subject_id)]);
 
+        // Component detail is frozen with it. A Nepali marksheet reads "Theory
+        // 45/75, Practical 20/25, Total 65/100", and the freeze used to keep
+        // only the total — so a reprint could never show the breakdown it was
+        // originally issued with, and re-deriving it from entries would
+        // contradict the rule that a reprint never recomputes.
+        $components = $this->componentDetailFor($assessment);
+
         $payload = $results->map(fn (AssessmentResult $r) => [
             'student_id'     => (int) $r->student_id,
             'total_obtained' => $r->total_obtained,
@@ -481,6 +537,7 @@ class ResultGovernanceService
                     'grade_point' => $s->grade_point,
                     'is_pass'     => $s->is_pass,
                     'status'      => $s->status,
+                    'components'  => $components[$r->student_id][(int) $s->assessment_subject_id] ?? [],
                 ])->values()->all(),
         ])->all();
 
