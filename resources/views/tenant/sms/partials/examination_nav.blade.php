@@ -97,6 +97,7 @@
         // CAS setup deliberately NOT here — it lives with the rest of CAS.
         $v2Items[] = ['setup', 'bi-sliders', 'Setup', null, [
             ['admin.assessment.setup',     'Result rules & presets', 'admin/assessment/setup'],
+            ['admin.assessment.types',     'Assessment types',       'admin/assessment/setup/types'],
             ['admin.assessment.grading',   'Grading systems',        'admin/assessment/setup/grading-system'],
             ['admin.assessment.templates', 'Report card designs',    'admin/assessment/setup/report-templates'],
         ]];

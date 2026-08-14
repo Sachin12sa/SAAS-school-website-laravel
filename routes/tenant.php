@@ -818,6 +818,13 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // Correction requests: a teacher asks, an authority decides. The queue is
     // a standalone screen because "what is waiting on me?" is a question you
     // ask without having an assessment in mind.
+    // The types a school offers, in its own words.
+    $at = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentTypeController::class;
+    Route::get   ('setup/types',        [$at, 'index'])  ->name('types');
+    Route::post  ('setup/types',        [$at, 'store'])  ->name('types.store');
+    Route::put   ('setup/types/{type}', [$at, 'update']) ->whereNumber('type')->name('types.update');
+    Route::delete('setup/types/{type}', [$at, 'destroy'])->whereNumber('type')->name('types.destroy');
+
     $cr = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentCorrectionController::class;
     Route::get ('corrections',                     [$cr, 'index'])  ->name('corrections');
     Route::post('{assessment}/corrections',        [$cr, 'store'])  ->whereNumber('assessment')->name('corrections.store');

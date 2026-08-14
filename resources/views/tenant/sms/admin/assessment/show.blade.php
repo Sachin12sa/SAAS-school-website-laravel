@@ -38,7 +38,7 @@
                 <span class="asm-badge asm-{{ $current }}">{{ $assessment->status->label() }}</span>
             </div>
             <div class="asm-meta mt-1">
-                {{ $assessment->type->label() }}
+                {{ $assessment->typeLabel() }}
                 @if ($assessment->term) &middot; {{ $assessment->term->name }} @endif
                 @if ($assessment->published_at) &middot; published {{ bs_date($assessment->published_at, 'd M Y') }} @endif
             </div>

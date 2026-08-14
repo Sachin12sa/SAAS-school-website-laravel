@@ -57,7 +57,7 @@
             </td>
 
             <td>
-                <span class="badge bg-primary bg-opacity-10 text-primary">{{ $assessment->type->label() }}</span>
+                <span class="badge bg-primary bg-opacity-10 text-primary">{{ $assessment->typeLabel() }}</span>
             </td>
 
             <td class="small text-muted">{{ $assessment->term->name ?? '—' }}</td>

@@ -28,7 +28,16 @@ class StoreAssessmentRequest extends FormRequest
     {
         return [
             'name'                => ['required', 'string', 'max:150'],
+            // The ENGINE. Still the source of truth for behaviour, and still
+            // validated against code rather than against a table a school can
+            // edit — a row naming an engine that does not exist would be an
+            // assessment nothing could calculate.
             'type'                => ['required', Rule::in(array_column(AssessmentType::cases(), 'value'))],
+            // Which configured row was chosen, so the screen can show the
+            // school's own word for it. Optional: an assessment created
+            // straight from the engine list is still valid.
+            'assessment_type_id'  => ['nullable', 'integer',
+                                        Rule::exists('assessment_types', 'id')->where('tenant_id', tenant('id'))],
             'code'                => ['nullable', 'string', 'max:40'],
             'description'         => ['nullable', 'string', 'max:2000'],
             'exam_term_id'        => ['nullable', 'integer'],

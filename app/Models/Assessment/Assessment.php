@@ -40,7 +40,7 @@ class Assessment extends Model
     ];
 
     protected $fillable = [
-        'tenant_id', 'type', 'name', 'code', 'description',
+        'tenant_id', 'type', 'assessment_type_id', 'name', 'code', 'description',
         'academic_session_id', 'exam_term_id', 'combination_method',
         'parent_assessment_id', 'retake_kind', 'retake_policy',
         'status', 'calculated_at', 'verified_at', 'approved_at', 'published_at',
@@ -204,6 +204,24 @@ class Assessment extends Model
      * filling the queues. Every hub uses this so "current" means the same
      * thing on all of them.
      */
+    /**
+     * The school's own word for this assessment's type.
+     *
+     * Falls back to the engine's built-in label whenever no configured row was
+     * chosen — assessments created before the type table existed, and any row
+     * a school later deleted. A screen that prints nothing because a lookup
+     * missed is worse than one that prints our word for it.
+     */
+    public function typeLabel(): string
+    {
+        return $this->typeSetting?->label ?: $this->type->label();
+    }
+
+    public function typeSetting(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AssessmentTypeSetting::class, 'assessment_type_id');
+    }
+
     public function scopeCurrent(Builder $q): Builder
     {
         return $q->where('is_delete', false)

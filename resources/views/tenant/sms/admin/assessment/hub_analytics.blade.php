@@ -52,7 +52,7 @@
                 <div>
                     <a href="{{ route('admin.assessment.show', $a->id) }}" class="text-decoration-none">{{ $a->name }}</a>
                     <div class="hb-meta">
-                        {{ $a->type->label() }} &middot; {{ $a->status->label() }}
+                        {{ $a->typeLabel() }} &middot; {{ $a->status->label() }}
                         &middot; {{ (int) ($students[$a->id] ?? 0) }} result(s)
                     </div>
                 </div>

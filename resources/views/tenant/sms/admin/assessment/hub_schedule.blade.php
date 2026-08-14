@@ -57,7 +57,7 @@
                 <div class="hb-row d-flex justify-content-between align-items-center gap-2">
                     <div>
                         <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="text-decoration-none">{{ $assessment->name }}</a>
-                        <div class="hb-meta">{{ $assessment->type->label() }} &middot; {{ $assessment->subjects_count }} subject(s)</div>
+                        <div class="hb-meta">{{ $assessment->typeLabel() }} &middot; {{ $assessment->subjects_count }} subject(s)</div>
                     </div>
                     <a href="{{ route('admin.assessment.schedule', $assessment->id) }}"
                        class="btn btn-sm btn-outline-primary py-0">Build routine</a>

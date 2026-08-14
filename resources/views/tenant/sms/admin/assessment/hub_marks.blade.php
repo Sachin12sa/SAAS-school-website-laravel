@@ -73,7 +73,7 @@
                 <div>
                     <a href="{{ route('admin.assessment.show', $a->id) }}" class="fw-semibold text-decoration-none">{{ $a->name }}</a>
                     <div class="hb-meta">
-                        {{ $a->type->label() }}
+                        {{ $a->typeLabel() }}
                         @if ($a->term) &middot; {{ $a->term->name ?? '' }} @endif
                         &middot; {{ $a->status->label() }}
                     </div>

@@ -72,7 +72,7 @@
                                         {{ $a->name }}
                                     </a>
                                     <div class="db-meta">
-                                        {{ $a->type->label() }} &middot; {{ $a->subjects_count }} subject(s)
+                                        {{ $a->typeLabel() }} &middot; {{ $a->subjects_count }} subject(s)
                                         @if ($a->subjects_count === 0)
                                             &middot; <span class="text-warning">no subjects yet</span>
                                         @endif
@@ -131,7 +131,7 @@
                         <li class="list-group-item db-row d-flex justify-content-between">
                             <div>
                                 <a href="{{ route('admin.assessment.show', $a->id) }}" class="text-decoration-none">{{ $a->name }}</a>
-                                <div class="db-meta">{{ $a->type->label() }}</div>
+                                <div class="db-meta">{{ $a->typeLabel() }}</div>
                             </div>
                             <span class="db-meta">{{ bs_date($a->start_date, 'd M Y') }}</span>
                         </li>

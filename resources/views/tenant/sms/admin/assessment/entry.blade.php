@@ -38,7 +38,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
         <div>
             <h5 class="mb-0 fw-bold">Marks Entry</h5>
-            <div class="mk-meta">{{ $assessment->name }} &middot; {{ $assessment->type->label() }}</div>
+            <div class="mk-meta">{{ $assessment->name }} &middot; {{ $assessment->typeLabel() }}</div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('admin.assessment.entry', $assessment->id) }}?all=1"
