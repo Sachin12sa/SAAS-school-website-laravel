@@ -174,11 +174,14 @@ class AssessmentEntryController extends Controller
     {
         $students = $this->rosterPage($request, $assessment, $sectionId, $classId);
 
-        // V1's register showed theory and internal side by side per subject, so
-        // up to two components fit a column. Anything richer than that cannot be
-        // read across a page and keeps its own grid.
-        $simple  = $subjects->filter(fn ($s) => $s->components->count() <= 2)->values();
-        $complex = $subjects->filter(fn ($s) => $s->components->count() > 2)->values();
+        // V1's register showed theory and internal side by side, so two fitted
+        // a column. Applying a school's own mark scheme can legitimately produce
+        // three — Theory + Internal + Attendance is an ordinary Nepali split —
+        // so three fit here too. Beyond that a row cannot be read across a page,
+        // and those subjects keep their own grid rather than being squeezed
+        // into an unreadable one.
+        $simple  = $subjects->filter(fn ($s) => $s->components->count() <= 3)->values();
+        $complex = $subjects->filter(fn ($s) => $s->components->count() > 3)->values();
 
         // One query for the whole grid rather than one per subject. Entries are
         // grouped student → subject → rows, so a cell can find its component.

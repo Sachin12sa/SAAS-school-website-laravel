@@ -509,8 +509,12 @@ class AssessmentWorkflowParityTest extends TestCase
 
     public function test_theory_and_practical_appear_side_by_side_like_v1(): void
     {
-        // V1's register showed Theory and Internal chips per subject with a
-        // cell for each. That is the shape being restored here.
+        // V1's register showed two chips per subject with a cell for each, and
+        // labelled the second one "Internal" whatever it was actually called.
+        // The register now prints each component's REAL name — "Practical" here,
+        // and "Internal" or "Attendance" when a school's own mark scheme says
+        // so. Showing "Internal" above a component named Practical was a label
+        // V1 could afford because its schema had exactly two columns.
         $assessment = $this->make();   // no default → subjects keep 75 + 25
         $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
         $this->createTenantUser($this->tenant, [
@@ -520,9 +524,9 @@ class AssessmentWorkflowParityTest extends TestCase
         $this->actingAs($this->admin)->get($this->url($assessment, '/entry').'?all=1')
             ->assertOk()
             ->assertSee('Theory 75')
-            ->assertSee('Internal 25')
+            ->assertSee('Practical 25')
             // Two components fit a column, so nothing is linked out.
-            ->assertDontSee('have more than two components');
+            ->assertDontSee('their own grid');
     }
 
     public function test_both_components_save_from_the_register(): void
