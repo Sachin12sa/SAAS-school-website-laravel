@@ -498,4 +498,105 @@ class SubjectsPerClassTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('error');
     }
+
+    // ── The ledger reads one class at a time ─────────────────────────────────
+
+    /** Marks + calculates so there is something to put in a ledger. */
+    private function calculatedExam(): Assessment
+    {
+        $assessment = $this->examCovering([$this->classTen, $this->classEleven]);
+        app(SubjectSyncService::class)->sync($assessment);
+
+        foreach ([[$this->classTen, $this->sectionTen], [$this->classEleven, $this->sectionEleven]] as $i => [$classId, $sectionId]) {
+            $student = $this->createTenantUser($this->tenant, [
+                'user_type' => 3, 'class_id' => $classId, 'section_id' => $sectionId,
+                'roll_number' => $i + 1, 'admission_number' => 'ADM-'.($i + 1),
+            ]);
+
+            foreach (AssessmentSubject::where('assessment_id', $assessment->id)->where('class_id', $classId)->get() as $paper) {
+                app(\App\Services\Assessment\EntryService::class)
+                    ->record($paper, $student->id, 60.0, \App\Enums\EntryStatus::Entered, $this->admin);
+            }
+        }
+
+        app(\App\Services\Assessment\CalculationService::class)->calculate($assessment);
+
+        return $assessment;
+    }
+
+    public function test_the_ledger_columns_are_one_classs_papers_not_every_classs(): void
+    {
+        // Without this a six-class exam renders every class's papers as columns
+        // with each row filling only its own — a wide, mostly-blank table that
+        // also ranks children of different classes against each other.
+        $assessment = $this->calculatedExam();
+
+        $data = app(\App\Services\Assessment\AnalyticsService::class)
+            ->detail($assessment, $this->classTen);
+
+        $this->assertEqualsCanonicalizing(
+            ['Accountancy', 'Maths'],
+            $data['subjects']->map(fn ($s) => DB::table('subjects')->where('id', $s->subject_id)->value('name'))->all()
+        );
+
+        // And only that class's students.
+        $this->assertCount(1, $data['rows']);
+        $this->assertSame($this->classTen, (int) $data['rows']->first()['overall']->class_id);
+    }
+
+    public function test_the_ledger_defaults_to_a_class_rather_than_showing_them_all(): void
+    {
+        $assessment = $this->calculatedExam();
+
+        $response = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/'.$assessment->id.'/ledger'))
+            ->assertOk();
+
+        // A ledger of one class is always readable; a ledger of six never is.
+        $this->assertNotNull($response->viewData('classId'));
+        $this->assertCount(2, $response->viewData('subjects'));
+    }
+
+    public function test_the_ledger_export_hands_back_the_class_on_screen(): void
+    {
+        // A ledger narrowed to Class 10 that silently exports six classes is
+        // the kind of surprise that gets pasted into a report unnoticed.
+        $assessment = $this->calculatedExam();
+
+        $csv = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant,
+                'admin/assessment/'.$assessment->id.'/ledger/export?class='.$this->classEleven))
+            ->assertOk()
+            ->streamedContent();
+
+        $this->assertStringContainsString('Physics', $csv);
+        $this->assertStringNotContainsString('Accountancy', $csv);
+        $this->assertStringContainsString('ADM-2', $csv);
+        $this->assertStringNotContainsString('ADM-1,', $csv);
+    }
+
+    public function test_the_export_writes_absent_as_a_word_not_a_zero(): void
+    {
+        // A zero in a spreadsheet gets averaged by whoever opens it next.
+        $assessment = $this->calculatedExam();
+
+        $paper = AssessmentSubject::where('assessment_id', $assessment->id)
+            ->where('class_id', $this->classEleven)
+            ->where('subject_id', $this->subjects['Physics'])
+            ->first();
+
+        $student = User::where('class_id', $this->classEleven)->where('user_type', 3)->first();
+
+        app(\App\Services\Assessment\EntryService::class)
+            ->record($paper, $student->id, null, \App\Enums\EntryStatus::Absent, $this->admin);
+        app(\App\Services\Assessment\CalculationService::class)->calculate($assessment);
+
+        $csv = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant,
+                'admin/assessment/'.$assessment->id.'/ledger/export?class='.$this->classEleven))
+            ->assertOk()
+            ->streamedContent();
+
+        $this->assertStringContainsString('ABSENT', $csv);
+    }
 }

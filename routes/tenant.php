@@ -861,6 +861,9 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::get('ledger/comparative',        [$an, 'comparative'])->name('ledger.comparative');
     Route::get('{assessment}/ledger',          [$an, 'detail'])  ->whereNumber('assessment')->name('ledger');
     Route::get('{assessment}/ledger/analysis', [$an, 'analysis'])->whereNumber('assessment')->name('ledger.analysis');
+    // Every list in this school exports; the ledgers could only be printed.
+    Route::get('{assessment}/ledger/export',   [$an, 'export'])  ->whereNumber('assessment')
+        ->name('ledger.export')->middleware('audit:export,assessment_ledger');
 });
 
 /*

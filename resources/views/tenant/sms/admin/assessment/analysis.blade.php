@@ -19,6 +19,29 @@
 @php $a = $analysis; @endphp
 <div class="container-fluid">
 
+    {{-- A ledger is read one class at a time. Subjects belong to a class, so a
+         six-class exam without this renders every class's papers as columns
+         with each row filling only its own. Hidden for a single-class exam:
+         asking a question with one answer is not a filter. --}}
+    @if ($classes->count() > 1)
+        <form method="GET" class="d-flex align-items-end gap-2 mb-3 no-print">
+            <div>
+                <label class="form-label small fw-semibold text-secondary mb-1">
+                    <i class="bi bi-building me-1"></i>Class
+                </label>
+                <select name="class" class="form-select form-select-sm" style="min-width:200px"
+                        onchange="this.form.submit()">
+                    @foreach ($classes as $class)
+                        <option value="{{ $class->id }}" @selected((int) $classId === (int) $class->id)>
+                            {{ $class->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+        </form>
+    @endif
+
+
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
             <h5 class="mb-0 fw-bold">Result Analysis</h5>

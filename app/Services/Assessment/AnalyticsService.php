@@ -26,21 +26,33 @@ class AnalyticsService
      *
      * @return array{subjects:Collection, rows:Collection}
      */
-    public function detail(Assessment $assessment): array
+    /**
+     * @param  int|null  $classId  narrow to one class of the assessment.
+     *   A ledger is read one class at a time: subjects are per class now, so a
+     *   six-class exam without this produces a table of every class's papers
+     *   with each row filling only its own — eighty columns, mostly blank, and
+     *   students of different classes ranked against each other in one list.
+     */
+    public function detail(Assessment $assessment, ?int $classId = null): array
     {
-        $subjects = $assessment->subjects()->with('subject:id,name')->get();
+        $subjects = $assessment->subjects()
+            ->forClass($classId)
+            ->with('subject:id,name')
+            ->get();
+
+        $results = $this->sortedResults($assessment, $classId);
 
         $subjectResults = AssessmentSubjectResult::where('assessment_id', $assessment->id)
+            ->whereIn('student_id', $results->pluck('student_id'))
             ->get()
             ->groupBy('student_id')
             ->map(fn ($rows) => $rows->keyBy('assessment_subject_id'));
 
-        $rows = $this->sortedResults($assessment)
-            ->map(fn (AssessmentResult $overall) => [
-                'overall'  => $overall,
-                'student'  => $overall->student,
-                'subjects' => $subjectResults[$overall->student_id] ?? collect(),
-            ]);
+        $rows = $results->map(fn (AssessmentResult $overall) => [
+            'overall'  => $overall,
+            'student'  => $overall->student,
+            'subjects' => $subjectResults[$overall->student_id] ?? collect(),
+        ]);
 
         return ['subjects' => $subjects, 'rows' => $rows];
     }
@@ -50,12 +62,14 @@ class AnalyticsService
      *
      * @return array<string,mixed>
      */
-    public function analysis(Assessment $assessment): array
+    public function analysis(Assessment $assessment, ?int $classId = null): array
     {
-        $results  = $this->sortedResults($assessment);
-        $subjects = $assessment->subjects()->with('subject:id,name')->get()->keyBy('id');
+        $results  = $this->sortedResults($assessment, $classId);
+        $subjects = $assessment->subjects()->forClass($classId)->with('subject:id,name')->get()->keyBy('id');
 
-        $subjectRows = AssessmentSubjectResult::where('assessment_id', $assessment->id)->get();
+        $subjectRows = AssessmentSubjectResult::where('assessment_id', $assessment->id)
+            ->whereIn('student_id', $results->pluck('student_id'))
+            ->get();
 
         // Pass rate only where results actually carry a judgement.
         $judged   = $results->whereNotNull('is_pass');
@@ -153,9 +167,13 @@ class AnalyticsService
     // ── Internals ────────────────────────────────────────────────────────────
 
     /** Rank order when ranked; percentage otherwise; unranked/absent last. */
-    private function sortedResults(Assessment $assessment): Collection
+    private function sortedResults(Assessment $assessment, ?int $classId = null): Collection
     {
         return AssessmentResult::forAssessment($assessment->id)
+            // class_id is denormalised onto the result precisely so this can
+            // group without joining users, and so a later transfer does not
+            // re-group a historical result.
+            ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->with('student:id,name,last_name,roll_number,admission_number')
             ->get()
             ->sort(function (AssessmentResult $a, AssessmentResult $b) {

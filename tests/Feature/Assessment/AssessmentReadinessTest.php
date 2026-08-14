@@ -367,18 +367,4 @@ class AssessmentReadinessTest extends TestCase
             ->post($this->url($assessment, '/subjects'), ['subject_id' => $betaSubject])
             ->assertSessionHasErrors('subject_id');
     }
-
-    public function test_the_subject_picker_offers_only_subjects_not_already_added(): void
-    {
-        $assessment = $this->make();
-        AssessmentSubject::create([
-            'assessment_id' => $assessment->id, 'subject_id' => $this->subjectId, 'full_marks' => 100,
-        ]);
-
-        $this->actingAs($this->admin)
-            ->get($this->url($assessment))
-            ->assertOk()
-            // Already on the assessment, so it must not be offered again.
-            ->assertDontSee('value="'.$this->subjectId.'" data-theory-full', false);
-    }
 }

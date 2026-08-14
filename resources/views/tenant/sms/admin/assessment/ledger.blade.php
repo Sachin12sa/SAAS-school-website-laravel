@@ -29,11 +29,40 @@
             <div class="lg-meta">{{ $assessment->name }} &middot; {{ $rows->count() }} student(s) &middot; status {{ $assessment->status->label() }}</div>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('admin.assessment.ledger.analysis', $assessment->id) }}" class="btn btn-sm btn-outline-primary">Result Analysis</a>
+            <a href="{{ route('admin.assessment.ledger.analysis', ['assessment' => $assessment->id, 'class' => $classId]) }}"
+               class="btn btn-sm btn-outline-primary">Result Analysis</a>
+            {{-- Exports the class on screen, not the whole exam. --}}
+            <a href="{{ route('admin.assessment.ledger.export', ['assessment' => $assessment->id, 'class' => $classId]) }}"
+               class="btn btn-sm btn-outline-success">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
             <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">Print</button>
             <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">Back</a>
         </div>
     </div>
+
+
+    {{-- A ledger is read one class at a time. Subjects belong to a class, so a
+         six-class exam without this renders every class's papers as columns
+         with each row filling only its own. Hidden for a single-class exam:
+         asking a question with one answer is not a filter. --}}
+    @if ($classes->count() > 1)
+        <form method="GET" class="d-flex align-items-end gap-2 mb-3 no-print">
+            <div>
+                <label class="form-label small fw-semibold text-secondary mb-1">
+                    <i class="bi bi-building me-1"></i>Class
+                </label>
+                <select name="class" class="form-select form-select-sm" style="min-width:200px"
+                        onchange="this.form.submit()">
+                    @foreach ($classes as $class)
+                        <option value="{{ $class->id }}" @selected((int) $classId === (int) $class->id)>
+                            {{ $class->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+        </form>
+    @endif
 
     <div class="card">
         <div class="table-responsive">

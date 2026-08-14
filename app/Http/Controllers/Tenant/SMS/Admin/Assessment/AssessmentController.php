@@ -18,7 +18,6 @@ use App\Models\Assessment\RemarkRule;
 use App\Models\Assessment\ResultVersion;
 use App\Models\ClassModel;
 use App\Models\ExamTerm;
-use App\Models\Subject;
 use App\Models\GradeScale;
 use App\Services\Assessment\AuditService;
 use App\Services\Assessment\SubjectSyncService;
@@ -201,16 +200,6 @@ class AssessmentController extends Controller
             // What this type still needs, and why. Same source the Calculate
             // guard refuses on, so the checklist and the rule agree.
             'readiness'    => app(\App\Services\Assessment\ReadinessService::class)->check($assessment),
-            // Queried here, not in the blade: the view had its own
-            // Subject::orderBy()->get() with no active/deleted filter.
-            'subjectOptions' => Subject::where('is_delete', 0)
-                                    ->whereNotIn('id', $assessment->subjects->pluck('subject_id'))
-                                    ->orderBy('name')
-                                    ->get(['id', 'name', 'code',
-                                           'theory_full_marks', 'theory_pass_marks',
-                                           'practical_full_marks', 'practical_pass_marks',
-                                           'theory_credit_hour', 'practical_credit_hour',
-                                           'credit_hour', 'calculate_marks']),
             // The school already records which subjects each class studies —
             // offer them rather than making an exam officer retype the list.
             'availableFromClass' => app(\App\Services\Assessment\SubjectSyncService::class)->available($assessment),
