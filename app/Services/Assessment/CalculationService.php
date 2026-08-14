@@ -79,21 +79,38 @@ class CalculationService
         // re-group a historical result.
         $placement = $this->studentPlacement($students);
 
-        DB::transaction(function () use ($assessment, $subjects, $students, $grader, $passRule, $gpaRule, $placement) {
-            foreach ($students as $studentId) {
-                $subjectRows = [];
+        // Every entry for the exam, read ONCE and indexed [student][subject].
+        //
+        // This used to be a query inside the per-subject loop, plus a lazy
+        // ->component on each entry, plus a SELECT-then-write per result row:
+        // 300 students × 12 subjects came to 15,008 queries, and a real school
+        // is four times that. Nothing below touches the database per student.
+        $entriesByStudent = $this->entriesFor($assessment, $students);
 
-                foreach ($subjects as $subject) {
-                    $subjectRows[] = $this->calculateSubject(
-                        $assessment, $subject, $studentId, $grader, $passRule
-                    );
-                }
+        $subjectRowsToWrite = [];
+        $overallRowsToWrite = [];
 
-                $this->calculateOverall(
-                    $assessment, $studentId, $subjectRows, $grader, $passRule, $gpaRule,
-                    $placement[$studentId] ?? ['class_id' => null, 'section_id' => null]
+        foreach ($students as $studentId) {
+            $subjectRows = [];
+
+            foreach ($subjects as $subject) {
+                [$row, $persisted] = $this->calculateSubject(
+                    $assessment, $subject, $studentId, $grader, $passRule,
+                    $entriesByStudent[$studentId][$subject->id] ?? collect(),
                 );
+
+                $subjectRows[]        = $row;
+                $subjectRowsToWrite[] = $persisted;
             }
+
+            $overallRowsToWrite[] = $this->calculateOverall(
+                $assessment, $studentId, $subjectRows, $grader, $passRule, $gpaRule,
+                $placement[$studentId] ?? ['class_id' => null, 'section_id' => null]
+            );
+        }
+
+        DB::transaction(function () use ($subjectRowsToWrite, $overallRowsToWrite) {
+            $this->writeResults($subjectRowsToWrite, $overallRowsToWrite);
         });
 
         // V2 section 15: a corrected source must not leave a combined result
@@ -106,8 +123,10 @@ class CalculationService
     // ── Subject level ────────────────────────────────────────────────────────
 
     /**
-     * @return array<string,mixed> the persisted subject result as a plain row,
-     *                             reused for the overall computation
+     * @param  \Illuminate\Support\Collection<int,AssessmentEntry>  $entries
+     *         this student's entries for this subject, already in memory
+     * @return array{0:array<string,mixed>,1:array<string,mixed>}
+     *         [the row carried into the overall pass, the row to persist]
      */
     private function calculateSubject(
         Assessment $assessment,
@@ -115,11 +134,8 @@ class CalculationService
         int $studentId,
         GradingService $grader,
         ?PassRule $passRule,
+        $entries,
     ): array {
-        $entries = AssessmentEntry::where('assessment_subject_id', $subject->id)
-            ->where('student_id', $studentId)
-            ->get();
-
         $status     = $this->deriveSubjectStatus($entries);
         $fullMarks  = $subject->effectiveFullMarks();
 
@@ -156,20 +172,22 @@ class CalculationService
             'status'                => $status,
         ];
 
-        AssessmentSubjectResult::updateOrCreate(
-            [
-                'assessment_subject_id' => $subject->id,
-                'student_id'            => $studentId,
-            ],
-            $row
-        );
+        // The row to persist, written in bulk by the caller. tenant_id is set
+        // explicitly because an upsert bypasses model events, so HasTenantScope
+        // never gets the chance to stamp it — and an unstamped result row would
+        // be invisible to the school that owns it.
+        $persisted = $row + [
+            'tenant_id'  => $assessment->tenant_id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
 
         // Carried in memory for the overall pass so we do not re-query.
         $row['counts_toward_total'] = (bool) $subject->counts_toward_total;
         $row['counts_toward_gpa']   = (bool) $subject->counts_toward_gpa;
         $row['is_optional']         = (bool) $subject->is_optional;
 
-        return $row;
+        return [$row, $persisted];
     }
 
     /**
@@ -236,6 +254,8 @@ class CalculationService
 
     /**
      * @param  array<int,array<string,mixed>>  $subjectRows
+     * @return array<string,mixed> the row to persist — written in bulk by the
+     *         caller rather than one round trip per student
      */
     private function calculateOverall(
         Assessment $assessment,
@@ -245,7 +265,7 @@ class CalculationService
         ?PassRule $passRule,
         ?GpaRule $gpaRule,
         array $placement = ['class_id' => null, 'section_id' => null],
-    ): void {
+    ): array {
         $counted = array_filter($subjectRows, fn ($r) => $r['counts_toward_total']);
 
         $totalObtained = 0.0;
@@ -283,27 +303,28 @@ class CalculationService
             $gpa = $this->computeGpa($gpaRows, $grader, $gpaRule);
         }
 
-        AssessmentResult::updateOrCreate(
-            [
-                'assessment_id' => $assessment->id,
-                'student_id'    => $studentId,
-            ],
-            [
-                'class_id'            => $placement['class_id'] ?? null,
-                'section_id'          => $placement['section_id'] ?? null,
-                'total_obtained'      => $totalObtained,
-                'total_full_marks'    => $totalFull,
-                'percentage'          => $percentage,
-                'grade'               => $grade,
-                'gpa'                 => $gpa,
-                'is_pass'             => $isPass,
-                'subjects_counted'    => count($counted),
-                'subjects_failed'     => $failed,
-                'subjects_absent'     => $absent,
-                'subjects_incomplete' => $incomplete,
-                'calculated_at'       => now(),
-            ]
-        );
+        // tenant_id explicitly: an upsert bypasses model events, so
+        // HasTenantScope cannot stamp it and the row would belong to nobody.
+        return [
+            'tenant_id'           => $assessment->tenant_id,
+            'assessment_id'       => $assessment->id,
+            'student_id'          => $studentId,
+            'class_id'            => $placement['class_id'] ?? null,
+            'section_id'          => $placement['section_id'] ?? null,
+            'total_obtained'      => $totalObtained,
+            'total_full_marks'    => $totalFull,
+            'percentage'          => $percentage,
+            'grade'               => $grade,
+            'gpa'                 => $gpa,
+            'is_pass'             => $isPass,
+            'subjects_counted'    => count($counted),
+            'subjects_failed'     => $failed,
+            'subjects_absent'     => $absent,
+            'subjects_incomplete' => $incomplete,
+            'calculated_at'       => now(),
+            'created_at'          => now(),
+            'updated_at'          => now(),
+        ];
     }
 
     /**
@@ -367,6 +388,73 @@ class CalculationService
                 'section_id' => $u->section_id !== null ? (int) $u->section_id : null,
             ]])
             ->all();
+    }
+
+    /**
+     * Every entry for this exam, indexed [student_id][assessment_subject_id].
+     *
+     * `component` is eager-loaded because passContext() reads it per entry; a
+     * lazy load there was a query per mark, which is the largest N+1 the module
+     * had.
+     *
+     * @param  array<int,int>  $students
+     * @return array<int,array<int,\Illuminate\Support\Collection>>
+     */
+    private function entriesFor(Assessment $assessment, array $students): array
+    {
+        if ($students === []) {
+            return [];
+        }
+
+        return AssessmentEntry::where('assessment_id', $assessment->id)
+            ->whereIn('student_id', $students)
+            ->with('component')
+            ->get()
+            ->groupBy('student_id')
+            ->map(fn ($rows) => $rows->groupBy('assessment_subject_id')->all())
+            ->all();
+    }
+
+    /**
+     * Write every result row in bulk.
+     *
+     * upsert() rather than updateOrCreate() per student: the unique keys are
+     * the same ones the tables already carry, so a recalculation still
+     * converges instead of duplicating — it just does it in a handful of
+     * statements rather than one per student per subject.
+     *
+     * Chunked because a single statement with thousands of rows exceeds
+     * MySQL's max_allowed_packet on a school-sized exam.
+     *
+     * @param  array<int,array<string,mixed>>  $subjectRows
+     * @param  array<int,array<string,mixed>>  $overallRows
+     */
+    private function writeResults(array $subjectRows, array $overallRows): void
+    {
+        foreach (array_chunk($subjectRows, 500) as $chunk) {
+            AssessmentSubjectResult::upsert(
+                $chunk,
+                ['tenant_id', 'assessment_subject_id', 'student_id'],
+                [
+                    'assessment_id', 'obtained', 'full_marks', 'percentage',
+                    'grade', 'grade_point', 'credit_hours', 'is_pass', 'status',
+                    'updated_at',
+                ],
+            );
+        }
+
+        foreach (array_chunk($overallRows, 500) as $chunk) {
+            AssessmentResult::upsert(
+                $chunk,
+                ['tenant_id', 'assessment_id', 'student_id'],
+                [
+                    'class_id', 'section_id', 'total_obtained', 'total_full_marks',
+                    'percentage', 'grade', 'gpa', 'is_pass',
+                    'subjects_counted', 'subjects_failed', 'subjects_absent',
+                    'subjects_incomplete', 'calculated_at', 'updated_at',
+                ],
+            );
+        }
     }
 
     /** @return array<int,int> */

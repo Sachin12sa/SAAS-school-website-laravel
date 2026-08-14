@@ -91,7 +91,13 @@ class AssessmentSubject extends Model
      */
     public function effectiveFullMarks(): float
     {
-        $fromComponents = (float) $this->components()->sum('full_marks');
+        // Sum in PHP when components are already loaded. This is called once
+        // per student per subject during a calculation, so a SUM() query here
+        // was thousands of round trips on a school-sized exam — and the caller
+        // has always eager-loaded the relation anyway.
+        $fromComponents = $this->relationLoaded('components')
+            ? (float) $this->components->sum('full_marks')
+            : (float) $this->components()->sum('full_marks');
 
         return $fromComponents > 0 ? $fromComponents : (float) $this->full_marks;
     }
