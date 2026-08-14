@@ -342,6 +342,17 @@ class AssessmentScaleTest extends TestCase
         $this->assertScales($this->visit('admin/assessment'), 3, 'The assessment list');
     }
 
+    public function test_the_marks_check_does_not_query_per_student(): void
+    {
+        // The screen that finds problems must not be the slowest in the module.
+        // It reads every entry once and does the rest in memory.
+        $this->assertScales(
+            fn () => app(\App\Services\Assessment\DataQualityService::class)->inspect($this->assessment),
+            3,
+            'The marks check'
+        );
+    }
+
     // ── Import ───────────────────────────────────────────────────────────────
 
     public function test_checking_an_import_file_does_not_query_per_row(): void

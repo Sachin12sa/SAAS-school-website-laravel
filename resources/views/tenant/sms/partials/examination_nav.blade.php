@@ -26,7 +26,7 @@
     $v2Key = match (true) {
         $v2Seg === 'dashboard'                      => 'dashboard',
         $v2Seg === 'marks'                          => 'marks',
-        in_array($v2Seg, ['corrections', 'positions', 'results']) => 'marks',
+        in_array($v2Seg, ['corrections', 'positions', 'results', 'quality']) => 'marks',
         $v2Seg === 'schedule'                       => 'schedule',
         // CAS is its own destination now, not something scattered across
         // Marks, Reports and Setup. Every /evaluation/* screen lights up the
@@ -63,6 +63,7 @@
             ['admin.assessment.marks',       'Marks entry',        'admin/assessment/marks'],
             ['admin.assessment.results',     'Result approval',    'admin/assessment/results'],
             ['admin.assessment.positions',   'Positions',          'admin/assessment/positions'],
+            ['admin.assessment.quality',     'Marks check',        'admin/assessment/quality'],
             ['admin.assessment.corrections', 'Correction requests','admin/assessment/corrections'],
         ]],
 

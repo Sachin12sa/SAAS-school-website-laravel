@@ -884,6 +884,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post  ('{assessment}/schedule/notify',                            [$sc, 'notify'])         ->whereNumber('assessment')->name('schedule.notify');
 
     // Ledgers — Detail, Analysis, Comparative on the V2 result tables.
+    // Marks Check — the look-before-you-publish screen.
+    Route::get('quality', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentQualityController::class, 'index'])
+        ->name('quality');
+
     // Positions — Exam Master's "Generate Position". V2 already ranks inside
     // every calculation; this is the place to read, re-run and print them.
     $po = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentPositionController::class;
