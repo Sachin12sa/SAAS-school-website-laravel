@@ -796,6 +796,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // before subjects were keyed by class, or whose class lists were corrected.
     Route::post  ('{assessment}/subjects/rebuild', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'rebuildSubjects'])
         ->whereNumber('assessment')->name('subjects.rebuild');
+    // Add a missing paper to the CLASS from the routine screen. Writes to
+    // class_subjects, so the timetable and the next exam agree with this one.
+    Route::post  ('{assessment}/subjects/add-to-class', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'addClassSubject'])
+        ->whereNumber('assessment')->name('subjects.add-to-class');
     Route::delete('{assessment}/subjects/{subject}',             [$s, 'destroy'])       ->whereNumber(['assessment','subject'])->name('subjects.destroy');
     Route::post  ('{assessment}/subjects/{subject}/components',  [$s, 'storeComponent'])->whereNumber(['assessment','subject'])->name('subjects.components.store');
 

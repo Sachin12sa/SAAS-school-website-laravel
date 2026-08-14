@@ -75,19 +75,66 @@
                     This assessment has no classes yet — add one on the
                     <a href="{{ route('admin.assessment.show', $assessment->id) }}">assessment page</a> first.
                 </div>
-            @elseif ($canManage && $available->isNotEmpty())
-                <div class="card border-primary mb-3">
-                    <div class="card-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <div>
-                            <span class="fw-semibold small">{{ $available->count() }} subject(s) from this class are not on the assessment yet.</span>
-                            <div class="sch-meta">{{ $available->take(6)->pluck('subject_name')->implode(', ') }}@if ($available->count() > 6) …@endif</div>
+            @else
+                @if ($canManage && $available->isNotEmpty())
+                    <div class="card border-primary mb-3">
+                        <div class="card-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="fw-semibold small">{{ $available->count() }} subject(s) from this class are not on the assessment yet.</span>
+                                <div class="sch-meta">{{ $available->take(6)->pluck('subject_name')->implode(', ') }}@if ($available->count() > 6) …@endif</div>
+                            </div>
+                            <form method="POST" action="{{ route('admin.assessment.subjects.sync', $assessment->id) }}">
+                                @csrf
+                                <button class="btn btn-sm btn-primary">Add them all</button>
+                            </form>
                         </div>
-                        <form method="POST" action="{{ route('admin.assessment.subjects.sync', $assessment->id) }}">
-                            @csrf
-                            <button class="btn btn-sm btn-primary">Add them all</button>
-                        </form>
                     </div>
-                </div>
+                @endif
+
+                {{-- The real case this exists for: building a routine and
+                     spotting that the class is missing a paper. Sending an exam
+                     officer off to Academics → Class Subjects and back is three
+                     screens for one row.
+
+                     It saves to the CLASS, not to this exam alone — so the
+                     timetable, the next exam and this one all agree that the
+                     class studies it. --}}
+                @if ($canManage && $scope && $missingSubjects->isNotEmpty())
+                    <details class="card mb-3">
+                        <summary class="card-body py-2 small fw-semibold" style="cursor:pointer;">
+                            <i class="bi bi-plus-circle me-1"></i>
+                            A paper is missing from {{ $scope->classRoom->name ?? 'this class' }}
+                        </summary>
+                        <div class="card-body border-top py-2">
+                            <form method="POST" action="{{ route('admin.assessment.subjects.add-to-class', $assessment->id) }}"
+                                  class="row g-2 align-items-end">
+                                @csrf
+                                <input type="hidden" name="class_id" value="{{ $scope->class_id }}">
+                                <div class="col-md-8">
+                                    <label class="form-label small mb-1">Subject</label>
+                                    <select name="subject_id" class="form-select form-select-sm" required>
+                                        <option value="">— choose —</option>
+                                        @foreach ($missingSubjects as $option)
+                                            <option value="{{ $option->id }}">
+                                                {{ $option->name }}@if ($option->code) ({{ $option->code }})@endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <button class="btn btn-sm btn-outline-primary w-100">
+                                        Add to the class &amp; this exam
+                                    </button>
+                                </div>
+                            </form>
+                            <div class="sch-meta mt-2">
+                                Its marks come from the subject's own setup. This adds it to
+                                <strong>{{ $scope->classRoom->name ?? 'the class' }}</strong> permanently,
+                                not just to this exam.
+                            </div>
+                        </div>
+                    </details>
+                @endif
             @endif
 
             {{-- (2) The grid — V1's columns, on V2 tables. --}}

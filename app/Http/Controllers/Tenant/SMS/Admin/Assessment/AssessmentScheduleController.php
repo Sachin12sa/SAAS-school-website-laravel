@@ -32,6 +32,7 @@ class AssessmentScheduleController extends Controller
         private ScheduleService $scheduler,
         private SeatingService $seating,
         private EntryService $entries,
+        private \App\Services\Assessment\AuditService $audit,
     ) {}
 
     /**
@@ -101,6 +102,14 @@ class AssessmentScheduleController extends Controller
                                  ->orderBy('name')->get(['id', 'name', 'last_name']),
             // Offered when the assessment has classes but no subjects yet.
             'available'     => app(SubjectSyncService::class)->available($assessment),
+            // Active subjects this class does NOT study — the ones it makes
+            // sense to offer adding. Excluding the ones already on the exam
+            // keeps the list to things that would actually change something.
+            'missingSubjects' => $scope
+                ? \App\Models\Subject::where('is_delete', 0)->where('status', 0)
+                    ->whereNotIn('id', $rows->pluck('subject.subject_id'))
+                    ->orderBy('name')->get(['id', 'name', 'code'])
+                : collect(),
             'canManage'     => $request->user()->can('update', $assessment),
             'canAttend'     => $request->user()->can('enterMarks', $assessment),
         ]);
@@ -300,6 +309,67 @@ class AssessmentScheduleController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    /**
+     * Add a subject to a CLASS from the routine screen, then pull it onto the
+     * exam.
+     *
+     * The escape hatch for the real case: an exam officer building a routine
+     * notices the class is missing a paper. Sending them to Academics → Class
+     * Subjects and back is three screens for one row.
+     *
+     * It writes to `class_subjects`, not to the exam. That is the difference
+     * that matters: the subject genuinely becomes one this class studies, so
+     * the timetable, the next exam and this one all agree. Adding it to the
+     * exam alone would leave the school's own records saying otherwise.
+     */
+    public function addClassSubject(Request $request, Assessment $assessment, SubjectSyncService $sync)
+    {
+        $this->authorize('update', $assessment);
+
+        $data = $request->validate([
+            'class_id'   => ['required', 'integer', \Illuminate\Validation\Rule::exists('classes', 'id')
+                                ->where('tenant_id', tenant('id'))->where('is_delete', 0)],
+            'subject_id' => ['required', 'integer', \Illuminate\Validation\Rule::exists('subjects', 'id')
+                                ->where('tenant_id', tenant('id'))->where('is_delete', 0)],
+            'section_id' => ['nullable', 'integer'],
+        ]);
+
+        // Only a class this exam actually covers — otherwise the routine screen
+        // becomes a way to edit any class in the school.
+        abort_unless(
+            $assessment->scopes()->where('class_id', $data['class_id'])->exists(),
+            403,
+            'That class is not on this assessment.'
+        );
+
+        $sectionId = $data['section_id'] ?? \App\Models\ClassSubjectModel::where('class_id', $data['class_id'])
+            ->where('is_delete', 0)
+            ->whereNotNull('section_id')
+            ->value('section_id');
+
+        \App\Models\ClassSubjectModel::updateOrCreate(
+            [
+                'class_id'   => $data['class_id'],
+                'section_id' => $sectionId,
+                'subject_id' => $data['subject_id'],
+            ],
+            // status 0 is ACTIVE on this table.
+            ['status' => 0, 'is_delete' => 0, 'created_by' => $request->user()->id],
+        );
+
+        $out = $sync->sync($assessment->fresh('scopes'));
+
+        $this->audit->record(
+            action: 'config_change', assessment: $assessment, actor: $request->user(),
+            after: ['class_subject_added' => $data['subject_id'], 'class' => $data['class_id']],
+            reason: 'Subject added to the class from the routine screen',
+        );
+
+        return back()->with('success', $out['added'] > 0
+            ? 'Subject added to the class and put on this exam.'
+            : 'Subject added to the class. It was already on this exam.');
     }
 
     public function store(Request $request, Assessment $assessment)

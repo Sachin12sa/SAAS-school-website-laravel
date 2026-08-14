@@ -335,6 +335,15 @@ class SubjectsPerClassTest extends TestCase
 
     // ── The screens ──────────────────────────────────────────────────────────
 
+    /** The AssessmentSubject id for a class/subject pair on this exam. */
+    private function paperId(Assessment $assessment, int $classId, string $subject): int
+    {
+        return (int) AssessmentSubject::where('assessment_id', $assessment->id)
+            ->where('class_id', $classId)
+            ->where('subject_id', $this->subjects[$subject])
+            ->value('id');
+    }
+
     public function test_the_routine_shows_only_the_chosen_classs_subjects(): void
     {
         $assessment = $this->examCovering([$this->classTen, $this->classEleven]);
@@ -345,10 +354,21 @@ class SubjectsPerClassTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('Accountancy', $html);
-        // Scheduling a paper for a class that does not sit it is the mistake
-        // this filter exists to prevent.
-        $this->assertStringNotContainsString('Physics', $html);
+        // Asserted on the schedulable ROW, not on the subject's name appearing
+        // anywhere on the page. The screen also offers a dropdown of subjects
+        // the class could be given, which legitimately names Physics — a blunt
+        // string match cannot tell the two apart, and the thing that actually
+        // matters is that Physics has no date field for Class 10.
+        $this->assertStringContainsString(
+            'rows['.$this->paperId($assessment, $this->classTen, 'Accountancy').']',
+            $html,
+            "Class 10's own paper is missing from its routine."
+        );
+        $this->assertStringNotContainsString(
+            'rows['.$this->paperId($assessment, $this->classEleven, 'Physics').']',
+            $html,
+            'Class 10 was offered a date for a paper it does not sit.'
+        );
     }
 
     public function test_the_marks_grid_shows_only_the_chosen_classs_subjects(): void
@@ -361,8 +381,17 @@ class SubjectsPerClassTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('Physics', $html);
-        $this->assertStringNotContainsString('Accountancy', $html);
+        // Same reasoning: the subject TAB is what decides whose marks can be
+        // entered here.
+        $this->assertStringContainsString(
+            'subject='.$this->paperId($assessment, $this->classEleven, 'Physics'),
+            $html
+        );
+        $this->assertStringNotContainsString(
+            'subject='.$this->paperId($assessment, $this->classTen, 'Accountancy'),
+            $html,
+            'Class 11 was offered a marks grid for a paper it does not sit.'
+        );
     }
 
     public function test_creating_an_exam_brings_its_subjects_with_it(): void
@@ -405,6 +434,52 @@ class SubjectsPerClassTest extends TestCase
             'Class 11: Maths',
             'Class 11: Physics',
         ], $this->listing($assessment));
+    }
+
+    public function test_adding_a_missing_paper_from_the_routine_saves_it_to_the_class(): void
+    {
+        // The real case: building a routine and spotting the class is short a
+        // paper. It must land in class_subjects, not only on this exam —
+        // otherwise the school's own records say the class does not study it,
+        // and the timetable and the next exam disagree with this one.
+        $assessment = $this->examCovering([$this->classTen]);
+        app(SubjectSyncService::class)->sync($assessment);
+
+        $this->actingAs($this->admin)
+            ->post($this->tenantUrl($this->tenant, 'admin/assessment/'.$assessment->id.'/subjects/add-to-class'), [
+                'class_id'   => $this->classTen,
+                'subject_id' => $this->subjects['Physics'],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('class_subjects', [
+            'class_id'   => $this->classTen,
+            'subject_id' => $this->subjects['Physics'],
+            'status'     => 0,        // active, or it would be invisible again
+            'is_delete'  => 0,
+        ]);
+
+        $this->assertContains('Class 10: Physics', $this->listing($assessment));
+    }
+
+    public function test_a_paper_cannot_be_added_to_a_class_not_on_the_exam(): void
+    {
+        // Otherwise the routine screen becomes a way to edit any class in the
+        // school from inside an exam that has nothing to do with it.
+        $assessment = $this->examCovering([$this->classTen]);
+
+        $this->actingAs($this->admin)
+            ->post($this->tenantUrl($this->tenant, 'admin/assessment/'.$assessment->id.'/subjects/add-to-class'), [
+                'class_id'   => $this->classEleven,
+                'subject_id' => $this->subjects['Accountancy'],
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('class_subjects', [
+            'class_id'   => $this->classEleven,
+            'subject_id' => $this->subjects['Accountancy'],
+        ]);
     }
 
     public function test_an_exam_whose_classes_have_no_subjects_says_so(): void
