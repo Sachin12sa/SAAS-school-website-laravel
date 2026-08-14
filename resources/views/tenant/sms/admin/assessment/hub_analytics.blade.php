@@ -13,13 +13,30 @@
 @endsection
 
 @section('content')
-<div class="container-fluid">
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-            <h5 class="mb-0 fw-bold">Analytics</h5>
-            <small class="text-muted">The three ledgers. Draft assessments are excluded — marks still being typed are not findings.</small>
+<main class="app-main">
+    <div class="app-content-header">
+        <div class="container-fluid">
+            <div class="row align-items-center mb-4">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-warning bg-opacity-10 text-warning d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:46px;height:46px;font-size:1.4rem;">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold vs-page-title">Analytics</h4>
+                            <span class="text-muted small">The three ledgers. Drafts are excluded — marks still being typed are not findings</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <div class="app-content">
+        <div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
+        <div>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.assessment.ledger.comparative') }}" class="btn btn-sm btn-outline-secondary">Comparative ledger</a>
             @if ($hasAiInsight)
@@ -49,5 +66,7 @@
         @endforelse
     </div>
 
-</div>
+        </div>
+    </div>
+</main>
 @endsection

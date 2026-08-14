@@ -40,30 +40,21 @@
         </div>
     </div>
 
-    {{-- Counters. The two middle ones are work queues, so they are highlighted. --}}
+    {{-- Counters, in the house stat-card. The two middle ones are work queues,
+         so they get the attention colours rather than a bespoke highlight. --}}
     <div class="row g-2 mb-3">
-        <div class="col-6 col-md">
-            <div class="db-stat"><div class="n">{{ $c('draft') }}</div><div class="l">Draft</div></div>
-        </div>
-        <div class="col-6 col-md">
-            <div class="db-stat {{ $c('calculated') ? 'is-action' : '' }}">
-                <div class="n">{{ $c('calculated') }}</div><div class="l">Awaiting verification</div>
+        @foreach ([
+            ['Draft',                 $c('draft'),      'blue'],
+            ['Awaiting verification', $c('calculated'), 'amber'],
+            ['Awaiting approval',     $c('verified'),   'amber'],
+            ['Approved',              $c('approved'),   'purple'],
+            ['Published',             $c('published'),  'green'],
+            ['Withheld',              $c('withheld'),   'red'],
+        ] as [$label, $value, $color])
+            <div class="col-6 col-md">
+                <x-stat-card :label="$label" :value="$value" :color="$color" />
             </div>
-        </div>
-        <div class="col-6 col-md">
-            <div class="db-stat {{ $c('verified') ? 'is-action' : '' }}">
-                <div class="n">{{ $c('verified') }}</div><div class="l">Awaiting approval</div>
-            </div>
-        </div>
-        <div class="col-6 col-md">
-            <div class="db-stat"><div class="n">{{ $c('approved') }}</div><div class="l">Approved</div></div>
-        </div>
-        <div class="col-6 col-md">
-            <div class="db-stat"><div class="n">{{ $c('published') }}</div><div class="l">Published</div></div>
-        </div>
-        <div class="col-6 col-md">
-            <div class="db-stat"><div class="n">{{ $c('withheld') }}</div><div class="l">Withheld</div></div>
-        </div>
+        @endforeach
     </div>
 
     <div class="row g-3">

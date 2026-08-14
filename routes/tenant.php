@@ -752,6 +752,8 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
 
     Route::get   ('/',                    [$c, 'index'])  ->name('index');
     Route::get   ('create',               [$c, 'create']) ->name('create');
+    // Every list in the school exports; no V2 screen did until now.
+    Route::match(['get','post'], 'export', [$c, 'export'])->name('export')->middleware('audit:export,assessments');
     Route::post  ('/',                    [$c, 'store'])  ->name('store');
     Route::get   ('{assessment}',         [$c, 'show'])   ->whereNumber('assessment')->name('show');
     Route::delete('{assessment}',         [$c, 'destroy'])->whereNumber('assessment')->name('destroy');

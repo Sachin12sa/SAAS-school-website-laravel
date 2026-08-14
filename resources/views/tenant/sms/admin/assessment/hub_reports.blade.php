@@ -13,12 +13,28 @@
 @endsection
 
 @section('content')
-<div class="container-fluid">
-
-    <div class="mb-3">
-        <h5 class="mb-0 fw-bold">Reports</h5>
-        <small class="text-muted">Marksheets from published results, and a student's full transcript.</small>
+<main class="app-main">
+    <div class="app-content-header">
+        <div class="container-fluid">
+            <div class="row align-items-center mb-4">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:46px;height:46px;font-size:1.4rem;">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold vs-page-title">Reports</h4>
+                            <span class="text-muted small">Marksheets from published results, and a student&#39;s full transcript</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <div class="app-content">
+        <div class="container-fluid">
 
     <div class="row g-3">
         {{-- Marksheets --}}
@@ -91,5 +107,7 @@
         </div>
     </div>
 
-</div>
+        </div>
+    </div>
+</main>
 @endsection

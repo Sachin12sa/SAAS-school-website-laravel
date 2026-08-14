@@ -1,121 +1,132 @@
 @extends('tenant.sms.layouts.app')
 
-@section('style')
-<style>
-    .asm-badge { font-size: .68rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; }
-    .asm-draft      { background:#f1f5f9; color:#475569; }
-    .asm-calculated { background:#eff6ff; color:#1d4ed8; }
-    .asm-verified   { background:#f5f3ff; color:#6d28d9; }
-    .asm-approved   { background:#fffbeb; color:#b45309; }
-    .asm-published  { background:#f0fdf4; color:#15803d; }
-    .asm-withheld   { background:#fef2f2; color:#b91c1c; }
-    .asm-superseded, .asm-cancelled { background:#f1f5f9; color:#94a3b8; }
-    .asm-type { font-size:.68rem; color:#64748b; }
-    .asm-row:hover { background:#f8fafc; }
-</style>
-@endsection
-
 @section('content')
-<div class="container-fluid">
+@php
+    // Same shape every other list in the school uses — the columns array drives
+    // the header, the slot supplies the rows.
+    $canCreate = auth()->user()?->can('create', \App\Models\Assessment\Assessment::class) ?? false;
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-            <h5 class="mb-0 fw-bold">Assessments</h5>
-            <small class="text-muted">Examinations, continuous assessment, evaluation, practicals — all in one place.</small>
-        </div>
-        @can('create', \App\Models\Assessment\Assessment::class)
-            <a href="{{ route('admin.assessment.create') }}" class="btn btn-primary btn-sm">
-                Create Assessment
-            </a>
-        @endcan
-    </div>
+    $columns = ['#', 'Assessment', 'Type', 'Term', 'Dates', 'Subjects', 'Status'];
+    if ($canCreate) { $columns[] = 'Actions'; }
+@endphp
 
-    {{-- Filters --}}
-    <form method="GET" class="card card-body py-2 mb-3">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label small mb-1">Search</label>
-                <input type="text" name="q" value="{{ $filters['q'] ?? '' }}"
-                       class="form-control form-control-sm" placeholder="Assessment name…">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small mb-1">Type</label>
-                <select name="type" class="form-select form-select-sm">
-                    <option value="">All types</option>
-                    @foreach ($types as $value => $label)
-                        <option value="{{ $value }}" @selected(($filters['type'] ?? '') === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small mb-1">Status</label>
-                <select name="status" class="form-select form-select-sm">
-                    <option value="">Any status</option>
-                    @foreach ($statuses as $value => $label)
-                        <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2 d-flex gap-2">
-                {{-- Dates in Bikram Sambat, like every other date field. --}}
-                <x-bs-date-input name="from" :value="$filters['from'] ?? null" compact />
-                <x-bs-date-input name="to" :value="$filters['to'] ?? null" compact />
-                <button class="btn btn-sm btn-outline-primary flex-grow-1">Filter</button>
-                <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-            </div>
-        </div>
-    </form>
+<x-data-table
+    title="Assessments"
+    :rows="$assessments"
+    :columns="$columns"
+    :search-url="route('admin.assessment.index')"
+    :export-url="route('admin.assessment.export')"
+    :create-url="$canCreate ? route('admin.assessment.create') : null"
+    create-text="Create Assessment"
+    create-icon="bi-clipboard2-plus-fill"
+    create-color="primary"
+    empty-msg="No assessments found"
+    :search-fields="[
+        ['name' => 'q', 'label' => 'Assessment Name', 'icon' => 'bi-search', 'placeholder' => 'Search by name...'],
+        [
+            'name' => 'type', 'label' => 'Type', 'type' => 'select', 'icon' => 'bi-grid-3x3-gap',
+            'options' => $types, 'placeholder' => '-- All Types --',
+        ],
+        [
+            'name' => 'status', 'label' => 'Status', 'type' => 'select', 'icon' => 'bi-flag',
+            'options' => $statuses, 'placeholder' => '-- All Status --',
+        ],
+        [
+            'name' => 'term', 'label' => 'Term', 'type' => 'select', 'icon' => 'bi-calendar3',
+            'options' => $termOptions, 'placeholder' => '-- All Terms --',
+        ],
+        ['name' => 'from', 'label' => 'Starts From', 'type' => 'bsdate', 'icon' => 'bi-calendar-event'],
+        ['name' => 'to',   'label' => 'Starts Before', 'type' => 'bsdate', 'icon' => 'bi-calendar-event'],
+    ]">
 
-    <div class="card">
-        <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Assessment</th>
-                        <th>Term</th>
-                        <th>Dates</th>
-                        <th>Status</th>
-                        <th class="text-end">&nbsp;</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @forelse ($assessments as $assessment)
-                    <tr class="asm-row">
-                        <td>
-                            <a href="{{ route('admin.assessment.show', $assessment->id) }}"
-                               class="fw-semibold text-decoration-none">{{ $assessment->name }}</a>
-                            <div class="asm-type">{{ $assessment->type->label() }}</div>
-                        </td>
-                        <td class="small text-muted">{{ $assessment->term->name ?? '—' }}</td>
-                        <td class="small text-muted">
-                            {{ bs_date($assessment->start_date, 'd M Y') }}
-                            @if ($assessment->end_date) &ndash; {{ bs_date($assessment->end_date, 'd M Y') }} @endif
-                        </td>
-                        <td>
-                            <span class="asm-badge asm-{{ $assessment->status->value }}">
-                                {{ $assessment->status->label() }}
-                            </span>
-                        </td>
-                        <td class="text-end">
-                            <a href="{{ route('admin.assessment.show', $assessment->id) }}"
-                               class="btn btn-sm btn-outline-secondary">Open</a>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
-                            No assessments yet.
-                            @can('create', \App\Models\Assessment\Assessment::class)
-                                <a href="{{ route('admin.assessment.create') }}">Create the first one</a>.
-                            @endcan
-                        </td>
-                    </tr>
-                @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
+    @foreach ($assessments as $key => $assessment)
+        <tr class="align-middle">
+            <td class="ps-4 text-muted small">
+                {{ $assessments->firstItem() + $key }}
+            </td>
 
-    <div class="mt-3">{{ $assessments->links() }}</div>
-</div>
+            <td>
+                <a href="{{ route('admin.assessment.show', $assessment->id) }}"
+                   class="fw-semibold text-decoration-none">{{ $assessment->name }}</a>
+                @if ($assessment->entryIsLocked())
+                    <i class="bi bi-lock-fill text-muted ms-1" title="Mark entry closed"></i>
+                @endif
+                @if ($assessment->description)
+                    <div class="text-muted" style="font-size:.72rem">{{ Str::limit($assessment->description, 60) }}</div>
+                @endif
+            </td>
+
+            <td>
+                <span class="badge bg-primary bg-opacity-10 text-primary">{{ $assessment->type->label() }}</span>
+            </td>
+
+            <td class="small text-muted">{{ $assessment->term->name ?? '—' }}</td>
+
+            <td class="small text-muted">
+                {{ bs_date($assessment->start_date, 'd M Y') }}
+                @if ($assessment->end_date)
+                    <div style="font-size:.72rem">to {{ bs_date($assessment->end_date, 'd M Y') }}</div>
+                @endif
+            </td>
+
+            <td class="text-center">
+                <span class="badge bg-secondary bg-opacity-10 text-secondary">
+                    {{ $assessment->subjects_count }}
+                </span>
+            </td>
+
+            <td>
+                {{-- Lifecycle stage, in the house badge style. --}}
+                @php
+                    $tone = match ($assessment->status->value) {
+                        'draft'      => 'secondary',
+                        'calculated' => 'info',
+                        'verified'   => 'primary',
+                        'approved'   => 'warning',
+                        'published'  => 'success',
+                        'withheld'   => 'danger',
+                        default      => 'secondary',
+                    };
+                @endphp
+                <span class="badge bg-{{ $tone }} bg-opacity-10 text-{{ $tone }}">
+                    {{ $assessment->status->label() }}
+                </span>
+            </td>
+
+            @if ($canCreate)
+                <td class="text-center pe-4">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            Actions
+                        </button>
+                        {{-- A dropdown rather than a row of buttons: an assessment
+                             has eight or nine useful destinations and a row of them
+                             pushes the table sideways. --}}
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" href="{{ route('admin.assessment.show', $assessment->id) }}">
+                                <i class="bi bi-eye me-2"></i>Open</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.assessment.entry', $assessment->id) }}">
+                                <i class="bi bi-pencil-square me-2"></i>Marks register</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.assessment.schedule', $assessment->id) }}">
+                                <i class="bi bi-calendar-week me-2"></i>Schedule</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.assessment.ledger', $assessment->id) }}">
+                                <i class="bi bi-journal-text me-2"></i>Ledger</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.assessment.marksheet', $assessment->id) }}">
+                                <i class="bi bi-file-earmark-text me-2"></i>Marksheets</a></li>
+                            <li><a class="dropdown-item" target="_blank"
+                                   href="{{ route('admin.assessment.report-card', $assessment->id) }}">
+                                <i class="bi bi-printer me-2"></i>Report cards</a></li>
+                            <li><a class="dropdown-item" target="_blank"
+                                   href="{{ route('admin.assessment.admit-card', $assessment->id) }}">
+                                <i class="bi bi-person-vcard me-2"></i>Admit cards</a></li>
+                        </ul>
+                    </div>
+                </td>
+            @endif
+        </tr>
+    @endforeach
+
+</x-data-table>
 @endsection

@@ -105,6 +105,13 @@
                                                 </option>
                                             @endforeach
                                         </select>
+                                    @elseif(($field['type'] ?? 'text') === 'bsdate')
+                                        {{-- Bikram Sambat filter. The component shows B.S. and
+                                             submits A.D. under the same name, so a controller
+                                             filtering on a date column needs no change. Schools
+                                             here think in B.S.; a browser picker asks them to
+                                             convert in their head. --}}
+                                        <x-bs-date-input :name="$field['name']" :value="request($field['name'])" compact />
                                     @elseif(($field['type'] ?? 'text') === 'date')
                                         <input type="date" name="{{ $field['name'] }}"
                                             value="{{ request($field['name']) }}" class="form-control">
