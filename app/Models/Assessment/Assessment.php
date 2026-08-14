@@ -257,12 +257,13 @@ class Assessment extends Model
      * exam attendance so the three can never disagree about who is in the room.
      */
     /**
+     * @param  int|null  $classId    narrow to one of the scoped classes.
      * @param  int|null  $sectionId  narrow to one section of the scoped classes.
      *   V1's marks register had this filter and V2 did not, so entering marks
      *   for section A of a 120-student class meant scrolling past the other
      *   eighty. It narrows the LIST only — it never widens the roster.
      */
-    public function enrolledStudents(?int $sectionId = null): \Illuminate\Support\Collection
+    public function enrolledStudents(?int $sectionId = null, ?int $classId = null): \Illuminate\Support\Collection
     {
         $scopes = $this->relationLoaded('scopes') ? $this->scopes : $this->scopes()->get();
         if ($scopes->isEmpty()) {
@@ -272,6 +273,9 @@ class Assessment extends Model
         return \App\Models\User::where('user_type', 3)
             ->where('is_delete', 0)
             ->when($sectionId, fn ($q) => $q->where('section_id', $sectionId))
+            // Both filters NARROW the scoped roster; neither can add a student
+            // the assessment does not already cover.
+            ->when($classId, fn ($q) => $q->where('class_id', $classId))
             ->where(function ($q) use ($scopes) {
                 foreach ($scopes as $scope) {
                     $q->orWhere(function ($inner) use ($scope) {

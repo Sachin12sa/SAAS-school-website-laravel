@@ -46,47 +46,29 @@
             @if (session('success')) <div class="alert alert-success py-2">{{ session('success') }}</div> @endif
             @if (session('error'))   <div class="alert alert-danger py-2">{{ session('error') }}</div>   @endif
 
-            {{-- (1) Selector — V1's shape: choose the class, then the grid appears. --}}
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
-                    <i class="bi bi-funnel-fill text-primary"></i>
-                    <h6 class="mb-0 fw-semibold">Select Class</h6>
+            {{-- Exam → Class → Section → Load: the same component the marks
+                 screens use, so all three work the same way. --}}
+            <x-exam.selector
+                :action="route('admin.assessment.schedule', $assessment->id)"
+                :classes="$classes"
+                :sections="$sections"
+                :class-id="$classId"
+                :section-id="$sectionId"
+                title="Select Class"
+                load-text="Load Subjects" />
+
+            @if ($halls->isNotEmpty() && $canManage)
+                <div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+                    <label class="form-label small mb-0 text-muted">Hall for all rows</label>
+                    <select id="quickHall" class="form-select form-select-sm" style="max-width:220px"
+                            onchange="applyHallToAll(this.value)">
+                        <option value="">— set each row individually —</option>
+                        @foreach ($halls as $hall)
+                            <option value="{{ $hall->id }}">{{ $hall->hall_no }} ({{ $hall->no_of_seats }} seats)</option>
+                        @endforeach
+                    </select>
                 </div>
-                <div class="card-body bg-light bg-opacity-50">
-                    <form method="GET" class="row g-3 align-items-end">
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-secondary">
-                                <i class="bi bi-building me-1"></i>Class <span class="text-danger">*</span>
-                            </label>
-                            <select name="scope" class="form-select" onchange="this.form.submit()">
-                                @forelse ($scopes as $option)
-                                    <option value="{{ $option->id }}" @selected($scope && $scope->id === $option->id)>
-                                        {{ $option->classRoom->name ?? ('Class #'.$option->class_id) }}@if ($option->section_id) — section @endif
-                                    </option>
-                                @empty
-                                    <option value="">— no classes on this assessment —</option>
-                                @endforelse
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-secondary">
-                                <i class="bi bi-diagram-3 me-1" style="color:#7c3aed;"></i>Hall for all rows
-                                <span class="text-muted" style="font-size:.7rem;">(quick fill)</span>
-                            </label>
-                            <select id="quickHall" class="form-select" onchange="applyHallToAll(this.value)">
-                                <option value="">— set each row individually —</option>
-                                @foreach ($halls as $hall)
-                                    <option value="{{ $hall->id }}">{{ $hall->hall_no }} ({{ $hall->no_of_seats }} seats)</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4 sch-meta">
-                            One save writes the whole routine. A subject left blank is simply not
-                            scheduled yet; a clash is reported on its own row.
-                        </div>
-                    </form>
-                </div>
-            </div>
+            @endif
 
             @if ($scopes->isEmpty())
                 <div class="alert alert-warning py-2">

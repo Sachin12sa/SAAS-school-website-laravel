@@ -51,40 +51,21 @@
             @if (session('success')) <div class="alert alert-success py-2">{{ session('success') }}</div> @endif
             @if (session('error'))   <div class="alert alert-danger py-2">{{ session('error') }}</div>   @endif
 
-            {{-- (1) Selector — V1's shape. --}}
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header border-bottom d-flex align-items-center gap-2 py-3">
-                    <i class="bi bi-funnel-fill text-primary"></i>
-                    <h6 class="mb-0 fw-semibold">Search Marks Register</h6>
-                </div>
-                <div class="card-body bg-light bg-opacity-50">
-                    <form method="GET" class="row g-3 align-items-end">
-                        <input type="hidden" name="all" value="1">
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-secondary">
-                                <i class="bi bi-diagram-3 me-1" style="color:#7c3aed;"></i>Section
-                                <span class="text-muted" style="font-size:.7rem;">(optional)</span>
-                            </label>
-                            <select name="section" class="form-select" onchange="this.form.submit()">
-                                <option value="">— All Sections —</option>
-                                @foreach ($sections as $s)
-                                    <option value="{{ $s->id }}" @selected((int) $sectionId === (int) $s->id)>Section {{ $s->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-semibold small text-secondary">
-                                <i class="bi bi-view-list me-1"></i>Layout
-                            </label>
-                            <a href="{{ route('admin.assessment.entry', $assessment->id) }}"
-                               class="btn btn-outline-secondary w-100">One subject at a time</a>
-                        </div>
-                        <div class="col-md-4 me-meta">
-                            A blank cell stays "not entered" — it never becomes a zero.
-                            An over-maximum mark is refused on its own cell.
-                        </div>
-                    </form>
-                </div>
+            {{-- Exam → Class → Section → Load, the same component every other
+                 work screen in Examination uses. --}}
+            <x-exam.selector
+                :action="route('admin.assessment.entry', $assessment->id)"
+                :classes="$classes"
+                :sections="$sections"
+                :class-id="$classId"
+                :section-id="$sectionId"
+                title="Search Marks Register"
+                load-text="Load Students"
+                :hidden="['all' => 1]" />
+
+            <div class="d-flex justify-content-end mb-3">
+                <a href="{{ route('admin.assessment.entry', $assessment->id) }}"
+                   class="btn btn-sm btn-outline-secondary">One subject at a time</a>
             </div>
 
             @if ($locked)

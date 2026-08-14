@@ -66,9 +66,10 @@ class AssessmentEntryController extends Controller
         // user may enter, so a teacher's "all" is only their own papers — the
         // mode changes the layout, never the authorization.
         $sectionId = $request->integer('section') ?: null;
+        $classId   = $request->integer('class') ?: null;
 
         if ($request->boolean('all')) {
-            return $this->allSubjects($request, $assessment, $subjects, $sectionId);
+            return $this->allSubjects($request, $assessment, $subjects, $sectionId, $classId);
         }
 
         $subject = $request->filled('subject')
@@ -79,7 +80,7 @@ class AssessmentEntryController extends Controller
         // probing ids should not learn which subjects exist in the assessment.
         abort_if($subject === null, 404);
 
-        $students = $assessment->enrolledStudents($sectionId);
+        $students = $assessment->enrolledStudents($sectionId, $classId);
 
         // Existing values keyed [student][component-or-0] so the blade can read
         // a cell without another query per row.
@@ -100,8 +101,10 @@ class AssessmentEntryController extends Controller
             'locked'       => $assessment->isLockedForEntry(),
             'canEnter'     => $request->user()->can('enterMarks', $assessment),
             'progress'     => $this->entries->progress($assessment, $subject->id),
-            'sections'     => $this->sectionsFor($assessment),
+            'sections'     => $this->sectionsFor($assessment, $classId),
             'sectionId'    => $sectionId,
+            'classes'      => $this->classesFor($assessment),
+            'classId'      => $classId,
         ]);
     }
 
@@ -113,9 +116,9 @@ class AssessmentEntryController extends Controller
      * one cell, so those are linked out to their own grid rather than being
      * flattened into a number that means nothing.
      */
-    private function allSubjects(Request $request, Assessment $assessment, $subjects, ?int $sectionId = null)
+    private function allSubjects(Request $request, Assessment $assessment, $subjects, ?int $sectionId = null, ?int $classId = null)
     {
-        $students = $assessment->enrolledStudents($sectionId);
+        $students = $assessment->enrolledStudents($sectionId, $classId);
 
         // V1's register showed theory and internal side by side per subject, so
         // up to two components fit a column. Anything richer than that cannot be
@@ -140,9 +143,21 @@ class AssessmentEntryController extends Controller
             'statuses'     => EntryStatus::options(),
             'locked'       => $assessment->isLockedForEntry(),
             'canEnter'     => $request->user()->can('enterMarks', $assessment),
-            'sections'     => $this->sectionsFor($assessment),
+            'sections'     => $this->sectionsFor($assessment, $classId),
             'sectionId'    => $sectionId,
+            'classes'      => $this->classesFor($assessment),
+            'classId'      => $classId,
         ]);
+    }
+
+    /** The classes this assessment covers — never the whole school. */
+    private function classesFor(Assessment $assessment)
+    {
+        $ids = $assessment->scopes->pluck('class_id')->filter()->unique();
+
+        return $ids->isEmpty()
+            ? collect()
+            : \App\Models\ClassModel::whereIn('id', $ids)->orderBy('id')->get(['id', 'name']);
     }
 
     /**
@@ -152,9 +167,14 @@ class AssessmentEntryController extends Controller
      * section that has nobody in this assessment and conclude the roster is
      * broken.
      */
-    private function sectionsFor(Assessment $assessment)
+    private function sectionsFor(Assessment $assessment, ?int $classId = null)
     {
         $classIds = $assessment->scopes->pluck('class_id')->filter()->unique();
+
+        // Narrowed to one class, only that class's sections are offerable.
+        if ($classId !== null) {
+            $classIds = $classIds->intersect([$classId]);
+        }
 
         if ($classIds->isEmpty()) {
             return collect();
