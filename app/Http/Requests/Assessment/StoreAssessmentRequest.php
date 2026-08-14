@@ -61,6 +61,15 @@ class StoreAssessmentRequest extends FormRequest
             // Scope — which classes sit it.
             'class_ids'   => ['nullable', 'array'],
             'class_ids.*' => ['integer'],
+
+            // K-12 / Higher Education / Both / Choose classes. A convenience
+            // over the class list, not a separate concept.
+            'scope_mode'  => ['nullable', 'in:k12,higher_ed,both,custom'],
+
+            // Combined weightages, built on this form as V1 did.
+            'sources'                   => ['nullable', 'array'],
+            'sources.*.assessment_id'   => ['nullable', 'integer'],
+            'sources.*.weight'          => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }
 

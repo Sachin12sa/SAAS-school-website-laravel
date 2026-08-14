@@ -116,18 +116,18 @@ class AssessmentEntryController extends Controller
     {
         $students = $assessment->enrolledStudents($sectionId);
 
-        // One column needs one number. A subject with a single component (a
-        // theory-only paper) still qualifies; only a genuine split does not.
-        $simple  = $subjects->filter(fn ($s) => $s->components->count() <= 1)->values();
-        $complex = $subjects->filter(fn ($s) => $s->components->count() > 1)->values();
+        // V1's register showed theory and internal side by side per subject, so
+        // up to two components fit a column. Anything richer than that cannot be
+        // read across a page and keeps its own grid.
+        $simple  = $subjects->filter(fn ($s) => $s->components->count() <= 2)->values();
+        $complex = $subjects->filter(fn ($s) => $s->components->count() > 2)->values();
 
-        // One query for the whole grid rather than one per subject. Marks live
-        // on the component when a subject has one, and on the subject when it
-        // has none, so both are loaded and keyed by subject.
+        // One query for the whole grid rather than one per subject. Entries are
+        // grouped student → subject → rows, so a cell can find its component.
         $existing = AssessmentEntry::whereIn('assessment_subject_id', $simple->pluck('id'))
             ->get()
             ->groupBy('student_id')
-            ->map(fn ($rows) => $rows->keyBy('assessment_subject_id'));
+            ->map(fn ($rows) => $rows->groupBy('assessment_subject_id'));
 
         return view('tenant.sms.admin.assessment.entry_all', [
             'header_title' => 'Marks Register — '.$assessment->name,
@@ -187,8 +187,8 @@ class AssessmentEntryController extends Controller
         foreach ($cells as $studentId => $row) {
             foreach ($row as $subjectId => $cell) {
                 $subject = $subjects[(int) $subjectId] ?? null;
-                if (! $subject || $subject->components->count() > 1) {
-                    continue;   // genuinely split subjects use their own grid
+                if (! $subject || $subject->components->count() > 2) {
+                    continue;   // richer subjects use their own grid
                 }
 
                 if (! $request->user()->can('enterMarksForSubject', $subject)) {
@@ -196,25 +196,34 @@ class AssessmentEntryController extends Controller
                     continue;
                 }
 
-                $value  = $cell['value'] ?? null;
-                $status = ($cell['status'] ?? '') !== ''
-                    ? EntryStatus::from($cell['status'])
-                    : (($value === null || $value === '') ? EntryStatus::NotEntered : EntryStatus::Entered);
+                // A component-less subject posts one `value`; a subject with
+                // components posts c{componentId} per cell, exactly as the
+                // per-subject grid does — so both screens write the same shape.
+                $targets = $subject->components->isEmpty()
+                    ? ['value' => $subject]
+                    : $subject->components->mapWithKeys(fn ($c) => ['c'.$c->id => $c])->all();
 
-                try {
-                    // Record against the single component when there is one —
-                    // that is where the mark actually belongs, and the maximum
-                    // guard reads its full_marks.
-                    $this->entries->record(
-                        $subject->components->first() ?: $subject,
-                        (int) $studentId,
-                        $status->expectsValue() ? (float) $value : null,
-                        $status,
-                        $request->user(),
-                    );
-                    $saved++;
-                } catch (\App\Services\Assessment\EntryException $e) {
-                    $errors[] = ($subject->subject->name ?? 'Subject').': '.$e->getMessage();
+                $statusRaw = $cell['status'] ?? '';
+
+                foreach ($targets as $key => $target) {
+                    $value = $cell[$key] ?? null;
+
+                    $status = $statusRaw !== ''
+                        ? EntryStatus::from($statusRaw)
+                        : (($value === null || $value === '') ? EntryStatus::NotEntered : EntryStatus::Entered);
+
+                    try {
+                        $this->entries->record(
+                            $target,
+                            (int) $studentId,
+                            $status->expectsValue() ? (float) $value : null,
+                            $status,
+                            $request->user(),
+                        );
+                        $saved++;
+                    } catch (\App\Services\Assessment\EntryException $e) {
+                        $errors[] = ($subject->subject->name ?? 'Subject').': '.$e->getMessage();
+                    }
                 }
             }
         }

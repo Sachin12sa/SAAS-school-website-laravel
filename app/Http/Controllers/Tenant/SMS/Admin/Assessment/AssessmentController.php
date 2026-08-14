@@ -77,16 +77,14 @@ class AssessmentController extends Controller
     public function store(StoreAssessmentRequest $request)
     {
         $assessment = DB::transaction(function () use ($request) {
-            $assessment = Assessment::create($request->safe()->except('class_ids') + [
-                'created_by' => $request->user()->id,
-            ]);
+            $assessment = Assessment::create(
+                $request->safe()->except(['class_ids', 'scope_mode', 'sources']) + [
+                    'created_by' => $request->user()->id,
+                ]
+            );
 
-            foreach ($request->input('class_ids', []) as $classId) {
-                AssessmentScope::create([
-                    'assessment_id' => $assessment->id,
-                    'class_id'      => (int) $classId,
-                ]);
-            }
+            $this->applyScope($assessment, $request);
+            $this->applySources($assessment, $request);
 
             return $assessment;
         });
@@ -170,6 +168,67 @@ class AssessmentController extends Controller
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     /**
+     * Which classes the assessment covers.
+     *
+     * "K-12", "Higher Education" and "Both" are conveniences over the same
+     * thing — a list of classes — rather than a separate concept, so nothing
+     * downstream has to know which button was pressed. Ticked classes always
+     * win: a school that starts from a group and then adjusts should get what
+     * it ticked, not the group.
+     */
+    private function applyScope(Assessment $assessment, Request $request): void
+    {
+        $chosen = array_filter(array_map('intval', $request->input('class_ids', [])));
+
+        if ($chosen === []) {
+            $chosen = match ($request->input('scope_mode', 'k12')) {
+                // Every class is K-12 in this schema; Higher Education is
+                // modelled as programs/levels, not classes, so an HE-only
+                // assessment starts empty and is scoped on its own page.
+                'k12', 'both' => ClassModel::getClass()->pluck('id')->all(),
+                default       => [],
+            };
+        }
+
+        foreach (array_unique($chosen) as $classId) {
+            AssessmentScope::create([
+                'assessment_id' => $assessment->id,
+                'class_id'      => (int) $classId,
+            ]);
+        }
+    }
+
+    /**
+     * Source assessments for a combined type, straight from the create form.
+     *
+     * V1 built weightages on the exam form and V2 made you save first and then
+     * find a separate screen. Ignored for every other type — a combined
+     * configuration on a terminal exam would be meaningless.
+     */
+    private function applySources(Assessment $assessment, Request $request): void
+    {
+        if ($assessment->type !== AssessmentType::Combined) {
+            return;
+        }
+
+        foreach ($request->input('sources', []) as $row) {
+            $sourceId = (int) ($row['assessment_id'] ?? 0);
+            $weight   = (float) ($row['weight'] ?? 0);
+
+            // Self-reference is the simplest cycle there is.
+            if ($sourceId <= 0 || $sourceId === (int) $assessment->id || $weight <= 0) {
+                continue;
+            }
+
+            \App\Models\Assessment\AssessmentSource::create([
+                'assessment_id'        => $assessment->id,
+                'source_assessment_id' => $sourceId,
+                'weight'               => $weight,
+            ]);
+        }
+    }
+
+    /**
      * Ask the policy once, in one place, instead of scattering @can checks
      * through the blade. Keeps the button row honest about state as well as role.
      *
@@ -200,6 +259,14 @@ class AssessmentController extends Controller
             'gpaRules'     => GpaRule::orderBy('name')->get(),
             'rankingRules' => RankingRule::orderBy('name')->get(),
             'remarkRules'  => RemarkRule::orderBy('name')->get(),
+            // Candidates for a combined assessment. A combined one cannot be a
+            // source of itself or of another combined, or the graph cycles.
+            'sourceOptions' => Assessment::active()
+                ->where('type', '!=', AssessmentType::Combined->value)
+                ->orderByDesc('id')
+                ->get(['id', 'name'])
+                ->map(fn ($a) => ['id' => $a->id, 'name' => $a->name])
+                ->values(),
         ];
     }
 }
