@@ -65,7 +65,7 @@ class AssessmentScheduleController extends Controller
         // class by SubjectSyncService, not retyped.
         $bySubject = $sessions->keyBy('assessment_subject_id');
 
-        $rows = $assessment->subjects()->with('subject:id,name')->orderBy('sort_order')->get()
+        $rows = $assessment->subjects()->with(['subject:id,name', 'components'])->orderBy('sort_order')->get()
             ->map(fn ($subject) => [
                 'subject' => $subject,
                 'name'    => $subject->subject->name ?? ('Subject #'.$subject->subject_id),
@@ -105,13 +105,18 @@ class AssessmentScheduleController extends Controller
         $errors = [];
 
         foreach ($rows as $subjectId => $row) {
-            // A row left blank is simply not scheduled yet — not an error.
-            if (($row['session_date'] ?? '') === '' || ($row['starts_at'] ?? '') === '' || ($row['ends_at'] ?? '') === '') {
+            $subject = $assessment->subjects()->with('components')->find((int) $subjectId);
+            if (! $subject) {
                 continue;
             }
 
-            $subject = $assessment->subjects()->find((int) $subjectId);
-            if (! $subject) {
+            // Marks first, and independently of the date: a school often sets
+            // the mark scheme before the timetable is agreed, and skipping the
+            // row would silently discard what they typed.
+            $this->applyMarks($subject, $row);
+
+            // A row with no date is simply not scheduled yet — not an error.
+            if (($row['session_date'] ?? '') === '' || ($row['starts_at'] ?? '') === '' || ($row['ends_at'] ?? '') === '') {
                 continue;
             }
 
@@ -160,7 +165,74 @@ class AssessmentScheduleController extends Controller
             : 'Nothing to save: fill a date and time for at least one subject.');
     }
 
-    /** Pull the scoped classes' subjects onto the assessment. */
+    /**
+     * Update a subject's mark scheme from its routine row.
+     *
+     * Blank means "leave it alone", not "set to zero" — an exam officer filling
+     * in dates should not silently wipe the marks by tabbing past them. A
+     * component appears when a full mark is given and is removed when that mark
+     * is explicitly cleared to 0, which is how a school drops a practical.
+     */
+    private function applyMarks(\App\Models\Assessment\AssessmentSubject $subject, array $row): void
+    {
+        $touched = false;
+
+        foreach ([
+            ['theory',    'Theory',    'theory_full',    'theory_pass'],
+            ['practical', 'Practical', 'practical_full', 'practical_pass'],
+        ] as [$type, $label, $fullKey, $passKey]) {
+            if (! array_key_exists($fullKey, $row)) {
+                continue;
+            }
+
+            $full = $row[$fullKey];
+            if ($full === null || $full === '') {
+                continue;       // untouched
+            }
+
+            $full = (float) $full;
+            $pass = ($row[$passKey] ?? '') === '' ? null : (float) $row[$passKey];
+
+            $component = $subject->components->firstWhere('component_type', $type);
+
+            if ($full <= 0) {
+                // Explicitly zeroed: the school is saying this paper has no
+                // practical (or no theory) at all.
+                $component?->delete();
+                $touched = true;
+                continue;
+            }
+
+            if ($component) {
+                $component->update(['full_marks' => $full, 'pass_marks' => $pass]);
+            } else {
+                \App\Models\Assessment\AssessmentComponent::create([
+                    'assessment_subject_id' => $subject->id,
+                    'name'                  => $label,
+                    'component_type'        => $type,
+                    'full_marks'            => $full,
+                    'pass_marks'            => $pass,
+                    'sort_order'            => $type === 'theory' ? 1 : 2,
+                ]);
+            }
+            $touched = true;
+        }
+
+        if ($touched) {
+            // The subject total follows its components, so a school never sees
+            // a subject "out of 100" whose parts add to 75.
+            $subject->load('components');
+            $total = (float) $subject->components->sum('full_marks');
+            $pass  = (float) $subject->components->sum('pass_marks');
+
+            $subject->update([
+                'full_marks' => $total > 0 ? $total : $subject->full_marks,
+                'pass_marks' => $pass > 0 ? $pass : $subject->pass_marks,
+            ]);
+        }
+    }
+
+    /** Pull the scoped classes\' subjects onto the assessment. */
     public function syncSubjects(Request $request, Assessment $assessment, SubjectSyncService $sync)
     {
         $this->authorize('update', $assessment);

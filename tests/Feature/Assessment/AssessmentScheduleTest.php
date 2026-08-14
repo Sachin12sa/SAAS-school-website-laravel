@@ -270,9 +270,10 @@ class AssessmentScheduleTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->get($this->tenantUrl($this->tenant, 'admin/assessment/'.$this->assessment->id.'/schedule'))
-            // The screen is class-first now and titled "Exam Routine"; the
-            // single-session POST below is unchanged and still supported.
-            ->assertOk()->assertSee('Exam Routine');
+            // Class-first, and titled "Exam Schedule" as V1 called it — the
+            // school knows that name. The single-session POST below is
+            // unchanged and still supported.
+            ->assertOk()->assertSee('Exam Schedule');
 
         $this->actingAs($this->admin)
             ->post($this->tenantUrl($this->tenant, 'admin/assessment/'.$this->assessment->id.'/schedule'), [

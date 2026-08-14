@@ -181,7 +181,7 @@ class AssessmentRoutineTest extends TestCase
 
         $this->actingAs($this->admin)->get($this->url('/schedule'))
             ->assertOk()
-            ->assertSee('Exam Routine')
+            ->assertSee('Exam Schedule')
             ->assertSee('Maths')
             ->assertSee('Nepali')
             ->assertSee('Science');
@@ -193,7 +193,7 @@ class AssessmentRoutineTest extends TestCase
         // asked for a subject without offering any.
         $this->actingAs($this->admin)->get($this->url('/schedule'))
             ->assertOk()
-            ->assertSee('are not on it yet')
+            ->assertSee('are not on the assessment yet')
             ->assertSee('Add them all');
     }
 

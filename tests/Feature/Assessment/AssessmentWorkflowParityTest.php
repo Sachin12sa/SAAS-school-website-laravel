@@ -95,6 +95,19 @@ class AssessmentWorkflowParityTest extends TestCase
         return $this->tenantUrl($this->tenant, 'admin/assessment/'.$a->id.$path);
     }
 
+    /**
+     * A register cell, keyed the way the screen posts it: c{componentId} when
+     * the subject has components, `value` when it has none.
+     */
+    private function cell(AssessmentSubject $subject, $value, string $status = ''): array
+    {
+        $component = $subject->components->first();
+
+        return $component
+            ? ['c'.$component->id => $value, 'status' => $status]
+            : ['value' => $value, 'status' => $status];
+    }
+
     // ── 1. Assessment-level default mark scheme ──────────────────────────────
 
     public function test_no_default_scheme_means_subjects_keep_their_own_marks(): void
@@ -176,7 +189,7 @@ class AssessmentWorkflowParityTest extends TestCase
         $this->actingAs($this->admin)
             ->get($this->tenantUrl($this->tenant, 'admin/assessment/create'))
             ->assertOk()
-            ->assertSee('Default mark scheme')
+            ->assertSee('Default Mark Scheme')
             ->assertSee('name="default_theory_full"', false);
     }
 
@@ -350,7 +363,7 @@ class AssessmentWorkflowParityTest extends TestCase
 
         $cells = [];
         foreach ($subjects as $i => $subject) {
-            $cells[$student->id][$subject->id] = ['value' => 40 + $i, 'status' => ''];
+            $cells[$student->id][$subject->id] = $this->cell($subject, 40 + $i);
         }
 
         $this->actingAs($this->admin)
@@ -373,7 +386,7 @@ class AssessmentWorkflowParityTest extends TestCase
         $subject = AssessmentSubject::where('assessment_id', $assessment->id)->first();
 
         $this->actingAs($this->admin)->post($this->url($assessment, '/entry/all'), [
-            'cells' => [$student->id => [$subject->id => ['value' => '', 'status' => '']]],
+            'cells' => [$student->id => [$subject->id => $this->cell($subject, '')]],
         ]);
 
         $entry = AssessmentEntry::where('assessment_subject_id', $subject->id)->first();
@@ -394,8 +407,8 @@ class AssessmentWorkflowParityTest extends TestCase
 
         $this->actingAs($this->admin)->post($this->url($assessment, '/entry/all'), [
             'cells' => [$student->id => [
-                $subjects[0]->id => ['value' => 999, 'status' => ''],   // over max
-                $subjects[1]->id => ['value' => 45,  'status' => ''],   // fine
+                $subjects[0]->id => $this->cell($subjects[0], 999),   // over max
+                $subjects[1]->id => $this->cell($subjects[1], 45),    // fine
             ]],
         ])->assertSessionHas('error');
 
@@ -420,16 +433,17 @@ class AssessmentWorkflowParityTest extends TestCase
 
         // This teacher teaches nothing, so every cell must be refused.
         $this->actingAs($teacher)->post($this->url($assessment, '/entry/all'), [
-            'cells' => [$student->id => [$subject->id => ['value' => 40, 'status' => '']]],
+            'cells' => [$student->id => [$subject->id => $this->cell($subject, 40)]],
         ])->assertSessionHas('error', fn ($m) => str_contains($m, 'not assigned to'));
 
         $this->assertSame(0, AssessmentEntry::where('assessment_id', $assessment->id)
             ->where('status', 'entered')->count());
     }
 
-    public function test_split_subjects_are_linked_out_rather_than_flattened(): void
+    public function test_theory_and_practical_appear_side_by_side_like_v1(): void
     {
-        // A theory+practical subject cannot honestly be one cell.
+        // V1's register showed Theory and Internal chips per subject with a
+        // cell for each. That is the shape being restored here.
         $assessment = $this->make();   // no default → subjects keep 75 + 25
         $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
         $this->createTenantUser($this->tenant, [
@@ -438,6 +452,35 @@ class AssessmentWorkflowParityTest extends TestCase
 
         $this->actingAs($this->admin)->get($this->url($assessment, '/entry').'?all=1')
             ->assertOk()
-            ->assertSee('are split into components');
+            ->assertSee('Theory 75')
+            ->assertSee('Internal 25')
+            // Two components fit a column, so nothing is linked out.
+            ->assertDontSee('have more than two components');
+    }
+
+    public function test_both_components_save_from_the_register(): void
+    {
+        $assessment = $this->make();
+        $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
+
+        $student = $this->createTenantUser($this->tenant, [
+            'user_type' => 3, 'class_id' => $this->classId, 'roll_number' => 1,
+        ]);
+        $subject = AssessmentSubject::where('assessment_id', $assessment->id)
+            ->with('components')->first();
+
+        $theory    = $subject->components->firstWhere('component_type', 'theory');
+        $practical = $subject->components->firstWhere('component_type', 'practical');
+
+        $this->actingAs($this->admin)->post($this->url($assessment, '/entry/all'), [
+            'cells' => [$student->id => [$subject->id => [
+                'c'.$theory->id    => 60,
+                'c'.$practical->id => 20,
+                'status'           => '',
+            ]]],
+        ])->assertSessionHas('success');
+
+        $this->assertSame(2, AssessmentEntry::where('assessment_subject_id', $subject->id)
+            ->where('status', 'entered')->count());
     }
 }
