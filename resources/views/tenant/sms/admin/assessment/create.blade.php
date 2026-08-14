@@ -87,18 +87,20 @@
         <div class="card mb-3">
             <div class="card-body">
                 <div class="asm-step mb-3">3 &middot; Dates</div>
+                {{-- Bikram Sambat, like every other date in the system. A
+                     Nepali school writes its exam dates in B.S.; a browser's
+                     dd/mm/yyyy picker asks them to convert in their head.
+                     The component submits A.D. in a hidden field of the same
+                     name, so storage is unchanged. --}}
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Starts</label>
-                        <input type="date" name="start_date" value="{{ old('start_date') }}" class="form-control">
+                        <x-bs-date-input name="start_date" label="Starts" :value="old('start_date')" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Ends</label>
-                        <input type="date" name="end_date" value="{{ old('end_date') }}" class="form-control">
+                        <x-bs-date-input name="end_date" label="Ends" :value="old('end_date')" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Result date</label>
-                        <input type="date" name="result_date" value="{{ old('result_date') }}" class="form-control">
+                        <x-bs-date-input name="result_date" label="Result date" :value="old('result_date')" />
                     </div>
                 </div>
             </div>

@@ -88,8 +88,8 @@
                         </td>
                         <td class="small text-muted">{{ $assessment->term->name ?? '—' }}</td>
                         <td class="small text-muted">
-                            {{ $assessment->start_date?->format('d M Y') ?? '—' }}
-                            @if ($assessment->end_date) &ndash; {{ $assessment->end_date->format('d M Y') }} @endif
+                            {{ bs_date($assessment->start_date, 'd M Y') }}
+                            @if ($assessment->end_date) &ndash; {{ bs_date($assessment->end_date, 'd M Y') }} @endif
                         </td>
                         <td>
                             <span class="asm-badge asm-{{ $assessment->status->value }}">

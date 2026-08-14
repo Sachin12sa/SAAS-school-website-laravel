@@ -275,6 +275,51 @@ class AssessmentWorkflowParityTest extends TestCase
             ->assertDontSee('Old exam');
     }
 
+    // ── Nepali dates everywhere ──────────────────────────────────────────────
+
+    public function test_the_create_form_asks_for_dates_in_bikram_sambat(): void
+    {
+        // A Nepali school writes its exam dates in B.S.; a browser's dd/mm/yyyy
+        // picker asks them to convert in their head.
+        $response = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/create'))
+            ->assertOk();
+
+        $response->assertSee('(B.S.)', false);
+        // No raw A.D. date input may remain on the form.
+        $response->assertDontSee('<input type="date" name="start_date"', false);
+        $response->assertDontSee('<input type="date" name="end_date"', false);
+        $response->assertDontSee('<input type="date" name="result_date"', false);
+    }
+
+    public function test_a_bs_form_still_stores_ad(): void
+    {
+        // The component converts and submits A.D. in a hidden field of the same
+        // name. Storage must not change — every query, report and the mobile
+        // API depend on A.D.
+        $this->actingAs($this->admin)->post(
+            $this->tenantUrl($this->tenant, 'admin/assessment'),
+            ['name' => 'Dated exam', 'type' => 'examination', 'start_date' => '2026-06-15']
+        )->assertRedirect();
+
+        $this->assertDatabaseHas('assessments', [
+            'name' => 'Dated exam', 'start_date' => '2026-06-15',
+        ]);
+    }
+
+    public function test_dates_are_displayed_through_the_schools_calendar_setting(): void
+    {
+        // bs_date() honours School Settings → calendar_system, so this is not
+        // "force B.S." — it is "respect the school's choice", which a raw
+        // ->format() never did.
+        $assessment = $this->make(['start_date' => '2026-06-15']);
+
+        $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment'))
+            ->assertOk()
+            ->assertSee(bs_date('2026-06-15', 'd M Y'));
+    }
+
     // ── 2. All-subjects marks register ───────────────────────────────────────
 
     public function test_the_register_shows_every_subject_on_one_grid(): void

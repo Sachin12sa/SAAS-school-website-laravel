@@ -40,7 +40,7 @@
             <div class="asm-meta mt-1">
                 {{ $assessment->type->label() }}
                 @if ($assessment->term) &middot; {{ $assessment->term->name }} @endif
-                @if ($assessment->published_at) &middot; published {{ $assessment->published_at->format('d M Y') }} @endif
+                @if ($assessment->published_at) &middot; published {{ bs_date($assessment->published_at, 'd M Y') }} @endif
             </div>
         </div>
         <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
@@ -467,7 +467,7 @@
                                 </div>
                                 <div class="asm-meta">
                                     {{ $v->student_count }} students
-                                    @if ($v->published_at) &middot; {{ $v->published_at->format('d M Y H:i') }} @endif
+                                    @if ($v->published_at) &middot; {{ bs_datetime($v->published_at) }} @endif
                                 </div>
                                 @if ($v->reason)
                                     <div class="asm-meta fst-italic">“{{ $v->reason }}”</div>

@@ -18,7 +18,7 @@
             <h5 class="mb-0 fw-bold">Seat Plan</h5>
             <div class="st-meta">
                 {{ $assessment->name }} — {{ $session->assessmentSubject->subject->name ?? 'Subject' }}
-                · {{ $session->session_date->format('d M Y') }} {{ substr($session->starts_at, 0, 5) }}
+                · {{ bs_date($session->session_date, 'd M Y') }} {{ substr($session->starts_at, 0, 5) }}
                 · Hall {{ $session->hall->hall_no ?? '—' }}
             </div>
         </div>

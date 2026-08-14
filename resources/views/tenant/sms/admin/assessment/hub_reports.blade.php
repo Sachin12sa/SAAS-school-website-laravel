@@ -31,7 +31,7 @@
                             <a href="{{ route('admin.assessment.show', $a->id) }}" class="text-decoration-none">{{ $a->name }}</a>
                             <div class="hb-meta">
                                 {{ $a->type->label() }}
-                                @if ($a->published_at) &middot; published {{ $a->published_at->format('d M Y') }} @endif
+                                @if ($a->published_at) &middot; published {{ bs_date($a->published_at, 'd M Y') }} @endif
                             </div>
                         </div>
                         <div class="d-flex gap-1">
