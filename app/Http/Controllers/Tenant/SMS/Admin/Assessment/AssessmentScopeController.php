@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Assessment\Assessment;
 use App\Models\Assessment\AssessmentScope;
 use App\Services\Assessment\AuditService;
+use App\Services\Assessment\SubjectSyncService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,10 @@ class AssessmentScopeController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct(private AuditService $audit) {}
+    public function __construct(
+        private AuditService $audit,
+        private SubjectSyncService $subjects,
+    ) {}
 
     public function store(Request $request, Assessment $assessment)
     {
@@ -71,13 +75,24 @@ class AssessmentScopeController extends Controller
             'section_id'    => $sectionId,
         ]);
 
+        // A class arrives with the subjects it studies. Adding a class and then
+        // discovering the exam has no papers for it is the single most common
+        // way an assessment ends up with nothing to enter marks against.
+        $assessment->load('scopes');
+        $synced = $this->subjects->sync($assessment);
+
         $this->audit->record(
             action: 'config_change', assessment: $assessment, actor: $request->user(),
             after: ['added_class' => $data['class_id'], 'section' => $sectionId],
             entityType: 'assessment_scope',
         );
 
-        return back()->with('success', 'Class added. Students are picked up from it automatically.');
+        return back()->with('success', $synced['added'] > 0
+            ? sprintf(
+                'Class added with %d subject(s), taken from what it studies. Students are picked up automatically.',
+                $synced['added']
+            )
+            : 'Class added, but it has no subjects assigned yet — set them under Academics → Class Subjects.');
     }
 
     public function destroy(Request $request, Assessment $assessment, AssessmentScope $scope)
@@ -88,12 +103,25 @@ class AssessmentScopeController extends Controller
 
         $scope->delete();
 
+        // Its papers go with it — leaving them behind would show a teacher a
+        // subject grid for a class that is no longer sitting the exam. Anything
+        // with marks already entered is kept and reported instead: deleting
+        // entered marks to tidy a subject list is never the right trade.
+        $assessment->load('scopes');
+        $pruned = $this->subjects->prune($assessment);
+
         $this->audit->record(
             action: 'config_change', assessment: $assessment, actor: $request->user(),
             before: ['removed_class' => $scope->class_id, 'section' => $scope->section_id],
+            after: ['subjects_removed' => $pruned['removed']],
             entityType: 'assessment_scope',
         );
 
-        return back()->with('success', 'Class removed.');
+        return back()
+            ->with('success', sprintf(
+                'Class removed, along with %d of its subject(s).',
+                $pruned['removed']
+            ))
+            ->with('warning', $pruned['kept'] ? implode(' ', $pruned['kept']) : null);
     }
 }

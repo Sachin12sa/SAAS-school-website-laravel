@@ -36,6 +36,17 @@
     <div class="app-content">
         <div class="container-fluid">
 
+    {{-- Scheduling starts here: pick the exam and the class, land on that
+         class's subjects with their dates. A coordinator builds Class 10's
+         routine, not "the exam's" routine — the union of every class's papers
+         is not a thing anybody schedules. --}}
+    <x-exam.selector
+        :action="route('admin.assessment.schedule.hub')"
+        :assessments="$assessments"
+        :classes="$classes"
+        title="Build a Routine"
+        load-text="Open Routine" />
+
     {{-- The work queue: exams with papers but no routine yet. --}}
     @if ($unscheduled->isNotEmpty())
         <div class="hb-card border-warning">

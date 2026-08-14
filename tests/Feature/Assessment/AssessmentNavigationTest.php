@@ -117,7 +117,7 @@ class AssessmentNavigationTest extends TestCase
         $html = $this->sidebar($this->admin);
 
         foreach ([
-            'Dashboard', 'Assessments', 'Marks &amp; Evaluation', 'Schedule',
+            'Dashboard', 'Assessments', 'Marks Entry', 'CAS / Evaluation', 'Schedule',
             'Results', 'Reports', 'Analytics', 'Setup',
         ] as $label) {
             $this->assertStringContainsString($label, $html, "Missing nav label: {$label}");
@@ -180,39 +180,20 @@ class AssessmentNavigationTest extends TestCase
         }
     }
 
-    public function test_the_cas_screens_are_reachable_through_the_engine(): void
+    public function test_cas_lives_in_one_place_rather_than_scattered(): void
     {
-        // CAS left the Legacy menu because it is now an assessment TYPE. It must
-        // still be reachable — from the items whose job it does.
-        $marks = $this->actingAs($this->admin)
-            ->get($this->tenantUrl($this->tenant, 'admin/assessment/marks'))
-            ->assertOk()->getContent();
-        $reports = $this->actingAs($this->admin)
-            ->get($this->tenantUrl($this->tenant, 'admin/assessment/reports'))
-            ->assertOk()->getContent();
-        $setup = $this->actingAs($this->admin)
-            ->get($this->tenantUrl($this->tenant, 'admin/assessment/setup'))
-            ->assertOk()->getContent();
+        // It used to be split across Marks, Reports and Setup, on the theory
+        // that CAS is "just another assessment type". The engine still treats
+        // it that way — which is the part that matters — but a school looking
+        // for continuous assessment looks for CAS, and three half-mentions in
+        // other people's menus is how a working feature becomes unfindable.
+        $html = $this->sidebar($this->admin);
 
-        foreach (['assess', 'remedial'] as $screen) {
+        foreach (['assess', 'remedial', 'report/unit-sheet', 'report/progress', 'curriculum', 'settings'] as $screen) {
             $this->assertStringContainsString(
                 $this->tenantUrl($this->tenant, 'admin/assessment/evaluation/'.$screen).'"',
-                $marks,
-                "Marks & Evaluation should reach the evaluation {$screen} screen"
-            );
-        }
-        foreach (['report/unit-sheet', 'report/progress'] as $screen) {
-            $this->assertStringContainsString(
-                $this->tenantUrl($this->tenant, 'admin/assessment/evaluation/'.$screen).'"',
-                $reports,
-                "Reports should reach the CDC {$screen}"
-            );
-        }
-        foreach (['curriculum', 'settings'] as $screen) {
-            $this->assertStringContainsString(
-                $this->tenantUrl($this->tenant, 'admin/assessment/evaluation/'.$screen).'"',
-                $setup,
-                "Setup should reach the evaluation {$screen}"
+                $html,
+                "The CAS group should link to the evaluation {$screen} screen"
             );
         }
     }
@@ -257,8 +238,6 @@ class AssessmentNavigationTest extends TestCase
         // A group parent carries the chevron. Its hub URL must appear as a
         // CHILD link, never as the parent's own href.
         foreach ([
-            'admin/assessment/marks',
-            'admin/assessment/reports',
             'admin/assessment/setup',
             'admin/assessment',
         ] as $hub) {
@@ -280,12 +259,12 @@ class AssessmentNavigationTest extends TestCase
         $html = $this->sidebar($this->admin);
 
         foreach ([
-            'CAS / Evaluation entry',
+            'Evaluation entry',
             'Remedial worklist',
             'Unit records (Annex 3)',
             'Progress reports (Annex 4)',
-            'Evaluation curriculum',
-            'CAS format',
+            'Curriculum &amp; indicators',
+            'CAS rules (CDC / own)',
         ] as $label) {
             $this->assertStringContainsString($label, $html, "CAS sub-item not named in the sidebar: {$label}");
         }

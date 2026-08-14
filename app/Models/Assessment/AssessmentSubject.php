@@ -25,7 +25,7 @@ class AssessmentSubject extends Model
     protected $table = 'assessment_subjects';
 
     protected $fillable = [
-        'tenant_id', 'assessment_id', 'subject_id',
+        'tenant_id', 'assessment_id', 'class_id', 'section_id', 'subject_id',
         'full_marks', 'pass_marks', 'credit_hours',
         'is_optional', 'counts_toward_total', 'counts_toward_gpa', 'counts_toward_rank',
         'sort_order',
@@ -42,6 +42,8 @@ class AssessmentSubject extends Model
     ];
 
     protected $casts = [
+        'class_id'            => 'integer',
+        'section_id'          => 'integer',
         'full_marks'          => 'decimal:2',
         'pass_marks'          => 'decimal:2',
         'credit_hours'        => 'decimal:2',
@@ -57,6 +59,27 @@ class AssessmentSubject extends Model
     public function assessment(): BelongsTo
     {
         return $this->belongsTo(Assessment::class, 'assessment_id');
+    }
+
+    /** The class that studies this subject on this exam. */
+    public function classRoom(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\ClassModel::class, 'class_id');
+    }
+
+    /**
+     * Subjects belonging to one class of the exam.
+     *
+     * A null class_id means "every class on this exam" — the shape rows had
+     * before subjects were keyed by class, and still what a single-class exam
+     * created by hand looks like. Those must keep appearing for every class,
+     * or an old exam would show an empty subject list.
+     */
+    public function scopeForClass($query, ?int $classId)
+    {
+        return $classId === null
+            ? $query
+            : $query->where(fn ($q) => $q->where('class_id', $classId)->orWhereNull('class_id'));
     }
 
     public function subject(): BelongsTo

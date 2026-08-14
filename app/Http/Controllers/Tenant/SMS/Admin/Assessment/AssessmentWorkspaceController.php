@@ -53,6 +53,17 @@ class AssessmentWorkspaceController extends Controller
     {
         $this->authorize('viewAny', Assessment::class);
 
+        // Exam → Class → Section, straight to that class's grid. A teacher
+        // opening this screen already knows which class they are entering; the
+        // queue below is for whoever is chasing what is outstanding.
+        if ($request->filled('assessment')) {
+            return redirect()->route('admin.assessment.entry', array_filter([
+                'assessment' => $request->integer('assessment'),
+                'class'      => $request->integer('class') ?: null,
+                'section'    => $request->integer('section') ?: null,
+            ]));
+        }
+
         $open = Assessment::active()
             ->whereIn('status', [AssessmentStatus::Draft->value, AssessmentStatus::Calculated->value])
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
@@ -118,6 +129,9 @@ class AssessmentWorkspaceController extends Controller
             'queue'        => $queue,
             'types'        => AssessmentType::options(),
             'filters'      => $request->only(['type', 'q']),
+            // The selector's options: everything still open for entry.
+            'assessments'  => $open->map(fn ($a) => (object) ['id' => $a->id, 'name' => $a->name]),
+            'classes'      => \App\Models\ClassModel::getClass(),
         ]);
     }
 
@@ -131,6 +145,19 @@ class AssessmentWorkspaceController extends Controller
     public function schedule(Request $request)
     {
         $this->authorize('viewAny', Assessment::class);
+
+        // Exam → Class → Section is how scheduling actually starts: a
+        // coordinator sits down to build Class 10's routine, not "the exam's"
+        // routine. Picking all three here goes straight to that class's
+        // subjects with their dates, instead of landing on a list of every
+        // sitting in the school and hunting.
+        if ($request->filled('assessment')) {
+            return redirect()->route('admin.assessment.schedule', array_filter([
+                'assessment' => $request->integer('assessment'),
+                'class'      => $request->integer('class') ?: null,
+                'section'    => $request->integer('section') ?: null,
+            ]));
+        }
 
         $sessions = \App\Models\Assessment\ExamSession::with([
                 'assessment:id,name,type,status',
@@ -147,6 +174,13 @@ class AssessmentWorkspaceController extends Controller
         return view('tenant.sms.admin.assessment.hub_schedule', [
             'header_title' => 'Exam Schedule',
             'days'         => $sessions,
+            // The selector's options. Anything not finished is schedulable —
+            // a published exam's routine is history, not work.
+            'assessments'  => Assessment::active()
+                ->whereNotIn('status', [AssessmentStatus::Cancelled->value, AssessmentStatus::Published->value])
+                ->orderByDesc('id')
+                ->get(['id', 'name']),
+            'classes'      => \App\Models\ClassModel::getClass(),
             // Assessments that have subjects but nothing scheduled — the queue
             // this screen exists to clear.
             'unscheduled'  => Assessment::active()

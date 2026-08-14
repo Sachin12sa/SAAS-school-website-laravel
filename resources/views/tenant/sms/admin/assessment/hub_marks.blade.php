@@ -39,6 +39,18 @@
 
     <div class="app-content">
         <div class="container-fluid">
+
+    {{-- Entry starts here: pick the exam and the class, land on that class's
+         subjects. Same three controls as the routine screen and the rest of
+         the school, so moving between them does not mean learning a second
+         way to choose a class. --}}
+    <x-exam.selector
+        :action="route('admin.assessment.marks')"
+        :assessments="$assessments"
+        :classes="$classes"
+        title="Enter Marks"
+        load-text="Open Marks Entry" />
+
     <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
         <div>
         <form class="d-flex gap-2" method="GET">

@@ -792,6 +792,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // class_subjects rather than making an exam officer retype eighty rows.
     Route::post  ('{assessment}/subjects/sync', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'syncSubjects'])
         ->whereNumber('assessment')->name('subjects.sync');
+    // Take the list from the classes again, from scratch — for an exam built
+    // before subjects were keyed by class, or whose class lists were corrected.
+    Route::post  ('{assessment}/subjects/rebuild', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentScheduleController::class, 'rebuildSubjects'])
+        ->whereNumber('assessment')->name('subjects.rebuild');
     Route::delete('{assessment}/subjects/{subject}',             [$s, 'destroy'])       ->whereNumber(['assessment','subject'])->name('subjects.destroy');
     Route::post  ('{assessment}/subjects/{subject}/components',  [$s, 'storeComponent'])->whereNumber(['assessment','subject'])->name('subjects.components.store');
 

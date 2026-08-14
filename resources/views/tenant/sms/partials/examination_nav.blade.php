@@ -27,11 +27,10 @@
         $v2Seg === 'dashboard'                      => 'dashboard',
         $v2Seg === 'marks'                          => 'marks',
         $v2Seg === 'schedule'                       => 'schedule',
-        $v2Seg === 'evaluation'                     => match (request()->segment(4)) {
-            'curriculum', 'settings'                => 'setup',
-            'report'                                => 'reports',
-            default                                 => 'marks',
-        },
+        // CAS is its own destination now, not something scattered across
+        // Marks, Reports and Setup. Every /evaluation/* screen lights up the
+        // one group that owns it.
+        $v2Seg === 'evaluation'                     => 'cas',
         $v2Seg === 'results'                        => 'results',
         in_array($v2Seg, ['reports', 'transcript']) => 'reports',
         in_array($v2Seg, ['analytics', 'ledger'])   => 'analytics',
@@ -56,19 +55,25 @@
 
         ['schedule', 'bi-calendar-week', 'Schedule', 'admin.assessment.schedule.hub', []],
 
-        ['marks', 'bi-pencil-square', 'Marks & Evaluation', null, [
-            ['admin.assessment.marks', 'Marks register',        'admin/assessment/marks'],
-            ['admin.cas.assess',       'CAS / Evaluation entry','admin/assessment/evaluation/assess'],
-            ['admin.cas.remedial',     'Remedial worklist',     'admin/assessment/evaluation/remedial'],
+        ['marks', 'bi-pencil-square', 'Marks Entry', 'admin.assessment.marks', []],
+
+        // CAS is a parallel way of assessing a child, not a corner of the marks
+        // screen: continuous ratings against learning indicators, its own
+        // curriculum, its own government report formats. Splitting it across
+        // Marks, Reports and Setup made a working feature unfindable — it lives
+        // in one place now, whole.
+        ['cas', 'bi-clipboard-heart', 'CAS / Evaluation', null, [
+            ['admin.cas.assess',            'Evaluation entry',          'admin/assessment/evaluation/assess'],
+            ['admin.cas.remedial',          'Remedial worklist',         'admin/assessment/evaluation/remedial'],
+            ['admin.cas.report.unit-sheet', 'Unit records (Annex 3)',    'admin/assessment/evaluation/report/unit-sheet'],
+            ['admin.cas.report.progress',   'Progress reports (Annex 4)','admin/assessment/evaluation/report/progress'],
+            ['admin.cas.curriculum',        'Curriculum & indicators',   'admin/assessment/evaluation/curriculum'],
+            ['admin.cas.settings',          'CAS rules (CDC / own)',     'admin/assessment/evaluation/settings'],
         ]],
 
         ['results', 'bi-patch-check-fill', 'Results', 'admin.assessment.results', []],
 
-        ['reports', 'bi-file-earmark-text', 'Reports', null, [
-            ['admin.assessment.reports',    'Marksheets & transcripts',  'admin/assessment/reports'],
-            ['admin.cas.report.unit-sheet', 'Unit records (Annex 3)',    'admin/assessment/evaluation/report/unit-sheet'],
-            ['admin.cas.report.progress',   'Progress reports (Annex 4)','admin/assessment/evaluation/report/progress'],
-        ]],
+        ['reports', 'bi-file-earmark-text', 'Reports', 'admin.assessment.reports', []],
     ];
 
     $analytics = [
@@ -84,12 +89,11 @@
     // admin-gated by the same gate its controller enforces — children included,
     // because hiding the parent while leaking the children would be theatre.
     if ($canConfigure) {
+        // CAS setup deliberately NOT here — it lives with the rest of CAS.
         $v2Items[] = ['setup', 'bi-sliders', 'Setup', null, [
             ['admin.assessment.setup',     'Result rules & presets', 'admin/assessment/setup'],
             ['admin.assessment.grading',   'Grading systems',        'admin/assessment/setup/grading-system'],
             ['admin.assessment.templates', 'Report card designs',    'admin/assessment/setup/report-templates'],
-            ['admin.cas.curriculum',       'Evaluation curriculum',  'admin/assessment/evaluation/curriculum'],
-            ['admin.cas.settings',         'CAS format',             'admin/assessment/evaluation/settings'],
         ]];
     }
 @endphp

@@ -21,6 +21,7 @@ use App\Models\ExamTerm;
 use App\Models\Subject;
 use App\Models\GradeScale;
 use App\Services\Assessment\AuditService;
+use App\Services\Assessment\SubjectSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -138,19 +139,42 @@ class AssessmentController extends Controller
             $this->applyScope($assessment, $request);
             $this->applySources($assessment, $request);
 
-            return $assessment;
+            // The school already recorded which subjects each class studies.
+            // Asking again — eighty rows for ten classes, every one a chance to
+            // get the full marks wrong — is work this system should not create.
+            // A new exam arrives with its papers already on it.
+            $assessment->load('scopes');
+            $synced = app(SubjectSyncService::class)->sync($assessment);
+
+            return [$assessment, $synced];
         });
+
+        [$assessment, $synced] = $assessment;
 
         $this->audit->record(
             action: 'create',
             assessment: $assessment,
             actor: $request->user(),
-            after: ['name' => $assessment->name, 'type' => $assessment->type->value],
+            after: [
+                'name' => $assessment->name,
+                'type' => $assessment->type->value,
+                'subjects_from_classes' => $synced['added'],
+            ],
         );
+
+        $message = $synced['added'] > 0
+            ? sprintf(
+                'Assessment created with %d subject(s), taken from what these classes study.',
+                $synced['added']
+            )
+            // Said plainly, because an exam with no subjects has nothing to
+            // enter and the reason is always the same one.
+            : 'Assessment created — but none of its classes have subjects assigned yet. '.
+              'Assign them under Academics → Class Subjects, or add them on the routine screen.';
 
         return redirect()
             ->route('admin.assessment.show', ['assessment' => $assessment->id])
-            ->with('success', 'Assessment created. Add subjects, then enter marks.');
+            ->with($synced['added'] > 0 ? 'success' : 'error', $message);
     }
 
     /**

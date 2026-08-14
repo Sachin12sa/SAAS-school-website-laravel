@@ -64,12 +64,21 @@ class AssessmentScheduleController extends Controller
             ->orderBy('session_date')->orderBy('starts_at')
             ->get();
 
-        // One row per subject of the chosen class, carrying any session it
-        // already has. Subjects are the assessment's own — pulled from the
-        // class by SubjectSyncService, not retyped.
+        // One row per subject OF THE CHOSEN CLASS, carrying any session it
+        // already has. Subjects are pulled from what the class studies, not
+        // retyped.
+        //
+        // Filtering by class is the whole point of picking one. Class 10 sits
+        // Accountancy and Class 11 sits Physics; showing the union to both is
+        // how an exam officer ends up scheduling a paper for a class that does
+        // not take it.
         $bySubject = $sessions->keyBy('assessment_subject_id');
 
-        $rows = $assessment->subjects()->with(['subject:id,name', 'components'])->orderBy('sort_order')->get()
+        $rows = $assessment->subjects()
+            ->forClass($scope?->class_id)
+            ->with(['subject:id,name', 'components'])
+            ->orderBy('sort_order')
+            ->get()
             ->map(fn ($subject) => [
                 'subject' => $subject,
                 'name'    => $subject->subject->name ?? ('Subject #'.$subject->subject_id),
@@ -261,6 +270,36 @@ class AssessmentScheduleController extends Controller
         }
 
         return back()->with($out['conflicts'] === [] ? 'success' : 'error', $message);
+    }
+
+    /**
+     * Take the subject list from the classes again, from scratch.
+     *
+     * For an exam whose papers were built before subjects were keyed by class,
+     * or whose class subject lists have since been corrected. Anything with
+     * marks entered survives untouched.
+     */
+    public function rebuildSubjects(Request $request, Assessment $assessment, SubjectSyncService $sync)
+    {
+        $this->authorize('update', $assessment);
+
+        $out = $sync->rebuild($assessment);
+
+        $message = sprintf(
+            'Rebuilt from the classes: %d subject(s) added, %d replaced.',
+            $out['added'], $out['removed']
+        );
+
+        if ($out['kept'] !== []) {
+            $message .= ' '.implode(' ', $out['kept']);
+        }
+
+        if ($out['added'] === 0) {
+            return back()->with('error', $message.
+                ' Nothing was found — check that these classes have subjects assigned, and that those assignments are Active.');
+        }
+
+        return back()->with('success', $message);
     }
 
     public function store(Request $request, Assessment $assessment)

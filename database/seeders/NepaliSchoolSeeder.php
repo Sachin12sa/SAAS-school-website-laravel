@@ -209,7 +209,11 @@ class NepaliSchoolSeeder extends Seeder
                     'theory_credit_hour'    => $creditHr,
                     'practical_credit_hour' => $type === 1 ? 1 : 0,
                     'calculate_marks'       => 1,
-                    'status'                => 1,
+                    // 0 is ACTIVE on subjects, 1 is Inactive — the opposite of
+                    // the usual convention. Seeding 1 made every subject this
+                    // school teaches invisible to mySubject(), so classes
+                    // appeared to study nothing.
+                    'status'                => 0,
                     'is_delete'             => 0,
                     'created_by'            => $this->adminId,
                 ]
@@ -264,7 +268,12 @@ class NepaliSchoolSeeder extends Seeder
                         'subject_id' => $subject->id,
                         'section_id' => $sectionId,
                     ],
-                    ['status' => 1, 'is_delete' => 0, 'created_by' => $this->adminId]
+                    // status 0 is ACTIVE on class_subjects, 1 is Inactive — the
+                    // opposite of the usual 1-means-on convention, and this
+                    // seeder had it backwards. Every subject it assigned was
+                    // invisible to mySubject(), so the timetable and the exam
+                    // module saw a school whose classes studied nothing.
+                    ['status' => 0, 'is_delete' => 0, 'created_by' => $this->adminId]
                 );
             }
         }

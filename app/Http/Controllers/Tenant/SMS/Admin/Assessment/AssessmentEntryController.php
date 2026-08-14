@@ -34,11 +34,27 @@ class AssessmentEntryController extends Controller
     {
         $this->authorize('view', $assessment);
 
-        $all = $assessment->subjects()->with('components')->get();
+        // Class first, because it decides which subjects exist: Class 10 sits
+        // Accountancy and Class 11 sits Physics, so "the assessment's subjects"
+        // is not a single list.
+        $sectionId = $request->integer('section') ?: null;
+        $classId   = $request->integer('class') ?: null;
+
+        $all = $assessment->subjects()->forClass($classId)->with('components')->get();
+
         if ($all->isEmpty()) {
+            // Distinguish the two reasons, because the fix is different: an
+            // exam with no papers at all needs classes with subjects assigned,
+            // while a chosen class with none needs that class set up.
+            $hasAny = $assessment->subjects()->exists();
+
             return redirect()
                 ->route('admin.assessment.show', $assessment->id)
-                ->with('error', 'Add at least one subject before entering marks.');
+                ->with('error', $hasAny
+                    ? 'That class has no subjects on this assessment. Assign its subjects under '.
+                      'Academics → Class Subjects, then add the class to the assessment again.'
+                    : 'This assessment has no subjects yet. They are taken from what its classes '.
+                      'study — check Academics → Class Subjects for the classes it covers.');
         }
 
         // The subjects that are THEIRS — not the ones they may write to right
@@ -65,9 +81,6 @@ class AssessmentEntryController extends Controller
         // Both now exist. The subject list is already filtered by what this
         // user may enter, so a teacher's "all" is only their own papers — the
         // mode changes the layout, never the authorization.
-        $sectionId = $request->integer('section') ?: null;
-        $classId   = $request->integer('class') ?: null;
-
         if ($request->boolean('all')) {
             return $this->allSubjects($request, $assessment, $subjects, $sectionId, $classId);
         }
