@@ -25,6 +25,60 @@ class CasSettings
         ['value' => 4, 'en' => 'Advanced',    'np' => 'उच्च'],
     ];
 
+    /** The two rule sets a school can run. */
+    public const MODE_CDC    = 'cdc';
+    public const MODE_CUSTOM = 'custom';
+
+    public const MODES = [
+        self::MODE_CDC    => 'CDC 2083 (government guideline)',
+        self::MODE_CUSTOM => 'School\'s own scheme (weighted)',
+    ];
+
+    /**
+     * Which rule set applies to a class.
+     *
+     * Per class on purpose, not per school: a school commonly follows the CDC
+     * guideline for grades 1–5 because it is required to, and runs its own
+     * continuous assessment for 6–8 where it is free to. Both must be able to
+     * run in the same year without a code change.
+     *
+     * CDC is the default, because that is the rule a Nepali school is held to
+     * unless it has deliberately chosen otherwise.
+     */
+    public static function modeFor(?int $classId): string
+    {
+        if ($classId === null) {
+            return self::MODE_CDC;
+        }
+
+        $raw   = SiteSetting::get('cas_modes');
+        $modes = is_string($raw) ? (json_decode($raw, true) ?: []) : (array) $raw;
+
+        $mode = $modes[(string) $classId] ?? self::MODE_CDC;
+
+        return in_array($mode, [self::MODE_CDC, self::MODE_CUSTOM], true) ? $mode : self::MODE_CDC;
+    }
+
+    /** @return array<string,string> classId => mode */
+    public static function modes(): array
+    {
+        $raw = SiteSetting::get('cas_modes');
+
+        return is_string($raw) ? (json_decode($raw, true) ?: []) : (array) $raw;
+    }
+
+    public static function saveModes(array $modes): void
+    {
+        $clean = [];
+        foreach ($modes as $classId => $mode) {
+            if (in_array($mode, [self::MODE_CDC, self::MODE_CUSTOM], true)) {
+                $clean[(string) (int) $classId] = $mode;
+            }
+        }
+
+        SiteSetting::set('cas_modes', json_encode($clean));
+    }
+
     /** Class ids CAS is enabled for. Empty array = every class (no restriction). */
     public static function classIds(): array
     {

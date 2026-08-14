@@ -75,7 +75,24 @@
                                 <label class="form-label small fw-semibold text-secondary">Domain label</label>
                                 <input class="form-control mb-3" name="content_domain" placeholder="e.g. विधा तथा विषयवस्तुको क्षेत्र १">
                                 <label class="form-label small fw-semibold text-secondary">Order</label>
-                                <input class="form-control" type="number" name="sort_order" min="0" placeholder="auto">
+                                <input class="form-control mb-3" type="number" name="sort_order" min="0" placeholder="auto">
+
+                                {{-- Only offered where it does something. CDC weights every
+                                     indicator equally by rule, so showing a weight box there
+                                     would invite a school to set a number that is then
+                                     silently ignored. --}}
+                                @if (($casMode ?? 'cdc') === \App\Services\Cas\CasSettings::MODE_CUSTOM)
+                                    <label class="form-label small fw-semibold text-secondary">
+                                        Weight <span class="text-muted">(this class runs the school's own scheme)</span>
+                                    </label>
+                                    <input class="form-control" type="number" step="0.01" min="0" max="100"
+                                           name="weight" placeholder="e.g. 20">
+                                    <div class="form-text">
+                                        How much this unit contributes to the subject result. Units left
+                                        blank count as 1. A unit with nothing rated yet is excluded
+                                        rather than counted as zero.
+                                    </div>
+                                @endif
                             </div>
                             <div class="card-footer text-end"><button class="btn btn-danger px-4"><i class="bi bi-floppy-fill me-1"></i>Save Unit</button></div>
                         </form>

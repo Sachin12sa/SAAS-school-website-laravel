@@ -85,7 +85,16 @@ class CasResultService
             return ['unit' => $unit] + $s;
         });
 
-        $percent = $assessed > 0 ? round($sum / (CasSettings::maxLevel() * $assessed) * 100, 2) : null;
+        // CDC is the default and its arithmetic is untouched: every indicator
+        // counts equally, so a unit contributes in proportion to how many
+        // indicators it has. That is the government rule.
+        //
+        // A school running its own scheme declares each unit's contribution
+        // instead — Homework 20%, Project 50% — which is a different question,
+        // not a refinement of the same one.
+        $percent = CasSettings::modeFor($classId) === CasSettings::MODE_CUSTOM
+            ? $this->weightedPercent($unitSummaries)
+            : ($assessed > 0 ? round($sum / (CasSettings::maxLevel() * $assessed) * 100, 2) : null);
 
         return [
             'units'    => $unitSummaries,
@@ -93,8 +102,46 @@ class CasResultService
             'total'    => $total,
             'sum'      => $sum,
             'percent'  => $percent,
+            'mode'     => CasSettings::modeFor($classId),
             'grade'    => $percent !== null ? $this->gradeFor($percent) : null,
         ];
+    }
+
+    /**
+     * Weighted subject percentage, for a school's own scheme.
+     *
+     * Each unit is scored on the same level arithmetic, then combined by its
+     * declared weight rather than by its indicator count.
+     *
+     * Two deliberate choices:
+     *
+     *   - A unit with NO ratings is excluded from both the numerator and the
+     *     weight total, so an unassessed area does not silently drag the result
+     *     down. Half a term's work scored 100% reads as 100%, not 50%.
+     *   - A unit with no weight declared falls back to 1, so a half-configured
+     *     scheme still produces a defensible number instead of nothing.
+     *
+     * @param  Collection<int,array>  $unitSummaries
+     */
+    private function weightedPercent(Collection $unitSummaries): ?float
+    {
+        $weighted = 0.0;
+        $weights  = 0.0;
+
+        foreach ($unitSummaries as $row) {
+            if (($row['assessed'] ?? 0) <= 0) {
+                continue;   // nothing rated in this unit yet
+            }
+
+            $unitPercent = round($row['sum'] / (CasSettings::maxLevel() * $row['assessed']) * 100, 2);
+            $weight      = (float) ($row['unit']->weight ?? 0);
+            $weight      = $weight > 0 ? $weight : 1.0;
+
+            $weighted += $unitPercent * $weight;
+            $weights  += $weight;
+        }
+
+        return $weights > 0 ? round($weighted / $weights, 2) : null;
     }
 
     // ── Annual progress report (Annex 4) ────────────────────────────────────

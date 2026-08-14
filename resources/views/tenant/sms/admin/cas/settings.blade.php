@@ -59,7 +59,44 @@
                     </div>
                 </div>
 
-                {{-- Rating levels --}}
+                
+                {{-- Which rule set each class runs.
+                     A school commonly follows CDC for the grades it is required
+                     to, and runs its own weighted scheme where it is free to.
+                     Both in the same year, without a code change. --}}
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header border-bottom py-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-diagram-2-fill text-primary"></i>
+                        <h6 class="mb-0 fw-semibold">Rule set per class</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-2">
+                            @forelse ($allClasses as $class)
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">{{ $class->name }}</label>
+                                    <select name="modes[{{ $class->id }}]" class="form-select form-select-sm">
+                                        @foreach ($modeOptions as $value => $label)
+                                            <option value="{{ $value }}"
+                                                @selected(($modes[(string) $class->id] ?? 'cdc') === $value)>
+                                                {{ $label }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @empty
+                                <div class="col-12 text-muted small">No classes yet.</div>
+                            @endforelse
+                        </div>
+                        <div class="form-text mt-2">
+                            <strong>CDC 2083</strong> weights every indicator equally, exactly as the
+                            guideline requires. <strong>The school's own scheme</strong> combines units by
+                            the weight set on each unit in the curriculum builder — Homework 20%,
+                            Project 50%, and so on. Classes default to CDC.
+                        </div>
+                    </div>
+                </div>
+
+{{-- Rating levels --}}
                 <div class="col-12">
                     <div class="card border-0 shadow-sm">
                         <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
