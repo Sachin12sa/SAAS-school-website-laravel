@@ -13,12 +13,28 @@
 @endsection
 
 @section('content')
-<div class="container-fluid">
-
-    <div class="mb-3">
-        <h5 class="mb-0 fw-bold">Exam Schedule</h5>
-        <small class="text-muted">Every upcoming sitting, across all assessments — soonest first.</small>
+<main class="app-main">
+    <div class="app-content-header">
+        <div class="container-fluid">
+            <div class="row align-items-center mb-4">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:46px;height:46px;font-size:1.4rem;">
+                            <i class="bi bi-calendar-week-fill"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold vs-page-title">Exam Schedule</h4>
+                            <span class="text-muted small">Every upcoming sitting across all assessments, soonest first</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <div class="app-content">
+        <div class="container-fluid">
 
     {{-- The work queue: exams with papers but no routine yet. --}}
     @if ($unscheduled->isNotEmpty())
@@ -72,5 +88,7 @@
         <div class="hb-card"><div class="hb-empty">Nothing scheduled from today onwards.</div></div>
     @endforelse
 
-</div>
+        </div>
+    </div>
+</main>
 @endsection

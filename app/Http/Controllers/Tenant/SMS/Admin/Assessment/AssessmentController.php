@@ -44,6 +44,7 @@ class AssessmentController extends Controller
 
         $assessments = Assessment::active()
             ->with('term')
+            ->withCount('subjects')
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
@@ -51,6 +52,7 @@ class AssessmentController extends Controller
             // years of assessments needs it to find last Poush's terminal.
             ->when($request->filled('from'), fn ($q) => $q->whereDate('start_date', '>=', $request->string('from')))
             ->when($request->filled('to'), fn ($q) => $q->whereDate('start_date', '<=', $request->string('to')))
+            ->when($request->filled('term'), fn ($q) => $q->where('exam_term_id', $request->integer('term')))
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
@@ -60,8 +62,58 @@ class AssessmentController extends Controller
             'assessments'  => $assessments,
             'types'        => AssessmentType::options(),
             'statuses'     => AssessmentStatus::options(),
-            'filters'      => $request->only(['type', 'status', 'q', 'from', 'to']),
+            // The house data-table renders selects from a value => label map.
+            'termOptions'  => ExamTerm::orderBy('sort_order')->orderBy('id')->pluck('name', 'id')->all(),
+            'filters'      => $request->only(['type', 'status', 'q', 'from', 'to', 'term']),
         ]);
+    }
+
+    /**
+     * CSV of the current filter.
+     *
+     * Every list in this system offers an export and no V2 screen did. Exports
+     * the FILTERED set, not everything: a coordinator who has narrowed to one
+     * term expects that term, and silently handing back three years of
+     * assessments is the kind of surprise that gets pasted into a report.
+     */
+    public function export(Request $request)
+    {
+        $this->authorize('viewAny', Assessment::class);
+
+        $rows = Assessment::active()
+            ->with('term')
+            ->withCount('subjects')
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
+            ->when($request->filled('term'), fn ($q) => $q->where('exam_term_id', $request->integer('term')))
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('start_date', '>=', $request->string('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('start_date', '<=', $request->string('to')))
+            ->orderByDesc('id')
+            ->get();
+
+        $filename = 'assessments-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Name', 'Type', 'Term', 'Starts (B.S.)', 'Ends (B.S.)', 'Subjects', 'Status', 'Published (B.S.)']);
+
+            foreach ($rows as $a) {
+                fputcsv($out, [
+                    $a->name,
+                    $a->type->label(),
+                    $a->term->name ?? '',
+                    // B.S. in the file too — the figures a school pastes into a
+                    // report should match the dates on its own screens.
+                    bs_date($a->start_date, 'd M Y'),
+                    bs_date($a->end_date, 'd M Y'),
+                    $a->subjects_count,
+                    $a->status->label(),
+                    bs_date($a->published_at, 'd M Y'),
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     public function create()

@@ -17,13 +17,30 @@
 @endsection
 
 @section('content')
-<div class="container-fluid">
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-            <h5 class="mb-0 fw-bold">Marks &amp; Evaluation</h5>
-            <small class="text-muted">Everything still open for entry, most outstanding first.</small>
+<main class="app-main">
+    <div class="app-content-header">
+        <div class="container-fluid">
+            <div class="row align-items-center mb-4">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:46px;height:46px;font-size:1.4rem;">
+                            <i class="bi bi-pencil-square"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold vs-page-title">Marks &amp; Evaluation</h4>
+                            <span class="text-muted small">Everything still open for entry, most outstanding first</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <div class="app-content">
+        <div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
+        <div>
         <form class="d-flex gap-2" method="GET">
             <input type="text" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm"
                    style="max-width:180px" placeholder="Search name">
@@ -84,5 +101,7 @@
         <div class="hb-card"><div class="hb-empty">Nothing is open for entry right now.</div></div>
     @endforelse
 
-</div>
+        </div>
+    </div>
+</main>
 @endsection

@@ -14,13 +14,30 @@
 @endsection
 
 @section('content')
-<div class="container-fluid">
-
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-            <h5 class="mb-0 fw-bold">Results</h5>
-            <small class="text-muted">Calculate → verify → approve → publish. Grouped by what each one needs next.</small>
+<main class="app-main">
+    <div class="app-content-header">
+        <div class="container-fluid">
+            <div class="row align-items-center mb-4">
+                <div class="col-sm-6">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width:46px;height:46px;font-size:1.4rem;">
+                            <i class="bi bi-patch-check-fill"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold vs-page-title">Results</h4>
+                            <span class="text-muted small">Calculate → verify → approve → publish, grouped by what each needs next</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <div class="app-content">
+        <div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
+        <div>
         <a href="{{ route('admin.assessment.dashboard') }}" class="btn btn-sm btn-outline-secondary">Dashboard</a>
     </div>
 
@@ -89,5 +106,7 @@
         @endforeach
     </div>
 
-</div>
+        </div>
+    </div>
+</main>
 @endsection
