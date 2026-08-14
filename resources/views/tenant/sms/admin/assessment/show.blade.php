@@ -46,6 +46,15 @@
         <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
     </div>
 
+    @if ($assessment->entryIsLocked())
+        <div class="alert alert-secondary py-2 px-3" style="font-size:.83rem">
+            <i class="bi bi-lock-fill me-1"></i>
+            <strong>Mark entry is closed.</strong>
+            Marks were declared final @if ($assessment->entry_locked_at) on {{ bs_date($assessment->entry_locked_at, 'd M Y') }}@endif.
+            Reopen it above to change one.
+        </div>
+    @endif
+
     @if ($assessment->description)
         <div class="alert alert-light border py-2 px-3" style="font-size:.83rem">{{ $assessment->description }}</div>
     @endif
@@ -113,6 +122,30 @@
                         <form method="POST" action="{{ route('admin.assessment.calculate', $assessment->id) }}">
                             @csrf
                             <button class="btn btn-sm btn-primary w-100">Calculate results</button>
+                        </form>
+                    @endif
+
+                    {{-- Entry lock — V1's control on the marks register.
+                         Independent of the result lifecycle: "all marks are in,
+                         nobody touch anything" is a real instruction a school
+                         gives before anything is calculated. --}}
+                    @if ($can['lockEntry'] && ! $assessment->entryIsLocked())
+                        <form method="POST" action="{{ route('admin.assessment.lock-entry', $assessment->id) }}"
+                              onsubmit="return confirm('Close mark entry? Teachers will no longer be able to change marks.');">
+                            @csrf
+                            <button class="btn btn-sm btn-outline-secondary w-100">
+                                <i class="bi bi-lock-fill me-1"></i>Close mark entry
+                            </button>
+                        </form>
+                    @endif
+                    @if ($can['lockEntry'] && $assessment->entryIsLocked())
+                        <form method="POST" action="{{ route('admin.assessment.unlock-entry', $assessment->id) }}">
+                            @csrf
+                            <input type="text" name="reason" class="form-control form-control-sm mb-1"
+                                   placeholder="Reason for reopening…" required>
+                            <button class="btn btn-sm btn-outline-warning w-100">
+                                <i class="bi bi-unlock-fill me-1"></i>Reopen mark entry
+                            </button>
                         </form>
                     @endif
 

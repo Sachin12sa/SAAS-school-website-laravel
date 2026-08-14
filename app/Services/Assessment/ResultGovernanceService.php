@@ -152,6 +152,71 @@ class ResultGovernanceService
         return $this->transition($assessment, AssessmentStatus::Cancelled, 'cancel', $actor, reason: $reason);
     }
 
+    // ── Entry lock ───────────────────────────────────────────────────────────
+
+    /**
+     * Close mark entry without touching the result lifecycle.
+     *
+     * V1 had this on the marks register and V2 only locked at Verify, which is
+     * after Calculate — leaving a window where a teacher could change a mark
+     * while the coordinator was checking the results.
+     */
+    public function lockEntry(Assessment $assessment, ?User $actor = null): Assessment
+    {
+        $this->authorize('lockEntry', $assessment, $actor);
+
+        if ($assessment->entryIsLocked()) {
+            throw new GovernanceException('Mark entry is already closed.');
+        }
+
+        $assessment->forceFill([
+            'entry_locked_at' => now(),
+            'entry_locked_by' => $actor?->id,
+        ])->save();
+
+        $this->audit->record(
+            action: 'config_change',
+            assessment: $assessment,
+            actor: $actor,
+            after: ['entry' => 'locked'],
+            reason: 'Mark entry closed',
+        );
+
+        return $assessment;
+    }
+
+    /**
+     * Reopen entry. Requires a reason — reopening after marks were declared
+     * final is exactly the kind of thing a school needs to be able to explain.
+     */
+    public function unlockEntry(Assessment $assessment, string $reason, ?User $actor = null): Assessment
+    {
+        $this->authorize('lockEntry', $assessment, $actor);
+
+        if (! $assessment->entryIsLocked()) {
+            throw new GovernanceException('Mark entry is already open.');
+        }
+
+        if (trim($reason) === '') {
+            throw new GovernanceException('Say why entry is being reopened.');
+        }
+
+        $assessment->forceFill([
+            'entry_locked_at' => null,
+            'entry_locked_by' => null,
+        ])->save();
+
+        $this->audit->record(
+            action: 'config_change',
+            assessment: $assessment,
+            actor: $actor,
+            after: ['entry' => 'reopened'],
+            reason: $reason,
+        );
+
+        return $assessment;
+    }
+
     // ── Correction ───────────────────────────────────────────────────────────
 
     /**

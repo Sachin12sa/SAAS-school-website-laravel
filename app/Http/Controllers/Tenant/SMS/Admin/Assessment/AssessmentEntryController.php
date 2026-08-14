@@ -41,12 +41,13 @@ class AssessmentEntryController extends Controller
                 ->with('error', 'Add at least one subject before entering marks.');
         }
 
-        // Only the subjects this user may actually enter. A subject teacher sees
-        // their own papers; the authority tier sees all of them. Filtering here
-        // is a courtesy — store() re-checks, because a hidden option in a form
-        // is not an access control.
+        // The subjects that are THEIRS — not the ones they may write to right
+        // now. A locked assessment must still show a teacher their own marks,
+        // read-only, rather than turning them away. store() re-checks the
+        // writable question, because a hidden option in a form is not an
+        // access control.
         $subjects = $all->filter(
-            fn ($s) => $request->user()->can('enterMarksForSubject', $s)
+            fn ($s) => $request->user()->can('isAssignedToSubject', $s)
         )->values();
 
         if ($subjects->isEmpty()) {

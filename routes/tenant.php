@@ -768,6 +768,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // removes it. Both exist because "it did not happen" and "it was created by
     // mistake" are different facts a school needs to record.
     Route::post('{assessment}/cancel',    [$g, 'cancel'])             ->whereNumber('assessment')->name('cancel');
+    // Close / reopen mark entry — V1's lock, independent of the result
+    // lifecycle so entry can be closed while an assessment is still Draft.
+    Route::post('{assessment}/lock-entry',   [$g, 'lockEntry'])  ->whereNumber('assessment')->name('lock-entry');
+    Route::post('{assessment}/unlock-entry', [$g, 'unlockEntry'])->whereNumber('assessment')->name('unlock-entry');
     Route::get ('{assessment}/preview-impact', [$g, 'previewImpact']) ->whereNumber('assessment')->name('preview-impact');
 
     // Subject allocation + marks entry.
