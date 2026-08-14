@@ -26,6 +26,11 @@ class CasSettingsController extends Controller
             'gradeScaleId'  => CasSettings::gradeScaleId(),
             'gradeScales'   => GradeScale::orderByDesc('is_default')->orderBy('name')->get(),
             'defaultLevels' => CasSettings::DEFAULT_LEVELS,
+            // Which rule set each class runs. CDC is required for the grades it
+            // covers; a school is free to run its own scheme elsewhere, and
+            // both must work in the same year.
+            'modes'         => CasSettings::modes(),
+            'modeOptions'   => CasSettings::MODES,
         ]);
     }
 
@@ -40,6 +45,8 @@ class CasSettingsController extends Controller
             'levels.*.np'       => ['nullable', 'string', 'max:60'],
             'support_threshold' => ['required', 'integer', 'min:1', 'max:9'],
             'grade_scale_id'    => ['nullable', 'integer'],
+            'modes'             => ['nullable', 'array'],
+            'modes.*'           => ['nullable', 'string', 'in:cdc,custom'],
         ]);
 
         $levels = collect($data['levels'])->unique('value')->sortBy('value')->values();
@@ -57,6 +64,8 @@ class CasSettingsController extends Controller
             $data['grade_scale_id'] ?? null,
             (int) $data['support_threshold'],
         );
+
+        CasSettings::saveModes($data['modes'] ?? []);
 
         return back()->with('success', 'CAS settings saved — the rating grid, formulas, and reports now follow this configuration.');
     }

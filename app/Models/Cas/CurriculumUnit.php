@@ -22,7 +22,8 @@ class CurriculumUnit extends Model
 
     protected $fillable = [
         'tenant_id', 'class_id', 'subject_id', 'title', 'content_domain',
-        'source', 'sort_order', 'is_active', 'created_by',
+        'source', 'sort_order',
+        'weight', 'is_active', 'created_by',
     ];
 
     protected $casts = [

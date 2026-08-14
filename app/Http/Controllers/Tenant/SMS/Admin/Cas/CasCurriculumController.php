@@ -33,6 +33,8 @@ class CasCurriculumController extends Controller
             : collect();
 
         return view('tenant.sms.admin.cas.curriculum', [
+            // Drives whether the weight column is worth showing at all.
+            'casMode' => \App\Services\Cas\CasSettings::modeFor($classId ?: null),
             'header_title' => 'CAS Curriculum',
             'getClass'     => \App\Services\Cas\CasSettings::filterClasses(ClassModel::getClass()),
             'subjects'     => Subject::where('is_delete', 0)->where('status', 0)->orderBy('name')->get(['id', 'name', 'weekly_periods']),
@@ -54,6 +56,9 @@ class CasCurriculumController extends Controller
             'title'          => ['required', 'string', 'max:255'],
             'content_domain' => ['nullable', 'string', 'max:255'],
             'sort_order'     => ['nullable', 'integer', 'min:0'],
+            // Only meaningful for a class running the school's own scheme; CDC
+            // weights every indicator equally and ignores this entirely.
+            'weight'         => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
 
         $unit = ! empty($data['id']) ? CurriculumUnit::findOrFail($data['id']) : new CurriculumUnit();
@@ -62,6 +67,7 @@ class CasCurriculumController extends Controller
             'subject_id'     => $data['subject_id'],
             'title'          => trim($data['title']),
             'content_domain' => $data['content_domain'] ?? null,
+            'weight'         => ($data['weight'] ?? '') === '' ? null : (float) $data['weight'],
             'sort_order'     => $data['sort_order'] ?? ($unit->sort_order ?: CurriculumUnit::where('class_id', $data['class_id'])->where('subject_id', $data['subject_id'])->count() + 1),
         ]);
         if (! $unit->exists) {
