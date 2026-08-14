@@ -203,6 +203,11 @@ class AssessmentController extends Controller
             // What this type still needs, and why. Same source the Calculate
             // guard refuses on, so the checklist and the rule agree.
             'readiness'    => app(\App\Services\Assessment\ReadinessService::class)->check($assessment),
+            // When results were last computed, and how long it took. A record
+            // nobody can see is only half a record.
+            'lastRun'      => \App\Models\Assessment\CalculationRun::where('assessment_id', $assessment->id)
+                                    ->with('actor:id,name,last_name')
+                                    ->latest('id')->first(),
             // The school already records which subjects each class studies —
             // offer them rather than making an exam officer retype the list.
             'availableFromClass' => app(\App\Services\Assessment\SubjectSyncService::class)->available($assessment),

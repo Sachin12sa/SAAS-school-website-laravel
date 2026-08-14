@@ -4,6 +4,7 @@ namespace App\Services\Assessment;
 
 use App\Enums\AssessmentStatus;
 use App\Models\Assessment\Assessment;
+use App\Models\Assessment\CalculationRun;
 use App\Models\Assessment\AssessmentResult;
 use App\Models\Assessment\ResultVersion;
 use App\Models\GradeScale;
@@ -63,16 +64,18 @@ class ResultGovernanceService
 
         $from = $assessment->status->value;
 
-        $summary = DB::transaction(function () use ($assessment) {
-            $calc = $this->calculator->calculate($assessment);
-            $rank = $this->ranker->rank($assessment);
+        $summary = $this->runRecorded($assessment, 'calculate', $actor, function () use ($assessment) {
+            return DB::transaction(function () use ($assessment) {
+                $calc = $this->calculator->calculate($assessment);
+                $rank = $this->ranker->rank($assessment);
 
-            $assessment->forceFill([
-                'status'        => AssessmentStatus::Calculated->value,
-                'calculated_at' => now(),
-            ])->save();
+                $assessment->forceFill([
+                    'status'        => AssessmentStatus::Calculated->value,
+                    'calculated_at' => now(),
+                ])->save();
 
-            return $calc + ['ranked' => $rank['ranked'] ?? 0];
+                return $calc + ['ranked' => $rank['ranked'] ?? 0];
+            });
         });
 
         $this->audit->recordTransition($assessment, 'calculate', $from, AssessmentStatus::Calculated->value, $actor);
@@ -235,6 +238,7 @@ class ResultGovernanceService
 
         $changes = $this->previewImpact($assessment);
 
+        $this->runRecorded($assessment, 'correction', $actor, function () use ($assessment, $actor, $reason) {
         DB::transaction(function () use ($assessment, $actor, $reason) {
             $this->calculator->calculate($assessment);
             $this->ranker->rank($assessment);
@@ -254,6 +258,9 @@ class ResultGovernanceService
             if ($assessment->status === AssessmentStatus::Withheld) {
                 $assessment->forceFill(['status' => AssessmentStatus::Published->value])->save();
             }
+        });
+
+            return ['students' => 0, 'subjects' => 0, 'ranked' => 0];
         });
 
         $version = $this->currentVersion($assessment->refresh());
@@ -320,6 +327,64 @@ class ResultGovernanceService
     }
 
     // ── Internals ────────────────────────────────────────────────────────────
+
+    /**
+     * Run the calculation with a record around it, and refuse to run two at once.
+     *
+     * The row is written BEFORE the work, so a run that crashes leaves evidence
+     * rather than vanishing — a row stuck at "running" is itself the report
+     * that something died.
+     *
+     * The concurrency guard is not about correctness: results are upserted, so
+     * two runs converge on the same answer. It is about a double-clicked button
+     * setting two passes over 1,200 students interleaving their writes for no
+     * benefit at all.
+     *
+     * @param  callable():array  $work
+     * @return array<string,mixed>
+     */
+    private function runRecorded(Assessment $assessment, string $trigger, ?User $actor, callable $work): array
+    {
+        if (CalculationRun::where('assessment_id', $assessment->id)->live()->exists()) {
+            throw new GovernanceException(
+                'Results for this assessment are already being calculated. Wait for that to finish.'
+            );
+        }
+
+        $run = CalculationRun::create([
+            'assessment_id' => $assessment->id,
+            'trigger'       => $trigger,
+            'status'        => CalculationRun::STATUS_RUNNING,
+            'triggered_by'  => $actor?->id,
+            'started_at'    => now(),
+        ]);
+
+        $startedAt = microtime(true);
+
+        try {
+            $summary = $work();
+        } catch (\Throwable $e) {
+            $run->forceFill([
+                'status'      => CalculationRun::STATUS_FAILED,
+                'error'       => mb_substr($e->getMessage(), 0, 2000),
+                'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'finished_at' => now(),
+            ])->save();
+
+            throw $e;
+        }
+
+        $run->forceFill([
+            'status'      => CalculationRun::STATUS_COMPLETED,
+            'students'    => (int) ($summary['students'] ?? 0),
+            'subjects'    => (int) ($summary['subjects'] ?? 0),
+            'ranked'      => (int) ($summary['ranked'] ?? 0),
+            'duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            'finished_at' => now(),
+        ])->save();
+
+        return $summary;
+    }
 
     private function transition(
         Assessment $assessment,

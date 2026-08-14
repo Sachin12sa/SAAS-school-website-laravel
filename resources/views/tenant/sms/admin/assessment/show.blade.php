@@ -538,6 +538,37 @@
                 @endif
             </div>
 
+            @if ($lastRun)
+                <div class="card mb-3">
+                    <div class="card-header py-2 fw-semibold small">Last calculation</div>
+                    <div class="card-body py-2 small">
+                        <div>
+                            @if ($lastRun->status === 'completed')
+                                <span class="text-success"><i class="bi bi-check2-circle me-1"></i>Completed</span>
+                            @elseif ($lastRun->status === 'failed')
+                                <span class="text-danger"><i class="bi bi-x-circle me-1"></i>Failed</span>
+                            @else
+                                <span class="text-warning"><i class="bi bi-hourglass-split me-1"></i>Running</span>
+                            @endif
+                            @if ($lastRun->humanDuration())
+                                <span class="asm-meta">in {{ $lastRun->humanDuration() }}</span>
+                            @endif
+                        </div>
+                        <div class="asm-meta">
+                            {{ $lastRun->students }} student(s) &middot; {{ $lastRun->subjects }} subject(s)
+                            @if ($lastRun->trigger !== 'calculate') &middot; after a {{ $lastRun->trigger }} @endif
+                            <br>{{ bs_datetime($lastRun->started_at) }}
+                            @if ($lastRun->actor)
+                                &middot; {{ trim($lastRun->actor->name.' '.($lastRun->actor->last_name ?? '')) }}
+                            @endif
+                        </div>
+                        @if ($lastRun->error)
+                            <div class="text-danger mt-1" style="font-size:.78rem;">{{ $lastRun->error }}</div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             @if ($versions->isNotEmpty())
                 <div class="card">
                     <div class="card-header py-2 fw-semibold small">Result versions</div>
