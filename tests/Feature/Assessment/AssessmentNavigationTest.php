@@ -242,6 +242,76 @@ class AssessmentNavigationTest extends TestCase
         $this->assertStringContainsString('CAS Assessment', $this->sidebar($this->admin));
     }
 
+    /**
+     * The two failures this programme has already had, pinned by name.
+     *
+     * 1. Absorbing CAS left it with no nav presence, so it was unfindable.
+     * 2. Giving a group's parent a real href made clicking it NAVIGATE instead
+     *    of expanding, so its children were in the DOM and unreachable — which
+     *    looks identical to never having added them.
+     */
+    public function test_every_group_expands_rather_than_navigating(): void
+    {
+        $html = $this->sidebar($this->admin);
+
+        // A group parent carries the chevron. Its hub URL must appear as a
+        // CHILD link, never as the parent's own href.
+        foreach ([
+            'admin/assessment/marks',
+            'admin/assessment/reports',
+            'admin/assessment/setup',
+            'admin/assessment',
+        ] as $hub) {
+            $url = $this->tenantUrl($this->tenant, $hub);
+
+            $this->assertStringContainsString($url.'"', $html, "Hub not reachable: {$hub}");
+            $this->assertStringNotContainsString(
+                '<a href="'.$url.'" class="nav-link',
+                $html,
+                "The {$hub} group's parent must be href=\"#\" so it expands"
+            );
+        }
+    }
+
+    public function test_cas_is_named_in_the_groups_whose_job_it_does(): void
+    {
+        // Not merely present as a URL somewhere — NAMED, so a school can find it
+        // by reading the menu.
+        $html = $this->sidebar($this->admin);
+
+        foreach ([
+            'CAS / Evaluation entry',
+            'Remedial worklist',
+            'Unit records (Annex 3)',
+            'Progress reports (Annex 4)',
+            'Evaluation curriculum',
+            'CAS format',
+        ] as $label) {
+            $this->assertStringContainsString($label, $html, "CAS sub-item not named in the sidebar: {$label}");
+        }
+    }
+
+    public function test_no_nav_item_points_at_a_screen_that_needs_an_assessment_first(): void
+    {
+        // A nav item that leads to "which assessment?" is worse than no nav
+        // item. Every link in the Examination menu must be a real standalone
+        // screen, so none of them may contain an assessment id.
+        $html = $this->sidebar($this->admin);
+
+        preg_match_all('#href="([^"]*/admin/assessment[^"]*)"#', $html, $matches);
+
+        $this->assertNotEmpty($matches[1]);
+
+        foreach ($matches[1] as $href) {
+            $path = parse_url($href, PHP_URL_PATH) ?? '';
+            $this->assertDoesNotMatchRegularExpression(
+                '#/admin/assessment/\d+#',
+                $path,
+                "Nav links to a per-assessment screen: {$href}"
+            );
+        }
+    }
+
     public function test_the_legacy_section_is_labelled_as_legacy(): void
     {
         // The label is the honest signal that two engines are running side by
