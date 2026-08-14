@@ -52,8 +52,12 @@ class AssessmentScheduleController extends Controller
 
         $scopes = $assessment->scopes()->with('classRoom')->get();
 
-        $scopeId = $request->integer('scope') ?: $scopes->first()?->id;
-        $scope   = $scopes->firstWhere('id', $scopeId);
+        // Chosen by class id (the shared selector's vocabulary), falling back to
+        // the scope id the old screen used so existing links keep working.
+        $classId = $request->integer('class') ?: null;
+        $scope   = $classId
+            ? $scopes->firstWhere('class_id', $classId)
+            : $scopes->firstWhere('id', $request->integer('scope') ?: $scopes->first()?->id);
 
         $sessions = ExamSession::with(['assessmentSubject.subject:id,name', 'hall', 'invigilator:id,name,last_name'])
             ->where('assessment_id', $assessment->id)
@@ -77,6 +81,10 @@ class AssessmentScheduleController extends Controller
             'assessment'    => $assessment,
             'scopes'        => $scopes,
             'scope'         => $scope,
+            'classes'       => $scopes->pluck('classRoom')->filter()->unique('id')->values(),
+            'classId'       => $scope?->class_id,
+            'sections'      => collect(),
+            'sectionId'     => null,
             'rows'          => $rows,
             'sessions'      => $sessions,
             'halls'         => ExamHall::where('status', 1)->orderBy('hall_no')->get(),

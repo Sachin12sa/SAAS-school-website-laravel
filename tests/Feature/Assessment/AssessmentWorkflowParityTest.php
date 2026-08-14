@@ -288,6 +288,73 @@ class AssessmentWorkflowParityTest extends TestCase
             ->assertDontSee('Old exam');
     }
 
+    // ── One selector on every work screen ────────────────────────────────────
+
+    public function test_all_three_work_screens_share_one_selector(): void
+    {
+        // Schedule, the register and the per-subject grid each invented their
+        // own entry point, which is why moving between them felt like moving
+        // between different products.
+        $assessment = $this->make(['default_theory_full' => 50]);
+        $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
+
+        foreach ([
+            '/schedule',
+            '/entry',
+            '/entry?all=1',
+        ] as $path) {
+            $this->actingAs($this->admin)->get($this->url($assessment, $path))
+                ->assertOk()
+                // The shared component's cascade — one endpoint, so a section
+                // list can never contain another class's sections.
+                ->assertSee('admin/examination/ajax/sections', false)
+                ->assertSee('LoadSections', false);
+        }
+    }
+
+    public function test_the_selector_offers_only_this_assessments_classes(): void
+    {
+        // Offering the whole school would let someone load a class the
+        // assessment does not cover and conclude the roster was broken.
+        $assessment = $this->make(['default_theory_full' => 50]);
+        $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
+
+        DB::table('classes')->insert([
+            'tenant_id' => $this->tenant->id, 'name' => 'Class 12 Not Scoped',
+            'status' => 0, 'is_delete' => 0, 'created_by' => $this->admin->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)->get($this->url($assessment, '/entry').'?all=1')
+            ->assertOk()
+            ->assertDontSee('Class 12 Not Scoped');
+    }
+
+    public function test_the_register_can_be_narrowed_to_one_class(): void
+    {
+        $assessment = $this->make(['default_theory_full' => 50]);
+        $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
+
+        $other = DB::table('classes')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'name' => '8', 'status' => 0, 'is_delete' => 0,
+            'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        AssessmentScope::create(['assessment_id' => $assessment->id, 'class_id' => $other]);
+
+        $this->createTenantUser($this->tenant, [
+            'user_type' => 3, 'name' => 'SevenChild', 'class_id' => $this->classId, 'roll_number' => 1,
+        ]);
+        $this->createTenantUser($this->tenant, [
+            'user_type' => 3, 'name' => 'EightChild', 'class_id' => $other, 'roll_number' => 2,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get($this->url($assessment, '/entry').'?all=1&class='.$this->classId)
+            ->assertOk()
+            ->assertSee('SevenChild')
+            ->assertDontSee('EightChild');
+    }
+
     // ── Nepali dates everywhere ──────────────────────────────────────────────
 
     public function test_the_create_form_asks_for_dates_in_bikram_sambat(): void
