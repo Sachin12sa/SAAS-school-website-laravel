@@ -801,6 +801,14 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // per-subject authorization — only the layout is wider.
     Route::post('{assessment}/entry/all', [$e, 'storeAll'])->whereNumber('assessment')->name('entry.store-all');
 
+    // Bulk marks import — three steps, because nothing may be written before a
+    // preview has been seen. `preview` deliberately has no write path at all.
+    $mi = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentImportController::class;
+    Route::get ('{assessment}/import',          [$mi, 'create'])  ->whereNumber('assessment')->name('import');
+    Route::get ('{assessment}/import/template', [$mi, 'template'])->whereNumber('assessment')->name('import.template');
+    Route::post('{assessment}/import/preview',  [$mi, 'preview']) ->whereNumber('assessment')->name('import.preview');
+    Route::post('{assessment}/import/commit',   [$mi, 'commit'])  ->whereNumber('assessment')->name('import.commit');
+
     // Marksheets — rendered from a frozen ResultVersion, never recomputed.
     $r = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentReportController::class;
     Route::get('{assessment}/marksheet',   [$r, 'marksheet'])->whereNumber('assessment')->name('marksheet');

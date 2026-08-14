@@ -40,11 +40,24 @@
             <h5 class="mb-0 fw-bold">Marks Entry</h5>
             <div class="mk-meta">{{ $assessment->name }} &middot; {{ $assessment->type->label() }}</div>
         </div>
-        <a href="{{ route('admin.assessment.entry', $assessment->id) }}?all=1"
-                   class="btn btn-sm btn-outline-primary">All subjects</a>
-                <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">
-            Back to assessment
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.assessment.entry', $assessment->id) }}?all=1"
+               class="btn btn-sm btn-outline-primary">All subjects</a>
+
+            @if ($canEnter && ! $locked)
+                {{-- Typing 1,200 marks from paper is the job this module exists
+                     to shorten, so the offer belongs on the screen where that
+                     typing happens, not buried in a setup menu. --}}
+                <a href="{{ route('admin.assessment.import', ['assessment' => $assessment->id, 'subject' => $subject->id]) }}"
+                   class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-upload me-1"></i>Import from file
+                </a>
+            @endif
+
+            <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">
+                Back to assessment
+            </a>
+        </div>
     </div>
 
     @if ($locked)
