@@ -64,7 +64,7 @@ class AssessmentWorkspaceController extends Controller
             ]));
         }
 
-        $open = Assessment::active()
+        $open = Assessment::current()
             ->whereIn('status', [AssessmentStatus::Draft->value, AssessmentStatus::Calculated->value])
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
@@ -176,14 +176,14 @@ class AssessmentWorkspaceController extends Controller
             'days'         => $sessions,
             // The selector's options. Anything not finished is schedulable —
             // a published exam's routine is history, not work.
-            'assessments'  => Assessment::active()
+            'assessments'  => Assessment::current()
                 ->whereNotIn('status', [AssessmentStatus::Cancelled->value, AssessmentStatus::Published->value])
                 ->orderByDesc('id')
                 ->get(['id', 'name']),
             'classes'      => \App\Models\ClassModel::getClass(),
             // Assessments that have subjects but nothing scheduled — the queue
             // this screen exists to clear.
-            'unscheduled'  => Assessment::active()
+            'unscheduled'  => Assessment::current()
                 ->whereNotIn('status', [AssessmentStatus::Cancelled->value, AssessmentStatus::Published->value])
                 ->withCount('subjects')
                 ->having('subjects_count', '>', 0)
@@ -219,7 +219,7 @@ class AssessmentWorkspaceController extends Controller
             AssessmentStatus::Withheld->value   => 'Withheld',
         ];
 
-        $all = Assessment::active()
+        $all = Assessment::current()
             ->whereIn('status', array_keys($stages))
             ->with('term')
             ->orderByDesc('id')
@@ -265,7 +265,7 @@ class AssessmentWorkspaceController extends Controller
     {
         $this->authorize('viewAny', Assessment::class);
 
-        $published = Assessment::active()
+        $published = Assessment::current()
             ->published()
             ->with('term')
             ->orderByDesc('published_at')
@@ -309,7 +309,7 @@ class AssessmentWorkspaceController extends Controller
     {
         $this->authorize('viewAny', Assessment::class);
 
-        $assessments = Assessment::active()
+        $assessments = Assessment::current()
             ->whereNotIn('status', [AssessmentStatus::Draft->value, AssessmentStatus::Cancelled->value])
             ->with('term')
             ->orderByDesc('id')

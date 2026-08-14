@@ -197,6 +197,19 @@ class Assessment extends Model
         return $q->where('is_delete', false);
     }
 
+    /**
+     * What a school is actually working on.
+     *
+     * Archived exams keep their results and stay readable; they just stop
+     * filling the queues. Every hub uses this so "current" means the same
+     * thing on all of them.
+     */
+    public function scopeCurrent(Builder $q): Builder
+    {
+        return $q->where('is_delete', false)
+            ->where('status', '!=', AssessmentStatus::Archived->value);
+    }
+
     public function scopeOfType(Builder $q, AssessmentType $type): Builder
     {
         return $q->where('type', $type->value);

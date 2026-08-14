@@ -28,6 +28,17 @@ enum EntryStatus: string
     case Exempt        = 'exempt';
     case NotApplicable = 'na';
     case Incomplete    = 'incomplete';
+    /**
+     * This ONE student's mark is held back — unpaid fees, a malpractice
+     * enquiry, a disciplinary matter — while the rest of the class publishes
+     * normally. Distinct from the assessment-level Withheld status, which
+     * holds back everybody.
+     *
+     * It is not an absence: the student sat the paper and there IS a mark. It
+     * is simply not being released yet, so it contributes nothing and prints
+     * as WITHHELD rather than as a number or a dash.
+     */
+    case Withheld      = 'withheld';
 
     public function label(): string
     {
@@ -38,6 +49,7 @@ enum EntryStatus: string
             self::Exempt        => 'Exempt',
             self::NotApplicable => 'N/A',
             self::Incomplete    => 'Incomplete',
+            self::Withheld      => 'Withheld',
         };
     }
 
@@ -50,8 +62,11 @@ enum EntryStatus: string
     /** Counts toward "how much of this class is done?". */
     public function isComplete(): bool
     {
+        // Withheld counts as done: the mark exists and was entered. Only its
+        // RELEASE is being held, and a progress bar that says a class is
+        // unfinished because one result is under enquiry is telling a lie.
         return in_array($this, [
-            self::Entered, self::Absent, self::Exempt, self::NotApplicable,
+            self::Entered, self::Absent, self::Exempt, self::NotApplicable, self::Withheld,
         ], true);
     }
 
@@ -68,7 +83,23 @@ enum EntryStatus: string
     /** Excluded from averages and (by default) from ranking. */
     public function isAbsentLike(): bool
     {
-        return in_array($this, [self::Absent, self::Exempt, self::NotApplicable], true);
+        // Withheld sits here NOT because the student was away, but because the
+        // arithmetic must treat it the same way: excluded rather than counted
+        // as zero. Counting a held-back mark as nothing would fail a student
+        // over an unpaid fee.
+        return in_array($this, [self::Absent, self::Exempt, self::NotApplicable, self::Withheld], true);
+    }
+
+    /**
+     * A mark exists but is deliberately not being shown.
+     *
+     * Separate from isAbsentLike() because reports must SAY so: "WITHHELD"
+     * tells a family to come and speak to the school, where a dash tells them
+     * nothing and an absence mark tells them something untrue.
+     */
+    public function isWithheld(): bool
+    {
+        return $this === self::Withheld;
     }
 
     /** @return array<string,string> */

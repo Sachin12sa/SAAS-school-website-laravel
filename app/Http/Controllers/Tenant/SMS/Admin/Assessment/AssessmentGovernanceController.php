@@ -73,6 +73,21 @@ class AssessmentGovernanceController extends Controller
         );
     }
 
+    /** File a finished exam away — results stand, queues get shorter. */
+    public function archive(Request $request, Assessment $assessment)
+    {
+        return $this->run(fn () => $this->governance->archive($assessment, $request->user()),
+            fn () => 'Assessment archived. Its results stand and families keep their marksheets.'
+        );
+    }
+
+    public function restore(Request $request, Assessment $assessment)
+    {
+        return $this->run(fn () => $this->governance->restore($assessment, $request->user()),
+            fn () => 'Assessment restored to the working lists.'
+        );
+    }
+
     /** Close mark entry — V1's lock on the register. */
     public function lockEntry(Request $request, Assessment $assessment)
     {

@@ -28,6 +28,15 @@ enum AssessmentStatus: string
     case Withheld   = 'withheld';    // hidden pending resolution
     case Superseded = 'superseded';  // replaced by a newer result version
     case Cancelled  = 'cancelled';   // invalidated by authorised process
+    /**
+     * Finished and filed away. Its results stand and remain readable; it just
+     * stops appearing in the queues a school works from.
+     *
+     * Deliberately NOT the same as cancelled: a cancelled exam did not count,
+     * an archived one counted and is over. Conflating them would erase three
+     * years of legitimate results from a school's own history.
+     */
+    case Archived   = 'archived';
 
     public function label(): string
     {
@@ -52,10 +61,12 @@ enum AssessmentStatus: string
             self::Approved   => [self::Published, self::Verified, self::Cancelled],
             // A published assessment only moves via correction (-> Superseded)
             // or by withholding it. It is never silently edited.
-            self::Published  => [self::Withheld, self::Superseded],
+            self::Published  => [self::Withheld, self::Superseded, self::Archived],
             self::Withheld   => [self::Published, self::Superseded, self::Cancelled],
-            self::Superseded => [],
-            self::Cancelled  => [],
+            self::Superseded => [self::Archived],
+            self::Cancelled  => [self::Archived],
+            // Reversible: filing something away by mistake must not be final.
+            self::Archived   => [self::Published],
         };
     }
 
@@ -64,10 +75,42 @@ enum AssessmentStatus: string
         return in_array($target, $this->allowedNext(), true);
     }
 
-    /** Results are readable by students/guardians only in this state. */
+    /**
+     * Results are readable by students/guardians in these states.
+     *
+     * Archiving files an exam away from the school's working lists; it does
+     * not withdraw a result a family has already been given. Taking last
+     * year's marksheet away from a student because the office tidied up would
+     * be indefensible.
+     */
     public function isVisibleToFamilies(): bool
     {
-        return $this === self::Published;
+        return in_array($this, [self::Published, self::Archived], true);
+    }
+
+    /** Filed away — hidden from the queues, still fully readable. */
+    public function isArchived(): bool
+    {
+        return $this === self::Archived;
+    }
+
+    /**
+     * Where an assessment sits in the ENTRY cycle, as opposed to the result
+     * cycle the enum itself tracks.
+     *
+     * Derived, never stored. "Ready", "entry open" and "locked" are all facts
+     * about data that already exists — whether there are subjects, whether the
+     * lock is set — and storing a second copy of a derivable fact is how the
+     * copy and the truth drift apart.
+     */
+    public function entryPhase(bool $hasSubjects, bool $entryLocked): string
+    {
+        return match (true) {
+            $this->isLockedForEntry() => 'Locked',
+            $entryLocked              => 'Locked',
+            ! $hasSubjects            => 'Being set up',
+            default                   => 'Open for entry',
+        };
     }
 
     /**
@@ -79,7 +122,7 @@ enum AssessmentStatus: string
     {
         return in_array($this, [
             self::Verified, self::Approved, self::Published,
-            self::Withheld, self::Superseded, self::Cancelled,
+            self::Withheld, self::Superseded, self::Cancelled, self::Archived,
         ], true);
     }
 

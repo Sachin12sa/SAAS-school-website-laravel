@@ -770,6 +770,10 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     // removes it. Both exist because "it did not happen" and "it was created by
     // mistake" are different facts a school needs to record.
     Route::post('{assessment}/cancel',    [$g, 'cancel'])             ->whereNumber('assessment')->name('cancel');
+    // Filing away is not cancelling: an archived exam counted and is over, a
+    // cancelled one did not count at all.
+    Route::post('{assessment}/archive',   [$g, 'archive'])            ->whereNumber('assessment')->name('archive');
+    Route::post('{assessment}/restore',   [$g, 'restore'])            ->whereNumber('assessment')->name('restore');
     // Close / reopen mark entry — V1's lock, independent of the result
     // lifecycle so entry can be closed while an assessment is still Draft.
     Route::post('{assessment}/lock-entry',   [$g, 'lockEntry'])  ->whereNumber('assessment')->name('lock-entry');

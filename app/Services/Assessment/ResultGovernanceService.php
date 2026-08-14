@@ -155,6 +155,28 @@ class ResultGovernanceService
         return $this->transition($assessment, AssessmentStatus::Cancelled, 'cancel', $actor, reason: $reason);
     }
 
+    /**
+     * File a finished exam away.
+     *
+     * Not a deletion and not a cancellation: the results stand, families keep
+     * their marksheets, and the only thing that changes is that a school's
+     * working queues stop showing three years of finished terminals.
+     */
+    public function archive(Assessment $assessment, ?User $actor = null): Assessment
+    {
+        return $this->transition($assessment, AssessmentStatus::Archived, 'archive', $actor);
+    }
+
+    /** Filing something away by mistake must not be final. */
+    public function restore(Assessment $assessment, ?User $actor = null): Assessment
+    {
+        if (! $assessment->status->isArchived()) {
+            throw new GovernanceException('That assessment is not archived.');
+        }
+
+        return $this->transition($assessment, AssessmentStatus::Published, 'restore', $actor);
+    }
+
     // ── Entry lock ───────────────────────────────────────────────────────────
 
     /**

@@ -281,6 +281,21 @@ class AssessmentPolicy
         return $this->isAuthority($user);
     }
 
+    /**
+     * Filing away is tidying, not a result decision — but it hides an exam from
+     * everyone's queues, so it stays with the authority that runs them.
+     */
+    public function archive(User $user, Assessment $assessment): bool
+    {
+        return $this->isAuthority($user)
+            && $assessment->canTransitionTo(AssessmentStatus::Archived);
+    }
+
+    public function restore(User $user, Assessment $assessment): bool
+    {
+        return $this->isAuthority($user) && $assessment->status->isArchived();
+    }
+
     public function cancel(User $user, Assessment $assessment): bool
     {
         return $this->isAdmin($user)

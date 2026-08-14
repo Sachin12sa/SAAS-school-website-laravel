@@ -30,7 +30,7 @@ class AssessmentDashboardController extends Controller
     {
         $this->authorize('viewAny', Assessment::class);
 
-        $counts = Assessment::active()
+        $counts = Assessment::current()
             ->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status')
@@ -51,7 +51,7 @@ class AssessmentDashboardController extends Controller
     /** Scheduled but not started — the "get ready" queue. */
     private function upcoming()
     {
-        return Assessment::active()
+        return Assessment::current()
             ->whereNotNull('start_date')
             ->whereDate('start_date', '>=', now()->toDateString())
             ->orderBy('start_date')
@@ -69,7 +69,7 @@ class AssessmentDashboardController extends Controller
      */
     private function inProgress()
     {
-        return Assessment::active()
+        return Assessment::current()
             ->whereIn('status', [AssessmentStatus::Draft->value, AssessmentStatus::Calculated->value])
             ->withCount('subjects')
             ->orderByDesc('id')
@@ -90,7 +90,7 @@ class AssessmentDashboardController extends Controller
 
     private function byStatus(AssessmentStatus ...$statuses)
     {
-        return Assessment::active()
+        return Assessment::current()
             ->whereIn('status', array_map(fn ($s) => $s->value, $statuses))
             ->orderByDesc('id')
             ->limit(8)
@@ -104,7 +104,7 @@ class AssessmentDashboardController extends Controller
      */
     private function recentlyPublished()
     {
-        return Assessment::active()
+        return Assessment::current()
             ->where('status', AssessmentStatus::Published->value)
             ->orderByDesc('published_at')
             ->limit(6)
