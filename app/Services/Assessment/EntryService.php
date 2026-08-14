@@ -42,14 +42,25 @@ class EntryService
         EntryStatus $status = EntryStatus::Entered,
         ?User $actor = null,
         ?string $overrideReason = null,
+        bool $ignoreLock = false,
     ): AssessmentEntry {
         [$subject, $component] = $this->resolveTarget($target);
         $assessment = $subject->assessment;
 
-        $this->guardAssessmentOpen($assessment);
+        // $ignoreLock exists for exactly one caller: an APPROVED correction.
+        // Being past the lock is the entire reason a correction exists, so
+        // refusing there would make the feature unable to do its job. Every
+        // other guard below still runs — a correction is a normal write with a
+        // recorded decision in front of it, not a way around the maximum-marks
+        // rule or the absent-is-not-zero invariant.
+        if (! $ignoreLock) {
+            $this->guardAssessmentOpen($assessment);
+        } elseif (! $assessment) {
+            throw new EntryException('This subject is not attached to an assessment.');
+        }
 
         $entry = $this->existing($subject, $component, $studentId);
-        if ($entry && $entry->is_locked) {
+        if ($entry && $entry->is_locked && ! $ignoreLock) {
             throw new EntryException('This entry is locked and cannot be changed.');
         }
 

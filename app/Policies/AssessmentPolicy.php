@@ -259,6 +259,28 @@ class AssessmentPolicy
             ], true);
     }
 
+    /**
+     * Who may ASK for a mark to be changed after entry has closed.
+     *
+     * Deliberately wider than who may approve it. The person who notices a
+     * wrong mark is nearly always the subject teacher, and a request changes
+     * nothing on its own — refusing them the ask is how a wrong mark stays on
+     * a marksheet.
+     */
+    public function requestCorrection(User $user, AssessmentSubject $subject): bool
+    {
+        return $this->isAssignedToSubject($user, $subject);
+    }
+
+    /**
+     * Who may decide. Approving APPLIES the mark and re-freezes a published
+     * result, so it is the same authority that publishes one.
+     */
+    public function reviewCorrection(User $user, Assessment $assessment): bool
+    {
+        return $this->isAuthority($user);
+    }
+
     public function cancel(User $user, Assessment $assessment): bool
     {
         return $this->isAdmin($user)

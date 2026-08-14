@@ -26,6 +26,7 @@
     $v2Key = match (true) {
         $v2Seg === 'dashboard'                      => 'dashboard',
         $v2Seg === 'marks'                          => 'marks',
+        $v2Seg === 'corrections'                    => 'corrections',
         $v2Seg === 'schedule'                       => 'schedule',
         // CAS is its own destination now, not something scattered across
         // Marks, Reports and Setup. Every /evaluation/* screen lights up the
@@ -56,6 +57,10 @@
         ['schedule', 'bi-calendar-week', 'Schedule', 'admin.assessment.schedule.hub', []],
 
         ['marks', 'bi-pencil-square', 'Marks Entry', 'admin.assessment.marks', []],
+
+        // "What is waiting on me?" is a question you ask without an assessment
+        // in mind, so it is a destination rather than an action inside one.
+        ['corrections', 'bi-arrow-repeat', 'Corrections', 'admin.assessment.corrections', []],
 
         // CAS is a parallel way of assessing a child, not a corner of the marks
         // screen: continuous ratings against learning indicators, its own

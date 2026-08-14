@@ -811,6 +811,15 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
 
     // Bulk marks import — three steps, because nothing may be written before a
     // preview has been seen. `preview` deliberately has no write path at all.
+    // Correction requests: a teacher asks, an authority decides. The queue is
+    // a standalone screen because "what is waiting on me?" is a question you
+    // ask without having an assessment in mind.
+    $cr = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentCorrectionController::class;
+    Route::get ('corrections',                     [$cr, 'index'])  ->name('corrections');
+    Route::post('{assessment}/corrections',        [$cr, 'store'])  ->whereNumber('assessment')->name('corrections.store');
+    Route::post('corrections/{correction}/approve',[$cr, 'approve'])->whereNumber('correction')->name('corrections.approve');
+    Route::post('corrections/{correction}/reject', [$cr, 'reject']) ->whereNumber('correction')->name('corrections.reject');
+
     $mi = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentImportController::class;
     Route::get ('{assessment}/import',          [$mi, 'create'])  ->whereNumber('assessment')->name('import');
     Route::get ('{assessment}/import/template', [$mi, 'template'])->whereNumber('assessment')->name('import.template');

@@ -60,6 +60,74 @@
         </div>
     </div>
 
+    @if ($locked && $canRequestCorrection)
+        {{-- Entry is closed, which is exactly when a wrong mark gets noticed.
+             Without this the teacher who spotted it has no route at all except
+             finding an administrator and telling them, which leaves no record
+             of who saw it, what it was, or why anybody agreed. --}}
+        <details class="card border-warning mb-3">
+            <summary class="card-body py-2 small fw-semibold" style="cursor:pointer;">
+                <i class="bi bi-pencil-square me-1"></i>Found a wrong mark? Request a correction
+            </summary>
+            <div class="card-body border-top py-2">
+                <form method="POST" action="{{ route('admin.assessment.corrections.store', $assessment->id) }}"
+                      class="row g-2 align-items-end">
+                    @csrf
+                    <input type="hidden" name="assessment_subject_id" value="{{ $subject->id }}">
+
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Student</label>
+                        <select name="student_id" class="form-select form-select-sm" required>
+                            <option value="">— choose —</option>
+                            @foreach ($students as $s)
+                                <option value="{{ $s->id }}">
+                                    {{ $s->roll_number ? $s->roll_number.'. ' : '' }}{{ trim($s->name.' '.($s->last_name ?? '')) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    @if ($components->isNotEmpty())
+                        <div class="col-md-2">
+                            <label class="form-label small mb-1">Paper</label>
+                            <select name="assessment_component_id" class="form-select form-select-sm">
+                                @foreach ($components as $component)
+                                    <option value="{{ $component->id }}">{{ $component->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Should be</label>
+                        <select name="requested_status" class="form-select form-select-sm" required>
+                            @foreach ($statuses as $value => $label)
+                                <option value="{{ $value }}" @selected($value === 'entered')>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Mark</label>
+                        <input type="number" step="0.01" min="0" name="requested_marks"
+                               class="form-control form-control-sm" placeholder="leave blank if absent">
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Why <span class="text-danger">*</span></label>
+                        <input type="text" name="reason" class="form-control form-control-sm"
+                               placeholder="e.g. addition error on page 3" required minlength="5">
+                    </div>
+
+                    <div class="col-12">
+                        <button class="btn btn-sm btn-outline-warning">Send for review</button>
+                        <span class="mk-meta ms-2">Nothing changes until someone approves it.</span>
+                    </div>
+                </form>
+            </div>
+        </details>
+    @endif
+
     @if ($locked)
         <div class="alert alert-warning py-2 small">
             @if ($assessment->entryIsLocked())

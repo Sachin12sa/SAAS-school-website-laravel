@@ -124,6 +124,9 @@ class AssessmentEntryController extends Controller
             'statuses'     => EntryStatus::options(),
             'locked'       => $assessment->isLockedForEntry(),
             'canEnter'     => $request->user()->can('enterMarks', $assessment),
+            // Offered only where it does something: entry closed, and this is
+            // their paper.
+            'canRequestCorrection' => $request->user()->can('requestCorrection', $subject),
             'progress'     => $this->entries->progress($assessment, $subject->id),
             'sections'     => $this->sectionsFor($assessment, $classId),
             'sectionId'    => $sectionId,
