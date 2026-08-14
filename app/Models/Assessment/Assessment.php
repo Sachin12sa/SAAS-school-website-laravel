@@ -116,6 +116,12 @@ class Assessment extends Model
 
     // ── Relationships ────────────────────────────────────────────────────────
 
+    /** The sittings scheduled for this assessment. */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(ExamSession::class, 'assessment_id');
+    }
+
     public function scopes(): HasMany
     {
         return $this->hasMany(AssessmentScope::class, 'assessment_id');
