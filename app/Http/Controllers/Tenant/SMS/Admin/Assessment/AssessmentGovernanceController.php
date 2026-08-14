@@ -73,6 +73,24 @@ class AssessmentGovernanceController extends Controller
         );
     }
 
+    /** Close mark entry — V1's lock on the register. */
+    public function lockEntry(Request $request, Assessment $assessment)
+    {
+        return $this->run(fn () => $this->governance->lockEntry($assessment, $request->user()),
+            fn () => 'Mark entry closed. Teachers can no longer change marks.'
+        );
+    }
+
+    /** Reopen it, with a reason on the record. */
+    public function unlockEntry(Request $request, Assessment $assessment)
+    {
+        $reason = $this->requireReason($request, 'Say why mark entry is being reopened.');
+
+        return $this->run(fn () => $this->governance->unlockEntry($assessment, $reason, $request->user()),
+            fn () => 'Mark entry reopened.'
+        );
+    }
+
     /**
      * Cancel an assessment outright.
      *

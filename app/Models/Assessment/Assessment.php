@@ -45,6 +45,7 @@ class Assessment extends Model
         'parent_assessment_id', 'retake_kind', 'retake_policy',
         'status', 'calculated_at', 'verified_at', 'approved_at', 'published_at',
         'verified_by', 'approved_by', 'published_by',
+        'entry_locked_at', 'entry_locked_by',
         'default_theory_full', 'default_theory_pass',
         'default_practical_full', 'default_practical_pass',
         'grading_system_id', 'calculation_profile_id', 'pass_rule_id',
@@ -66,6 +67,7 @@ class Assessment extends Model
     ];
 
     protected $casts = [
+        'entry_locked_at' => 'datetime',
         'type'          => AssessmentType::class,
         'status'        => AssessmentStatus::class,
         'start_date'    => 'date',
@@ -219,9 +221,23 @@ class Assessment extends Model
     }
 
     /** Entry is frozen once anyone has verified the results. */
+    /**
+     * Locked by the lifecycle, OR closed deliberately by the school.
+     *
+     * Two independent facts, deliberately not folded into one enum: an
+     * assessment can be Draft with entry closed (marks collected, nothing
+     * calculated yet), and it can be Calculated with entry briefly reopened to
+     * fix a single mark before verification.
+     */
     public function isLockedForEntry(): bool
     {
-        return $this->status->isLockedForEntry();
+        return $this->status->isLockedForEntry() || $this->entryIsLocked();
+    }
+
+    /** Closed by an explicit lock, rather than by the result lifecycle. */
+    public function entryIsLocked(): bool
+    {
+        return $this->entry_locked_at !== null;
     }
 
     public function canTransitionTo(AssessmentStatus $target): bool

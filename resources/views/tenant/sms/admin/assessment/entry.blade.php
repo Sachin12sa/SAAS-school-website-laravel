@@ -55,8 +55,14 @@
 
     @if ($locked)
         <div class="alert alert-warning py-2 small">
-            Results are <strong>{{ $assessment->status->label() }}</strong> — marks can no longer be edited.
-            Use a correction on the assessment page instead.
+            @if ($assessment->entryIsLocked())
+                <i class="bi bi-lock-fill me-1"></i>
+                <strong>Mark entry was closed by the school.</strong>
+                An administrator can reopen it from the assessment page.
+            @else
+                Results are <strong>{{ $assessment->status->label() }}</strong> — marks can no longer be edited.
+                Use a correction on the assessment page instead.
+            @endif
         </div>
     @endif
 

@@ -104,8 +104,12 @@ class AssessmentPolicy
 
     public function enterMarks(User $user, Assessment $assessment): bool
     {
+        // The MODEL's check, not the status's: entry is closed either by the
+        // lifecycle or by an explicit lock. Checking only the status let a
+        // locked assessment keep accepting marks, which is the whole thing the
+        // lock exists to stop.
         return $user->canAccessAny(['exams'])
-            && ! $assessment->status->isLockedForEntry();
+            && ! $assessment->isLockedForEntry();
     }
 
     /**
@@ -131,7 +135,24 @@ class AssessmentPolicy
     {
         $assessment = $subject->assessment;
 
-        if (! $assessment || ! $this->enterMarks($user, $assessment)) {
+        return $assessment
+            && $this->enterMarks($user, $assessment)
+            && $this->isAssignedToSubject($user, $subject);
+    }
+
+    /**
+     * Is this subject theirs — regardless of whether entry is open right now?
+     *
+     * Deliberately separate from enterMarksForSubject(). "Is this my paper?"
+     * and "may I write to it at this moment?" are different questions, and
+     * conflating them made a locked assessment redirect a teacher away from
+     * their own marks instead of showing them read-only.
+     */
+    public function isAssignedToSubject(User $user, AssessmentSubject $subject): bool
+    {
+        $assessment = $subject->assessment;
+
+        if (! $assessment || ! $user->canAccessAny(['exams'])) {
             return false;
         }
 
@@ -162,6 +183,23 @@ class AssessmentPolicy
         }
 
         return false;
+    }
+
+    /**
+     * Close or reopen mark entry.
+     *
+     * The authority tier, not whoever holds `exams`: closing entry stops every
+     * teacher writing, and reopening it after results are calculated lets a
+     * mark change under a reviewer. Both are coordination decisions.
+     *
+     * Deliberately available while the assessment is still Draft — "all marks
+     * are in, nobody touch anything" is a real instruction a school gives
+     * before any result exists.
+     */
+    public function lockEntry(User $user, Assessment $assessment): bool
+    {
+        return $this->isAuthority($user)
+            && ! $assessment->status->isLockedForEntry();   // already closed by the lifecycle
     }
 
     // ── Governance ───────────────────────────────────────────────────────────

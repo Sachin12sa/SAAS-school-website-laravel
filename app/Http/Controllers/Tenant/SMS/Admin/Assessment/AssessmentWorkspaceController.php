@@ -78,10 +78,10 @@ class AssessmentWorkspaceController extends Controller
 
         $queue = $open->map(function (Assessment $assessment) use ($counts, $user) {
             $subjects = $assessment->subjects
-                // A teacher's work queue is their own papers. Showing subjects
-                // they cannot open would make the outstanding counts a list of
-                // other people's work.
-                ->filter(fn ($subject) => $user->can('enterMarksForSubject', $subject))
+                // A teacher's work queue is their own papers — by assignment,
+                // not by writability, so a paper whose entry has been closed
+                // still appears as done rather than vanishing.
+                ->filter(fn ($subject) => $user->can('isAssignedToSubject', $subject))
                 ->values()
                 ->map(function ($subject) use ($counts) {
                     $row     = $counts[$subject->id] ?? null;

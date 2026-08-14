@@ -239,7 +239,7 @@ class AssessmentController extends Controller
         $abilities = [
             'update', 'delete', 'enterMarks', 'calculate', 'verify',
             'returnForCorrection', 'approve', 'publish', 'withhold', 'correct',
-            'cancel', 'export',
+            'cancel', 'export', 'lockEntry',
         ];
 
         return collect($abilities)

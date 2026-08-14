@@ -89,8 +89,14 @@
 
             @if ($locked)
                 <div class="alert alert-warning py-2">
-                    Entry is closed — these results have been verified. Changing a mark now needs an
-                    authorised correction.
+                    @if ($assessment->entryIsLocked())
+                        <i class="bi bi-lock-fill me-1"></i>
+                        Mark entry was closed by the school. An administrator can reopen it from the
+                        assessment page.
+                    @else
+                        Entry is closed — these results have been verified. Changing a mark now needs
+                        an authorised correction.
+                    @endif
                 </div>
             @endif
 
