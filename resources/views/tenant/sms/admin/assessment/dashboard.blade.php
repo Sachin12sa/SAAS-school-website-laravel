@@ -142,7 +142,7 @@
                                 <a href="{{ route('admin.assessment.show', $a->id) }}" class="text-decoration-none">{{ $a->name }}</a>
                                 <div class="db-meta">{{ $a->type->label() }}</div>
                             </div>
-                            <span class="db-meta">{{ $a->start_date?->format('d M Y') }}</span>
+                            <span class="db-meta">{{ bs_date($a->start_date, 'd M Y') }}</span>
                         </li>
                     @empty
                         <li class="db-empty">No scheduled assessments.</li>
@@ -163,7 +163,7 @@
                                 <a href="{{ route('admin.assessment.show', $a->id) }}" class="fw-semibold text-decoration-none">
                                     {{ $a->name }}
                                 </a>
-                                <span class="db-meta">{{ $a->published_at?->format('d M Y') }}</span>
+                                <span class="db-meta">{{ bs_date($a->published_at, 'd M Y') }}</span>
                             </div>
                             <div class="db-meta">
                                 {{ $item['students'] }} student(s)

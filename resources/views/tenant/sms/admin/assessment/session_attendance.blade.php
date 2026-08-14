@@ -19,7 +19,7 @@
             <h5 class="mb-0 fw-bold">Exam Attendance</h5>
             <div class="at-meta">
                 {{ $assessment->name }} — {{ $session->assessmentSubject->subject->name ?? 'Subject' }}
-                · {{ $session->session_date->format('d M Y') }}
+                · {{ bs_date($session->session_date, 'd M Y') }}
                 · separate from daily attendance
             </div>
         </div>

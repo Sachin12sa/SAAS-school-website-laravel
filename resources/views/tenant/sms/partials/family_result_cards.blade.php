@@ -37,7 +37,7 @@
                     <h6 class="mb-0 fw-bold text-white">{{ $value['name'] }}</h6>
                     <div class="text-white-50" style="font-size:.72rem;">
                         @if (!empty($value['published_at']))
-                            Published {{ $value['published_at']->format('d M Y') }}
+                            Published {{ bs_date($value['published_at'], 'd M Y') }}
                         @endif
                         @if (!empty($value['is_retake']))
                             &middot; {{ ucfirst($value['retake_kind'] ?? 'retake') }} sitting
