@@ -47,6 +47,10 @@ class AssessmentController extends Controller
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
+            // V1's list filtered by date and V2's did not. A school with three
+            // years of assessments needs it to find last Poush's terminal.
+            ->when($request->filled('from'), fn ($q) => $q->whereDate('start_date', '>=', $request->string('from')))
+            ->when($request->filled('to'), fn ($q) => $q->whereDate('start_date', '<=', $request->string('to')))
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
@@ -56,7 +60,7 @@ class AssessmentController extends Controller
             'assessments'  => $assessments,
             'types'        => AssessmentType::options(),
             'statuses'     => AssessmentStatus::options(),
-            'filters'      => $request->only(['type', 'status', 'q']),
+            'filters'      => $request->only(['type', 'status', 'q', 'from', 'to']),
         ]);
     }
 

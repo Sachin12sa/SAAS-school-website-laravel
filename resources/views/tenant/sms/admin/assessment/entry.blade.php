@@ -28,6 +28,24 @@
             <h5 class="mb-0 fw-bold">Marks Entry</h5>
             <div class="mk-meta">{{ $assessment->name }} &middot; {{ $assessment->type->label() }}</div>
         </div>
+            {{-- Section filter (V1 parity). A 120-student class with three
+                 sections is unusable as one list; this narrows the roster
+                 without changing who is in the assessment. --}}
+            @if ($sections->isNotEmpty())
+                <form method="GET" class="d-flex align-items-center gap-2">
+                    @foreach (request()->except(['section', 'page']) as $k => $v)
+                        <input type="hidden" name="{{ $k }}" value="{{ is_array($v) ? '' : $v }}">
+                    @endforeach
+                    <label class="form-label small mb-0 text-muted">Section</label>
+                    <select name="section" class="form-select form-select-sm" style="max-width:150px"
+                            onchange="this.form.submit()">
+                        <option value="">All sections</option>
+                        @foreach ($sections as $s)
+                            <option value="{{ $s->id }}" @selected((int) $sectionId === (int) $s->id)>{{ $s->name }}</option>
+                        @endforeach
+                    </select>
+                </form>
+            @endif
         <a href="{{ route('admin.assessment.entry', $assessment->id) }}?all=1"
                    class="btn btn-sm btn-outline-primary">All subjects</a>
                 <a href="{{ route('admin.assessment.show', $assessment->id) }}" class="btn btn-sm btn-outline-secondary">

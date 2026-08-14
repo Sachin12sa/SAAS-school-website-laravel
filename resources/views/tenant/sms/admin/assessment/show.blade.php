@@ -46,6 +46,10 @@
         <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">Back</a>
     </div>
 
+    @if ($assessment->description)
+        <div class="alert alert-light border py-2 px-3" style="font-size:.83rem">{{ $assessment->description }}</div>
+    @endif
+
     {{-- Setup checklist — what THIS type still needs, and why.
          Rendered from ReadinessService, the same source the Calculate guard
          refuses on, so the page and the rule can never disagree. --}}

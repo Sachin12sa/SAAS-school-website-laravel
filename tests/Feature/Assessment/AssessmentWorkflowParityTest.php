@@ -180,6 +180,101 @@ class AssessmentWorkflowParityTest extends TestCase
             ->assertSee('name="default_theory_full"', false);
     }
 
+    // ── 3. Section filter, description, date filter ──────────────────────────
+
+    public function test_the_entry_grid_can_be_narrowed_to_one_section(): void
+    {
+        // V1's register had this and V2 did not: a 120-student class with three
+        // sections was one unbroken list.
+        $assessment = $this->make(['default_theory_full' => 50]);
+        $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
+
+        $sectionA = DB::table('class_sections')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'class_id' => $this->classId, 'name' => 'A',
+            'status' => 0, 'is_delete' => 0, 'created_by' => $this->admin->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $sectionB = DB::table('class_sections')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'class_id' => $this->classId, 'name' => 'B',
+            'status' => 0, 'is_delete' => 0, 'created_by' => $this->admin->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->createTenantUser($this->tenant, [
+            'user_type' => 3, 'name' => 'Sita', 'class_id' => $this->classId,
+            'section_id' => $sectionA, 'roll_number' => 1,
+        ]);
+        $this->createTenantUser($this->tenant, [
+            'user_type' => 3, 'name' => 'Hari', 'class_id' => $this->classId,
+            'section_id' => $sectionB, 'roll_number' => 2,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get($this->url($assessment, '/entry').'?section='.$sectionA)
+            ->assertOk()
+            ->assertSee('Sita')
+            ->assertDontSee('Hari');
+    }
+
+    public function test_the_section_filter_narrows_but_never_widens_the_roster(): void
+    {
+        // Filtering to a section of a class the assessment does NOT cover must
+        // not pull those students in.
+        $assessment = $this->make(['default_theory_full' => 50]);
+        $this->actingAs($this->admin)->post($this->url($assessment, '/subjects/sync'));
+
+        $otherClass = DB::table('classes')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'name' => '9', 'status' => 0, 'is_delete' => 0,
+            'created_by' => $this->admin->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $otherSection = DB::table('class_sections')->insertGetId([
+            'tenant_id' => $this->tenant->id, 'class_id' => $otherClass, 'name' => 'Z',
+            'status' => 0, 'is_delete' => 0, 'created_by' => $this->admin->id,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->createTenantUser($this->tenant, [
+            'user_type' => 3, 'name' => 'Outsider', 'class_id' => $otherClass,
+            'section_id' => $otherSection, 'roll_number' => 9,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get($this->url($assessment, '/entry').'?section='.$otherSection)
+            ->assertOk()
+            ->assertDontSee('Outsider');
+    }
+
+    public function test_a_description_can_be_recorded_and_is_shown(): void
+    {
+        // The column existed; the form never asked.
+        $this->actingAs($this->admin)->post(
+            $this->tenantUrl($this->tenant, 'admin/assessment'),
+            [
+                'name' => 'Second Terminal', 'type' => 'examination',
+                'description' => 'Covers chapters 1 to 6 only.',
+            ]
+        )->assertRedirect();
+
+        $assessment = Assessment::where('name', 'Second Terminal')->firstOrFail();
+
+        $this->assertSame('Covers chapters 1 to 6 only.', $assessment->description);
+
+        $this->actingAs($this->admin)->get($this->url($assessment))
+            ->assertOk()
+            ->assertSee('Covers chapters 1 to 6 only.');
+    }
+
+    public function test_the_assessment_list_can_be_filtered_by_date(): void
+    {
+        $this->make(['name' => 'Old exam', 'start_date' => '2024-01-10']);
+        $this->make(['name' => 'Recent exam', 'start_date' => '2026-06-10']);
+
+        $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment').'?from=2026-01-01')
+            ->assertOk()
+            ->assertSee('Recent exam')
+            ->assertDontSee('Old exam');
+    }
+
     // ── 2. All-subjects marks register ───────────────────────────────────────
 
     public function test_the_register_shows_every_subject_on_one_grid(): void

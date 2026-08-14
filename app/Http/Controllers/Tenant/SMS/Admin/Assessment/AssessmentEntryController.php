@@ -64,8 +64,10 @@ class AssessmentEntryController extends Controller
         // Both now exist. The subject list is already filtered by what this
         // user may enter, so a teacher's "all" is only their own papers — the
         // mode changes the layout, never the authorization.
+        $sectionId = $request->integer('section') ?: null;
+
         if ($request->boolean('all')) {
-            return $this->allSubjects($request, $assessment, $subjects);
+            return $this->allSubjects($request, $assessment, $subjects, $sectionId);
         }
 
         $subject = $request->filled('subject')
@@ -76,7 +78,7 @@ class AssessmentEntryController extends Controller
         // probing ids should not learn which subjects exist in the assessment.
         abort_if($subject === null, 404);
 
-        $students = $assessment->enrolledStudents();
+        $students = $assessment->enrolledStudents($sectionId);
 
         // Existing values keyed [student][component-or-0] so the blade can read
         // a cell without another query per row.
@@ -97,6 +99,8 @@ class AssessmentEntryController extends Controller
             'locked'       => $assessment->isLockedForEntry(),
             'canEnter'     => $request->user()->can('enterMarks', $assessment),
             'progress'     => $this->entries->progress($assessment, $subject->id),
+            'sections'     => $this->sectionsFor($assessment),
+            'sectionId'    => $sectionId,
         ]);
     }
 
@@ -108,9 +112,9 @@ class AssessmentEntryController extends Controller
      * one cell, so those are linked out to their own grid rather than being
      * flattened into a number that means nothing.
      */
-    private function allSubjects(Request $request, Assessment $assessment, $subjects)
+    private function allSubjects(Request $request, Assessment $assessment, $subjects, ?int $sectionId = null)
     {
-        $students = $assessment->enrolledStudents();
+        $students = $assessment->enrolledStudents($sectionId);
 
         // One column needs one number. A subject with a single component (a
         // theory-only paper) still qualifies; only a genuine split does not.
@@ -135,7 +139,30 @@ class AssessmentEntryController extends Controller
             'statuses'     => EntryStatus::options(),
             'locked'       => $assessment->isLockedForEntry(),
             'canEnter'     => $request->user()->can('enterMarks', $assessment),
+            'sections'     => $this->sectionsFor($assessment),
+            'sectionId'    => $sectionId,
         ]);
+    }
+
+    /**
+     * The sections actually covered by this assessment's classes.
+     *
+     * Offering every section in the school would let someone filter to a
+     * section that has nobody in this assessment and conclude the roster is
+     * broken.
+     */
+    private function sectionsFor(Assessment $assessment)
+    {
+        $classIds = $assessment->scopes->pluck('class_id')->filter()->unique();
+
+        if ($classIds->isEmpty()) {
+            return collect();
+        }
+
+        return \App\Models\ClassSectionModel::whereIn('class_id', $classIds)
+            ->where('is_delete', 0)
+            ->orderBy('name')
+            ->get(['id', 'name', 'class_id']);
     }
 
     /**

@@ -57,6 +57,9 @@
                 </select>
             </div>
             <div class="col-md-2 d-flex gap-2">
+                {{-- Dates in Bikram Sambat, like every other date field. --}}
+                <x-bs-date-input name="from" :value="$filters['from'] ?? null" compact />
+                <x-bs-date-input name="to" :value="$filters['to'] ?? null" compact />
                 <button class="btn btn-sm btn-outline-primary flex-grow-1">Filter</button>
                 <a href="{{ route('admin.assessment.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
             </div>

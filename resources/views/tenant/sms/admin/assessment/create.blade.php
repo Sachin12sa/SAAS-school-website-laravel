@@ -179,6 +179,12 @@
         </div>
 
         <div class="d-flex gap-2">
+            <div class="mb-3">
+                <label class="form-label small mb-1">Description <span class="text-muted">(optional)</span></label>
+                <textarea name="description" rows="2" class="form-control form-control-sm"
+                          placeholder="What this assessment is for — shown on the assessment page.">{{ old('description') }}</textarea>
+            </div>
+
             {{-- Optional assessment-wide mark scheme.
                  V1 asked for this once on the exam and every subject used it —
                  a unit test out of 25 was one entry. Leave it blank and each

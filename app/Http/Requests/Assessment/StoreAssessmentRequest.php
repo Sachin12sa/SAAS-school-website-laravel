@@ -42,6 +42,11 @@ class StoreAssessmentRequest extends FormRequest
             'ranking_rule_id'        => ['nullable', 'integer'],
             'remark_rule_id'         => ['nullable', 'integer'],
 
+            // V1's exam form carried both. The column existed in V2 but the
+            // form never asked, so a school could not record why an assessment
+            // exists or leave a note for whoever marks it.
+            'description'            => ['nullable', 'string', 'max:2000'],
+
             // Optional assessment-wide mark scheme (V1 parity). When given, it
             // becomes every subject's default; each subject can still override.
             'default_theory_full'    => ['nullable', 'numeric', 'min:0', 'max:9999'],
