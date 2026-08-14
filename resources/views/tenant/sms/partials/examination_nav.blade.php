@@ -27,6 +27,7 @@
         $v2Seg === 'dashboard'                      => 'dashboard',
         $v2Seg === 'marks'                          => 'marks',
         $v2Seg === 'corrections'                    => 'corrections',
+        $v2Seg === 'positions'                      => 'positions',
         $v2Seg === 'schedule'                       => 'schedule',
         // CAS is its own destination now, not something scattered across
         // Marks, Reports and Setup. Every /evaluation/* screen lights up the
@@ -77,6 +78,11 @@
         ]],
 
         ['results', 'bi-patch-check-fill', 'Results', 'admin.assessment.results', []],
+
+        // The list a school posts on the noticeboard. Exam Master had it as
+        // "Generate Position"; the ranking has always run inside calculation,
+        // so this is where you read, re-run and print it.
+        ['positions', 'bi-trophy', 'Positions', 'admin.assessment.positions', []],
 
         ['reports', 'bi-file-earmark-text', 'Reports', 'admin.assessment.reports', []],
     ];

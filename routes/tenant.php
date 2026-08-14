@@ -884,6 +884,14 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post  ('{assessment}/schedule/notify',                            [$sc, 'notify'])         ->whereNumber('assessment')->name('schedule.notify');
 
     // Ledgers — Detail, Analysis, Comparative on the V2 result tables.
+    // Positions — Exam Master's "Generate Position". V2 already ranks inside
+    // every calculation; this is the place to read, re-run and print them.
+    $po = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentPositionController::class;
+    Route::get ('positions',                        [$po, 'index'])     ->name('positions');
+    Route::post('{assessment}/positions/regenerate',[$po, 'regenerate'])->whereNumber('assessment')->name('positions.regenerate');
+    Route::get ('{assessment}/positions/export',    [$po, 'export'])    ->whereNumber('assessment')
+        ->name('positions.export')->middleware('audit:export,assessment_positions');
+
     $an = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentAnalyticsController::class;
     Route::get('ledger/comparative',        [$an, 'comparative'])->name('ledger.comparative');
     Route::get('{assessment}/ledger',          [$an, 'detail'])  ->whereNumber('assessment')->name('ledger');
