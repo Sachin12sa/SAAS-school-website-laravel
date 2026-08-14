@@ -93,11 +93,18 @@ class AssessmentEntryController extends Controller
         // probing ids should not learn which subjects exist in the assessment.
         abort_if($subject === null, 404);
 
-        $students = $assessment->enrolledStudents($sectionId, $classId);
+        // Paginated, not the whole roll. A class of 60 fits on one page and a
+        // filtered section fits on one page; an assessment covering six classes
+        // does not, and rendering 1,200 rows of inputs is how this screen runs a
+        // process out of memory before it ever reaches the browser.
+        $students = $this->rosterPage($request, $assessment, $sectionId, $classId);
 
         // Existing values keyed [student][component-or-0] so the blade can read
-        // a cell without another query per row.
+        // a cell without another query per row. Scoped to the students actually
+        // on this page — reading every entry for the subject would undo the
+        // point of paginating.
         $existing = AssessmentEntry::where('assessment_subject_id', $subject->id)
+            ->whereIn('student_id', $students->pluck('id'))
             ->get()
             ->groupBy('student_id')
             ->map(fn ($rows) => $rows->keyBy(fn ($r) => (int) ($r->assessment_component_id ?? 0)));
@@ -122,6 +129,33 @@ class AssessmentEntryController extends Controller
     }
 
     /**
+     * One page of the roster.
+     *
+     * 50 students is about a class and a half — enough that a teacher filling in
+     * one section never pages at all, small enough that six classes of 200 does
+     * not build a megabyte of HTML inputs.
+     *
+     * Saving posts only the rows on the page, which is already how the store
+     * actions work: they iterate what was submitted, so paging cannot blank the
+     * students on the other pages.
+     */
+    private function rosterPage(Request $request, Assessment $assessment, ?int $sectionId, ?int $classId)
+    {
+        $query = $assessment->enrolledStudentsQuery($sectionId, $classId);
+
+        if ($query === null) {
+            // No classes on the assessment: an empty page, not the whole school.
+            return new \Illuminate\Pagination\LengthAwarePaginator([], 0, 50, 1, [
+                'path' => $request->url(), 'query' => $request->query(),
+            ]);
+        }
+
+        return $query
+            ->paginate(50, ['id', 'name', 'last_name', 'roll_number', 'admission_number', 'class_id', 'section_id'])
+            ->withQueryString();
+    }
+
+    /**
      * One row per student, one column per subject — V1's marks register.
      *
      * Only subjects WITHOUT components appear as a single editable column; a
@@ -131,7 +165,7 @@ class AssessmentEntryController extends Controller
      */
     private function allSubjects(Request $request, Assessment $assessment, $subjects, ?int $sectionId = null, ?int $classId = null)
     {
-        $students = $assessment->enrolledStudents($sectionId, $classId);
+        $students = $this->rosterPage($request, $assessment, $sectionId, $classId);
 
         // V1's register showed theory and internal side by side per subject, so
         // up to two components fit a column. Anything richer than that cannot be
@@ -142,6 +176,7 @@ class AssessmentEntryController extends Controller
         // One query for the whole grid rather than one per subject. Entries are
         // grouped student → subject → rows, so a cell can find its component.
         $existing = AssessmentEntry::whereIn('assessment_subject_id', $simple->pluck('id'))
+            ->whereIn('student_id', $students->pluck('id'))
             ->get()
             ->groupBy('student_id')
             ->map(fn ($rows) => $rows->groupBy('assessment_subject_id'));

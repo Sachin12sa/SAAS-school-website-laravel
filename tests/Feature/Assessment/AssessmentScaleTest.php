@@ -280,6 +280,53 @@ class AssessmentScaleTest extends TestCase
         );
     }
 
+    /**
+     * The widest screen in the module: every student down, every subject
+     * across. It used to render the WHOLE roll, and 300 students × 12 subjects
+     * exhausted a 128 MB process building the HTML before the page was ever
+     * sent — a real school is four times that.
+     *
+     * Asserted on the paginator the view receives, not on the markup. Matching
+     * rendered names is brittle in a way that has nothing to do with the bug:
+     * one view puts a <div> after the name and another puts a space, and a test
+     * that breaks on that is testing whitespace, not paging.
+     */
+    public function test_the_marks_register_does_not_render_the_whole_school(): void
+    {
+        $this->seedStudents(self::LARGE - self::SMALL);
+
+        $response = $this->actingAs($this->admin)
+            ->get($this->url('admin/assessment/'.$this->assessment->id.'/entry?all=1'))
+            ->assertOk();
+
+        $students = $response->viewData('students');
+
+        $this->assertSame(self::LARGE, $students->total());
+        $this->assertSame(50, $students->count(), 'The register is rendering more than one page of the roll.');
+
+        // And the size that actually broke: a page whose bytes grow with the
+        // roll is the bug, whatever the query count says.
+        $this->assertLessThan(
+            2_500_000,
+            strlen($response->getContent()),
+            'The marks register page grows with the roll — it exhausted 128 MB at 300 students.'
+        );
+    }
+
+    public function test_the_marks_grid_pages_rather_than_rendering_every_student(): void
+    {
+        $this->seedStudents(self::LARGE - self::SMALL);
+        $subject = $this->assessmentSubjects->first();
+
+        $students = $this->actingAs($this->admin)
+            ->get($this->url('admin/assessment/'.$this->assessment->id.'/entry?subject='.$subject->id))
+            ->assertOk()
+            ->viewData('students');
+
+        $this->assertSame(self::LARGE, $students->total());
+        $this->assertSame(50, $students->count());
+    }
+
     public function test_the_work_queues_do_not_query_per_student(): void
     {
         $this->assertScales($this->visit('admin/assessment/marks'), 3, 'The marks hub');

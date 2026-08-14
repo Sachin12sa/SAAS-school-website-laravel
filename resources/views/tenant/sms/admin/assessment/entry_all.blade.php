@@ -221,6 +221,21 @@
                         @endif
                     </div>
                 </form>
+
+        {{-- Paging is OUTSIDE the form on purpose: a pager link is a GET, and
+             putting it inside would tempt a browser into submitting the grid.
+             Marks on this page are saved by the button above; the warning below
+             is what stops a half-typed page being lost to a page change. --}}
+        @if ($students->hasPages())
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+                <div class="me-meta">
+                    Showing {{ $students->firstItem() }}–{{ $students->lastItem() }}
+                    of {{ $students->total() }} students.
+                    <strong>Save this page before moving to the next.</strong>
+                </div>
+                {{ $students->links() }}
+            </div>
+        @endif
             @endif
 
         </div>
@@ -230,6 +245,24 @@
 
 @section('script')
 <script>
+// Paging away from typed-but-unsaved marks loses them without a word. The
+// browser's own confirmation is the only thing that reliably interrupts a link
+// click, and losing a page of hand-entered marks is worth interrupting for.
+(function () {
+    var form = document.querySelector('form[method="POST"]');
+    if (!form) { return; }
+
+    var dirty = false;
+    form.addEventListener('input', function () { dirty = true; });
+    form.addEventListener('submit', function () { dirty = false; });
+
+    window.addEventListener('beforeunload', function (e) {
+        if (!dirty) { return; }
+        e.preventDefault();
+        e.returnValue = '';
+    });
+})();
+
 // Live row total, the way V1 showed one. Purely informational — the official
 // figure comes from the calculation engine, never from this.
 function recalcRow(row) {

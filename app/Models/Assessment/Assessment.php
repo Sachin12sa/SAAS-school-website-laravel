@@ -265,9 +265,30 @@ class Assessment extends Model
      */
     public function enrolledStudents(?int $sectionId = null, ?int $classId = null): \Illuminate\Support\Collection
     {
+        $query = $this->enrolledStudentsQuery($sectionId, $classId);
+
+        return $query === null
+            ? collect()
+            : $query->get(['id', 'name', 'last_name', 'roll_number', 'admission_number', 'class_id', 'section_id']);
+    }
+
+    /**
+     * The same roster as a query, for screens that must not load it all at once.
+     *
+     * The marks register renders every student against every subject. At 300
+     * students it exhausted a 128 MB process building the HTML, and a real
+     * secondary school is four times that — so the widest screens paginate off
+     * this rather than calling enrolledStudents() and hoping.
+     *
+     * Null when the assessment covers no classes at all: there is no roster to
+     * query, and returning an unfiltered User query would silently offer the
+     * whole school.
+     */
+    public function enrolledStudentsQuery(?int $sectionId = null, ?int $classId = null): ?\Illuminate\Database\Eloquent\Builder
+    {
         $scopes = $this->relationLoaded('scopes') ? $this->scopes : $this->scopes()->get();
         if ($scopes->isEmpty()) {
-            return collect();
+            return null;
         }
 
         return \App\Models\User::where('user_type', 3)
@@ -287,7 +308,6 @@ class Assessment extends Model
                 }
             })
             ->orderBy('roll_number')
-            ->orderBy('name')
-            ->get(['id', 'name', 'last_name', 'roll_number', 'admission_number', 'class_id', 'section_id']);
+            ->orderBy('name');
     }
 }
