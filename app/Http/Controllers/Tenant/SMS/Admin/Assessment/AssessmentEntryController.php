@@ -208,6 +208,43 @@ class AssessmentEntryController extends Controller
         ]);
     }
 
+    /**
+     * What a submitted cell actually means.
+     *
+     * The rule, and the bug it replaces:
+     *
+     * The status dropdown defaults to "Not entered" — the honest label for a
+     * row nobody has touched. The save used to read that dropdown FIRST and the
+     * typed number second, so a teacher who typed 45 and left the dropdown
+     * alone, as everybody does, had the mark recorded as null. The screen then
+     * said "Saved 8 mark(s)", because the loop counted rows it walked rather
+     * than marks it wrote. Silent data loss with a success message on top.
+     *
+     * A typed number means a mark was entered. The dropdown exists to record
+     * the EXCEPTIONS — absent, exempt, N/A, withheld — and those legitimately
+     * carry no number, so they still win over a value left in the box:
+     * otherwise marking somebody absent would quietly keep whatever was typed
+     * before.
+     *
+     * @return array{0:EntryStatus,1:?float}  [status, value to store]
+     */
+    private function interpret(mixed $value, string $statusRaw): array
+    {
+        $typed = $value !== null && $value !== '';
+
+        $status = $statusRaw !== '' ? EntryStatus::tryFrom($statusRaw) : null;
+
+        // An exception was chosen deliberately: it wins, and carries no mark.
+        if ($status && ! $status->expectsValue() && $status !== EntryStatus::NotEntered) {
+            return [$status, null];
+        }
+
+        // Otherwise the box decides. A 0 is a score and must survive here.
+        return $typed
+            ? [EntryStatus::Entered, (float) $value]
+            : [EntryStatus::NotEntered, null];
+    }
+
     /** The classes this assessment covers — never the whole school. */
     private function classesFor(Assessment $assessment)
     {
@@ -282,24 +319,25 @@ class AssessmentEntryController extends Controller
                     ? ['value' => $subject]
                     : $subject->components->mapWithKeys(fn ($c) => ['c'.$c->id => $c])->all();
 
-                $statusRaw = $cell['status'] ?? '';
+                $statusRaw = (string) ($cell['status'] ?? '');
 
                 foreach ($targets as $key => $target) {
-                    $value = $cell[$key] ?? null;
-
-                    $status = $statusRaw !== ''
-                        ? EntryStatus::from($statusRaw)
-                        : (($value === null || $value === '') ? EntryStatus::NotEntered : EntryStatus::Entered);
+                    [$status, $value] = $this->interpret($cell[$key] ?? null, $statusRaw);
 
                     try {
                         $this->entries->record(
                             $target,
                             (int) $studentId,
-                            $status->expectsValue() ? (float) $value : null,
+                            $value,
                             $status,
                             $request->user(),
                         );
-                        $saved++;
+
+                        // Count MARKS, not rows walked — the same honesty the
+                        // per-subject grid needed.
+                        if ($status !== EntryStatus::NotEntered) {
+                            $saved++;
+                        }
                     } catch (\App\Services\Assessment\EntryException $e) {
                         $errors[] = ($subject->subject->name ?? 'Subject').': '.$e->getMessage();
                     }
@@ -358,22 +396,23 @@ class AssessmentEntryController extends Controller
 
             foreach ($targets as $componentId => $target) {
                 $key   = $components->isEmpty() ? 'value' : 'c'.$componentId;
-                $value = $row[$key] ?? null;
-
-                $status = ($row['status'] ?? '') !== ''
-                    ? EntryStatus::from($row['status'])
-                    : (($value === null || $value === '') ? EntryStatus::NotEntered : EntryStatus::Entered);
+                [$status, $value] = $this->interpret($row[$key] ?? null, (string) ($row['status'] ?? ''));
 
                 try {
                     $this->entries->record(
                         $target,
                         $studentId,
-                        $status->expectsValue() ? (float) $value : null,
+                        $value,
                         $status,
                         $request->user(),
                         $row['override_reason'] ?? null,
                     );
-                    $saved++;
+
+                    // Count MARKS, not rows walked. Reporting eight when eight
+                    // nulls were written is how this went unnoticed for so long.
+                    if ($status !== EntryStatus::NotEntered) {
+                        $saved++;
+                    }
                 } catch (\App\Services\Assessment\EntryException $e) {
                     $errors[$studentId] = $e->getMessage();
                 }
