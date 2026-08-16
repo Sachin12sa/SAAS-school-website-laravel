@@ -67,6 +67,45 @@
     html.dark .me-sumrow { border-color:rgba(255,255,255,.08); }
     html.dark .me-bar { background:rgba(255,255,255,.08); }
     html.dark .me-subcell.is-absent { background:rgba(220,38,38,.12); }
+
+    /* Renaming the stylesheet's prefix orphaned .mk-meta, which then fell back
+       to the body colour — near-black text on a dark background, invisible.
+       Kept as an alias so any markup still carrying the old name stays
+       readable rather than silently disappearing. */
+    .mk-meta, .mk-max { font-size:.7rem; color:#94a3b8; }
+
+    /* ── Phones ─────────────────────────────────────────────────────────────
+     *
+     * The grid is a wide table and stays one on a phone — a marks register
+     * collapsed into stacked cards loses the column alignment that makes it
+     * readable, and entering marks means comparing down a column. So it
+     * scrolls sideways, and the things that would make that painful are fixed
+     * instead:
+     *
+     *   - the student column stays stuck to the left, so you never lose track
+     *     of whose row you are in while scrolling right
+     *   - the stats strip stops being a row of five and becomes two per line
+     *   - inputs grow to 16px, below which iOS zooms the whole page on focus
+     *     and leaves the user stranded mid-table
+     */
+    @media (max-width: 767.98px) {
+        .me-stats { gap:.4rem; }
+        .me-stat  { flex:1 1 calc(50% - .4rem); min-width:0; padding:.45rem .55rem; }
+        .me-stat .v { font-size:1rem; }
+        /* The keyboard hint is desktop-only advice; a phone has no Enter key
+           worth mentioning and the space is better spent on the grid. */
+        .me-stat.d-flex { display:none !important; }
+
+        .me-table th.me-stick, .me-table td.me-stick { min-width:150px !important; }
+        .me-table td, .me-table th { padding:.35rem .4rem; }
+
+        /* 16px: anything smaller and iOS zooms the page on focus. */
+        .me-input, .me-cell { font-size:16px; width:72px; }
+        .me-sumcol { min-width:130px; }
+        .me-avatar { display:none; }
+        .me-subtabs { flex-wrap:nowrap; overflow-x:auto; padding-bottom:.25rem; }
+        .me-subtabs .nav-link { white-space:nowrap; }
+    }
 </style>
 @endsection
 

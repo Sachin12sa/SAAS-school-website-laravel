@@ -87,7 +87,16 @@ class EnforceAdminRoutePermissions
         // Assessment Engine V2 — same permission family. Per-action rights
         // (calculate/verify/approve/publish/correct) are enforced separately by
         // AssessmentPolicy; this map only decides who reaches the section.
-        'admin/assessment*' => ['exams', 'result', 'cms_marks', 'general_evaluation'],
+        // The engine's own keys FIRST, with the legacy ones kept alongside so
+        // staff carrying only those do not lose the module the day this ships.
+        // The middleware only decides who may open the module at all — which
+        // decision they may then take is AssessmentPolicy's job, per action.
+        'admin/assessment*' => [
+            'assessment_view', 'assessment_marks', 'assessment_schedule',
+            'assessment_verify', 'assessment_publish', 'assessment_correct',
+            'assessment_evaluation', 'assessment_setup',
+            'exams', 'result', 'cms_marks', 'general_evaluation',
+        ],
         'admin/report-card*' => ['result', 'cms_detail'],
         'admin/report-remarks*' => ['specific_remarks_result', 'selection_remarks_result', 'result'],
 

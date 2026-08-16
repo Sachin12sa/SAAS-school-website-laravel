@@ -58,7 +58,36 @@ class PermissionList
                 'assignment_notes' => 'Assignments / Notes',
                 'assignment_analytics' => 'Assignment Analytics',
             ],
+            // The examination engine's own permissions.
+            //
+            // The engine used to gate its decisions on user_type and staff_role
+            // instead of on anything a school could grant: verifying, approving
+            // and publishing were "admin or principal", full stop. A school that
+            // wanted its exam coordinator to verify results had to make them an
+            // administrator of the whole system, which is not a trade any school
+            // should be asked to make.
+            //
+            // These are additive. An administrator still has everything, and a
+            // principal keeps the authority they had; these let that authority
+            // be DELEGATED without handing over the rest of the school.
             'Examination' => [
+                'assessment_view'        => 'Open the exam module',
+                'assessment_marks'       => 'Enter and edit marks',
+                'assessment_schedule'    => 'Build exam routines',
+                // Deliberately separate from entering marks: the point of the
+                // verify → approve → publish chain is that the person who
+                // checks the figures is not the person who typed them.
+                'assessment_verify'      => 'Verify and approve results',
+                'assessment_publish'     => 'Publish results to families',
+                'assessment_correct'     => 'Review correction requests',
+                'assessment_evaluation'  => 'CAS / continuous evaluation',
+                'assessment_setup'       => 'Result rules, grading and types',
+            ],
+
+            // V1's Exam Master. Left exactly as it was — schools still have
+            // staff carrying these, and the legacy screens still read them.
+            // It goes when Exam Master does, not before.
+            'Examination (Legacy)' => [
                 'exams' => 'Exams',
                 'result' => 'Results',
                 'cms_marks' => 'Marks Entry',

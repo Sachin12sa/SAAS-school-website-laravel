@@ -55,11 +55,30 @@ class AssessmentPolicy
         return $this->isAdmin($user) || $this->isPrincipal($user);
     }
 
+    /**
+     * Authority for one specific decision.
+     *
+     * The engine used to gate verify, approve and publish on user_type and
+     * staff_role alone, so a school wanting its exam coordinator to verify
+     * results had to make them an administrator of the whole system. That is
+     * not a trade any school should be asked to make.
+     *
+     * ADDITIVE on purpose: an administrator still has everything and a
+     * principal keeps what they had, so granting these takes nothing away from
+     * anybody. It only lets that authority be delegated.
+     */
+    private function authorityFor(User $user, string $permission): bool
+    {
+        return $this->isAuthority($user) || $user->canAccessAny([$permission]);
+    }
+
     // ── Read ─────────────────────────────────────────────────────────────────
 
     public function viewAny(User $user): bool
     {
-        return $user->canAccessAny(['exams', 'result']);
+        // Both engines' keys: staff carrying only the legacy ones must not lose
+        // the module the day this ships.
+        return $user->canAccessAny(['assessment_view', 'assessment_marks', 'exams', 'result']);
     }
 
     public function view(User $user, Assessment $assessment): bool
@@ -71,7 +90,7 @@ class AssessmentPolicy
 
     public function create(User $user): bool
     {
-        return $user->canAccessAny(['exams']);
+        return $user->canAccessAny(['assessment_view', 'exams']);
     }
 
     /**
@@ -97,7 +116,10 @@ class AssessmentPolicy
      */
     public function manageConfiguration(User $user): bool
     {
-        return $this->isAdmin($user);
+        // Delegable, but narrowly: grading systems and result rules are
+        // school-wide academic policy, so this is its own permission rather
+        // than something bundled with entering marks.
+        return $this->isAdmin($user) || $user->canAccessAny(['assessment_setup']);
     }
 
     // ── Entry ────────────────────────────────────────────────────────────────
@@ -198,7 +220,7 @@ class AssessmentPolicy
      */
     public function lockEntry(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_marks')
             && ! $assessment->status->isLockedForEntry();   // already closed by the lifecycle
     }
 
@@ -213,14 +235,14 @@ class AssessmentPolicy
     /** A reviewer confirms the results are right. Not a plain teacher right. */
     public function verify(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_verify')
             && $assessment->canTransitionTo(AssessmentStatus::Verified);
     }
 
     /** Send results back to be corrected, with a reason. */
     public function returnForCorrection(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_verify')
             && $assessment->canTransitionTo(AssessmentStatus::Calculated)
             && $assessment->status !== AssessmentStatus::Draft;
     }
@@ -228,20 +250,20 @@ class AssessmentPolicy
     /** Authority tier only. */
     public function approve(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_verify')
             && $assessment->canTransitionTo(AssessmentStatus::Approved);
     }
 
     /** Releasing results to families is the point of no easy return. */
     public function publish(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_publish')
             && $assessment->canTransitionTo(AssessmentStatus::Published);
     }
 
     public function withhold(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_publish')
             && $assessment->canTransitionTo(AssessmentStatus::Withheld);
     }
 
@@ -252,7 +274,7 @@ class AssessmentPolicy
      */
     public function correct(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_correct')
             && in_array($assessment->status, [
                 AssessmentStatus::Published,
                 AssessmentStatus::Withheld,
@@ -278,7 +300,7 @@ class AssessmentPolicy
      */
     public function reviewCorrection(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user);
+        return $this->authorityFor($user, 'assessment_correct');
     }
 
     /**
@@ -287,13 +309,13 @@ class AssessmentPolicy
      */
     public function archive(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user)
+        return $this->authorityFor($user, 'assessment_publish')
             && $assessment->canTransitionTo(AssessmentStatus::Archived);
     }
 
     public function restore(User $user, Assessment $assessment): bool
     {
-        return $this->isAuthority($user) && $assessment->status->isArchived();
+        return $this->authorityFor($user, 'assessment_publish') && $assessment->status->isArchived();
     }
 
     public function cancel(User $user, Assessment $assessment): bool
