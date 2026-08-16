@@ -57,6 +57,23 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Check PSR-4 compliance
+        # macOS is case-insensitive, so a class in app/console/commands/ that
+        # declares App\Console\Commands works perfectly on a dev machine and
+        # not at all on this runner or on the server.
+        #
+        # Worse, it is silent: deploy-optimize.sh runs
+        # `dump-autoload --optimize --classmap-authoritative`, and optimize
+        # SKIPS non-compliant classes with a warning nobody reads while
+        # authoritative removes the PSR-4 fallback that was hiding the problem.
+        # The class simply stops existing in production. That is how seven
+        # scheduled jobs — recurring billing, fee reminders, late fees —
+        # silently never ran.
+        #
+        # --strict-psr turns those warnings into a non-zero exit. Plain
+        # --optimize returns 0 and only warns, so the flag is the whole point.
+        run: composer dump-autoload --optimize --strict-psr
+
       - name: Prepare testing environment
         # .env.testing is gitignored; phpunit.xml supplies APP_ENV + all DB
         # values (phpunit env vars take precedence over the file), so this
