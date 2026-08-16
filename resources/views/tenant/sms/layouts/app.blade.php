@@ -1834,6 +1834,11 @@
     </style>
 
     {{-- Per-page styles injected after global CSS so they can override ── --}}
+    {{-- The examination module's palette. Tokens only, so pages that do not
+         use them are unaffected; loaded here rather than per-screen because a
+         per-screen include is one more thing to forget on screen twenty-five. --}}
+    @include('tenant.sms.partials.assessment_theme')
+
     @yield('style')
 
     {{-- ── Print Styles: show only clean table content ── --}}

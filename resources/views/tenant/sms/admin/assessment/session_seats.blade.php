@@ -2,11 +2,11 @@
 
 @section('style')
 <style>
-    .st-meta { font-size:.72rem; color:#94a3b8; }
+    .st-meta { font-size:.72rem; color:var(--as-muted); }
     .st-row { font-size:.85rem; }
     @media print {
         .no-print, .app-header, .app-sidebar, .app-footer { display:none !important; }
-        body { background:#fff; }
+        body { background:var(--as-card); }
     }
 </style>
 @endsection

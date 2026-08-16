@@ -2,17 +2,17 @@
 
 @section('style')
 <style>
-    .hb-card { border:1px solid #e2e8f0; border-radius:10px; background:#fff; margin-bottom:.75rem; }
-    .hb-head { padding:.6rem .9rem; border-bottom:1px solid #f1f5f9; }
-    .hb-meta { font-size:.7rem; color:#94a3b8; }
-    .hb-sub  { font-size:.82rem; padding:.5rem .9rem; border-bottom:1px solid #f8fafc; }
+    .hb-card { border:1px solid var(--as-border); border-radius:10px; background:var(--as-card); margin-bottom:.75rem; }
+    .hb-head { padding:.6rem .9rem; border-bottom:1px solid var(--as-border-soft); }
+    .hb-meta { font-size:.7rem; color:var(--as-muted); }
+    .hb-sub  { font-size:.82rem; padding:.5rem .9rem; border-bottom:1px solid var(--as-sunken); }
     .hb-sub:last-child { border-bottom:0; }
-    .hb-bar { height:5px; border-radius:99px; background:#f1f5f9; overflow:hidden; width:120px; }
-    .hb-bar span { display:block; height:100%; background:#22c55e; }
-    .hb-bar.is-part span { background:#f59e0b; }
-    .hb-none { font-size:.7rem; color:#cbd5e1; font-style:italic; }
-    .hb-empty { font-size:.82rem; color:#94a3b8; padding:1.5rem; text-align:center; }
-    .hb-flag { font-size:.68rem; padding:.1rem .4rem; border-radius:4px; background:#fef3c7; color:#92400e; }
+    .hb-bar { height:5px; border-radius:99px; background:var(--as-border-soft); overflow:hidden; width:120px; }
+    .hb-bar span { display:block; height:100%; background:var(--as-pass); }
+    .hb-bar.is-part span { background:var(--as-warn); }
+    .hb-none { font-size:.7rem; color:var(--as-faint); font-style:italic; }
+    .hb-empty { font-size:.82rem; color:var(--as-muted); padding:1.5rem; text-align:center; }
+    .hb-flag { font-size:.68rem; padding:.1rem .4rem; border-radius:4px; background:var(--as-warn-bg); color:var(--as-warn); }
 </style>
 @endsection
 

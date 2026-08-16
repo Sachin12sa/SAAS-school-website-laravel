@@ -2,9 +2,9 @@
 
 @section('style')
 <style>
-    .at-meta { font-size:.72rem; color:#94a3b8; }
+    .at-meta { font-size:.72rem; color:var(--as-muted); }
     .at-row { font-size:.85rem; }
-    tr.is-absent td { background:#fef2f2; }
+    tr.is-absent td { background:var(--as-fail-bg); }
 </style>
 @endsection
 

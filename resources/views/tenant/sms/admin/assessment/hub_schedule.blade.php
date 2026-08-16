@@ -2,13 +2,13 @@
 
 @section('style')
 <style>
-    .hb-card { border:1px solid #e2e8f0; border-radius:10px; background:#fff; margin-bottom:.75rem; }
-    .hb-head { padding:.55rem .9rem; border-bottom:1px solid #f1f5f9; font-size:.78rem;
-               font-weight:700; letter-spacing:.02em; color:#1d4ed8; background:#eff6ff; }
-    .hb-row  { font-size:.83rem; padding:.5rem .9rem; border-bottom:1px solid #f8fafc; }
+    .hb-card { border:1px solid var(--as-border); border-radius:10px; background:var(--as-card); margin-bottom:.75rem; }
+    .hb-head { padding:.55rem .9rem; border-bottom:1px solid var(--as-border-soft); font-size:.78rem;
+               font-weight:700; letter-spacing:.02em; color:var(--as-info); background:var(--as-info-bg); }
+    .hb-row  { font-size:.83rem; padding:.5rem .9rem; border-bottom:1px solid var(--as-sunken); }
     .hb-row:last-child { border-bottom:0; }
-    .hb-meta { font-size:.7rem; color:#94a3b8; }
-    .hb-empty { font-size:.82rem; color:#94a3b8; padding:1.5rem; text-align:center; }
+    .hb-meta { font-size:.7rem; color:var(--as-muted); }
+    .hb-empty { font-size:.82rem; color:var(--as-muted); padding:1.5rem; text-align:center; }
 </style>
 @endsection
 
@@ -50,7 +50,7 @@
     {{-- The work queue: exams with papers but no routine yet. --}}
     @if ($unscheduled->isNotEmpty())
         <div class="hb-card border-warning">
-            <div class="hb-head" style="background:#fffbeb;color:#92400e;">
+            <div class="hb-head" style="background:var(--as-warn-bg);color:var(--as-warn);">
                 {{ $unscheduled->count() }} assessment(s) have subjects but no routine
             </div>
             @foreach ($unscheduled as $assessment)

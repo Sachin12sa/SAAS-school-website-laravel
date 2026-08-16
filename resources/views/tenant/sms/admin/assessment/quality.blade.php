@@ -11,25 +11,21 @@
 
 @section('style')
 <style>
-    .qa-meta   { font-size:.72rem; color:#94a3b8; }
-    .qa-card   { border:1px solid #e2e8f0; border-radius:10px; background:#fff; margin-bottom:.6rem; }
-    .qa-high   { border-left:3px solid #dc2626; }
-    .qa-medium { border-left:3px solid #f59e0b; }
-    .qa-low    { border-left:3px solid #94a3b8; }
+    .qa-meta   { font-size:.72rem; color:var(--as-muted); }
+    .qa-card   { border:1px solid var(--as-border); border-radius:10px; background:var(--as-card); margin-bottom:.6rem; }
+    .qa-high   { border-left:3px solid var(--as-fail); }
+    .qa-medium { border-left:3px solid var(--as-warn); }
+    .qa-low    { border-left:3px solid var(--as-muted); }
     .qa-pill   { font-size:.62rem; font-weight:800; letter-spacing:.03em; padding:.12rem .45rem; border-radius:5px; }
-    .qa-pill.p-high   { background:rgba(220,38,38,.13); color:#b91c1c; }
-    .qa-pill.p-medium { background:rgba(245,158,11,.16); color:#92400e; }
-    .qa-pill.p-low    { background:#f1f5f9; color:#64748b; }
-    .qa-why    { font-size:.78rem; color:#64748b; }
-    .qa-clean  { font-size:.85rem; color:#16a34a; }
-    .qa-stat   { flex:1; min-width:130px; background:#f8fafc; border:1px solid #eef2f7;
+    .qa-pill.p-high   { background:rgba(220,38,38,.13); color:var(--as-fail); }
+    .qa-pill.p-medium { background:rgba(245,158,11,.16); color:var(--as-warn); }
+    .qa-pill.p-low    { background:var(--as-border-soft); color:var(--as-sub); }
+    .qa-why    { font-size:.78rem; color:var(--as-sub); }
+    .qa-clean  { font-size:.85rem; color:var(--as-pass); }
+    .qa-stat   { flex:1; min-width:130px; background:var(--as-sunken); border:1px solid var(--as-border-soft);
                  border-radius:10px; padding:.55rem .7rem; }
-    .qa-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.04em; color:#94a3b8; font-weight:700; }
+    .qa-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.04em; color:var(--as-muted); font-weight:700; }
     .qa-stat .v { font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums; }
-
-    html.dark .qa-card { background:rgba(255,255,255,.03); border-color:rgba(255,255,255,.08); }
-    html.dark .qa-stat { background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.08); }
-    html.dark .qa-pill.p-low { background:rgba(255,255,255,.06); color:rgba(255,255,255,.6); }
 </style>
 @endsection
 

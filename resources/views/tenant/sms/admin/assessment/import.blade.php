@@ -11,18 +11,18 @@
 
 @section('style')
 <style>
-    .im-step        { font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:#94a3b8; font-weight:700; }
-    .im-drop        { border:2px dashed #cbd5e1; border-radius:.75rem; background:#f8fafc; }
+    .im-step        { font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--as-muted); font-weight:700; }
+    .im-drop        { border:2px dashed var(--as-faint); border-radius:.75rem; background:var(--as-sunken); }
     .im-key         { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.78rem; }
     .im-table       { min-width:640px; font-size:.85rem; }
-    .im-table thead th { background:#f8fafc; font-size:.7rem; text-transform:uppercase; letter-spacing:.03em; color:#475569; }
+    .im-table thead th { background:var(--as-sunken); font-size:.7rem; text-transform:uppercase; letter-spacing:.03em; color:var(--as-sub); }
     .im-table td    { vertical-align:middle; }
     /* A refused row must be unmistakable at a glance — it is the whole reason
        this screen exists. */
-    tr.im-bad       { background:#fef2f2; }
-    tr.im-bad td    { border-color:#fecaca; }
-    .im-why         { font-size:.78rem; color:#b91c1c; }
-    .im-cell-bad    { color:#b91c1c; font-weight:600; }
+    tr.im-bad       { background:var(--as-fail-bg); }
+    tr.im-bad td    { border-color:var(--as-fail); }
+    .im-why         { font-size:.78rem; color:var(--as-fail); }
+    .im-cell-bad    { color:var(--as-fail); font-weight:600; }
     .im-absent      { font-size:.7rem; font-weight:700; letter-spacing:.03em; }
 </style>
 @endsection

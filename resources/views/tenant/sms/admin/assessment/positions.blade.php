@@ -11,16 +11,16 @@
 
 @section('style')
 <style>
-    .ps-meta   { font-size:.72rem; color:#94a3b8; }
+    .ps-meta   { font-size:.72rem; color:var(--as-muted); }
     .ps-table  { font-size:.86rem; }
-    .ps-table thead th { background:#f8fafc; font-size:.7rem; text-transform:uppercase;
-                         letter-spacing:.03em; color:#475569; }
+    .ps-table thead th { background:var(--as-sunken); font-size:.7rem; text-transform:uppercase;
+                         letter-spacing:.03em; color:var(--as-sub); }
     .ps-rank   { font-weight:800; font-size:1rem; width:70px; }
-    .ps-top1   { color:#b45309; }
-    .ps-top2   { color:#64748b; }
-    .ps-top3   { color:#92400e; }
-    .ps-none   { color:#cbd5e1; font-style:italic; font-weight:400; font-size:.78rem; }
-    tr.ps-unranked td { background:#fafafa; }
+    .ps-top1   { color:var(--as-warn); }
+    .ps-top2   { color:var(--as-sub); }
+    .ps-top3   { color:var(--as-warn); }
+    .ps-none   { color:var(--as-faint); font-style:italic; font-weight:400; font-size:.78rem; }
+    tr.ps-unranked td { background:var(--as-sunken); }
     @media print { .no-print { display:none !important; } }
 </style>
 @endsection

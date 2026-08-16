@@ -3,18 +3,18 @@
 @section('style')
 <style>
     .asm-badge { font-size:.7rem; font-weight:700; padding:.22rem .6rem; border-radius:999px; }
-    .asm-draft{background:#f1f5f9;color:#475569}.asm-calculated{background:#eff6ff;color:#1d4ed8}
-    .asm-verified{background:#f5f3ff;color:#6d28d9}.asm-approved{background:#fffbeb;color:#b45309}
-    .asm-published{background:#f0fdf4;color:#15803d}.asm-withheld{background:#fef2f2;color:#b91c1c}
-    .asm-superseded,.asm-cancelled{background:#f1f5f9;color:#94a3b8}
+    .asm-draft{background:var(--as-border-soft);color:var(--as-sub)}.asm-calculated{background:var(--as-info-bg);color:var(--as-info)}
+    .asm-verified{background:var(--as-info-bg);color:var(--as-info)}.asm-approved{background:var(--as-warn-bg);color:var(--as-warn)}
+    .asm-published{background:var(--as-pass-bg);color:var(--as-pass)}.asm-withheld{background:var(--as-fail-bg);color:var(--as-fail)}
+    .asm-superseded,.asm-cancelled{background:var(--as-border-soft);color:var(--as-muted)}
 
     /* The lifecycle strip: where these results are, at a glance. */
     .asm-flow { display:flex; gap:.35rem; flex-wrap:wrap; }
-    .asm-flow .step { font-size:.68rem; padding:.2rem .6rem; border-radius:999px; background:#f1f5f9; color:#94a3b8; font-weight:600; }
-    .asm-flow .step.done { background:#dcfce7; color:#15803d; }
-    .asm-flow .step.now  { background:#0d6efd; color:#fff; }
-    .asm-meta { font-size:.72rem; color:#64748b; }
-    .asm-null { color:#cbd5e1; }
+    .asm-flow .step { font-size:.68rem; padding:.2rem .6rem; border-radius:999px; background:var(--as-border-soft); color:var(--as-muted); font-weight:600; }
+    .asm-flow .step.done { background:var(--as-pass-bg); color:var(--as-pass); }
+    .asm-flow .step.now  { background:var(--as-info); color:var(--as-card); }
+    .asm-meta { font-size:.72rem; color:var(--as-sub); }
+    .asm-null { color:var(--as-faint); }
 </style>
 @endsection
 

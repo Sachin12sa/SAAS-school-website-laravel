@@ -16,14 +16,14 @@
      * + Practical + Attendance, one for a paper that is not split. Nothing here
      * knows how many there will be.
      */
-    .me-wrap { --me-pass:#16a34a; --me-fail:#dc2626; --me-theory:#2563eb; --me-internal:#d97706; }
+    .me-wrap { --me-pass:var(--as-pass); --me-fail:var(--as-fail); --me-theory:var(--as-info); --me-internal:var(--as-warn); }
 
     .me-table { min-width:820px; border-collapse:separate; border-spacing:0; }
-    .me-table thead th { position:sticky; top:0; z-index:5; background:#f8fafc; vertical-align:top; }
+    .me-table thead th { position:sticky; top:0; z-index:5; background:var(--as-sunken); vertical-align:top; }
     .me-table th.me-stick, .me-table td.me-stick {
-        position:sticky; left:0; z-index:4; background:#fff; box-shadow:1px 0 0 rgba(0,0,0,.06);
+        position:sticky; left:0; z-index:4; background:var(--as-card); box-shadow:1px 0 0 rgba(0,0,0,.06);
     }
-    .me-table thead th.me-stick { z-index:6; background:#f8fafc; }
+    .me-table thead th.me-stick { z-index:6; background:var(--as-sunken); }
 
     .me-chip { display:inline-flex; align-items:center; gap:.25rem; font-size:.6rem; font-weight:700;
                padding:.12rem .4rem; border-radius:999px; letter-spacing:.02em; line-height:1.4;
@@ -38,54 +38,44 @@
                         box-shadow:0 0 0 .18rem rgba(220,38,38,.28)!important; }
 
     .me-flag { display:block; margin-top:.18rem; font-size:.58rem; font-weight:800; text-align:center;
-               border-radius:6px; padding:.08rem .2rem; background:#f1f5f9; color:#64748b; }
+               border-radius:6px; padding:.08rem .2rem; background:var(--as-border-soft); color:var(--as-sub); }
     .me-flag.f-pass { background:rgba(22,163,74,.13); color:var(--me-pass); }
     .me-flag.f-fail { background:rgba(220,38,38,.13); color:var(--me-fail); }
 
     .me-sumcol { min-width:170px; }
     .me-sumrow { display:flex; justify-content:space-between; font-size:.76rem; padding:.2rem 0;
-                 border-bottom:1px solid #eef2f7; }
-    .me-sumrow span { color:#64748b; }
+                 border-bottom:1px solid var(--as-border-soft); }
+    .me-sumrow span { color:var(--as-sub); }
     .me-sumrow strong { font-variant-numeric:tabular-nums; }
-    .me-bar { height:6px; border-radius:999px; background:#eef2f7; overflow:hidden; margin:.4rem 0 .2rem; }
-    .me-bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2563eb,#16a34a);
+    .me-bar { height:6px; border-radius:999px; background:var(--as-border-soft); overflow:hidden; margin:.4rem 0 .2rem; }
+    .me-bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--as-info),var(--as-pass));
                   transition:width .25s ease; }
     .me-badge { display:inline-flex; align-items:center; gap:.3rem; font-weight:800; font-size:.68rem;
-                padding:.2rem .6rem; border-radius:999px; background:#eef2f7; color:#94a3b8; }
+                padding:.2rem .6rem; border-radius:999px; background:var(--as-border-soft); color:var(--as-muted); }
     .me-badge.r-pass { background:rgba(22,163,74,.14); color:var(--me-pass); }
     .me-badge.r-fail { background:rgba(220,38,38,.14); color:var(--me-fail); }
 
     .me-stats { display:flex; flex-wrap:wrap; gap:.6rem; }
-    .me-stat  { flex:1; min-width:120px; background:#f8fafc; border:1px solid #eef2f7;
+    .me-stat  { flex:1; min-width:120px; background:var(--as-sunken); border:1px solid var(--as-border-soft);
                 border-radius:10px; padding:.55rem .7rem; }
-    .me-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.04em; color:#94a3b8; font-weight:700; }
+    .me-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.04em; color:var(--as-muted); font-weight:700; }
     .me-stat .v { font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums; }
 
-    .me-meta { font-size:.7rem; color:#94a3b8; }
+    .me-meta { font-size:.7rem; color:var(--as-muted); }
     .me-avatar { width:32px; height:32px; font-size:.72rem; }
 
     /* An absent row is visibly not a zero row — the invariant this module is
        built on, made visible rather than merely enforced. */
-    tr.is-absent td { background:#fef2f2; }
+    tr.is-absent td { background:var(--as-fail-bg); }
     tr.is-absent .me-input { opacity:.35; pointer-events:none; }
 
     .me-subtabs .nav-link { font-size:.8rem; padding:.3rem .7rem; }
-
-    /* ── Dark mode ────────────────────────────────────────────────────────── */
-    html.dark .me-table thead th, html.dark .me-table thead th.me-stick { background:#16263b; color:rgba(255,255,255,.78); }
-    html.dark .me-table td.me-stick { background:#0f1c2e; box-shadow:1px 0 0 rgba(255,255,255,.06); }
-    html.dark .me-stat { background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.08); }
-    html.dark .me-flag { background:rgba(255,255,255,.06); color:rgba(255,255,255,.55); }
-    html.dark .me-badge { background:rgba(255,255,255,.06); color:rgba(255,255,255,.5); }
-    html.dark .me-sumrow { border-color:rgba(255,255,255,.08); }
-    html.dark .me-bar { background:rgba(255,255,255,.08); }
-    html.dark tr.is-absent td { background:rgba(220,38,38,.12); }
 
     /* Renaming the stylesheet's prefix orphaned .mk-meta, which then fell back
        to the body colour — near-black text on a dark background, invisible.
        Kept as an alias so any markup still carrying the old name stays
        readable rather than silently disappearing. */
-    .mk-meta, .mk-max { font-size:.7rem; color:#94a3b8; }
+    .mk-meta, .mk-max { font-size:.7rem; color:var(--as-muted); }
 
     /* ── Phones ─────────────────────────────────────────────────────────────
      *

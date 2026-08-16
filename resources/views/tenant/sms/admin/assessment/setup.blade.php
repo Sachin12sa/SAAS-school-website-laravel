@@ -4,13 +4,13 @@
 <style>
     .su-card .card-header { font-size:.78rem; font-weight:700; }
     .su-row { font-size:.83rem; }
-    .su-meta { font-size:.7rem; color:#94a3b8; }
+    .su-meta { font-size:.7rem; color:var(--as-muted); }
     .su-badge { font-size:.62rem; font-weight:700; padding:.1rem .45rem; border-radius:999px; }
-    .su-default { background:#eff6ff; color:#1d4ed8; }
-    .su-inuse   { background:#f0fdf4; color:#15803d; }
-    .su-form { background:#f8fafc; border-top:1px solid #e2e8f0; }
-    .su-form .form-label { font-size:.7rem; margin-bottom:.15rem; color:#475569; }
-    details.su-add summary { cursor:pointer; font-size:.78rem; font-weight:600; color:#0d6efd; }
+    .su-default { background:var(--as-info-bg); color:var(--as-info); }
+    .su-inuse   { background:var(--as-pass-bg); color:var(--as-pass); }
+    .su-form { background:var(--as-sunken); border-top:1px solid var(--as-border); }
+    .su-form .form-label { font-size:.7rem; margin-bottom:.15rem; color:var(--as-sub); }
+    details.su-add summary { cursor:pointer; font-size:.78rem; font-weight:600; color:var(--as-info); }
 </style>
 @endsection
 

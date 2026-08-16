@@ -3,19 +3,19 @@
 @section('style')
 <style>
     .lg-grid { min-width: 760px; border-collapse: separate; border-spacing: 0; }
-    .lg-grid thead th { position: sticky; top: 0; background:#f8fafc; z-index: 5;
-        font-size:.68rem; text-transform:uppercase; letter-spacing:.03em; color:#475569; }
-    .lg-grid th.stick, .lg-grid td.stick { position: sticky; left: 0; background:#fff;
+    .lg-grid thead th { position: sticky; top: 0; background:var(--as-sunken); z-index: 5;
+        font-size:.68rem; text-transform:uppercase; letter-spacing:.03em; color:var(--as-sub); }
+    .lg-grid th.stick, .lg-grid td.stick { position: sticky; left: 0; background:var(--as-card);
         z-index: 4; box-shadow: 1px 0 0 rgba(0,0,0,.06); min-width: 180px; }
-    .lg-grid thead th.stick { z-index: 6; background:#f8fafc; }
+    .lg-grid thead th.stick { z-index: 6; background:var(--as-sunken); }
     .lg-cell { text-align: right; white-space: nowrap; }
-    .lg-grade { font-size:.66rem; color:#64748b; }
-    .lg-fail  { color:#dc2626; font-weight:700; }
-    .lg-null  { color:#cbd5e1; }
-    .lg-meta  { font-size:.7rem; color:#94a3b8; }
+    .lg-grade { font-size:.66rem; color:var(--as-sub); }
+    .lg-fail  { color:var(--as-fail); font-weight:700; }
+    .lg-null  { color:var(--as-faint); }
+    .lg-meta  { font-size:.7rem; color:var(--as-muted); }
     @media print {
         .no-print, .app-header, .app-sidebar, .app-footer { display:none !important; }
-        body { background:#fff; }
+        body { background:var(--as-card); }
     }
 </style>
 @endsection

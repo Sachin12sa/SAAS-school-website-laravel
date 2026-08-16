@@ -3,9 +3,9 @@
 @section('style')
 <style>
     .rt-row { font-size:.84rem; }
-    .rt-meta { font-size:.7rem; color:#94a3b8; }
-    .rt-badge { font-size:.62rem; font-weight:700; padding:.1rem .45rem; border-radius:999px; background:#fef3c7; color:#92400e; }
-    .rt-fail { color:#dc2626; }
+    .rt-meta { font-size:.7rem; color:var(--as-muted); }
+    .rt-badge { font-size:.62rem; font-weight:700; padding:.1rem .45rem; border-radius:999px; background:var(--as-warn-bg); color:var(--as-warn); }
+    .rt-fail { color:var(--as-fail); }
 </style>
 @endsection
 

@@ -3,31 +3,31 @@
 @section('style')
 <style>
     .ms-sheet {
-        background:#fff; border:1px solid #e2e8f0; border-radius:10px;
+        background:var(--as-card); border:1px solid var(--as-border); border-radius:10px;
         padding:22px 26px; margin-bottom:18px;
     }
     .ms-school { font-size:1.15rem; font-weight:800; letter-spacing:.02em; }
-    .ms-title  { font-size:.8rem; color:#64748b; text-transform:uppercase; letter-spacing:.08em; }
+    .ms-title  { font-size:.8rem; color:var(--as-sub); text-transform:uppercase; letter-spacing:.08em; }
     .ms-student { font-size:.85rem; }
-    .ms-student .lbl { color:#94a3b8; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; }
-    .ms-table th { font-size:.7rem; text-transform:uppercase; letter-spacing:.03em; color:#475569; background:#f8fafc; }
+    .ms-student .lbl { color:var(--as-muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; }
+    .ms-table th { font-size:.7rem; text-transform:uppercase; letter-spacing:.03em; color:var(--as-sub); background:var(--as-sunken); }
     .ms-table td, .ms-table th { padding:.4rem .55rem; }
-    .ms-summary { background:#f8fafc; border-radius:8px; padding:.6rem .8rem; font-size:.82rem; }
-    .ms-null { color:#cbd5e1; }
-    .ms-sign { margin-top:34px; display:flex; justify-content:space-between; font-size:.75rem; color:#64748b; }
-    .ms-sign div { border-top:1px solid #cbd5e1; padding-top:.3rem; min-width:150px; text-align:center; }
+    .ms-summary { background:var(--as-sunken); border-radius:8px; padding:.6rem .8rem; font-size:.82rem; }
+    .ms-null { color:var(--as-faint); }
+    .ms-sign { margin-top:34px; display:flex; justify-content:space-between; font-size:.75rem; color:var(--as-sub); }
+    .ms-sign div { border-top:1px solid var(--as-faint); padding-top:.3rem; min-width:150px; text-align:center; }
     .ms-provisional {
-        border:1px dashed #f59e0b; background:#fffbeb; color:#92400e;
+        border:1px dashed var(--as-warn); background:var(--as-warn-bg); color:var(--as-warn);
         border-radius:8px; padding:.5rem .8rem; font-size:.78rem; margin-bottom:14px;
     }
-    .ms-issued { font-size:.68rem; color:#94a3b8; }
+    .ms-issued { font-size:.68rem; color:var(--as-muted); }
 
     @media print {
         .no-print, .app-header, .app-sidebar, .app-footer { display:none !important; }
         .app-main, .app-content, .content-wrapper { margin:0 !important; padding:0 !important; }
         .ms-sheet { border:none; page-break-after: always; padding:0; }
         .ms-sheet:last-child { page-break-after: auto; }
-        body { background:#fff; }
+        body { background:var(--as-card); }
     }
 </style>
 @endsection

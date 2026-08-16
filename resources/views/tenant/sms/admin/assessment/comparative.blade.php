@@ -3,11 +3,11 @@
 @section('style')
 <style>
     .cp-row { font-size:.82rem; }
-    .cp-meta { font-size:.7rem; color:#94a3b8; }
-    .cp-null { color:#cbd5e1; }
-    .cp-up   { color:#15803d; font-weight:700; }
-    .cp-down { color:#dc2626; font-weight:700; }
-    .cp-grid thead th { background:#f8fafc; font-size:.68rem; text-transform:uppercase; color:#475569; }
+    .cp-meta { font-size:.7rem; color:var(--as-muted); }
+    .cp-null { color:var(--as-faint); }
+    .cp-up   { color:var(--as-pass); font-weight:700; }
+    .cp-down { color:var(--as-fail); font-weight:700; }
+    .cp-grid thead th { background:var(--as-sunken); font-size:.68rem; text-transform:uppercase; color:var(--as-sub); }
 </style>
 @endsection
 

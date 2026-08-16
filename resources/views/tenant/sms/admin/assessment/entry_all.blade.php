@@ -10,13 +10,13 @@
      * a border colour rather than a badge — there is no room for words in a
      * cell that is one of twelve.
      */
-    .me-wrap { --me-pass:#16a34a; --me-fail:#dc2626; --me-theory:#2563eb; --me-internal:#d97706; }
+    .me-wrap { --me-pass:var(--as-pass); --me-fail:var(--as-fail); --me-theory:var(--as-info); --me-internal:var(--as-warn); }
 
     .me-table { font-size:.82rem; border-collapse:separate; border-spacing:0; }
-    .me-table thead th { position:sticky; top:0; z-index:5; background:#f8fafc;
-                         font-size:.7rem; letter-spacing:.03em; color:#64748b; vertical-align:top; }
+    .me-table thead th { position:sticky; top:0; z-index:5; background:var(--as-sunken);
+                         font-size:.7rem; letter-spacing:.03em; color:var(--as-sub); vertical-align:top; }
     .me-table thead th.me-stick { z-index:6; }
-    .me-table td.me-stick, .me-table th.me-stick { position:sticky; left:0; background:#fff;
+    .me-table td.me-stick, .me-table th.me-stick { position:sticky; left:0; background:var(--as-card);
                                                    box-shadow:1px 0 0 rgba(0,0,0,.06); }
     .me-table td, .me-table th { padding:.4rem .5rem; vertical-align:middle; }
 
@@ -34,45 +34,35 @@
                        box-shadow:0 0 0 .16rem rgba(220,38,38,.26)!important; }
 
     /* An absent cell is visibly not a zero cell. */
-    .me-subcell.is-absent { background:#fef2f2; }
+    .me-subcell.is-absent { background:var(--as-fail-bg); }
     .me-subcell.is-absent .me-cell { opacity:.35; pointer-events:none; }
 
-    .me-meta { font-size:.7rem; color:#94a3b8; }
+    .me-meta { font-size:.7rem; color:var(--as-muted); }
 
-    .me-sumcol { min-width:150px; background:#f8fafc; }
+    .me-sumcol { min-width:150px; background:var(--as-sunken); }
     .me-sumrow { display:flex; justify-content:space-between; font-size:.72rem; padding:.15rem 0;
-                 border-bottom:1px solid #eef2f7; }
-    .me-sumrow span { color:#64748b; }
+                 border-bottom:1px solid var(--as-border-soft); }
+    .me-sumrow span { color:var(--as-sub); }
     .me-sumrow strong { font-variant-numeric:tabular-nums; }
-    .me-bar { height:5px; border-radius:999px; background:#eef2f7; overflow:hidden; margin:.35rem 0 .2rem; }
-    .me-bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2563eb,#16a34a);
+    .me-bar { height:5px; border-radius:999px; background:var(--as-border-soft); overflow:hidden; margin:.35rem 0 .2rem; }
+    .me-bar > i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--as-info),var(--as-pass));
                   transition:width .25s ease; }
     .me-badge { display:inline-flex; font-weight:800; font-size:.62rem; padding:.15rem .5rem;
-                border-radius:999px; background:#eef2f7; color:#94a3b8; }
+                border-radius:999px; background:var(--as-border-soft); color:var(--as-muted); }
     .me-badge.r-pass { background:rgba(22,163,74,.14); color:var(--me-pass); }
     .me-badge.r-fail { background:rgba(220,38,38,.14); color:var(--me-fail); }
 
     .me-stats { display:flex; flex-wrap:wrap; gap:.6rem; }
-    .me-stat  { flex:1; min-width:120px; background:#f8fafc; border:1px solid #eef2f7;
+    .me-stat  { flex:1; min-width:120px; background:var(--as-sunken); border:1px solid var(--as-border-soft);
                 border-radius:10px; padding:.55rem .7rem; }
-    .me-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.04em; color:#94a3b8; font-weight:700; }
+    .me-stat .k { font-size:.62rem; text-transform:uppercase; letter-spacing:.04em; color:var(--as-muted); font-weight:700; }
     .me-stat .v { font-size:1.15rem; font-weight:800; font-variant-numeric:tabular-nums; }
-
-    /* ── Dark mode ────────────────────────────────────────────────────────── */
-    html.dark .me-table thead th, html.dark .me-table thead th.me-stick,
-    html.dark .me-table td.me-stick, html.dark .me-sumcol { background:#16263b; color:rgba(255,255,255,.78); }
-    html.dark .me-table td.me-stick { box-shadow:1px 0 0 rgba(255,255,255,.06); }
-    html.dark .me-stat { background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.08); }
-    html.dark .me-badge { background:rgba(255,255,255,.06); color:rgba(255,255,255,.5); }
-    html.dark .me-sumrow { border-color:rgba(255,255,255,.08); }
-    html.dark .me-bar { background:rgba(255,255,255,.08); }
-    html.dark .me-subcell.is-absent { background:rgba(220,38,38,.12); }
 
     /* Renaming the stylesheet's prefix orphaned .mk-meta, which then fell back
        to the body colour — near-black text on a dark background, invisible.
        Kept as an alias so any markup still carrying the old name stays
        readable rather than silently disappearing. */
-    .mk-meta, .mk-max { font-size:.7rem; color:#94a3b8; }
+    .mk-meta, .mk-max { font-size:.7rem; color:var(--as-muted); }
 
     /* ── Phones ─────────────────────────────────────────────────────────────
      *

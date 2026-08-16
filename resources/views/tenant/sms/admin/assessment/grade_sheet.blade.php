@@ -10,26 +10,23 @@
 
 @section('style')
 <style>
-    .gs-meta  { font-size:.72rem; color:#94a3b8; }
+    .gs-meta  { font-size:.72rem; color:var(--as-muted); }
     .gs-table { min-width:760px; border-collapse:separate; border-spacing:0; font-size:.85rem; }
-    .gs-table thead th { position:sticky; top:0; z-index:5; background:#f8fafc; vertical-align:top;
-                         font-size:.7rem; letter-spacing:.03em; color:#475569; }
-    .gs-table th.gs-stick, .gs-table td.gs-stick { position:sticky; left:0; z-index:4; background:#fff;
+    .gs-table thead th { position:sticky; top:0; z-index:5; background:var(--as-sunken); vertical-align:top;
+                         font-size:.7rem; letter-spacing:.03em; color:var(--as-sub); }
+    .gs-table th.gs-stick, .gs-table td.gs-stick { position:sticky; left:0; z-index:4; background:var(--as-card);
                                                    box-shadow:1px 0 0 rgba(0,0,0,.06); }
-    .gs-table thead th.gs-stick { z-index:6; background:#f8fafc; }
+    .gs-table thead th.gs-stick { z-index:6; background:var(--as-sunken); }
     .gs-table td, .gs-table th { padding:.4rem .55rem; }
 
     .gs-grade { font-weight:800; font-variant-numeric:tabular-nums; }
-    .gs-gp    { font-size:.66rem; color:#94a3b8; display:block; }
-    .gs-none  { color:#cbd5e1; }
+    .gs-gp    { font-size:.66rem; color:var(--as-muted); display:block; }
+    .gs-none  { color:var(--as-faint); }
     .gs-gpa   { font-weight:800; font-variant-numeric:tabular-nums; }
 
     .gs-badge { font-size:.62rem; font-weight:800; padding:.12rem .45rem; border-radius:5px; }
-    .gs-badge.b-final { background:rgba(22,163,74,.14); color:#16a34a; }
-    .gs-badge.b-prov  { background:rgba(217,119,6,.16); color:#92400e; }
-
-    html.dark .gs-table thead th, html.dark .gs-table thead th.gs-stick { background:#16263b; color:rgba(255,255,255,.78); }
-    html.dark .gs-table td.gs-stick { background:#0f1c2e; box-shadow:1px 0 0 rgba(255,255,255,.06); }
+    .gs-badge.b-final { background:rgba(22,163,74,.14); color:var(--as-pass); }
+    .gs-badge.b-prov  { background:rgba(217,119,6,.16); color:var(--as-warn); }
 
     @media (max-width: 767.98px) {
         .gs-table th.gs-stick, .gs-table td.gs-stick { min-width:150px !important; }

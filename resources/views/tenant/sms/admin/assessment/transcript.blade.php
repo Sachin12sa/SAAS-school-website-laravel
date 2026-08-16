@@ -2,16 +2,16 @@
 
 @section('style')
 <style>
-    .tr-meta { font-size:.72rem; color:#94a3b8; }
+    .tr-meta { font-size:.72rem; color:var(--as-muted); }
     .tr-row { font-size:.84rem; }
     .tr-sup { opacity:.6; }
     .tr-badge { font-size:.6rem; font-weight:700; padding:.08rem .4rem; border-radius:999px; }
-    .tr-superseded { background:#f1f5f9; color:#64748b; }
-    .tr-retake { background:#fef3c7; color:#92400e; }
-    .tr-null { color:#cbd5e1; }
+    .tr-superseded { background:var(--as-border-soft); color:var(--as-sub); }
+    .tr-retake { background:var(--as-warn-bg); color:var(--as-warn); }
+    .tr-null { color:var(--as-faint); }
     @media print {
         .no-print, .app-header, .app-sidebar, .app-footer { display:none !important; }
-        body { background:#fff; }
+        body { background:var(--as-card); }
     }
 </style>
 @endsection

@@ -2,13 +2,13 @@
 
 @section('style')
 <style>
-    .hb-card { border:1px solid #e2e8f0; border-radius:10px; background:#fff; }
-    .hb-head { padding:.55rem .9rem; border-bottom:1px solid #f1f5f9; font-size:.78rem;
-               font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:#64748b; }
-    .hb-row  { font-size:.83rem; padding:.5rem .9rem; border-bottom:1px solid #f8fafc; }
+    .hb-card { border:1px solid var(--as-border); border-radius:10px; background:var(--as-card); }
+    .hb-head { padding:.55rem .9rem; border-bottom:1px solid var(--as-border-soft); font-size:.78rem;
+               font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:var(--as-sub); }
+    .hb-row  { font-size:.83rem; padding:.5rem .9rem; border-bottom:1px solid var(--as-sunken); }
     .hb-row:last-child { border-bottom:0; }
-    .hb-meta { font-size:.7rem; color:#94a3b8; }
-    .hb-empty { font-size:.8rem; color:#94a3b8; padding:1.25rem; text-align:center; }
+    .hb-meta { font-size:.7rem; color:var(--as-muted); }
+    .hb-empty { font-size:.8rem; color:var(--as-muted); padding:1.25rem; text-align:center; }
 </style>
 @endsection
 

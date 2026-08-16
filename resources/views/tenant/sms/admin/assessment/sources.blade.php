@@ -3,11 +3,11 @@
 @section('style')
 <style>
     .sr-row { font-size:.84rem; }
-    .sr-meta { font-size:.7rem; color:#94a3b8; }
-    .sr-base { background:#eff6ff; }
-    .sr-badge { font-size:.62rem; font-weight:700; padding:.1rem .45rem; border-radius:999px; background:#dbeafe; color:#1d4ed8; }
-    .sr-warn { font-size:.72rem; color:#b45309; }
-    .sr-form .form-label { font-size:.7rem; margin-bottom:.15rem; color:#475569; }
+    .sr-meta { font-size:.7rem; color:var(--as-muted); }
+    .sr-base { background:var(--as-info-bg); }
+    .sr-badge { font-size:.62rem; font-weight:700; padding:.1rem .45rem; border-radius:999px; background:var(--as-info-bg); color:var(--as-info); }
+    .sr-warn { font-size:.72rem; color:var(--as-warn); }
+    .sr-form .form-label { font-size:.7rem; margin-bottom:.15rem; color:var(--as-sub); }
 </style>
 @endsection
 

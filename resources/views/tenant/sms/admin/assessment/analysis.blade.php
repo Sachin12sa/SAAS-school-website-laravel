@@ -2,16 +2,16 @@
 
 @section('style')
 <style>
-    .an-stat { border:1px solid #e2e8f0; border-radius:10px; padding:.7rem .9rem; background:#fff; height:100%; }
+    .an-stat { border:1px solid var(--as-border); border-radius:10px; padding:.7rem .9rem; background:var(--as-card); height:100%; }
     .an-stat .n { font-size:1.35rem; font-weight:800; }
-    .an-stat .l { font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; }
+    .an-stat .l { font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:var(--as-muted); }
     .an-card .card-header { font-size:.78rem; font-weight:700; }
     .an-row { font-size:.82rem; }
-    .an-meta { font-size:.7rem; color:#94a3b8; }
-    .an-bar { height:8px; background:#f1f5f9; border-radius:99px; overflow:hidden; }
-    .an-bar span { display:block; height:100%; background:#0d6efd; }
-    .an-null { color:#cbd5e1; }
-    .an-fail { color:#dc2626; }
+    .an-meta { font-size:.7rem; color:var(--as-muted); }
+    .an-bar { height:8px; background:var(--as-border-soft); border-radius:99px; overflow:hidden; }
+    .an-bar span { display:block; height:100%; background:var(--as-info); }
+    .an-null { color:var(--as-faint); }
+    .an-fail { color:var(--as-fail); }
 </style>
 @endsection
 

@@ -10,12 +10,12 @@
 
 @section('style')
 <style>
-    .ty-row     { border-bottom:1px solid #f1f5f9; }
-    .ty-meta    { font-size:.72rem; color:#94a3b8; }
+    .ty-row     { border-bottom:1px solid var(--as-border-soft); }
+    .ty-meta    { font-size:.72rem; color:var(--as-muted); }
     .ty-engine  { font-size:.68rem; padding:.1rem .4rem; border-radius:5px;
-                  background:#eff6ff; color:#1d4ed8; font-weight:700; }
+                  background:var(--as-info-bg); color:var(--as-info); font-weight:700; }
     .ty-off     { opacity:.55; }
-    .ty-sys     { font-size:.66rem; color:#94a3b8; }
+    .ty-sys     { font-size:.66rem; color:var(--as-muted); }
 </style>
 @endsection
 

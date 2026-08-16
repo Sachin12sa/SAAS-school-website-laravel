@@ -5,16 +5,14 @@
 <style>
     .sch-table { font-size:.82rem; }
     .sch-table thead th { font-size:.68rem; text-transform:uppercase; letter-spacing:.04em;
-                          color:#64748b; background:#f8fafc; vertical-align:middle; white-space:nowrap; }
+                          color:var(--as-sub); background:var(--as-sunken); vertical-align:middle; white-space:nowrap; }
     .sch-table td, .sch-table th { padding:.4rem .45rem; vertical-align:middle; }
     .sch-sub { min-width:170px; }
     .sch-num { width:78px; text-align:center; }
     .sch-time { width:112px; }
     .sch-total { width:70px; text-align:center; font-weight:700; }
-    .sch-meta { font-size:.7rem; color:#94a3b8; }
-    .sch-done { background:#f0fdf4; }
-    html.dark .sch-table thead th { background:#16263b; color:rgba(255,255,255,.78); }
-    html.dark .sch-done { background:rgba(34,197,94,.08); }
+    .sch-meta { font-size:.7rem; color:var(--as-muted); }
+    .sch-done { background:var(--as-pass-bg); }
 </style>
 @endsection
 

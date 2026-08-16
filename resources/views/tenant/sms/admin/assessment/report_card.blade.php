@@ -12,14 +12,14 @@
     <style>
         @page { size: A4 {{ $isLandscape ? 'landscape' : 'portrait' }}; margin: 0; }
         * { box-sizing: border-box; }
-        body { margin:0; font-family: "DejaVu Sans", Arial, sans-serif; color:#111; background:#eef2f7; }
+        body { margin:0; font-family: "DejaVu Sans", Arial, sans-serif; color:var(--as-text); background:var(--as-border-soft); }
 
         .card {
             position: relative;
             width: {{ $isLandscape ? '297mm' : '210mm' }};
             min-height: {{ $isLandscape ? '210mm' : '297mm' }};
             margin: 10mm auto;
-            background: #fff;
+            background: var(--as-card);
             padding: {{ $t->top_space }}px {{ $t->right_space }}px {{ $t->bottom_space }}px {{ $t->left_space }}px;
             page-break-after: always;
             overflow: hidden;
@@ -38,26 +38,26 @@
         .card > * { position: relative; z-index: 1; }
 
         .rc-photo img { width:{{ $t->photo_size }}px; height:{{ $t->photo_size }}px;
-                        object-fit:cover; border-radius:{{ $photoRadius }}; border:1px solid #ddd; }
+                        object-fit:cover; border-radius:{{ $photoRadius }}; border:1px solid var(--as-border); }
 
         table.marks { width:100%; border-collapse:collapse; margin:14px 0; font-size:12px; }
-        table.marks th, table.marks td { border:1px solid #999; padding:5px 7px; }
-        table.marks th { background:#f1f5f9; text-transform:uppercase; font-size:10px; letter-spacing:.04em; }
+        table.marks th, table.marks td { border:1px solid var(--as-muted); padding:5px 7px; }
+        table.marks th { background:var(--as-border-soft); text-transform:uppercase; font-size:10px; letter-spacing:.04em; }
         table.marks td.num { text-align:center; }
-        .muted { color:#9ca3af; }
+        .muted { color:var(--as-muted); }
 
         .summary { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; }
-        .summary td { border:1px solid #999; padding:5px 8px; }
-        .summary td.k { background:#f8fafc; font-weight:600; width:22%; }
+        .summary td { border:1px solid var(--as-muted); padding:5px 8px; }
+        .summary td.k { background:var(--as-sunken); font-weight:600; width:22%; }
 
         .provisional {
-            border:1px dashed #b45309; background:#fffbeb; color:#92400e;
+            border:1px dashed var(--as-warn); background:var(--as-warn-bg); color:var(--as-warn);
             padding:6px 10px; font-size:11px; margin-bottom:10px; text-align:center;
         }
         .foot { margin-top:18px; font-size:11px; }
 
         @media print {
-            body { background:#fff; }
+            body { background:var(--as-card); }
             .card { margin:0; box-shadow:none; }
             .no-print { display:none !important; }
         }

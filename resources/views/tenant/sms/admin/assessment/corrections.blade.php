@@ -11,11 +11,11 @@
 
 @section('style')
 <style>
-    .cr-card    { border:1px solid #e2e8f0; border-radius:10px; background:#fff; margin-bottom:.6rem; }
-    .cr-meta    { font-size:.72rem; color:#94a3b8; }
+    .cr-card    { border:1px solid var(--as-border); border-radius:10px; background:var(--as-card); margin-bottom:.6rem; }
+    .cr-meta    { font-size:.72rem; color:var(--as-muted); }
     .cr-change  { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.9rem; font-weight:700; }
-    .cr-reason  { font-size:.83rem; color:#334155; font-style:italic; }
-    .cr-pending { border-left:3px solid #f59e0b; }
+    .cr-reason  { font-size:.83rem; color:var(--as-text); font-style:italic; }
+    .cr-pending { border-left:3px solid var(--as-warn); }
     .cr-done    { opacity:.7; }
     .cr-pill    { font-size:.68rem; padding:.12rem .45rem; border-radius:5px; font-weight:700; letter-spacing:.02em; }
 </style>

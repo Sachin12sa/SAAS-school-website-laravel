@@ -2,17 +2,17 @@
 
 @section('style')
 <style>
-    .db-stat { border:1px solid #e2e8f0; border-radius:10px; padding:.75rem .9rem; background:#fff; height:100%; }
+    .db-stat { border:1px solid var(--as-border); border-radius:10px; padding:.75rem .9rem; background:var(--as-card); height:100%; }
     .db-stat .n { font-size:1.5rem; font-weight:800; line-height:1; }
-    .db-stat .l { font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:#94a3b8; margin-top:.25rem; }
-    .db-stat.is-action { border-color:#bfdbfe; background:#eff6ff; }
+    .db-stat .l { font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:var(--as-muted); margin-top:.25rem; }
+    .db-stat.is-action { border-color:var(--as-info-bg); background:var(--as-info-bg); }
     .db-card .card-header { font-size:.78rem; font-weight:700; letter-spacing:.02em; }
     .db-row { font-size:.83rem; }
-    .db-meta { font-size:.7rem; color:#94a3b8; }
-    .db-bar { height:5px; border-radius:99px; background:#f1f5f9; overflow:hidden; }
-    .db-bar span { display:block; height:100%; background:#22c55e; }
-    .db-empty { font-size:.78rem; color:#94a3b8; padding:.9rem; text-align:center; }
-    .db-null { color:#cbd5e1; }
+    .db-meta { font-size:.7rem; color:var(--as-muted); }
+    .db-bar { height:5px; border-radius:99px; background:var(--as-border-soft); overflow:hidden; }
+    .db-bar span { display:block; height:100%; background:var(--as-pass); }
+    .db-empty { font-size:.78rem; color:var(--as-muted); padding:.9rem; text-align:center; }
+    .db-null { color:var(--as-faint); }
 </style>
 @endsection
 
