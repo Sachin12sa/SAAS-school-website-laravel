@@ -32,7 +32,7 @@
         // Marks, Reports and Setup. Every /evaluation/* screen lights up the
         // one group that owns it.
         $v2Seg === 'evaluation'                     => 'cas',
-        in_array($v2Seg, ['reports', 'transcript']) => 'reports',
+        in_array($v2Seg, ['reports', 'transcript', 'grade-sheet']) => 'reports',
         in_array($v2Seg, ['analytics', 'ledger'])   => 'analytics',
         str_starts_with((string) $v2Seg, 'setup')   => 'setup',
         default                                     => 'index',
@@ -83,7 +83,12 @@
 
 
 
-        ['reports', 'bi-file-earmark-text', 'Reports', 'admin.assessment.reports', []],
+        ['reports', 'bi-file-earmark-text', 'Reports', null, [
+            ['admin.assessment.reports',     'Marksheets & transcripts', 'admin/assessment/reports'],
+            // A GRADES document, not a marks one — the SEE format a school
+            // issues alongside the marksheet, to different people.
+            ['admin.assessment.grade-sheet', 'Grade sheet (SEE)',        'admin/assessment/grade-sheet'],
+        ]],
     ];
 
     $analytics = [

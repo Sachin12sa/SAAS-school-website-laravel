@@ -884,6 +884,12 @@ Route::prefix('assessment')->name('assessment.')->middleware('check_feature:exam
     Route::post  ('{assessment}/schedule/notify',                            [$sc, 'notify'])         ->whereNumber('assessment')->name('schedule.notify');
 
     // Ledgers — Detail, Analysis, Comparative on the V2 result tables.
+    // The SEE-style grade sheet: letters and grade points, not marks.
+    $gs = \App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentGradeSheetController::class;
+    Route::get('grade-sheet',                     [$gs, 'index'])->name('grade-sheet');
+    Route::get('{assessment}/grade-sheet/export', [$gs, 'export'])->whereNumber('assessment')
+        ->name('grade-sheet.export')->middleware('audit:export,assessment_grade_sheet');
+
     // Marks Check — the look-before-you-publish screen.
     Route::get('quality', [\App\Http\Controllers\Tenant\SMS\Admin\Assessment\AssessmentQualityController::class, 'index'])
         ->name('quality');
