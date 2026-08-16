@@ -39,6 +39,11 @@ class SubjectSyncService
      */
     public function available(Assessment $assessment): Collection
     {
+        // Nothing is "available" for a type that cannot use subjects at all.
+        if ($assessment->type->usesSourceAssessments()) {
+            return collect();
+        }
+
         $existing = $this->existingKeys($assessment);
 
         return $this->fromScopes($assessment)
@@ -56,6 +61,18 @@ class SubjectSyncService
      */
     public function sync(Assessment $assessment): array
     {
+        // A combined assessment folds other assessments' RESULTS. It reads no
+        // marks of its own, so subjects on it are decoration that cannot
+        // affect anything — and worse than decoration, because the module then
+        // offers a marks grid for them and quietly ignores everything typed in.
+        //
+        // Auto-sync (Phase F) put 11 subjects on a combined assessment in the
+        // live database for exactly this reason, and a teacher entered 11 marks
+        // into them that could never count.
+        if ($assessment->type->usesSourceAssessments()) {
+            return ['added' => 0, 'skipped' => 0, 'conflicts' => []];
+        }
+
         $rows     = $this->fromScopes($assessment);
         $existing = $this->existingKeys($assessment);
 

@@ -4,6 +4,7 @@ namespace App\Services\Assessment;
 
 use App\Models\Assessment\Assessment;
 use App\Models\Assessment\AssessmentEntry;
+use App\Models\Assessment\AssessmentResult;
 use App\Models\Assessment\AssessmentSource;
 use App\Models\Cas\LearningOutcome;
 
@@ -119,12 +120,13 @@ class ReadinessService
         // assessments together. Without sources it is an empty shell, and this
         // is exactly the case where the old screen said nothing at all.
         if ($type->usesSourceAssessments()) {
-            $sources = AssessmentSource::where('assessment_id', $assessment->id)->count();
+            $sourceIds = AssessmentSource::where('assessment_id', $assessment->id)
+                ->pluck('source_assessment_id');
 
-            return [[
-                'ok'     => $sources > 0,
-                'label'  => $sources > 0
-                    ? $sources.' source assessment(s) configured'
+            $checks = [[
+                'ok'     => $sourceIds->isNotEmpty(),
+                'label'  => $sourceIds->isNotEmpty()
+                    ? $sourceIds->count().' source assessment(s) configured'
                     : 'Nothing to combine yet',
                 'detail' => 'A combined assessment is built from other assessments’ results. '
                             .'Choose which ones contribute, and how much each is worth.',
@@ -132,6 +134,31 @@ class ReadinessService
                 // Hard: with no sources there is literally nothing to fold.
                 'hard'   => true,
             ]];
+
+            // Having sources is not the same as having anything to fold. A
+            // source that has not been calculated yet contributes nothing, and
+            // the combined exam then "calculates" to zero students and moves to
+            // Calculated anyway — reporting success for an empty result. That
+            // is exactly what happened on the live database: one source
+            // configured, no results in it, "Calculated 0 student result(s)"
+            // and a green banner.
+            if ($sourceIds->isNotEmpty()) {
+                $withResults = AssessmentResult::whereIn('assessment_id', $sourceIds)
+                    ->distinct()->count('assessment_id');
+
+                $checks[] = [
+                    'ok'     => $withResults > 0,
+                    'label'  => $withResults > 0
+                        ? $withResults.' source(s) have results to fold'
+                        : 'The source assessments have no results yet',
+                    'detail' => 'A combined result is built from its sources’ results, so each source '
+                                .'has to be calculated first. Until then there is nothing to combine.',
+                    'route'  => 'admin.assessment.sources',
+                    'hard'   => true,
+                ];
+            }
+
+            return $checks;
         }
 
         // Indicator types are rated against learning outcomes, not marked out

@@ -44,6 +44,20 @@ class AssessmentEntryController extends Controller
         // whichever the scope uses.
         $levelId = $request->integer('level') ?: null;
 
+        // A combined assessment folds other assessments' RESULTS and reads no
+        // marks of its own. Offering a grid for it means everything typed here
+        // is silently discarded at calculation — which is exactly what happened
+        // on the live database: 11 marks entered, "Calculated 0 student
+        // result(s)", and nothing to explain the gap.
+        if ($assessment->type->usesSourceAssessments()) {
+            return redirect()
+                ->route('admin.assessment.sources', $assessment->id)
+                ->with('error',
+                    'This is a '.$assessment->typeLabel().' — its result is built from the exams it '
+                    .'combines, not from marks entered against it. Enter marks on those exams, then '
+                    .'calculate this one.');
+        }
+
         $all = $assessment->subjects()->forScope($classId, $levelId)->with('components')->get();
 
         if ($all->isEmpty()) {
