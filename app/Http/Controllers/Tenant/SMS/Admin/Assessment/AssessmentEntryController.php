@@ -107,8 +107,30 @@ class AssessmentEntryController extends Controller
             ? $subjects->firstWhere('id', (int) $request->integer('subject'))
             : $subjects->first();
 
-        // 404 rather than 403 when the id exists but is not theirs: a teacher
-        // probing ids should not learn which subjects exist in the assessment.
+        if ($subject === null && $request->filled('subject')) {
+            // The class selector carries the current subject through as a
+            // hidden field, so switching class submits a subject that belongs
+            // to the class you just LEFT. That is not an error and certainly
+            // not a 404 — it is the ordinary consequence of changing class, and
+            // it hit a real user on /entry?subject=39&class=6 where subject 39
+            // is a Class 1 paper.
+            //
+            // The distinction that keeps the original guard intact: a subject
+            // that is theirs but filtered out by the class simply falls back to
+            // that class's first paper — they can see those anyway. A subject
+            // that is not theirs, or not on this assessment at all, still 404s,
+            // so probing ids still reveals nothing.
+            $theirs = $assessment->subjects()->with('components')->get()
+                ->first(fn ($s) => (int) $s->id === (int) $request->integer('subject')
+                    && $request->user()->can('isAssignedToSubject', $s));
+
+            if ($theirs !== null) {
+                $subject = $subjects->first();
+            }
+        }
+
+        // 404 rather than 403 when the id is not theirs: a teacher probing ids
+        // should not learn which subjects exist in the assessment.
         abort_if($subject === null, 404);
 
         // Paginated, not the whole roll. A class of 60 fits on one page and a

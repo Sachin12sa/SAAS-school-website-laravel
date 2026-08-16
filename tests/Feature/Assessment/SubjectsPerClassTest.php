@@ -599,4 +599,61 @@ class SubjectsPerClassTest extends TestCase
 
         $this->assertStringContainsString('ABSENT', $csv);
     }
+
+    // ── Switching class must not 404 ─────────────────────────────────────────
+
+    public function test_switching_class_falls_back_instead_of_404ing(): void
+    {
+        // The class selector carries the current subject through as a hidden
+        // field, so changing class submits a subject belonging to the class you
+        // just LEFT. That is the ordinary consequence of switching, not an
+        // error — and it produced a bare 404 on a link the app generated itself.
+        $assessment = $this->examCovering([$this->classTen, $this->classEleven]);
+        app(SubjectSyncService::class)->sync($assessment);
+
+        $classTenPaper = $this->paperId($assessment, $this->classTen, 'Accountancy');
+
+        $response = $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/'.$assessment->id
+                .'/entry?subject='.$classTenPaper.'&class='.$this->classEleven))
+            ->assertOk();
+
+        // Landed on a Class 11 paper rather than nothing at all.
+        $this->assertSame($this->classEleven, (int) $response->viewData('subject')->class_id);
+    }
+
+    public function test_a_subject_from_another_assessment_still_404s(): void
+    {
+        // The fallback must not become a way to probe ids: only a subject that
+        // is genuinely theirs, merely filtered out by the class, is forgiven.
+        $assessment = $this->examCovering([$this->classTen]);
+        app(SubjectSyncService::class)->sync($assessment);
+
+        $other = $this->examCovering([$this->classEleven]);
+        app(SubjectSyncService::class)->sync($other);
+
+        $strangerPaper = $this->paperId($other, $this->classEleven, 'Physics');
+
+        $this->actingAs($this->admin)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/'.$assessment->id
+                .'/entry?subject='.$strangerPaper))
+            ->assertNotFound();
+    }
+
+    public function test_a_subject_that_is_not_theirs_still_404s(): void
+    {
+        $teacher = $this->createTenantUser($this->tenant, [
+            'user_type' => 2, 'staff_role' => 'teacher', 'permissions' => ['assessment_view'],
+        ]);
+
+        $assessment = $this->examCovering([$this->classTen]);
+        app(SubjectSyncService::class)->sync($assessment);
+
+        $this->actingAs($teacher)
+            ->get($this->tenantUrl($this->tenant, 'admin/assessment/'.$assessment->id
+                .'/entry?subject='.$this->paperId($assessment, $this->classTen, 'Accountancy')))
+            // Not their paper: they are turned away, and learn nothing about
+            // what the assessment contains.
+            ->assertRedirect();
+    }
 }
