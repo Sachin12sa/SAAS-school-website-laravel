@@ -130,7 +130,7 @@ class AssessmentPolicy
         // lifecycle or by an explicit lock. Checking only the status let a
         // locked assessment keep accepting marks, which is the whole thing the
         // lock exists to stop.
-        return $user->canAccessAny(['exams'])
+        return $user->canAccessAny(['assessment_marks', 'exams', 'cms_marks'])
             && ! $assessment->isLockedForEntry();
     }
 
@@ -174,7 +174,7 @@ class AssessmentPolicy
     {
         $assessment = $subject->assessment;
 
-        if (! $assessment || ! $user->canAccessAny(['exams'])) {
+        if (! $assessment || ! $user->canAccessAny(['assessment_view', 'assessment_marks', 'exams', 'cms_marks'])) {
             return false;
         }
 
@@ -228,7 +228,7 @@ class AssessmentPolicy
 
     public function calculate(User $user, Assessment $assessment): bool
     {
-        return $user->canAccessAny(['exams', 'result'])
+        return $user->canAccessAny(['assessment_verify', 'assessment_marks', 'exams', 'result'])
             && $assessment->canTransitionTo(AssessmentStatus::Calculated);
     }
 
@@ -328,6 +328,6 @@ class AssessmentPolicy
 
     public function export(User $user, Assessment $assessment): bool
     {
-        return $user->canAccessAny(['exams', 'result']);
+        return $user->canAccessAny(['assessment_view', 'exams', 'result']);
     }
 }

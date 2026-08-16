@@ -97,6 +97,15 @@ Route::prefix('v1')->group(function () {
         Route::get('assessments/results',  [\App\Http\Controllers\Tenant\SMS\Api\AssessmentApiController::class, 'results']);
         Route::get('assessments/schedule', [\App\Http\Controllers\Tenant\SMS\Api\AssessmentApiController::class, 'schedule']);
 
+        // Marks entry from a phone. A Nepali school's teachers often have no
+        // laptop, and the papers get marked at home. Authorization is
+        // AssessmentPolicy and writing is EntryService — the same gate and the
+        // same door the web grid uses, so the phone cannot develop its own idea
+        // of what a mark means.
+        Route::get ('assessments/teacher/papers', [\App\Http\Controllers\Tenant\SMS\Api\AssessmentTeacherApiController::class, 'papers']);
+        Route::get ('assessments/teacher/roster', [\App\Http\Controllers\Tenant\SMS\Api\AssessmentTeacherApiController::class, 'roster']);
+        Route::post('assessments/teacher/marks',  [\App\Http\Controllers\Tenant\SMS\Api\AssessmentTeacherApiController::class, 'store']);
+
         // Homework / Academic Tasks
         Route::get('homework',                                         [HomeworkApiController::class, 'index']);
         Route::post('homework',                                        [HomeworkApiController::class, 'store']);
